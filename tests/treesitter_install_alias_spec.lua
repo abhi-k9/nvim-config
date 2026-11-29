@@ -82,6 +82,20 @@ describe("parser installation completion", function()
     assert.is_true(attached[jsx])
   end)
 
+  it("attaches startup-list buffers without submitting a second install", function()
+    dofile("lua/plugins/treesitter.lua")[1].config(nil, { parsers = { "javascript" } })
+    local js, jsx = buffer("javascript"), buffer("javascriptreact")
+    assert.is_true(vim.wait(1000, function()
+      return attempts > 0
+    end))
+    assert.equals(1, attempts)
+    installed = true
+    completion(nil, false) -- a different language in a batch can fail
+    assert.is_true(vim.wait(1000, function()
+      return attached[js] and attached[jsx]
+    end))
+  end)
+
   it("does not start highlighting a large buffer when the shared parser finishes", function()
     buffer("javascript")
     local big = buffer("javascriptreact")

@@ -186,7 +186,7 @@ def cmd_check(args):
         return 2
     if gaps:
         print("\n".join(gaps))
-        print("Start Neovim online and let it finish (:Lazy sync, :MasonToolsInstall, :TSUpdate).")
+        print("Install missing components online (:Lazy install, :MasonToolsInstall, :TSInstall <lang>).")
         return 1
     print(f"complete: nothing left to download for {data_dir}")
     return 0
@@ -240,17 +240,35 @@ def collect(data_dir, parts, lock, allow_mismatch):
     return paths, summary, mason_pkgs, parsers
 
 
+def bundled_query(data_dir, rel):
+    """Recognize the pinned installer's site/queries/<lang> link or junction."""
+    if rel.parent == Path("site/queries"):
+        expected = data_dir / "lazy/nvim-treesitter/runtime/queries" / rel.name
+        if expected.is_dir() and (data_dir / rel).resolve() == expected:
+            return expected
+    return None
+
+
 def write_zip(out, data_dir, paths, manifest):
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, allowZip64=True, compresslevel=6) as z:
         z.writestr(MANIFEST, manifest)
-        for rel in paths:
-            top = data_dir / rel
+        roots = [(data_dir / rel, rel) for rel in paths]
+        for top, rel in roots:
             if top.is_file():
                 z.write(top, rel.as_posix())
                 continue
             for root, dirs, files in os.walk(top):
                 root_p = Path(root)
-                arc = root_p.relative_to(data_dir).as_posix()
+                relative = rel / root_p.relative_to(top)
+                if relative == Path("site/queries"):
+                    for name in dirs.copy():
+                        query = bundled_query(data_dir, relative / name)
+                        if query is not None:
+                            if query in out.parents:
+                                fail("choose an output directory outside the folders being packed")
+                            dirs.remove(name)
+                            roots.append((query, relative / name))
+                arc = relative.as_posix()
                 # Directory entries too: git needs .git/refs and friends even when empty.
                 z.write(root_p, arc + "/")
                 for f in files:
@@ -258,13 +276,21 @@ def write_zip(out, data_dir, paths, manifest):
 
 
 def write_tgz(out, data_dir, paths, manifest):
+    def portable_query(member):
+        if member.issym():
+            rel = Path(member.name)
+            query = bundled_query(data_dir, rel)
+            if query is not None:
+                member.linkname = posixpath.relpath(query.relative_to(data_dir).as_posix(), rel.parent.as_posix())
+        return member
+
     with tarfile.open(out, "w:gz", compresslevel=6) as t:
         info = tarfile.TarInfo(MANIFEST)
         data = manifest.encode("utf-8")
         info.size, info.mtime, info.mode = len(data), int(time.time()), 0o644
         t.addfile(info, io.BytesIO(data))
         for rel in paths:
-            t.add(data_dir / rel, rel.as_posix(), recursive=True)
+            t.add(data_dir / rel, rel.as_posix(), recursive=True, filter=portable_query)
 
 
 @contextmanager
@@ -1059,7 +1085,7 @@ def install_archive(args, seed, archive):
                 fail("seed files were installed, but Python tooling relocation is incomplete; "
                      "review the warnings and reinstall affected packages at their final paths. "
                      "Any previous data remains in the backup shown above.")
-    print("Done. Start nvim; :checkhealth should report no downloads pending.")
+    print("Done. Run offline-seed.py check to verify the installed components.")
     return 0
 
 

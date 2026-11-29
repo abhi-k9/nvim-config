@@ -8,7 +8,7 @@ local function run(args, opts)
   return vim.system(args, vim.tbl_extend("force", { text = true }, opts or {})):wait()
 end
 
-local function check(path, staged, working, broken_show)
+local function check(path, staged, working, broken_export)
   local dir = vim.fn.tempname()
   dirs[#dirs + 1] = dir
   vim.fn.mkdir(dir .. "/bin", "p")
@@ -17,6 +17,9 @@ local function check(path, staged, working, broken_show)
     vim.fn.mkdir(vim.fn.fnamemodify(dir .. "/" .. relative, ":h"), "p")
     vim.fn.writefile(vim.split(content, "\n", { plain = true }), dir .. "/" .. relative)
   end
+  write("scripts/check-docs.sh", 'test "$(cat guide.txt)" = documented')
+  write("guide.txt", "documented")
+  assert.equals(0, run({ git, "-C", dir, "add", "scripts", "guide.txt" }).code)
   write(path, staged)
   assert.equals(0, run({ git, "-C", dir, "add", "--", path }).code)
   if working then write(path, working) end
@@ -24,10 +27,10 @@ local function check(path, staged, working, broken_show)
     write("bin/" .. tool, "#!/usr/bin/env bash\ninput=$(cat)\n[[ $input != *INVALID_LUA* ]]\n")
     vim.fn.setfperm(dir .. "/bin/" .. tool, "rwxr-xr-x")
   end
-  if broken_show then
+  if broken_export then
     write(
       "bin/git",
-      "#!/usr/bin/env bash\nif [[ $1 == show ]]; then exit 1; fi\nexec "
+      "#!/usr/bin/env bash\nif [[ $1 == checkout-index ]]; then exit 1; fi\nexec "
         .. vim.fn.shellescape(git)
         .. ' "$@"\n'
     )
@@ -73,7 +76,49 @@ describe("pre-commit staged file handling", function()
     assert.equals(0, check("has spaces.lua", "local valid = true").code)
   end)
 
-  it("rejects a failed Git blob read even when linters accept empty input", function()
+  it("checks documentation drift in the index in both directions", function()
+    assert.equals(1, check("guide.txt", "drift", "documented").code)
+    assert.equals(0, check("guide.txt", "documented", "drift").code)
+  end)
+
+  it("propagates a failed index checkout", function()
     assert.equals(1, check("valid.lua", "local valid = true", nil, true).code)
+  end)
+end)
+
+describe("documentation layout guard", function()
+  it("accepts both Git checkout forms and still detects an undocumented file", function()
+    local source = vim.fn.getcwd()
+    if run({ git, "rev-parse", "--is-inside-work-tree" }, { cwd = source }).code ~= 0 then
+      pending("requires a Git checkout for the linked-worktree fixture")
+      return
+    end
+    local root = vim.fn.tempname()
+    local clone, linked = root .. "/clone", root .. "/linked"
+    local ok, err = pcall(function()
+      local copied = run({ git, "clone", "-q", "--no-local", "--depth=1", source, clone })
+      assert.equals(0, copied.code, copied.stderr)
+      local added = run({ git, "-C", clone, "worktree", "add", "-q", "--detach", linked })
+      assert.equals(0, added.code, added.stderr)
+      assert.equals("file", vim.uv.fs_stat(linked .. "/.git").type)
+      for _, path in ipairs({ clone, linked }) do
+        -- Exercise the current guard even when the change has not been committed.
+        assert(
+          vim.uv.fs_copyfile(source .. "/scripts/check-docs.sh", path .. "/scripts/check-docs.sh")
+        )
+        vim.fn.writefile({ "{}" }, path .. "/local.json")
+        local function guard()
+          return run({ "sh", "scripts/check-docs.sh" }, { cwd = path })
+        end
+        local clean = guard()
+        assert.equals(0, clean.code, clean.stderr)
+        vim.fn.writefile({}, path .. "/unlisted-fixture.txt")
+        local drift = guard()
+        assert.equals(1, drift.code)
+        assert.matches("README layout tree is missing: unlisted%-fixture.txt", drift.stderr)
+      end
+    end)
+    vim.fn.delete(root, "rf")
+    assert.is_true(ok, tostring(err))
   end)
 end)

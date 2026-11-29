@@ -55,6 +55,20 @@ describe("headless test runner failures", function()
     assert.matches("selected fixture failed", result.stderr)
   end)
 
+  it("reports a child terminated by a signal as a failed spec", function()
+    if vim.fn.has("win32") == 1 then
+      pending("requires POSIX signal exit status")
+      return
+    end
+    local result = run({
+      'package.preload["plenary.busted"] = function() return { run = function()',
+      "assert(vim.uv.kill(vim.fn.getpid(), 9))",
+      "end } end",
+    }, "tests/example_spec.lua")
+    assert.equals(1, result.code)
+    assert.matches("example_spec.lua terminated by signal 9", result.stderr)
+  end)
+
   it("forwards a test directory as data and selects the cwd's initializer", function()
     vim.fn.mkdir(dir .. "/specs with spaces", "p")
     vim.fn.writefile({}, dir .. "/specs with spaces/example_spec.lua")

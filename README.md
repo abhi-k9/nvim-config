@@ -571,8 +571,8 @@ These checks are now *enforced*, not just available:
   the runner's bundled pip resource; it downloads no test packages.
 - **Pre-commit hook** — `.githooks/pre-commit` runs luacheck and
   `stylua --check` on the **staged** content of each `*.lua` file (what
-  you're committing, not the working copy), then the doc-sync guards
-  (`scripts/check-docs.sh`, pure grep/diff, no Neovim). It's
+  you're committing, not the working copy), then runs the doc-sync guards on a temporary checkout of the index.
+  The linters also use the staged settings for each tree. It's
   version-controlled but off until you opt in per clone:
   ```bash
   make hooks     # == git config core.hooksPath .githooks

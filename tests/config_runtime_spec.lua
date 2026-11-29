@@ -37,6 +37,11 @@ vim.go.loadplugins = true
 dofile(%q)
 assert(installs == 1, 'fixture did not force a cold installation round')
 assert(require('lazy.core.config').plugins['cold-fixture'], 'spec lost after cold install reset')
+local site = vim.fn.stdpath('data') .. '/site'
+assert(vim.fn.mkdir(site .. '/parser', 'p') == 1)
+vim.fn.writefile({}, site .. '/parser/discovery-fixture')
+assert(#vim.api.nvim_get_runtime_file('parser/discovery-fixture', false) == 1,
+  'first-start parser installation directory dropped from runtimepath')
 io.stdout:write('checkout specs survived cold reset\n')
 ]=]):format(checkout, manager, checkout .. "/lua/config/lazy.lua")
     vim.fn.writefile(vim.split(script, "\n", { plain = true }), dir .. "/run.lua")

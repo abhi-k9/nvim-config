@@ -18,13 +18,13 @@
 #     git config core.hooksPath .githooks     # or: make hooks
 #
 # Design choices, matching this repo's "degrade gracefully" philosophy:
-#   * Gates 1 and 2 check the STAGED content (`git show :path`), not the
-#     working-tree file, so an edit you haven't `git add`ed can neither hide
+#   * Gates 1 and 2 read the temporary index checkout, so an edit in the
+#     working tree that you haven't `git add`ed can neither hide
 #     nor cause a failure. Each tool reads the blob on stdin and is told the
 #     real path, so the nearest .luacheckrc / stylua.toml (scoper.nvim/ has
 #     its own) and per-path overrides still apply.
-#   * Gate 3 checks the working tree as a whole — it's cheap, and doc drift
-#     can come from staging a *.html/README/template with no *.lua change.
+#   * The tools use the staged configuration files. Gate 3 compares a
+#     temporary checkout of the entire index, including documentation-only edits.
 #   * If luacheck or stylua isn't installed, the hook WARNS and skips that
 #     gate rather than blocking work on a missing tool. CI still enforces it.
 #   * Any gate failing BLOCKS the commit (exit non-zero). Bypass a specific
@@ -38,20 +38,24 @@ status=0
 
 # Git quotes unusual names in line-oriented output. Read NUL-delimited paths
 # instead, including Unicode and embedded newlines, and retain diff failures.
-staged_file=$(mktemp)
-trap 'rm -f "$staged_file"' EXIT
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+snapshot="$scratch/index"
+mkdir "$snapshot"
+git checkout-index --all --prefix="$snapshot/"
+staged_file="$scratch/paths"
 git diff --cached --name-only --diff-filter=ACMR -z -- '*.lua' >"$staged_file"
 
 # check_staged TOOL PATH: run TOOL on the staged content of PATH, from the
 # root of the tree PATH belongs to (the repo, or scoper.nvim/).
 check_staged() {
   case "$2" in
-    scoper.nvim/*) dir=scoper.nvim rel=${2#scoper.nvim/} ;;
-    *)             dir=. rel=$2 ;;
+    scoper.nvim/*) dir="$snapshot/scoper.nvim" rel=${2#scoper.nvim/} ;;
+    *)             dir="$snapshot" rel=$2 ;;
   esac
   case "$1" in
-    luacheck) git show ":0:$2" | (cd "$dir" && luacheck --filename "$rel" -) ;;
-    stylua)   git show ":0:$2" | (cd "$dir" && stylua --check --stdin-filepath "$rel" -) ;;
+    luacheck) (cd "$dir" && luacheck --filename "$rel" - < "$rel") ;;
+    stylua)   (cd "$dir" && stylua --check --stdin-filepath "$rel" - < "$rel") ;;
   esac
 }
 
@@ -69,9 +73,7 @@ if [ -s "$staged_file" ]; then
 fi
 
 # -- 3. doc-sync guards (always; fast, no Neovim) ----------------------------
-if [ -f scripts/check-docs.sh ]; then
-  sh scripts/check-docs.sh || status=1
-fi
+(cd "$snapshot" && sh scripts/check-docs.sh) || status=1
 
 if [ "$status" -ne 0 ]; then
   printf '%s\n' "pre-commit: a check failed -- commit aborted." \

@@ -147,6 +147,31 @@ class Base(unittest.TestCase):
 
 
 class RoundTrip(Base):
+    def test_bundled_parser_queries_relocate_with_the_plugin(self):
+        source = self.tmp / "builder"
+        plugin_query = Path("lazy/nvim-treesitter/runtime/queries/lua")
+        linked_query = Path("site/queries/lua")
+        target = source / plugin_query
+        target.mkdir(parents=True)
+        (target / "highlights.scm").write_bytes(b"(identifier) @variable")
+        (source / linked_query.parent).mkdir(parents=True)
+        if not dir_link(target, source / linked_query):
+            self.skipTest("cannot create a query directory link")
+        for writer, extension in ((S.write_tgz, ".tar.gz"), (S.write_zip, ".zip")):
+            if WINDOWS and extension == ".tar.gz":
+                continue  # Windows builds ZIP seeds and can use junctions
+            with self.subTest(extension=extension):
+                seed = self.tmp / ("seed" + extension)
+                writer(seed, source, [Path("lazy/nvim-treesitter"), Path("site")], manifest().decode())
+                dest = self.tmp / ("installed" + extension)
+                self.assertEqual(self.install(seed, data_dir=str(dest), no_verify=True), 0)
+                query = dest / linked_query
+                self.assertEqual((query / "highlights.scm").read_bytes(), b"(identifier) @variable")
+                if extension == ".tar.gz":
+                    self.assertEqual(query.resolve(), dest / plugin_query)
+                else:
+                    self.assertFalse(query.is_symlink())
+
     def test_symlinked_config_keeps_its_installed_app_name(self):
         if not can_symlink(str(self.tmp)):
             self.skipTest("no symlink privilege")

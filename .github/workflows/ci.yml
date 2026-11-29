@@ -130,11 +130,13 @@ jobs:
       - name: Cache Neovim plugins
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: ~/.cache/nvim/config-tests
+          path: |
+            ~/.cache/nvim/config-tests/data/nvim/lazy
+            ~/.cache/nvim/config-tests/cache/nvim/test-deps/plenary.nvim
           # Exact matches only: Lazy setup does not restore already-installed
           # plugins to lockfile revisions. A fallback can load an old upstream
           # checkout after switching to a fork. The cache contains test dependencies only.
-          key: nvim-test-data-v3-${{ runner.os }}-${{ matrix.nvim }}-${{ hashFiles('lua/plugins/**/*.lua', 'lazy-lock.json') }}
+          key: nvim-test-deps-v4-${{ runner.os }}-${{ matrix.nvim }}-${{ hashFiles('lua/plugins/**/*.lua', 'lazy-lock.json') }}
 
       - name: Test config (smoke, leader maps, behaviour specs)
         timeout-minutes: 10
@@ -256,8 +258,9 @@ jobs:
       - name: Cache dedicated smoke-test plugins
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: ${{ runner.temp }}/portable-nvim-data
-          key: portable-nvim-v1-${{ runner.os }}-${{ hashFiles('lazy-lock.json', 'lua/plugins/**/*.lua', 'scripts/portable-smoke.py') }}
+          # stdpath("data") uses nvim-data on Windows and nvim on macOS.
+          path: ${{ runner.temp }}/portable-nvim-data/*/lazy
+          key: portable-nvim-plugins-v2-${{ runner.os }}-${{ hashFiles('lazy-lock.json', 'lua/plugins/**/*.lua', 'scripts/portable-smoke.py') }}
 
       - name: Install test-only UI transport
         timeout-minutes: 1
