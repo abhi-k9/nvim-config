@@ -53,7 +53,7 @@ if not icon_options.mappings then
 end
 
 return {
-  "folke/which-key.nvim",
+  "abhi-k9/which-key.nvim",
   event = "VeryLazy",
   opts = {
     icons = icon_options,

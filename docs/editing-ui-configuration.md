@@ -191,5 +191,5 @@ The underlying contracts are documented in Neovim's
 [`nvim_buf_call`](https://neovim.io/doc/user/api.html#nvim_buf_call()) references,
 and the upstream [lualine](https://github.com/nvim-lualine/lualine.nvim),
 [bufferline](https://github.com/akinsho/bufferline.nvim),
-[which-key](https://github.com/folke/which-key.nvim) and
+[which-key](https://github.com/abhi-k9/which-key.nvim) and
 [Fidget](https://github.com/j-hui/fidget.nvim) configuration documentation.
