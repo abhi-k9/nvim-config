@@ -77,6 +77,38 @@ end
 scoper.replace()
 vim.notify = notify
 assert(table.concat(notes):find("scoped replace is unavailable", 1, true))
+local source = scoper.snapshot().root .. "/compile_commands.json"
+local rows = {
+  { directory = scoper.snapshot().root, file = "src/a.c", arguments = { "cc", "-c", "src/a.c" } },
+  {
+    directory = scoper.snapshot().root,
+    file = "other/b.c",
+    arguments = { "cc", "-c", "other/b.c" },
+  },
+}
+assert(vim.fn.writefile({ vim.json.encode(rows) }, source) == 0)
+assert(scoper.select_database(source).persisted)
+local pipeline = require("scoper.pipeline")
+if mode == "rust" then
+  assert(vim.tbl_contains(pipeline._worker_cmd("request", "reply"), library))
+  require("scoper.cdb").filter = function()
+    error("unexpected synchronous Lua filter")
+  end
+end
+local output, info, done
+pipeline._filter_async(function(dir, detail)
+  output, info, done = dir, detail, true
+end, { no_sync = true })
+assert(
+  vim.wait(15000, function()
+    return done
+  end),
+  "worker timeout"
+)
+assert(output, info)
+local data =
+  vim.json.decode(table.concat(vim.fn.readfile(output .. "/compile_commands.json"), "\n"))
+assert(#data == 1 and data[1].file == "src/a.c")
 assert(scoper.use("default").persisted)
 assert(captured("src/a") and not captured("other/a") and scoper.matcher()("other/a"))
 assert(events[#events].scope == "default" and scoper.lualine())
@@ -89,6 +121,7 @@ if mode == "rust" then
   assert(not scoper.new("local").persisted)
   vim.api.nvim_set_current_dir(other)
   assert(scoper.snapshot().scope == "default")
+  assert(captured("src/a") and excluded("other"))
   vim.api.nvim_set_current_dir(root)
   assert(scoper.snapshot().scope == "local" and scoper.snapshot().unsaved)
   vim.fn.delete(lock, "rf")
