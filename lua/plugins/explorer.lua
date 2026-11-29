@@ -114,7 +114,7 @@ return {
   branch = "main",
   cmd = "Neotree",
   dependencies = {
-    "nvim-lua/plenary.nvim",
+    "abhi-k9/plenary.nvim",
     "nvim-tree/nvim-web-devicons",
     "MunifTanjim/nui.nvim", -- UI primitives required by neo-tree
   },

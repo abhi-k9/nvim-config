@@ -283,7 +283,7 @@ return {
   {
     "folke/todo-comments.nvim",
     event = { "BufReadPost", "BufNewFile" },
-    dependencies = { "nvim-lua/plenary.nvim" },
+    dependencies = { "abhi-k9/plenary.nvim" },
     keys = {
       {
         "]t",

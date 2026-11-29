@@ -3,8 +3,8 @@
 -- Headless init used by the config smoke test.
 --
 -- We DO load the real config (init.lua) — the whole point of the smoke
--- test is to assert that loading the real config doesn't error. We just
--- need plenary on rtp first so its busted runner is available.
+-- test is to assert that loading the real config doesn't error. Lazy also
+-- supplies the same Plenary checkout to plugins and the test runner.
 
 -- The runner copied the current checkout into a disposable config directory.
 local config = vim.fn.stdpath("config")
@@ -16,11 +16,6 @@ vim.g.config_local_file = false
 -- Specs exercise installers with controlled tasks. Real background builds in
 -- every child would race over the same grammar checkout on a fresh CI runner.
 vim.g.treesitter_auto_install = false
-
-local bootstrap_plenary = dofile(vim.fn.getcwd() .. "/scoper.nvim/tests/bootstrap.lua")
-
-bootstrap_plenary()
-vim.cmd("runtime plugin/plenary.vim")
 
 -- Record the global keymaps registered DURING config load, so config_spec can
 -- detect genuine duplicate <leader> maps. This cannot be read from the live
@@ -87,6 +82,7 @@ end
 -- lazy itself.
 vim.go.loadplugins = true
 dofile(config .. "/init.lua")
+require("lazy").load({ plugins = { "plenary.nvim" } })
 
 -- Keep the real plugin configuration, without provisioning tools from each
 -- spec process when VimEnter fires. Explicit installer tests use controlled APIs.

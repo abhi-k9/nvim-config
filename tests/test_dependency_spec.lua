@@ -1,4 +1,6 @@
--- Exercise both suites' shared bootstrap with real files and controlled Git.
+-- Exercise the standalone bootstrap with real files and controlled Git.
+local revision =
+  vim.json.decode(table.concat(vim.fn.readfile("lazy-lock.json"), "\n"))["plenary.nvim"].commit
 local helper = vim.fn.getcwd() .. "/scoper.nvim/tests/bootstrap.lua"
 local dirs = {}
 
@@ -8,7 +10,7 @@ local function bootstrap(options)
   vim.fn.mkdir(dir, "p")
   local script = ([=[
 local options = vim.json.decode(%q)
-local install = vim.fn.stdpath('cache') .. '/test-deps/plenary.nvim'
+local install = vim.fn.stdpath('cache') .. '/test-deps/plenary.nvim-' .. %q
 vim.fn.writefile({ vim.json.encode(install) }, %q)
 local calls = {}
 local function ready(path, owner)
@@ -37,6 +39,12 @@ vim.v = setmetatable({ shell_error = 0 }, { __index = vim.v })
 vim.fn.system = function(args)
   calls[#calls + 1] = args
   vim.fn.writefile({ vim.json.encode(calls) }, %q)
+  if args[2] == "-C" then
+    assert(args[6] == install:sub(-40))
+    vim.v.shell_error = options.checkout_fails and 1 or 0
+    return options.checkout_fails and "checkout failed" or ""
+  end
+  assert(args[#args - 1] == "https://github.com/abhi-k9/plenary.nvim")
   if options.clone_incomplete then
     vim.fn.mkdir(args[#args], 'p')
   else
@@ -48,7 +56,13 @@ vim.fn.system = function(args)
   return options.clone_fails and 'clone failed' or ''
 end
 dofile(%q)()
-]=]):format(vim.json.encode(options or {}), dir .. "/install.json", dir .. "/calls.json", helper)
+]=]):format(
+    vim.json.encode(options or {}),
+    revision,
+    dir .. "/install.json",
+    dir .. "/calls.json",
+    helper
+  )
   vim.fn.writefile(vim.split(script, "\n", { plain = true }), dir .. "/run.lua")
   local result = vim
     .system({ vim.v.progpath, "--headless", "-u", "NONE", "-l", dir .. "/run.lua" }, {
@@ -96,7 +110,7 @@ describe("test dependency publication", function()
     local result = bootstrap()
     assert.equals(0, result.code, result.stderr)
     assert.equals("ours", result.owner)
-    assert.equals(1, #result.calls)
+    assert.equals(2, #result.calls)
     assert.same({}, result.partials)
   end)
 
@@ -104,7 +118,7 @@ describe("test dependency publication", function()
     local result = bootstrap({ app_name = "audit-other-config" })
     assert.equals(0, result.code, result.stderr)
     assert.equals("ours", result.owner)
-    assert.equals(1, #result.calls)
+    assert.equals(2, #result.calls)
     assert.same({}, result.partials)
   end)
 
@@ -135,6 +149,13 @@ describe("test dependency publication", function()
     local result = bootstrap({ clone_fails = true, winner_during_clone = true })
     assert.equals(0, result.code, result.stderr)
     assert.equals("winner", result.owner)
+    assert.same({}, result.partials)
+  end)
+
+  it("cleans staging when the pinned revision cannot be checked out", function()
+    local result = bootstrap({ checkout_fails = true })
+    assert.equals(1, result.code)
+    assert.is_false(result.exists)
     assert.same({}, result.partials)
   end)
 

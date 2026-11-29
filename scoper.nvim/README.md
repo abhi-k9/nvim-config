@@ -594,7 +594,7 @@ for field/return contracts and explicit conflict recovery.
 
 ## Testing
 
-Unit tests live under `tests/` and use [plenary.nvim](https://github.com/nvim-lua/plenary.nvim)'s
+Unit tests live under `tests/` and use [plenary.nvim](https://github.com/abhi-k9/plenary.nvim)'s
 busted-style runner, one Neovim process per spec file, run sequentially. The Windows-only
 rules (case-insensitive paths, device prefixes, root- and
 drive-relative paths) run on every OS by forcing the Windows branch.
