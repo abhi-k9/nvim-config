@@ -44,11 +44,42 @@ def offline():
         powershell("Get-NetFirewallRule -Group $env:RULE_GROUP -ErrorAction SilentlyContinue | Remove-NetFirewallRule")
 
 
+def unpack_config(root):
+    """Exercise the documented native ZIP update and rollback in a disposable profile."""
+    parent = root / "config"
+    cfg = parent / "nvim"
+    cfg.mkdir(parents=True)
+    marker = bytes(range(256))
+    (cfg / "init.lua").write_bytes(marker)
+    sibling = parent / "sibling"
+    sibling.write_bytes(marker)
+    archive = root / "nvim-config.zip"
+    subprocess.run(["git", "archive", "--format=zip", "--prefix=nvim/", "-o", str(archive), "HEAD"],
+                   cwd=REPO, check=True)
+    def shell(posix, windows):
+        if WINDOWS:
+            command = ["powershell", "-NoProfile", "-Command", "$ErrorActionPreference='Stop'; " + windows]
+        else:
+            command = ["zsh", "-efc", posix]
+        subprocess.run(command, cwd=parent, check=True)
+
+    shell('mv nvim nvim.bak && unzip -q ../nvim-config.zip',
+          'Move-Item nvim nvim.bak; Expand-Archive ../nvim-config.zip -DestinationPath .')
+    assert (cfg / "lazy-lock.json").read_text() == (REPO / "lazy-lock.json").read_text()
+    assert (parent / "nvim.bak/init.lua").read_bytes() == marker
+    shell('mv nvim nvim.new && mv nvim.bak nvim',
+          'Move-Item nvim nvim.new; Move-Item nvim.bak nvim')
+    assert (cfg / "init.lua").read_bytes() == marker
+    shell('rm -rf ./nvim', 'Remove-Item -Recurse -Force -LiteralPath ./nvim')
+    assert not cfg.exists() and sibling.read_bytes() == marker
+    (parent / "nvim.new").rename(cfg)
+    return cfg
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        cfg = root / "config/nvim"
-        shutil.copytree(REPO, cfg, ignore=shutil.ignore_patterns(".git", "__pycache__", "local.lua"))
+        cfg = unpack_config(root)
         prefs = runpy.run_path(str(REPO / "scripts/portable-smoke.py"))["PREFERENCES"]
         # A portable seed includes every lockfile entry, including smear-cursor.
         prefs = ("local prefs = (function()\n" + prefs + "end)()\n"
