@@ -23,7 +23,6 @@
 local State = require("scoper.state")
 local Path = require("scoper.path")
 local Util = require("scoper.util")
-local Scope = require("scoper.scope")
 
 local M = {}
 
@@ -43,7 +42,7 @@ local function get_context()
     return nil
   end
   local cwd = State.root()
-  local query = Scope.query(scope, cwd, State.is_enabled())
+  local query = State.query()
   if query.restricted and #query.roots == 0 then
     vim.notify(
       ("Scoper: scope %q has no existing search roots. Use :ScoperAdd first."):format(

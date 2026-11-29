@@ -93,8 +93,9 @@ running owner, the full E325 prompt otherwise) for the next collision.
    :vert new | set bt=nofile | r ++edit # | 0d_ | diffthis | wincmd p | diffthis
    ```
 
-   Close the split with `:q` when you're done (`:diffoff` in the other
-   window if needed).
+   The command returns focus to the recovered buffer. When you finish comparing,
+   use `:wincmd p` to enter the scratch window showing the disk copy, then
+   `:q!` to close that copy. Run `:diffoff` in the recovered buffer.
 3. Keep the recovered text with `:w`, or throw it away with `:e!`.
 4. **Delete the old swap: `:SwapDelete`.** Recovering doesn't remove it,
    so without this step the prompt comes back the next time you open the

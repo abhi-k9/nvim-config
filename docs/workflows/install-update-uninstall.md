@@ -435,7 +435,16 @@ mv "$config" "$config.new" && mv "$config.bak" "$config"
 2. Optional: check for swap files that still hold unsaved work
    (`nvim --clean -r`, see [swap-files.md](swap-files.md)). Keep the
    sessions folder if you might come back.
-3. Delete the four folders:
+3. Before deleting anything, use the same environment and app name you normally
+   launch with to list the actual config, data, state and cache paths:
+
+   ```sh
+   nvim --headless -u NONE -i NONE -c 'lua for _, k in ipairs({"config","data","state","cache"}) do print(k, vim.fn.stdpath(k)) end' -c quit
+   ```
+
+   The examples below use default paths. With XDG overrides or a second
+   profile, substitute the paths just reported. Keep backups and other profiles
+   outside the folders you remove.
 
    ```powershell
    Remove-Item -Recurse -Force "$env:LOCALAPPDATA\nvim", "$env:LOCALAPPDATA\nvim-data"
@@ -446,7 +455,7 @@ mv "$config" "$config.new" && mv "$config.bak" "$config"
    rm -rf ~/.config/nvim ~/.local/share/nvim ~/.local/state/nvim ~/.cache/nvim
    ```
 
-   With `NVIM_APPNAME`, use that name instead of `nvim`.
+
 
 Outside these folders, the config leaves only:
 
