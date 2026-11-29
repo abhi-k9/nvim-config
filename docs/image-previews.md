@@ -28,9 +28,8 @@ requests the system viewer for the original file. `:ImageOpen! [path]` requests
 the system viewer directly, including when `fallback = "notify"`.
 `:ConfigHelp images` reads this guide inside Neovim.
 
-The pinned **snacks.nvim** checkout is installed with the plugin set, but stays
-unloaded until a terminal preview is requested. Its other UI features are not
-enabled. Disable/remove the checkout through a normal local Lazy override if
+The pinned **snacks.nvim** checkout also provides smooth scrolling. When
+scrolling is disabled, Snacks loads on demand for image previews. Disable/remove the checkout through a normal local Lazy override if
 desired: `{ "folke/snacks.nvim", enabled = false }` under `plugins`. The command
 and fallback still work. `:Lazy update snacks.nvim` explicitly moves the pin;
 `:Lazy restore snacks.nvim` installs the revision in the **current on-disk**

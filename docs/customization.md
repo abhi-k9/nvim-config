@@ -53,7 +53,7 @@ shipped policies read individual leaf settings where that distinction matters.
 Use plugin `opts` and `config` overrides for layout, appearance, keymaps, and
 plugin-specific settings; there is no second plugin configuration framework.
 To disable a plugin, use a normal spec such as
-`{ "karb94/neoscroll.nvim", enabled = false }`.
+`{ "sphamba/smear-cursor.nvim", enabled = false }`.
 
 ## Project context and trust
 

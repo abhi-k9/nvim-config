@@ -64,17 +64,11 @@ end
 -- stylua: ignore end
 
 -- Keep cursor centered on big motions; small thing, huge readability win.
--- NOTE: <C-d>/<C-u> are intentionally NOT mapped here. neoscroll (editor.lua)
--- owns them so the half-page scroll is animated, and it re-centers via a
--- post_hook (info="center"); a <C-d>zz map here would be overridden by
--- neoscroll on load.
 if settings.get("mappings.navigation", true) then
   map("n", "n", "nzzzv", { desc = "Next search match (centered)" })
   map("n", "N", "Nzzzv", { desc = "Prev search match (centered)" })
-  if settings.get("ui.reduced_motion", false) then
-    map({ "n", "x" }, "<C-d>", "<C-d>zz", { desc = "Half page down (centered)" })
-    map({ "n", "x" }, "<C-u>", "<C-u>zz", { desc = "Half page up (centered)" })
-  end
+  map({ "n", "x" }, "<C-d>", "<C-d>zz", { desc = "Half page down (centered)" })
+  map({ "n", "x" }, "<C-u>", "<C-u>zz", { desc = "Half page up (centered)" })
 end
 
 -- Horizontal scroll in ONE chord, repeatable by holding.

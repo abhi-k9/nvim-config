@@ -86,11 +86,10 @@ raw checkbox/link/quote text. Ordinary Unicode borders and third-party UI text
 can still appear. The devicons plugin may remain installed as a dependency;
 font portability does not require removing shared dependencies.
 
-`ui.reduced_motion` defaults to `false`. When true, both Neoscroll and
-smear-cursor remain unloaded, Fidget uses a static progress marker and the
+`ui.reduced_motion` defaults to `false`. When true, Snacks scrolling and
+smear-cursor are disabled, Fidget uses a static progress marker and the
 configured half-page navigation uses native centered scrolling. Disabling
-`mappings.navigation` also leaves Neoscroll unloaded so it cannot reinstall
-those navigation maps.
+`mappings.navigation` also disables Snacks scrolling and the centered half-page maps.
 
 With normal motion enabled, smear-cursor excludes `TelescopePrompt` by default.
 This keeps animated cursor overlays out of finder input while preserving cursor

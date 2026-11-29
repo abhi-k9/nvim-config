@@ -265,7 +265,7 @@ Each is documented in its file and easy to remove if you don't want it.
 | `XXiaoA/atone.nvim`               | `<leader>u` opens a visual undo-tree pane with TreeSitter-highlighted diff preview and persistent node marks. | `atone.lua`       |
 | `folke/lazydev.nvim`              | Real completion + hover for the whole `vim.*` API and `require`d plugin modules while editing this config; feeds lua_ls on demand. | `lazydev.lua`     |
 | `MeanderingProgrammer/render-markdown.nvim` | In-buffer rendering of Markdown (headings, bullets, code blocks, tables). `:RenderMarkdown toggle`. | `editor.lua`      |
-| `folke/snacks.nvim` | Optional local-image renderer. `:ImageOpen [path]` previews when opted in and supported; `:ImageOpen!` uses the system viewer. | `images.lua` |
+| `folke/snacks.nvim` | Smooth scrolling and optional local-image rendering. `:ImageOpen [path]` previews when opted in and supported; `:ImageOpen!` uses the system viewer. | `images.lua` |
 
 To disable one locally, add `{ "owner/repository", enabled = false }` under
 `plugins` in `local.lua`. `:Lazy clean` can remove disabled plugin checkouts.
@@ -440,8 +440,9 @@ features you need. A missing language tool is not a reason to abandon setup.
   lists replace the defaults, and `{}` disables config-owned provisioning.
   See [tool selection](docs/tooling-configuration.md) for extension, pins,
   auto-enable policy and prerequisite handling. `:TSInstall <lang>` remains manual.
-- **Disable smear-cursor / neoscroll**: set `ui.reduced_motion = true` in
-  `local.lua`, or disable either plugin through a normal Lazy override.
+- **Disable smear-cursor / Snacks scrolling**: set `ui.reduced_motion = true` in
+  `local.lua`. To disable just scrolling, override `snacks.nvim` with
+  `opts = { scroll = { enabled = false } }`.
 - **Re-enable implicit system clipboard**: by default this config keeps
   Vim's unnamed register separate from `"+"` so `dd` / `cc` / `x` don't
   clobber the OS clipboard — at the cost of needing `"+y` / `"+p` for
@@ -732,8 +733,7 @@ With `mouse = "a"` (the default here) Neovim handles the mouse itself. Under
   extending it.
 
 The config's mouse handling uses `mouse = "a"` with no
-wheel or drag remaps and neoscroll bound only to keyboard motions
-(`<C-u>` / `<C-d>` / `<C-f>` / `<C-b>` / `<C-y>` / `<C-e>`), so there's
+wheel or drag remaps, so there's
 no custom drag-selection implementation. Compare a session outside the
 multiplexer to isolate the layer involved, then try these workarounds:
 
@@ -742,7 +742,7 @@ multiplexer to isolate the layer involved, then try these workarounds:
 - Disable zellij's mouse mode (dump its config with `zellij setup
   --dump-config`, set `mouse_mode false`) so the terminal handles the mouse
   directly.
-- Prefer keyboard motions for scrolling (the neoscroll maps above) and
+- Prefer keyboard motions for scrolling (such as `<C-d>` and `<C-u>`) and
   Visual mode for selection.
 
 These are tracked in zellij's own issue tracker; check there for the current
