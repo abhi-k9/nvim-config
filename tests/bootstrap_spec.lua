@@ -70,6 +70,7 @@ end
 dofile(%q)
 vim.fn.writefile({ vim.json.encode({
   calls = calls,
+  messages = vim.api.nvim_exec2('messages', { output = true }).output,
   directory_exists = vim.fn.isdirectory(lazypath) == 1,
   owner = vim.fn.filereadable(lazypath .. '/owner') == 1 and vim.fn.readfile(lazypath .. '/owner')[1] or '',
   partials = vim.fn.glob(lazypath .. '.tmp-*', false, true),
@@ -231,6 +232,7 @@ describe("locked first-boot plugin manager", function()
     local result = bootstrap(nil, { existing_incomplete = true })
     assert.equals(0, #result.calls)
     assert.is_true(result.directory_exists)
+    assert.is_truthy(result.messages:find("move the incomplete checkout aside", 1, true))
   end)
 
   it("cleans its partial clone after an ordinary Git failure", function()

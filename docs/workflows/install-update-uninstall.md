@@ -192,6 +192,14 @@ config folder's name by itself. To make it permanent, set `NVIM_APPNAME` in
 your shell profile (`set -gx NVIM_APPNAME nvim-new` in fish's
 `config.fish`), or rename the folders to `nvim`.
 
+### Recover an incomplete lazy.nvim checkout
+
+If startup reports an incomplete lazy.nvim checkout, close editors using that
+data directory and move the exact checkout named in the message to a backup
+location. Start Neovim again with Git and network access to reinstall the
+manager at its locked revision. On an offline system, restore the manager
+from a compatible [offline seed](offline-install.md).
+
 ## Update an installed Git checkout
 
 Quit Neovim and open a shell in its config repository. Run `git status` and

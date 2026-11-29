@@ -16,11 +16,11 @@ local lockfile = config_root .. "/lazy-lock.json"
 -- editor down with it. Options, keymaps and autocmds are already loaded by
 -- the time we get here, so on failure: explain, skip the plugin layer, and
 -- leave a working plain Neovim. The next start retries the clone.
-local function bootstrap_failed(msg)
+local function bootstrap_failed(msg, recovery)
   vim.api.nvim_echo({
     { "lazy.nvim bootstrap failed — starting WITHOUT plugins.\n", "ErrorMsg" },
     { msg, "WarningMsg" },
-    { "\nFix it (install git / check the network), then restart Neovim.", "Normal" },
+    { "\n" .. (recovery or "Fix the reported problem, then restart Neovim."), "Normal" },
   }, true, {})
 end
 
@@ -110,7 +110,10 @@ if not vim.uv.fs_stat(lazypath) then
   end
 end
 if not manager_installed() then
-  bootstrap_failed("Existing lazy.nvim checkout is incomplete: " .. lazypath)
+  bootstrap_failed(
+    "Existing lazy.nvim checkout is incomplete: " .. lazypath,
+    "Close editors using this data directory, move the incomplete checkout aside, then restart Neovim."
+  )
   return
 end
 vim.opt.rtp:prepend(lazypath)
