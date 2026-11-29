@@ -15,7 +15,7 @@ and database filtering. Standalone clients use the same store via the CLI.
 git clone https://github.com/abhi-k9/scoper
 cd scoper
 git fetch origin stage6/recovery
-git checkout --detach c077c30cc4a5fd7d1ef902b3f0ea7e4c8fa23c57
+git checkout --detach a5488be5798c33ab0d33f04519d38df045ee337c
 cargo build --workspace --release --locked
 ```
 
@@ -57,7 +57,7 @@ set `mode = "legacy"`, and restart. Both paths use the same saved scopes.
 If you separately chose portable migration, close the editors, inspect
 `scoper state plan --json`, and use the portable CLI's guarded rollback.
 After either store has subsequent edits, reconcile those edits first. Keep
-a copy of both stores. [Migration and rollback contract](https://github.com/abhi-k9/scoper/blob/c077c30cc4a5fd7d1ef902b3f0ea7e4c8fa23c57/docs/stage3b.md)
+a copy of both stores. [Migration and rollback contract](https://github.com/abhi-k9/scoper/blob/a5488be5798c33ab0d33f04519d38df045ee337c/docs/stage3b.md)
 
 **Recovery.** The opt-in adapter can recover supported malformed state. It
 reports the unique backup path in `:messages`. Failed backups, unsupported
