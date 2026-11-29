@@ -1,12 +1,19 @@
--- Only the image renderer is configured. Loading waits for an explicit preview;
--- all ordinary file reads and document events remain with the existing config.
+local settings = require("config.settings")
+local scroll_enabled = settings.get("mappings.navigation", true)
+  and not settings.get("ui.reduced_motion", false)
+
 return {
   "folke/snacks.nvim",
   lazy = true,
+  event = scroll_enabled and "VeryLazy" or nil,
   opts = function()
     return {
+      scroll = {
+        enabled = scroll_enabled,
+        animate = { duration = { step = 10, total = 155 }, easing = "inOutSine" },
+      },
       image = {
-        enabled = require("config.settings").get("images.enabled", false) == true,
+        enabled = settings.get("images.enabled", false) == true,
         formats = {},
         doc = { enabled = false },
         math = { enabled = false },

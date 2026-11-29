@@ -343,9 +343,7 @@ function M.health()
   if not status.renderer then
     h.warn("snacks.nvim is unavailable or disabled; inspect :Lazy before retrying.")
   end
-  h.info(
-    "Snacks loads on demand; terminal graphics support is checked asynchronously by :ImageOpen."
-  )
+  h.info("Terminal graphics support is checked asynchronously by :ImageOpen.")
   if not status.ui then
     h.info("No terminal UI attached; terminal rendering will use the configured fallback.")
   end
