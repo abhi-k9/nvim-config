@@ -2,7 +2,8 @@
 -- instance stays with its editor overlay, including while another root is active.
 local M = {}
 function M.new(root, fresh)
-  local api = require("scoper.backend").api
+  local backend = require("scoper.backend")
+  local api = backend.state_api or backend.api
   local path = vim.fn.stdpath("data")
     .. "/scoper/"
     .. require("scoper.util").cwd_hash(require("scoper.path").key(root))
@@ -16,13 +17,26 @@ function M.new(root, fresh)
       return nil,
         err,
         code == "state_conflict" and "conflict"
-          or code == "unsupported_schema" and code
+          or (code == "unsupported_schema" or code == "corrupt_state") and code
           or "io_error"
     end
     return result
   end
   local function source()
     local result, err, why = request("state.read")
+    if not result and why == "corrupt_state" and backend.recovery then
+      local plan
+      plan, err, why = request("state.recovery-plan")
+      if plan then
+        result, err, why = request("state.recover", { defaults = fresh() }, plan.version)
+        if result then
+          table.insert(messages, {
+            message = "Scoper: recovered corrupt state. Original saved to " .. result.backup,
+            level = vim.log.levels.WARN,
+          })
+        end
+      end
+    end
     if not result then return { error = err, reason = why } end
     if type(result.exists) ~= "boolean" then
       return {

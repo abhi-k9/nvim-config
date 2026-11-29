@@ -64,6 +64,9 @@ local function discover(opts)
     "matched CLI/library with the Stage 5 literal-root fix required"
   )
   local worker = require("scoper.native_worker")(library)
+  M.recovery = vim.tbl_contains(version.capabilities, "state.recovery-plan")
+    and vim.tbl_contains(version.capabilities, "state.recover")
+  M.state_api = require("scoper.native_transaction")(library) or api
   M.capture, M.api, M.worker, M.library, M.name = capture, api, worker, library, "rust"
 end
 

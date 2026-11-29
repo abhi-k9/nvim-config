@@ -4,19 +4,18 @@ Scope searches to selected directories, files or globs. Optionally select a
 compilation database for clangd, with or without filtering it. Built for
 monorepos and large C/C++ codebases.
 
-## Portable Rust backend (Stage 5 review)
+## Portable Rust backend (Stage 6 review)
 
-The bundled Lua backend is the default while compatibility testing continues.
-To try Rust, build the CLI and LuaJIT library together on the machine that
-will run Neovim. The Stage 4 CLI archive contains only the executable.
-The Stage 5 build includes the literal project-root matcher fix and lossless
-versioned editor writes. [Core review and source](https://github.com/abhi-k9/scoper/pull/1)
+Lua is the default. To try Rust, install the matched CLI and library from a
+trusted Stage 6 native CI archive, or build both from the pinned revision.
+The editor uses the library for scope predicates, local state transactions
+and database filtering. Standalone clients use the same store via the CLI.
 
 ```sh
 git clone https://github.com/abhi-k9/scoper
 cd scoper
-git fetch origin review/stage5-host-compat
-git checkout --detach 4629fb6a64e11fa8a5e717b239dfeb4599b0231c
+git fetch origin stage6/recovery
+git checkout --detach 9dd15020794231f724c6433f1ae201f60abad502
 cargo build --workspace --release --locked
 ```
 
@@ -58,12 +57,17 @@ set `mode = "legacy"`, and restart. Both paths use the same saved scopes.
 If you separately chose portable migration, close the editors, inspect
 `scoper state plan --json`, and use the portable CLI's guarded rollback.
 After either store has subsequent edits, reconcile those edits first. Keep
-a copy of both stores. [Migration and rollback contract](https://github.com/abhi-k9/scoper/blob/4629fb6a64e11fa8a5e717b239dfeb4599b0231c/docs/stage3b.md)
+a copy of both stores. [Migration and rollback contract](https://github.com/abhi-k9/scoper/blob/9dd15020794231f724c6433f1ae201f60abad502/docs/stage3b.md)
 
-**Review limits.** The Rust path rejects malformed legacy documents that the
-Lua path can back up and recover. A damaged immutable database object is
-reported by Rust and requires inspection before regeneration. Use the Lua
-backend for those recovery workflows. [Validation report and cutover gates](https://github.com/abhi-k9/nvim-config/pull/11)
+**Recovery.** The opt-in adapter can recover supported malformed state. It
+reports the unique backup path in `:messages`. Failed backups, unsupported
+schemas and ambiguous partial objects keep saves blocked. Fix the store and
+use `:ScoperReload!` to retry. A damaged regular database cache object is
+regenerated under a per-object lock. The selected source database stays intact.
+
+The Stage 5 installation still works with CLI-backed state transactions and its
+earlier recovery behavior. Warm database latency and full standalone parity
+remain under review. [Stage 5 validation and rollout gates](https://github.com/abhi-k9/nvim-config/pull/11)
 
 ## Idea
 

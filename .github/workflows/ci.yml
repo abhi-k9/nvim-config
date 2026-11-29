@@ -213,7 +213,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: abhi-k9/scoper
-          ref: 4629fb6a64e11fa8a5e717b239dfeb4599b0231c
+          ref: 9dd15020794231f724c6433f1ae201f60abad502
           path: portable-core
           persist-credentials: false
       - uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7 # v1
