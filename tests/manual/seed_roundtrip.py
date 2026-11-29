@@ -1,0 +1,84 @@
+"""Build and restore a native seed using the portable smoke job's locked checkouts."""
+import os
+from pathlib import Path
+import runpy
+import shutil
+import subprocess
+import sys
+import tempfile
+from contextlib import contextmanager
+
+REPO = Path(__file__).resolve().parents[2]
+WINDOWS = os.name == "nt"
+
+
+@contextmanager
+def offline():
+    if sys.platform == "darwin":
+        yield ["sandbox-exec", "-p", "(version 1)(allow default)(deny network-outbound)"]
+        return
+    if not WINDOWS:
+        raise RuntimeError("this fixture exercises native Windows and macOS")
+    # Scope firewall rules to the programs involved in this check. Leave the
+    # Actions runner's own connection available. Always remove our rules.
+    group = f"Neovim seed check {os.getpid()}"
+    programs = {sys.executable}
+    for name in ("nvim", "git", "curl", "wget", "tree-sitter", "pwsh", "powershell"):
+        if shutil.which(name):
+            programs.add(shutil.which(name))
+    def powershell(script, **env):
+        subprocess.run(["powershell", "-NoProfile", "-Command", "$ErrorActionPreference='Stop';" + script],
+                       env=dict(os.environ, RULE_GROUP=group, **env), check=True)
+    try:
+        powershell("$env:RULE_PROGRAMS.Split(';') | ForEach-Object { "
+                   "New-NetFirewallRule -DisplayName $env:RULE_GROUP -Group $env:RULE_GROUP "
+                   "-Direction Outbound -Action Block -Profile Any -Program $_ | Out-Null }",
+                   RULE_PROGRAMS=";".join(programs))
+        yield []
+    finally:
+        powershell("Get-NetFirewallRule -Group $env:RULE_GROUP -ErrorAction SilentlyContinue | Remove-NetFirewallRule")
+
+
+def main():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        cfg = root / "config/nvim"
+        shutil.copytree(REPO, cfg, ignore=shutil.ignore_patterns(".git", "__pycache__", "local.lua"))
+        prefs = runpy.run_path(str(REPO / "scripts/portable-smoke.py"))["PREFERENCES"]
+        (cfg / "local.lua").write_text(prefs, encoding="utf-8")
+        env = dict(os.environ, NVIM_APPNAME="nvim", XDG_CONFIG_HOME=str(cfg.parent),
+                   XDG_DATA_HOME=os.environ["PORTABLE_DATA_HOME"], XDG_STATE_HOME=str(root / "state"),
+                   XDG_CACHE_HOME=str(root / "cache"))
+        fixture = cfg / "tests/manual/seed_roundtrip.lua"
+        def run(*args, prefix=(), **extra):
+            subprocess.run([*prefix, *args], cwd=cfg, env=dict(env, **extra), check=True, timeout=240)
+        def editor(phase, prefix=()):
+            run("nvim", "--headless", "-i", "NONE", "-c",
+                "lua local ok,e=pcall(dofile,vim.env.SEED_FIXTURE); if not ok then print(e); vim.cmd('cquit 1') end",
+                "-c", "qa!", prefix=prefix, SEED_PHASE=phase, SEED_FIXTURE=str(fixture))
+        editor("prepare")
+        seed = [sys.executable, "scripts/offline-seed.py"]
+        run(*seed, "build", "--out-dir", str(root / "transfer"))
+        archive, = [p for p in (root / "transfer").iterdir() if p.suffix != ".sha256"]
+        env["XDG_DATA_HOME"] = str(root / "destination")
+        dest = Path(env["XDG_DATA_HOME"]) / ("nvim-data" if WINDOWS else "nvim")
+        (dest / "lazy").mkdir(parents=True)
+        marker = bytes(range(256))
+        (dest / "lazy/previous").write_bytes(marker)
+        (dest / "unrelated").write_bytes(marker[::-1])
+        probe = "import socket; socket.create_connection(('1.1.1.1',443),4).close()"
+        run(sys.executable, "-c", probe)
+        with offline() as prefix:
+            run(sys.executable, "-c", "import socket\ntry: socket.create_connection(('1.1.1.1',443),4)\nexcept OSError: pass\nelse: raise RuntimeError('network still reachable')", prefix=prefix)
+            run(*seed, "install", str(archive), "--force", prefix=prefix)
+            run(*seed, "check", prefix=prefix)
+            editor("offline", prefix)
+        previous, = dest.parent.rglob("previous")
+        assert previous.read_bytes() == marker and (dest / "unrelated").read_bytes() == marker[::-1]
+        if WINDOWS:
+            editor("reinstall")
+        print("Verified native seed, Lua/JavaScript parsing and highlighting, StyLua, and prior destination bytes.")
+
+
+if __name__ == "__main__":
+    main()
