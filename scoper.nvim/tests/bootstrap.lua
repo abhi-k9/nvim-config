@@ -1,8 +1,9 @@
--- Shared by the standalone Scoper suite and the host config's test init.
+-- Standalone Scoper needs a runner even outside the host configuration.
 -- Publish only a complete clone; concurrent runners own separate staging paths.
 return function()
   if pcall(require, "plenary.busted") then return end
-  local install = vim.fn.stdpath("cache") .. "/test-deps/plenary.nvim"
+  local revision = "765058c20f134d5432c34ee5175d0bcc79945b3d"
+  local install = vim.fn.stdpath("cache") .. "/test-deps/plenary.nvim-" .. revision
   local function ready(path)
     return vim.fn.filereadable(path .. "/lua/plenary/busted.lua") == 1
       and vim.fn.filereadable(path .. "/plugin/plenary.vim") == 1
@@ -20,10 +21,13 @@ return function()
     local out = vim.fn.system({
       "git",
       "clone",
-      "--depth=1",
-      "https://github.com/nvim-lua/plenary.nvim",
+      "--no-checkout",
+      "https://github.com/abhi-k9/plenary.nvim",
       staging,
     })
+    if vim.v.shell_error == 0 then
+      out = vim.fn.system({ "git", "-C", staging, "checkout", "--detach", revision })
+    end
     local cloned = vim.v.shell_error == 0 and ready(staging)
     local published, err
     if cloned and not vim.uv.fs_lstat(install) then
