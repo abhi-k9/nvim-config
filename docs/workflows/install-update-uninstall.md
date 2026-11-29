@@ -211,6 +211,11 @@ Start Neovim, run `:Lazy restore`, wait for it to finish, then restart. This
 uses the plugin revisions shipped with the configuration you pulled. The
 following workflow is for deliberately choosing and publishing newer revisions.
 
+When upgrading from upstream Plenary, preserve any local plugin edits first.
+Run `:Lazy restore plenary.nvim` and restart Neovim. Lazy replaces the old
+origin in its existing plugin slot. Offline users should rebuild the seed
+with the new lockfile after restoring online.
+
 If Bufferline reports `component is not implemented yet` during a restore,
 save your files and quit the editor completely. An open editor can still have
 the previous renderer in memory while loading newly installed modules. If the

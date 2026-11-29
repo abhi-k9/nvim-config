@@ -45,7 +45,7 @@ or `python`.
    ```
 
    It prints `complete: …` (exit 0), or one `missing plugin|mason|parser
-   <name>` line per gap (exit 1). Fix the gaps online (`:Lazy sync`,
+   <name>` line per gap (exit 1). Fix the gaps online (`:Lazy install`,
    `:MasonToolsInstall`, `:TSInstall <lang>`) and check again. Exit 2 means
    the check itself couldn't run: `nvim` isn't on PATH, Neovim errored or
    didn't finish within 5 minutes, or it wrote no report. That never counts
@@ -58,7 +58,12 @@ or `python`.
 
    It writes `nvim-offline-seed_<os>-<arch>_lock-<hash>.zip` on Windows and
    `….tar.gz` on Linux and macOS. The tar.gz keeps executable bits and
-   Mason's symlinks. `<hash>` is the start of `lazy-lock.json`'s SHA-256,
+   Mason's symlinks. For Treesitter's bundled queries, tar archives link to the
+   matching plugin by relative path. A site-only tar seed therefore needs the
+   same plugin on the destination. ZIP archives copy the query files. When
+   updating a ZIP-seeded parser online, use `:TSUninstall <lang>` followed by
+   `:TSInstall <lang>` if the installer cannot replace the copied query directory.
+   `<hash>` is the start of `lazy-lock.json`'s SHA-256,
    so you can tell which config a seed belongs to. Expect around 450 MB.
    Next to it, `<seed>.sha256` holds the seed's SHA-256 (`sha256sum`
    format), which `build` also prints.
@@ -121,8 +126,8 @@ machine and pass it with `--sha256` on the offline one.
       Keep the build source idle and choose an output folder outside the trees
       being packed. If a process was killed, confirm it has exited and inspect
       staging and backups before removing the empty lock directory and retrying.
-   5. Moves `lazy/`, `mason/` and `site/` from there into place. With
-      `--force`, any existing ones are first moved, not merged, to
+   5. Moves the manifest and each included data folder from staging into place. With
+      `--force`, their previous contents are first moved to
       `offline-seed-backup-<date>-*/` in the data folder. This includes a
       link named `lazy`, so nothing is ever written through it. If a move
       fails (often because a running Neovim holds a file), it attempts to undo

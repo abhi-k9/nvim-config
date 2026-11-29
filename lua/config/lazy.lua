@@ -121,6 +121,11 @@ vim.opt.rtp:prepend(lazypath)
 -- ---------------------------------------------------------------------------
 -- Lazy setup
 -- ---------------------------------------------------------------------------
+-- The pinned loader rebuilds runtimepath from existing directories whenever it
+-- loads a plugin. Keep the parser destination visible on the first start,
+-- before any asynchronous installer has created it. A read-only data folder
+-- can still use the bundled parsers.
+pcall(vim.fn.mkdir, vim.fs.joinpath(vim.fn.stdpath("data"), "site"), "p")
 require("lazy").setup({
   lockfile = lockfile,
   -- No plugin here is distributed as a luarocks rock, so lazy.nvim's rocks

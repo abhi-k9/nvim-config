@@ -72,6 +72,8 @@ describe("editing policies", function()
   end)
 
   it("uses the public context API for comment strings", function()
+    vim.api.nvim_set_current_buf(buf)
+    vim.bo.filetype = "lua"
     local name = "ts_context_commentstring"
     local previous = package.loaded[name]
     package.loaded[name] = {
@@ -85,7 +87,23 @@ describe("editing policies", function()
     assert.equals("context %s", value)
   end)
 
+  it("keeps unrelated filetype lookups and large files on the native fallback", function()
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "int n;" })
+    vim.bo.filetype = "c"
+    vim.treesitter.get_parser():parse()
+    assert.equals("// %s", vim.filetype.get_option("c", "commentstring"))
+    assert.equals("-- %s", vim.filetype.get_option("lua", "commentstring"))
+    vim.b.big_file = true
+    assert.equals(
+      vim.api.nvim_get_option_value("commentstring", { filetype = "c" }),
+      vim.filetype.get_option("c", "commentstring")
+    )
+  end)
+
   it("falls back to the filetype comment option when the context plugin is missing", function()
+    vim.api.nvim_set_current_buf(buf)
+    vim.bo.filetype = "lua"
     local name = "ts_context_commentstring"
     local loaded, preload = package.loaded[name], package.preload[name]
     package.loaded[name] = nil
@@ -120,6 +138,22 @@ describe("editing policies", function()
     vim.api.nvim_exec_autocmds("FileType", { group = "user_undo_break", buffer = buf })
     assert.are.equal("", vim.fn.maparg("!", "i"))
     assert.are.equal("custom", vim.fn.maparg(",", "i"))
+  end)
+end)
+
+describe("surround keymaps", function()
+  it("exposes operator motions on first use and retains the search-distance prompt", function()
+    for _, key in ipairs({ "gzf", "gzF" }) do
+      assert.is_truthy(vim.fn.maparg(key, "o", false, true).desc)
+    end
+    local function keys(sequence)
+      vim.api.nvim_feedkeys(vim.keycode(sequence), "xt", false)
+    end
+    keys("gzn<C-u>7<CR>")
+    local surround = require("mini.surround")
+    assert.equals(7, surround.config.n_lines)
+    keys("gzn<Esc>")
+    assert.equals(7, surround.config.n_lines)
   end)
 end)
 

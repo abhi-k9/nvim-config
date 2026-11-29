@@ -571,8 +571,8 @@ These checks are now *enforced*, not just available:
   the runner's bundled pip resource; it downloads no test packages.
 - **Pre-commit hook** — `.githooks/pre-commit` runs luacheck and
   `stylua --check` on the **staged** content of each `*.lua` file (what
-  you're committing, not the working copy), then the doc-sync guards
-  (`scripts/check-docs.sh`, pure grep/diff, no Neovim). It's
+  you're committing, not the working copy), then runs the doc-sync guards on a temporary checkout of the index.
+  The linters also use the staged settings for each tree. It's
   version-controlled but off until you opt in per clone:
   ```bash
   make hooks     # == git config core.hooksPath .githooks
@@ -660,7 +660,9 @@ covered.
 
 The Lua tooling (luacheck, stylua) is covered in the Prerequisites
 section above. Plenary.nvim — the busted-style runner the tests use —
-is fetched on the first run. The runner keeps its own plugin, tool and
+is fetched on the first run. The host uses its Lazy-managed fork for both
+plugins and tests. Standalone Scoper caches its pinned fork by revision.
+The runner keeps its own plugin, tool and
 Plenary caches under `stdpath("cache")/config-tests/`. Both suites use
 temporary config and state directories. The host suite copies the current
 checkout’s runtime files and lockfile there, so a cold install can update
