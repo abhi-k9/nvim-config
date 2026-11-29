@@ -79,7 +79,8 @@ function M.new(root, fresh)
       if blocked or not token then
         err, why = blocked or "reload state before saving", reason or "io_error"
       else
-        result, err, why = request("state.replace", { state = state }, token)
+        result, err, why =
+          request("state.replace", { state = state, editor_fields_only = true }, token)
       end
       if result then
         token = result.version

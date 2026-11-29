@@ -213,7 +213,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: abhi-k9/scoper
-          ref: b01247850cbbd03a68337d5d989553fe2b380263
+          ref: b57697fc4bcb72e368484a348155a6fa888e13f6
           path: portable-core
           persist-credentials: false
       - uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7 # v1
@@ -231,7 +231,7 @@ jobs:
             macOS) exe=scoper; lib=libscoper_nvim.dylib ;;
             *) exe=scoper; lib=libscoper_nvim.so ;;
           esac
-          for mode in legacy rust missing-cli missing-library incompatible; do
+          for mode in legacy rust missing-cli missing-library incompatible incompatible-abi; do
             nvim --clean --headless -i NONE -l scoper.nvim/tests/fixtures/portable_backend.lua "$mode" "$bin/$exe" "$bin/$lib"
           done
 

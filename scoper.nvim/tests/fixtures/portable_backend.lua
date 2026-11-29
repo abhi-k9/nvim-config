@@ -15,6 +15,16 @@ local scoper, state = require("scoper"), require("scoper.state")
 local opts = { mode = mode, executable = exe, library = library }
 if mode == "missing-cli" then opts.executable = exe .. ".missing" end
 if mode == "missing-library" then opts.library = library .. ".missing" end
+if mode == "incompatible-abi" then
+  local ffi = require("ffi")
+  ffi.load = function()
+    return {
+      scoper_matcher_abi = function()
+        return 2
+      end,
+    }
+  end
+end
 if mode == "incompatible" then
   local system = vim.system
   vim.system = function(argv, ...)

@@ -32,6 +32,11 @@ local function discover(opts)
   end
   local version = assert(call({ exe, "version", "--json" }))
   assert(vim.tbl_contains(version.protocols, 1), "expected protocol 1")
+  assert(
+    version.version == "0.1.0"
+      and vim.tbl_contains(version.state_replace_options or {}, "editor_fields_only"),
+    "install the Stage 5 CLI with lossless editor transactions"
+  )
   for _, op in ipairs({ "scope.match", "scope.excluded_directory", "state.read", "state.replace" }) do
     assert(vim.tbl_contains(version.capabilities, op), "missing capability " .. op)
   end
