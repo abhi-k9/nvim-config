@@ -23,15 +23,20 @@ def offline():
     # Actions runner's own connection available. Always remove our rules.
     group = f"Neovim seed check {os.getpid()}"
     programs = {sys.executable, sys._base_executable}
+    git_helpers = Path(subprocess.check_output(["git", "--exec-path"], text=True).strip())
+    programs.update(str(path) for path in git_helpers.glob("git-remote-http*.exe"))
     for name in ("nvim", "git", "curl", "wget", "tree-sitter", "pwsh", "powershell"):
-        if shutil.which(name):
-            programs.add(shutil.which(name))
+        path = shutil.which(name)
+        if path:
+            programs.add(path)
+    programs = sorted({str(Path(path).resolve()) for path in programs})
+
     def powershell(script, **env):
         subprocess.run(["powershell", "-NoProfile", "-Command", "$ErrorActionPreference='Stop';" + script],
                        env=dict(os.environ, RULE_GROUP=group, **env), check=True)
     try:
         powershell("$env:RULE_PROGRAMS.Split(';') | ForEach-Object { "
-                   "New-NetFirewallRule -DisplayName $env:RULE_GROUP -Group $env:RULE_GROUP "
+                   "Write-Host ('Blocking ' + $_); New-NetFirewallRule -DisplayName $env:RULE_GROUP -Group $env:RULE_GROUP "
                    "-Direction Outbound -Action Block -Profile Any -Program $_ | Out-Null }",
                    RULE_PROGRAMS=";".join(programs))
         yield []
@@ -66,6 +71,9 @@ def main():
         run(*seed, "build", "--out-dir", str(root / "transfer"))
         archive, = [p for p in (root / "transfer").iterdir() if p.suffix != ".sha256"]
         env["XDG_DATA_HOME"] = str(root / "destination")
+        # The destination must start using only the transferred data and a fresh cache.
+        env["XDG_CACHE_HOME"] = str(root / "destination-cache")
+        env["XDG_STATE_HOME"] = str(root / "destination-state")
         dest = Path(env["XDG_DATA_HOME"]) / ("nvim-data" if WINDOWS else "nvim")
         (dest / "lazy").mkdir(parents=True)
         marker = bytes(range(256))

@@ -15,6 +15,7 @@ if phase == "prepare" then
 elseif phase == "reinstall" then
   ts.uninstall({ "javascript" }):wait(60000)
   assert(not vim.uv.fs_stat(site .. "/queries/javascript"), "ZIP queries survived uninstall")
+  assert(not vim.uv.fs_stat(site .. "/parser/javascript.so"), "parser survived uninstall")
   ts.install({ "javascript" }):wait(120000)
 end
 
@@ -30,10 +31,20 @@ for _, lang in ipairs(langs) do
     false,
     { lang == "lua" and "return 42" or "const x = 42;" }
   )
+  local query = vim.fs.joinpath(site, "queries", lang, "highlights.scm")
+  local real_query = vim.fs.normalize(assert(vim.uv.fs_realpath(query), query))
+  local data = vim.fs.normalize(assert(vim.uv.fs_realpath(vim.fn.stdpath("data"))))
+  assert(
+    vim.fs.relpath(data, real_query),
+    "queries outside the active data directory: " .. real_query
+  )
+  assert(vim.treesitter.query.get(lang, "highlights"))
   vim.treesitter.start(buf, lang)
   assert(vim.treesitter.highlighter.active[buf])
   local tree = vim.treesitter.get_parser(buf, lang):parse()[1]
   assert(not tree:root():has_error())
   vim.api.nvim_buf_delete(buf, { force = true })
 end
-assert(vim.system({ "stylua", "--version" }):wait(5000).code == 0)
+local stylua = vim.fn.exepath("stylua")
+assert(vim.fs.relpath(vim.fs.joinpath(vim.fn.stdpath("data"), "mason"), stylua), stylua)
+assert(vim.system({ stylua, "--version" }):wait(5000).code == 0)
