@@ -147,9 +147,9 @@
       "request": "launch",
       "program": "${workspaceFolder}/build/Debug/app",
 
-      // Each token is a separate array element. This is equivalent to:
-      //   ./app --config tests/integration.toml --verbose
-      "args": ["--config", "tests/integration.toml", "--verbose"],
+      // Each element is one argument. From tests/fixtures, ../integration.toml
+      // resolves to the project's tests/integration.toml.
+      "args": ["--config", "../integration.toml", "--verbose"],
 
       // Run from the fixtures dir so the program's relative paths resolve.
       "cwd": "${workspaceFolder}/tests/fixtures",

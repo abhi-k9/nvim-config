@@ -18,6 +18,11 @@
 -- on PATH work without either installer. Where no configured external
 -- formatter is available, `<leader>cf` uses LSP formatting if a client offers it.
 
+-- A copied npm launcher can remain executable after Node is removed.
+local function has_node()
+  return vim.fn.executable("node") == 1
+end
+
 return {
   -- =========================================================================
   -- conform.nvim — the formatter runner.
@@ -56,7 +61,9 @@ return {
       {
         "<leader>cf",
         function()
-          require("conform").format({ async = true })
+          -- Finish the explicit operation before returning to editing. The
+          -- locked async LSP fallback can outlive its buffer-local listener.
+          require("conform").format({ async = false })
         end,
         mode = { "n", "x" },
         desc = "Format buffer/selection",
@@ -127,6 +134,8 @@ return {
 
       -- Formatter-specific tweaks.
       formatters = {
+        prettierd = { condition = has_node },
+        prettier = { condition = has_node },
         -- Visual-selection formatting (<leader>cf in x mode): conform's
         -- built-in passes the offset of the selection's LAST character as
         -- --range-end, but stylua only reformats statements that end BEFORE

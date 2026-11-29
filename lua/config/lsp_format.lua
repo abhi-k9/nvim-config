@@ -33,7 +33,7 @@ function M.format(buf, opts)
   end
   state.cancel = finish
   state.autocmd = vim.api.nvim_create_autocmd(
-    { "BufUnload", "BufWipeout", "BufFilePost", "LspDetach" },
+    { "BufWritePre", "BufUnload", "BufWipeout", "BufFilePost", "LspDetach" },
     {
       buffer = buf,
       callback = function(ev)

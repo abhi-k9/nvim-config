@@ -54,10 +54,18 @@ io.stdout:write("sidebar widths preserved\n")
     body
   )
   vim.fn.writefile(vim.split(script, "\n", { plain = true }), dir .. "/probe.lua")
+  -- Controls redraw the winbar. Start an editor with a screen before running
+  -- the probe, as in a real session (standalone -l mode has no UI startup).
+  local run_probe = [[lua
+    local ok, err = xpcall(dofile, debug.traceback, vim.env.SIDEBAR_PROBE)
+    if not ok then io.stderr:write(err) end
+    vim.cmd(ok and "qa!" or "cquit 1")
+  ]]
   local result = vim
-    .system({ vim.v.progpath, "--headless", "--noplugin", "-u", "NONE", "-l", dir .. "/probe.lua" }, {
+    .system({ vim.v.progpath, "--headless", "--noplugin", "-u", "NONE", "-c", run_probe }, {
       text = true,
       env = {
+        SIDEBAR_PROBE = dir .. "/probe.lua",
         XDG_CONFIG_HOME = dir .. "/config",
         XDG_DATA_HOME = dir .. "/data",
         XDG_STATE_HOME = dir .. "/state",
@@ -67,6 +75,7 @@ io.stdout:write("sidebar widths preserved\n")
     })
     :wait(10000)
   vim.fn.delete(dir, "rf")
+  assert.equals(0, result.signal, result.stderr)
   assert.equals(0, result.code, (result.stderr or "") .. (result.stdout or ""))
   assert.is_truthy(result.stdout:find("sidebar widths preserved", 1, true))
 end
@@ -80,6 +89,38 @@ for _ = 1, 4 do
   ui.close()
   width(side, 32)
 end
+]=])
+  end)
+
+  it("preserves a restarted session's layout while the old close callback drains", function()
+    scenario([=[
+local dap = require("dap")
+local spec = dofile(vim.fn.getcwd() .. "/lua/plugins/dap.lua")[3]
+spec.config(nil, spec.opts)
+local roots = dap.sessions()
+local previous = { on_close = {} }
+roots[1] = previous
+dap.listeners.before.launch.dapui_config(previous)
+previous.closed, roots[1] = true, nil
+previous.on_close.dapui_config()
+local current = { on_close = {} }
+roots[2] = current
+dap.listeners.before.launch.dapui_config(current)
+ui.close({ layout = 1 })
+vim.api.nvim_win_set_width(side, 38)
+local windows = vim.api.nvim_tabpage_list_wins(0)
+local refresh = assert(dap.listeners.after.event_stopped.dapui_controls)
+local close = assert(current.on_close.dapui_config)
+local drained = false
+vim.schedule(function() drained = true end)
+assert(vim.wait(1000, function() return drained end))
+assert(vim.deep_equal(windows, vim.api.nvim_tabpage_list_wins(0)))
+assert(vim.api.nvim_get_current_win() == editor)
+width(side, 38)
+assert(dap.listeners.after.event_stopped.dapui_controls == refresh)
+assert(current.on_close.dapui_config == close)
+refresh()
+roots[2] = nil
 ]=])
   end)
 

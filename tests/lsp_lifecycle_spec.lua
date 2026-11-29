@@ -168,6 +168,33 @@ describe("LSP buffer and capability lifecycle", function()
     )
   end)
 
+  it("releases only unsupported mappings in the detaching buffer", function()
+    local first, second = buffer(nil), buffer(nil)
+    vim.keymap.set("n", "gD", "gx", { buffer = first, desc = "Filetype mapping" })
+    local leaving = client(9111, { inlayHintProvider = true })
+    local serving = client(9112)
+    attach(first, leaving)
+    attach(second, leaving)
+    attach(second, serving)
+    local function mapping(buf, key)
+      return vim.api.nvim_buf_call(buf, function()
+        return vim.fn.maparg(key, "n", false, true)
+      end)
+    end
+    vim.keymap.set("n", "gy", "gx", { buffer = first, desc = "Project mapping" })
+    vim.lsp.get_clients = function(filter)
+      return filter.bufnr == first and { leaving } or { leaving, serving }
+    end
+    for _, buf in ipairs({ second, first }) do
+      vim.api.nvim_exec_autocmds("LspDetach", { buffer = buf, data = { client_id = leaving.id } })
+    end
+    assert.is_nil(mapping(first, "gd").buffer)
+    assert.equals("Filetype mapping", mapping(first, "gD").desc)
+    assert.equals("Project mapping", mapping(first, "gy").desc)
+    assert.equals("LSP: Definition", mapping(second, "gd").desc)
+    assert.is_nil(mapping(second, "<leader>lh").buffer)
+  end)
+
   it("applies linked-editing toggles to clients supported in their other buffers", function()
     local first = buffer(vim.fn.tempname() .. ".html", "html")
     local second = buffer(vim.fn.tempname() .. ".html", "html")

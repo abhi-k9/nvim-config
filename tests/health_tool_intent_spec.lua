@@ -134,6 +134,9 @@ describe("health reports effective tool intent", function()
   it("reports custom server package identities from loaded registry metadata", function()
     package.loaded["mason-lspconfig"] = nil
     package.loaded["mason-registry"] = {
+      is_installed = function()
+        return false
+      end,
       get_all_package_specs = function()
         return { { name = "dockerfile-language-server", neovim = { lspconfig = "dockerls" } } }
       end,

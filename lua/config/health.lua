@@ -14,12 +14,7 @@
 -- healthcheck surfaces those in one place.
 --
 -- SCOPE. It checks system/runtime prerequisites, state-directory access,
--- selected C/C++ tools and recorded optional-install skips. It does NOT
--- re-verify the language servers / formatters / debug adapters that Mason
--- installs into its own prefix — that is `:checkhealth mason`'s job, and
--- duplicating package inventory here would drift. Where a tool can come
--- from either PATH or Mason (clangd, stylua, …) presence on PATH is treated
--- as sufficient and Mason is pointed to otherwise.
+-- selected C/C++ tools, installer skips and incomplete selected Mason packages.
 -- =============================================================================
 
 local M = {}
@@ -423,8 +418,21 @@ function M.check()
   -- ── Mason-managed tooling (delegated) ─────────────────────────────────────
   h.start("Mason-managed servers / formatters / debug adapters")
   if intent_error then h.error("Cannot resolve selected tool requirements: " .. intent_error) end
+  local registry = mason_ok and require("mason-registry")
   for name, item in pairs(requested) do
-    if not item.enabled then h.info("Intentionally disabled Mason package: " .. name) end
+    if not item.enabled then
+      h.info("Intentionally disabled Mason package: " .. name)
+    elseif registry and registry.is_installed(name) then
+      local problem = intent.installed_problem(registry, name, item.version)
+      if problem then
+        local target = item.version and (name .. "@" .. item.version) or name
+        h.warn("Mason package " .. name .. ": " .. problem, {
+          "Reinstall with :MasonInstall --force "
+            .. target
+            .. " and run :checkhealth config again.",
+        })
+      end
+    end
   end
   if mason_ok then
     h.ok("mason.nvim is available")
@@ -432,8 +440,7 @@ function M.check()
       "Mason installs the language servers (ensure_installed in "
         .. "lua/plugins/lsp.lua) and the formatters and debug adapters "
         .. "(ensure_installed in lua/plugins/formatting.lua). Verify them with "
-        .. ":Mason and :checkhealth mason rather than here — this check only "
-        .. "covers the system-level deps above."
+        .. ":Mason and :checkhealth mason."
     )
   else
     h.warn("mason.nvim not loaded", { "Run once after startup so lazy.nvim can install it." })
