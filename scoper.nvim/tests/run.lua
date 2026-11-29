@@ -71,7 +71,12 @@ if stat.type == "file" then
     :wait(60000)
   io.stdout:write(result.stdout or "")
   io.stderr:write(result.stderr or "")
-  vim.cmd(("cquit %d"):format(result.code ~= 0 and 1 or 0))
+  if result.code == 124 then
+    io.stderr:write(("tests: %s timed out after 60 seconds\n"):format(target))
+  elseif result.signal ~= 0 then
+    io.stderr:write(("tests: %s terminated by signal %d\n"):format(target, result.signal))
+  end
+  vim.cmd(("cquit %d"):format((result.code ~= 0 or result.signal ~= 0) and 1 or 0))
   return
 end
 require("plenary.test_harness").test_directory(target, {

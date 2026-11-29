@@ -59,6 +59,22 @@ local function current_file_history(pin_local, selection)
   vim.api.nvim_cmd(command, {})
 end
 
+-- Gitsigns clears its status and emits GitSignsUpdate on detach. Release
+-- only mappings still owned by this attachment, including in hidden buffers.
+local attached_maps = {}
+local function clear_hunk_maps(buf)
+  local maps = attached_maps[buf]
+  attached_maps[buf] = nil
+  for mode, owned in pairs(maps) do
+    for _, mapping in ipairs(vim.api.nvim_buf_get_keymap(buf, mode)) do
+      local rhs = owned[mapping.lhsraw]
+      if rhs and rhs == (mapping.callback or mapping.rhs) then
+        vim.keymap.del(mode, mapping.lhs, { buffer = buf })
+      end
+    end
+  end
+end
+
 return {
   -- -------------------------------------------------------------------------
   -- gitsigns — the most-used git plugin. Sign column markers, blame,
@@ -67,6 +83,26 @@ return {
   {
     "lewis6991/gitsigns.nvim",
     event = { "BufReadPre", "BufNewFile" },
+    config = function(_, opts)
+      local group = vim.api.nvim_create_augroup("user_gitsigns_maps", { clear = true })
+      vim.api.nvim_create_autocmd("User", {
+        group = group,
+        pattern = "GitSignsUpdate",
+        callback = function(event)
+          local buf = event.data and event.data.buffer
+          if buf and attached_maps[buf] and not vim.b[buf].gitsigns_status_dict then
+            clear_hunk_maps(buf)
+          end
+        end,
+      })
+      vim.api.nvim_create_autocmd("BufUnload", {
+        group = group,
+        callback = function(event)
+          if attached_maps[event.buf] then clear_hunk_maps(event.buf) end
+        end,
+      })
+      require("gitsigns").setup(opts)
+    end,
     opts = {
       signs = {
         -- stylua: ignore start
@@ -83,8 +119,14 @@ return {
 
       on_attach = function(buffer)
         local gs = package.loaded.gitsigns
+        local maps = {}
+        attached_maps[buffer] = maps
         local function map(mode, lhs, rhs, desc)
           vim.keymap.set(mode, lhs, rhs, { buffer = buffer, desc = "Git: " .. desc })
+          for _, m in ipairs(type(mode) == "table" and mode or { mode }) do
+            maps[m] = maps[m] or {}
+            maps[m][vim.keycode(lhs)] = rhs
+          end
         end
 
         -- Navigation between hunks. The function form respects diff-mode and

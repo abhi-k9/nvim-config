@@ -108,22 +108,6 @@ return {
       local ts = require("nvim-treesitter")
       ts.setup()
 
-      -- Install any missing parsers in the background. Deferring to the
-      -- next event-loop tick lets the rest of startup finish first so
-      -- nvim is interactive sooner. install() does its own up-to-date
-      -- check, so this is a near-instant no-op when nothing is missing.
-      -- Skip builds without the CLI, compiler, curl, or tar rather than
-      -- failing for every parser on each launch. :checkhealth config keeps
-      -- the missing-prerequisite report available without startup popups.
-      if
-        require("config.tool_intent").parser_provisioning(opts.parsers)
-        and require("config.tooling").parsers_ready()
-      then
-        vim.defer_fn(function()
-          require("nvim-treesitter").install(opts.parsers)
-        end, 0)
-      end
-
       -- Enable highlighting (and optional indent) on every FileType.
       -- pcall'd so filetypes without an installed parser don't throw —
       -- common on first launch before install() finishes in the
@@ -155,9 +139,46 @@ return {
       -- earliest. Opt out with `vim.g.treesitter_auto_install = false`.
       local state = {} -- lang -> { status = "pending" | "failed" | "unavailable", at = os.time() }
       local RETRY_AFTER = 300
+      -- The startup batch owns its selected languages until it completes. The
+      -- installer reports one result for the batch, so probe each requested
+      -- language separately (a different language may have failed).
+      local startup, waiting = {}, {}
+      if
+        require("config.tool_intent").parser_provisioning(opts.parsers)
+        and require("config.tooling").parsers_ready()
+      then
+        for _, lang in ipairs(opts.parsers) do
+          startup[lang] = true
+        end
+        vim.defer_fn(function()
+          ts.install(opts.parsers):await(function()
+            vim.schedule(function()
+              startup = {}
+              for buf, lang in pairs(waiting) do
+                if
+                  vim.api.nvim_buf_is_loaded(buf)
+                  and not vim.b[buf].big_file
+                  and vim.treesitter.language.get_lang(vim.bo[buf].filetype) == lang
+                then
+                  if vim.treesitter.language.add(lang) then
+                    attach(buf)
+                  else
+                    state[lang] = { status = "failed", at = os.time() }
+                  end
+                end
+              end
+              waiting = {}
+            end)
+          end)
+        end, 0)
+      end
       local function maybe_install(buf)
         local ft = vim.bo[buf].filetype
         local lang = vim.treesitter.language.get_lang(ft)
+        if startup[lang] then
+          if not vim.treesitter.highlighter.active[buf] then waiting[buf] = lang end
+          return
+        end
         if
           not lang
           or not require("config.tool_intent").parser_provisioning(opts.parsers)

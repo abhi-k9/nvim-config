@@ -56,9 +56,24 @@ return {
     },
     init = function()
       local get_option = vim.filetype.get_option
+      local function cursor_language_matches(filetype)
+        local lang = vim.treesitter.language.get_lang(filetype)
+        if lang == vim.treesitter.language.get_lang(vim.bo.filetype) then return true end
+        -- Native gc also asks about injected filetypes. Only use the cursor
+        -- context for that language when its tree covers the comment position.
+        local parser = vim.treesitter.get_parser()
+        if not parser then return false end
+        local row = vim.fn.line(".") - 1
+        local col = math.max(0, vim.fn.match(vim.api.nvim_get_current_line(), [[\S]]))
+        return parser:language_for_range({ row, col, row, col }):lang() == lang
+      end
       ---@diagnostic disable-next-line: duplicate-set-field
       vim.filetype.get_option = function(filetype, option)
-        if option == "commentstring" then
+        if
+          option == "commentstring"
+          and not vim.b.big_file
+          and cursor_language_matches(filetype)
+        then
           local ok, context = pcall(require, "ts_context_commentstring")
           if ok then
             local result = context.calculate_commentstring()
@@ -264,35 +279,22 @@ return {
   -- -------------------------------------------------------------------------
   {
     "nvim-mini/mini.surround",
-    keys = function(_, keys)
-      -- Set the mappings explicitly so which-key can describe them.
-      -- Must match opts.mappings below.
-      local maps = {
-        gza = "Add",
-        gzd = "Delete",
-        gzr = "Replace",
-        gzf = "Find",
-        gzF = "Find left",
-        gzh = "Highlight",
-        gzn = "Update n_lines",
-      }
-      -- Visual mode only where mini.surround actually maps it (add and the
-      -- two finds). Advertising gzd/gzr/gzh/gzn in visual mode made
-      -- which-key offer them there, and since mini has no such visual
-      -- maps, `gzd` on a selection fell through to Vim: `gz` is no command
-      -- and the trailing `d` DELETED the selection.
-      local visual = { gza = true, gzf = true, gzF = true }
-      local out = {}
-      for k, desc in pairs(maps) do
-        out[#out + 1] = { k, mode = visual[k] and { "n", "x" } or "n", desc = "Surround " .. desc }
-      end
-      -- Extend rather than replace: `keys` holds whatever lazy.nvim
-      -- merged from other specs for this plugin (none today, but
-      -- discarding the parameter silently would eat them if a second
-      -- spec fragment ever added one — and luacheck rightly flagged
-      -- the unused argument). Same pattern LazyVim uses here.
-      return vim.list_extend(out, keys or {})
-    end,
+    -- Match the pinned plugin's modes so the first use works before setup.
+    keys = {
+      { "gza", mode = { "n", "x" }, desc = "Surround Add" },
+      { "gzd", desc = "Surround Delete" },
+      { "gzr", desc = "Surround Replace" },
+      { "gzf", mode = { "n", "x", "o" }, desc = "Surround Find" },
+      { "gzF", mode = { "n", "x", "o" }, desc = "Surround Find left" },
+      { "gzh", desc = "Surround Highlight" },
+      {
+        "gzn",
+        function()
+          require("mini.surround").update_n_lines()
+        end,
+        desc = "Surround search distance",
+      },
+    },
     opts = {
       mappings = {
         -- stylua: ignore start
@@ -302,7 +304,6 @@ return {
         find_left      = "gzF",
         highlight      = "gzh",
         replace        = "gzr",
-        update_n_lines = "gzn",
         -- stylua: ignore end
       },
     },
