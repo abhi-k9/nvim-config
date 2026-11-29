@@ -60,10 +60,12 @@ local function history_picker(jumps, title, results_title)
     .new(opts, {
       prompt_title = title,
       results_title = results_title or "History # (oldest = 1) | F1: keys",
-      attach_mappings = function()
+      attach_mappings = function(prompt)
+        local state = require("telescope.actions.state")
         require("telescope.actions.set").edit:replace_if(function()
-          local entry = require("telescope.actions.state").get_selected_entry()
+          local entry = state.get_selected_entry()
           if not entry then return false end
+          local picker = state.get_current_picker(prompt)
           local buf = entry.bufnr
           if not vim.api.nvim_buf_is_valid(buf) then return true end
           -- Jumplists can refer to unloaded files. Load only the chosen
@@ -73,7 +75,9 @@ local function history_picker(jumps, title, results_title)
             local ok = pcall(vim.fn.bufload, buf)
             if not ok or not vim.api.nvim_buf_is_loaded(buf) then return true end
           end
-          return entry.lnum > vim.api.nvim_buf_line_count(buf)
+          -- Loading the target can itself close the originating window.
+          return not vim.api.nvim_win_is_valid(picker.original_win_id)
+            or entry.lnum > vim.api.nvim_buf_line_count(buf)
         end, function()
           vim.notify("History location is no longer available", vim.log.levels.INFO)
         end)

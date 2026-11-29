@@ -63,6 +63,41 @@ describe("jumplist picker presentation", function()
     vim.api.nvim_buf_delete(buf, { force = true })
     assert.is_true(ok, err)
   end)
+  it("keeps another split untouched when the history picker's origin closes", function()
+    require("lazy").load({ plugins = { "telescope.nvim" } })
+    local survivor = vim.api.nvim_get_current_win()
+    local original = vim.api.nvim_win_get_buf(survivor)
+    vim.cmd("new")
+    local origin = vim.api.nvim_get_current_win()
+    local target = vim.api.nvim_get_current_buf()
+    local getjumplist = vim.fn.getjumplist
+    vim.fn.getjumplist = function()
+      return { { { bufnr = target, lnum = 1, col = 0 } }, 1 }
+    end
+    local prompt
+    local ok, err = pcall(function()
+      for _, key in ipairs(require("plugins.finder")[1].keys) do
+        if key[1] == "<leader>fj" then key[2]() end
+      end
+      prompt = vim.api.nvim_get_current_buf()
+      local picker = require("telescope.actions.state").get_current_picker(prompt)
+      assert.is_true(vim.wait(1000, function()
+        return picker.manager and picker.manager:num_results() == 1
+      end))
+      vim.api.nvim_win_close(origin, false)
+      require("telescope.actions").select_default(prompt)
+      assert.equals(original, vim.api.nvim_win_get_buf(survivor))
+      assert.equals(prompt, vim.api.nvim_get_current_buf())
+    end)
+    vim.fn.getjumplist = getjumplist
+    if prompt and vim.api.nvim_buf_is_valid(prompt) then
+      require("telescope.actions").close(prompt)
+    end
+    if vim.api.nvim_win_is_valid(origin) then vim.api.nvim_win_close(origin, true) end
+    vim.api.nvim_buf_delete(target, { force = true })
+    assert.is_true(ok, tostring(err))
+  end)
+
   it("searches current-buffer changes and opens the exact byte column", function()
     require("lazy.core.loader").load("telescope.nvim", { cmd = "jumplist test" })
     local previous, getchangelist = vim.api.nvim_get_current_win(), vim.fn.getchangelist

@@ -73,15 +73,20 @@ Neovim writes `shada/main.shada` when it quits. Two problems come up:
 
 - **"E138: All main.shada.tmp.X files exist, cannot write ShaDa file"**
   on quit. Earlier Neovims that were killed while writing left temporary
-  files behind. Quit every Neovim, then delete only the temporary files:
+  files behind. Quit every Neovim using this state directory. The temporary
+  filenames end in one lowercase letter, from `.tmp.a` through `.tmp.z`.
 
   ```powershell
   Get-ChildItem -LiteralPath (Join-Path $nvimState 'shada') -Filter 'main.shada.tmp.*' -File |
+    Where-Object { $_.Name -cmatch '^main\.shada\.tmp\.[a-z]$' } |
     ForEach-Object { Remove-Item -LiteralPath $_.FullName }
   ```
 
   ```sh
-  rm -f "${nvim_state:?Resolve the Neovim state directory first}/shada/main.shada.tmp."*
+  for suffix in a b c d e f g h i j k l m n o p q r s t u v w x y z; do
+    tmp="${nvim_state:?Resolve the Neovim state directory first}/shada/main.shada.tmp.$suffix"
+    if [ -f "$tmp" ] && [ ! -L "$tmp" ]; then rm -f "$tmp"; fi
+  done
   ```
 
 - **Stale marks, registers or recent files.** Inside Neovim, `:delmarks!`
@@ -105,7 +110,8 @@ see [session policy](../search-session-configuration.md#sessions-and-global-buff
 Sessions keep file names, window/tab layout and selected local state, not unsaved
 contents or running terminals/debuggees. They are executable Vim scripts, so do
 not restore a session file from an untrusted source. Save files and keep recovery
-data independently of sessions.
+data independently of sessions. Restoring a session in a running editor keeps
+modified buffers in memory. You can find hidden edits with `:ls!`.
 
 - Current project: `<leader>wD` or `:AutoSession delete`.
   Deleting the active session also disables auto-saving for the rest of that
