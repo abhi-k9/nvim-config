@@ -121,6 +121,10 @@ return {
     -- Only the :AutoSession command; the Session* aliases print a
     -- deprecation notice on every use.
     legacy_cmds = false,
+    -- Restoring another project wipes existing buffers, including hidden edits.
+    preserve_buffer_on_restore = function(buf)
+      return vim.bo[buf].modified
+    end,
     auto_save = require("config.settings").get("sessions.auto_save", true),
     auto_restore = require("config.settings").get("sessions.auto_restore", true),
     -- Launched with files (`nvim foo.c`)? auto-session's default is to

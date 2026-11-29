@@ -26,14 +26,14 @@ vim.api.nvim_create_autocmd("TextYankPost", {
 vim.api.nvim_create_autocmd("BufReadPost", {
   group = augroup("last_loc"),
   callback = function(args)
-    local exclude = { "gitcommit", "gitrebase" }
     local buf = args.buf
+    local mark = vim.api.nvim_buf_get_mark(buf, '"')
+    if mark[1] == 0 or mark[1] > vim.api.nvim_buf_line_count(buf) then return end
+    local cursor = vim.api.nvim_win_get_cursor(0)
+    if mark[1] == cursor[1] and mark[2] == cursor[2] then return end
     local ft = vim.bo[buf].filetype
     if ft == "" then ft = vim.filetype.match({ buf = buf }) or "" end
-    if vim.tbl_contains(exclude, ft) then return end
-    local mark = vim.api.nvim_buf_get_mark(buf, '"')
-    local lcount = vim.api.nvim_buf_line_count(buf)
-    if mark[1] > 0 and mark[1] <= lcount then pcall(vim.api.nvim_win_set_cursor, 0, mark) end
+    if ft ~= "gitcommit" and ft ~= "gitrebase" then pcall(vim.api.nvim_win_set_cursor, 0, mark) end
   end,
 })
 
