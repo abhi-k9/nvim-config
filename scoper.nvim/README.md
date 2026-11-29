@@ -16,7 +16,7 @@ versioned editor writes. [Core review and source](https://github.com/abhi-k9/sco
 git clone https://github.com/abhi-k9/scoper
 cd scoper
 git fetch origin review/stage5-host-compat
-git checkout --detach b57697fc4bcb72e368484a348155a6fa888e13f6
+git checkout --detach 4629fb6a64e11fa8a5e717b239dfeb4599b0231c
 cargo build --workspace --release --locked
 ```
 
@@ -58,7 +58,7 @@ set `mode = "legacy"`, and restart. Both paths use the same saved scopes.
 If you separately chose portable migration, close the editors, inspect
 `scoper state plan --json`, and use the portable CLI's guarded rollback.
 After either store has subsequent edits, reconcile those edits first. Keep
-a copy of both stores. [Migration and rollback contract](https://github.com/abhi-k9/scoper/blob/b57697fc4bcb72e368484a348155a6fa888e13f6/docs/stage3b.md)
+a copy of both stores. [Migration and rollback contract](https://github.com/abhi-k9/scoper/blob/4629fb6a64e11fa8a5e717b239dfeb4599b0231c/docs/stage3b.md)
 
 **Review limits.** The Rust path rejects malformed legacy documents that the
 Lua path can back up and recover. A damaged immutable database object is

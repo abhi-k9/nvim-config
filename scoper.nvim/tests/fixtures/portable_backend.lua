@@ -17,7 +17,9 @@ if mode == "missing-cli" then opts.executable = exe .. ".missing" end
 if mode == "missing-library" then opts.library = library .. ".missing" end
 if mode == "incompatible-abi" then
   local ffi = require("ffi")
-  ffi.load = function()
+  local load_library = ffi.load
+  ffi.load = function(path, ...)
+    if path ~= library then return load_library(path, ...) end
     return {
       scoper_matcher_abi = function()
         return 2
@@ -115,6 +117,11 @@ assert(events[#events].scope == "default" and scoper.lualine())
 if mode == "rust" then
   root = scoper.snapshot().root
   local read = assert(backend.api(root, "state.read"))
+  local expected_key = require("scoper.util").cwd_hash(require("scoper.path").key(root))
+  assert(
+    vim.fs.basename(vim.fs.normalize(read.path)) == expected_key .. ".json",
+    "legacy store key differs"
+  )
   local lock = read.path .. ".lock"
   vim.fn.mkdir(lock, "p")
   vim.fn.writefile({ "fixture" }, lock .. "/owner-fixture")
