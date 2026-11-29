@@ -137,6 +137,8 @@ function M.write_filtered_compile_commands(opts)
     end
     if not same_context then
       failure = "project, scope or database selection kept changing while filtering"
+    elseif res.stale_output then
+      failure = "filtered database kept changing during publication"
     elseif
       not res.stale_source and (not job or Cdb.same_stamp(job.meta.source, Cdb.stamp(job.cc)))
     then
@@ -382,7 +384,7 @@ local function run_in_background(job, cb, opts)
     cb(ok and res or { info = "filter failed: " .. tostring(res) })
   end
 
-  local made, mkdir_error = pcall(vim.fn.mkdir, job.out_dir, "p")
+  local made, mkdir_error = Util.ensure_directory(job.out_dir)
   if not made then
     cleanup("failed (cannot create cache directory)")
     return cb({

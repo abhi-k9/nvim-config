@@ -169,7 +169,7 @@ function M.run(job)
   local out_path = result_dir .. "/compile_commands.json"
   if source_changed(job) then return stale_result() end
 
-  local made, mkdir_error = pcall(vim.fn.mkdir, result_dir, "p")
+  local made, mkdir_error = Util.ensure_directory(result_dir)
   if not made then
     return {
       info = "cannot create filter cache: " .. tostring(mkdir_error),
@@ -194,7 +194,7 @@ function M.run(job)
     if not out_stamp then
       return {
         info = "filtered database changed during publication",
-        warn = "Scoper: filter cache publication failed verification",
+        stale_output = true,
       }
     end
   end
