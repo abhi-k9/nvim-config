@@ -236,8 +236,9 @@ jobs:
           done
           py=$(command -v python3 || command -v python)
           "$py" portable-core/validation/paired.py . "$bin/$exe" "$bin/$lib" > paired.json
+          "$py" -c 'import json; print("::notice title=Paired p95 in milliseconds::" + json.dumps(json.load(open("paired.json"))["p95_ms"]))'
       - name: Upload paired headless latency samples
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: scoper-latency-${{ runner.os }}-${{ runner.arch }}
           path: paired.json
