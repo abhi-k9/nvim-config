@@ -64,6 +64,7 @@ assert(scoper.use("default").persisted)
 assert(captured("src/a") and not captured("other/a") and scoper.matcher()("other/a"))
 assert(events[#events].scope == "default" and scoper.lualine())
 if mode == "rust" then
+  root = scoper.snapshot().root
   local read = assert(backend.api(root, "state.read"))
   local lock = read.path .. ".lock"
   vim.fn.mkdir(lock, "p")

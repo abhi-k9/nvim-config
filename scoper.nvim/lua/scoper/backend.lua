@@ -8,12 +8,12 @@ local function discover(opts)
   assert(
     type(exe) == "string"
       and vim.fn.executable(exe) == 1
-      and require("scoper.path").is_absolute(exe),
+      and require("scoper.path").is_absolute(vim.fs.normalize(exe)),
     "set backend.executable to the absolute CLI path"
   )
   local library = opts.library
   assert(
-    type(library) == "string" and require("scoper.path").is_absolute(library),
+    type(library) == "string" and require("scoper.path").is_absolute(vim.fs.normalize(library)),
     "set backend.library to the absolute matched library path"
   )
   local function call(argv, request)
@@ -45,15 +45,18 @@ local function discover(opts)
     })
   end
   local capture = require("scoper.native").load(library)
-  local root = vim.fn.getcwd(-1, -1)
-  local probe = { enabled = true, definition = { include = { "." }, exclude = { "ignored" } } }
+  local root = vim.fs.joinpath(vim.fn.getcwd(-1, -1), "scoper[probe]")
+  local probe =
+    { enabled = true, definition = { include = { "src/**/*.c" }, exclude = { "ignored" } } }
   local native = capture(root, probe)
-  local reply = assert(api(root, "scope.match", { snapshot = probe, paths = { "ok", "ignored" } }))
+  local reply = assert(
+    api(root, "scope.match", { snapshot = probe, paths = { "src/ok.c", "src/ignored/x.c" } })
+  )
   assert(
     vim.deep_equal(reply.matches, { true, false })
-      and native.matches("ok")
-      and not native.matches("ignored"),
-    "matcher probe failed"
+      and native.matches("src/ok.c")
+      and not native.matches("src/ignored/x.c"),
+    "matched CLI/library with the Stage 5 literal-root fix required"
   )
   local worker = require("scoper.native_worker")(library)
   M.capture, M.api, M.worker, M.library, M.name = capture, api, worker, library, "rust"

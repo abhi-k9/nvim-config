@@ -24,6 +24,12 @@ function M.new(root, fresh)
   local function source()
     local result, err, why = request("state.read")
     if not result then return { error = err, reason = why } end
+    if type(result.exists) ~= "boolean" then
+      return {
+        error = "install a Stage 5 CLI with snapshot presence",
+        reason = "unsupported_schema",
+      }
+    end
     return result
   end
   return {
@@ -57,8 +63,7 @@ function M.new(root, fresh)
       end
       token = result.version
       -- The editor seeds absent stores with trusted machine-local defaults.
-      local stat, _, code = vim.uv.fs_stat(result.path)
-      if not stat and code == "ENOENT" then return fresh() end
+      if not result.exists then return fresh() end
       return result.state
     end,
     save = function(state)
@@ -67,9 +72,8 @@ function M.new(root, fresh)
         local initial = source()
         if initial.error then
           blocked, reason = initial.error, initial.reason
-        else
-          local _, _, code = vim.uv.fs_stat(initial.path)
-          if code == "ENOENT" then token = initial.version end
+        elseif not initial.exists then
+          token = initial.version
         end
       end
       if blocked or not token then
