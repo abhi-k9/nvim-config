@@ -61,7 +61,14 @@ assert(n == 2 and #missing == 1 and result.persisted)
 assert(scoper.toggle().persisted)
 local captured = scoper.matcher()
 local excluded = scoper.excluded_directory_matcher()
-assert(captured("src/a") and excluded("other"))
+local system = vim.system
+vim.system = function()
+  error("per-candidate subprocess")
+end
+for i = 1, 64 do
+  assert(captured("src/" .. i) and excluded("other/" .. i))
+end
+vim.system = system
 local notes = {}
 local notify = vim.notify
 vim.notify = function(msg)

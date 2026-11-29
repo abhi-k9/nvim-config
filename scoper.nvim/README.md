@@ -4,6 +4,67 @@ Scope searches to selected directories, files or globs. Optionally select a
 compilation database for clangd, with or without filtering it. Built for
 monorepos and large C/C++ codebases.
 
+## Portable Rust backend (Stage 5 review)
+
+The bundled Lua backend is the default while compatibility testing continues.
+To try Rust, build the CLI and LuaJIT library together on the machine that
+will run Neovim. The Stage 4 CLI archive contains only the executable.
+The Stage 5 build includes the literal project-root matcher fix and lossless
+versioned editor writes. [Core review and source](https://github.com/abhi-k9/scoper/pull/1)
+
+```sh
+git clone https://github.com/abhi-k9/scoper
+cd scoper
+git fetch origin review/stage5-host-compat
+git checkout --detach b57697fc4bcb72e368484a348155a6fa888e13f6
+cargo build --workspace --release --locked
+```
+
+Add the absolute installation paths to your trusted machine-local `local.lua`.
+For standalone Neovim, pass the inner `backend` table to `require("scoper").setup`.
+Place both artifacts in a stable installation directory before configuring them.
+Linux uses `libscoper_nvim.so`, macOS uses `libscoper_nvim.dylib`, and Windows
+uses `scoper.exe` with `scoper_nvim.dll`.
+
+```lua
+return {
+  scoper = {
+    backend = {
+      mode = "rust",
+      executable = "/absolute/path/to/scoper",
+      library = "/absolute/path/to/libscoper_nvim.so",
+    },
+  },
+}
+```
+
+Restart Neovim and run `:lua =require("scoper.backend").name`. Discovery tests
+the version envelope, protocol operations, matcher ABI and worker exports.
+Failure selects Lua and records the reason in `:messages`. Startup uses local
+files and processes. A project’s `.scoper.json` cannot select executable code.
+
+**Coexistence and rollback.** The editor passes its existing
+`stdpath("data") .. "/scoper"` as `SCOPER_LEGACY_DIR`. Set the same absolute
+directory for standalone CLI edits and share the same `SCOPER_STATE_DIR` if
+you override it. An ordinary setup starts no migration. A busy write retains
+its local overlay. After releasing the lock, retry with
+`:lua =require("scoper.state").save()`. If a newer writer won, inspect
+`:lua =require("scoper").snapshot()` and `scoper state read --json`, record
+your intended changes, then use `:ScoperReload!` and reapply them. A forced
+reload discards the unsaved overlay.
+
+To return to Lua, resolve any unsaved edits, remove the backend setting or
+set `mode = "legacy"`, and restart. Both paths use the same saved scopes.
+If you separately chose portable migration, close the editors, inspect
+`scoper state plan --json`, and use the portable CLI's guarded rollback.
+After either store has subsequent edits, reconcile those edits first. Keep
+a copy of both stores. [Migration and rollback contract](https://github.com/abhi-k9/scoper/blob/b57697fc4bcb72e368484a348155a6fa888e13f6/docs/stage3b.md)
+
+**Review limits.** The Rust path rejects malformed legacy documents that the
+Lua path can back up and recover. A damaged immutable database object is
+reported by Rust and requires inspection before regeneration. Use the Lua
+backend for those recovery workflows. [Validation report and cutover gates](https://github.com/abhi-k9/nvim-config/pull/11)
+
 ## Idea
 
 You're working in `repo/services/api/` for the next three days. You don't
