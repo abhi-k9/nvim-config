@@ -213,7 +213,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: abhi-k9/scoper
-          ref: 9dd15020794231f724c6433f1ae201f60abad502
+          ref: c077c30cc4a5fd7d1ef902b3f0ea7e4c8fa23c57
           path: portable-core
           persist-credentials: false
       - uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7 # v1
@@ -234,6 +234,14 @@ jobs:
           for mode in legacy rust missing-cli missing-library incompatible incompatible-abi; do
             nvim --clean --headless -i NONE -l scoper.nvim/tests/fixtures/portable_backend.lua "$mode" "$bin/$exe" "$bin/$lib"
           done
+          py=$(command -v python3 || command -v python)
+          "$py" portable-core/validation/paired.py . "$bin/$exe" "$bin/$lib" > paired.json
+      - name: Upload paired headless latency samples
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: scoper-latency-${{ runner.os }}-${{ runner.arch }}
+          path: paired.json
+          if-no-files-found: error
 
   test-seed:
     if: github.event_name != 'workflow_dispatch'
