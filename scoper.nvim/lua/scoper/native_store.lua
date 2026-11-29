@@ -67,8 +67,9 @@ function M.new(root, fresh)
         local initial = source()
         if initial.error then
           blocked, reason = initial.error, initial.reason
-        elseif not vim.uv.fs_stat(initial.path) then
-          token = initial.version
+        else
+          local _, _, code = vim.uv.fs_stat(initial.path)
+          if code == "ENOENT" then token = initial.version end
         end
       end
       if blocked or not token then

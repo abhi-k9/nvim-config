@@ -565,10 +565,11 @@ function M.native_matcher(cwd)
   local capture = require("scoper.backend").capture
   if not capture then return end
   cwd = cwd or M.root()
-  if not cached or cached.revision ~= revision or cached.cwd ~= cwd then
+  if not cached or cached.revision ~= revision or cached.cwd ~= cwd or cached.state ~= M.state then
     cached = {
       revision = revision,
       cwd = cwd,
+      state = M.state,
       matcher = capture(cwd, { enabled = M.is_enabled(), definition = M.active_scope() }),
     }
   end

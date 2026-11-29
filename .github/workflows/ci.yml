@@ -197,6 +197,44 @@ jobs:
           "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -l tests/fixtures/window_context.lua
           "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -l tests/fixtures/session_scope.lua
 
+  scoper-portable:
+    if: github.event_name != 'workflow_dispatch'
+    name: Scoper portable backend (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: abhi-k9/scoper
+          ref: d10f046e0dd9529d5551fd712ecbdb1470dc15de
+          path: portable-core
+          persist-credentials: false
+      - uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7 # v1
+        with:
+          neovim: true
+          version: stable
+      - run: cargo build --workspace --release --locked
+        working-directory: portable-core
+      - name: Compare entry points, failed discovery and concurrent writers
+        shell: bash
+        run: |
+          bin=portable-core/target/release
+          case "$RUNNER_OS" in
+            Windows) exe=scoper.exe; lib=scoper_nvim.dll ;;
+            macOS) exe=scoper; lib=libscoper_nvim.dylib ;;
+            *) exe=scoper; lib=libscoper_nvim.so ;;
+          esac
+          for mode in legacy rust missing-cli missing-library incompatible; do
+            nvim --clean --headless -i NONE -l scoper.nvim/tests/fixtures/portable_backend.lua "$mode" "$bin/$exe" "$bin/$lib"
+          done
+
   test-seed:
     if: github.event_name != 'workflow_dispatch'
     name: offline-seed tests (${{ matrix.os }})
