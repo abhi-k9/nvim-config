@@ -138,7 +138,9 @@ local function unapplied(reason, err)
   return M.last_result()
 end
 
-local function fire_change(reason, fields)
+local refresh_fields = { "scope", "enabled", "database" }
+
+local function fire_change(reason, fields, refreshed)
   revision = revision + 1
   vim.api.nvim_exec_autocmds("User", {
     pattern = "ScoperChanged",
@@ -148,11 +150,16 @@ local function fire_change(reason, fields)
       scope = M.state.active,
       revision = revision,
       reason = reason or "scope",
-      changed = vim.deepcopy(fields or { "scope" }),
+      changed = vim.deepcopy(refreshed and refresh_fields or fields or { "scope" }),
       database = M.database(),
       persistence = M.last_result(),
     },
   })
+end
+
+local function refuse_after_sync(refreshed, reason, err)
+  if refreshed then fire_change("refresh", refresh_fields) end
+  return unapplied(reason, err)
 end
 
 local function read_state(source)
@@ -290,7 +297,7 @@ function M.apply_project_defaults()
   if dirty then
     return unapplied("unsaved", "save or recover unsaved scope changes before importing")
   end
-  sync()
+  local refreshed = sync()
   if store.error() then return unapplied("storage_error", store.error()) end
   local seed, normalized = M.project_defaults, fresh_state()
   if seed.scopes then
@@ -301,7 +308,7 @@ function M.apply_project_defaults()
   if seed.active then M.state.active = seed.active end
   if seed.enabled ~= nil then M.state.enabled = seed.enabled end
   M.save()
-  fire_change("project_config", { "scope" })
+  fire_change("project_config", { "scope" }, refreshed)
   return M.last_result()
 end
 
@@ -309,7 +316,7 @@ end
 -- checking its target, including changes saved by another editor meanwhile.
 function M.context()
   -- A canceled picker has no subsequent mutator to announce a refresh.
-  if sync() then fire_change("refresh", { "scope", "database" }) end
+  if sync() then fire_change("refresh", refresh_fields) end
   return {
     root = Path.key(M.root()),
     scope = M.active_name(),
@@ -323,11 +330,11 @@ function M.database()
 end
 
 function M.set_database(path)
-  sync()
   assert(path == nil or type(path) == "string", "database selection must be a path or nil")
+  local refreshed = sync()
   M.state.database_path = path and path ~= "" and Path.absolute(path, M.root()) or nil
   M.save()
-  fire_change("database", { "database" })
+  fire_change("database", { "database" }, refreshed)
   return M.last_result()
 end
 
@@ -339,29 +346,23 @@ end
 -- the structured publication result. Missing paths remain selected because a
 -- generated file/directory may appear later; globs are not existence-checked.
 function M.add_paths(paths)
-  sync()
+  local refreshed = sync()
   if type(paths) == "string" then paths = { paths } end
   local scope = M.active_scope()
-  if not scope then return 0, {}, unapplied("missing_scope") end
+  if not scope then return 0, {}, refuse_after_sync(refreshed, "missing_scope") end
 
   local cwd = M.root()
+  local seen = {}
+  for _, existing in ipairs(scope.include) do
+    seen[Path.fold(Path.absolute(existing, cwd))] = true
+  end
   local added, missing = 0, {}
   for _, p in ipairs(paths) do
     local abs = Path.absolute(p, cwd, { expand_env = true })
-    local rel = Path.relative(abs, cwd)
-    -- Use the shorter, more portable form: relative if it's actually under
-    -- cwd, otherwise keep absolute.
-    local stored = (rel ~= abs) and rel or abs
-    -- Dedupe by path identity (Path.key: case-insensitive on Windows),
-    -- comparing absolute forms so "src" and "<cwd>/src" are one entry.
-    local dup = false
-    for _, existing in ipairs(scope.include) do
-      if Path.key(Path.absolute(existing, cwd)) == Path.key(abs) then
-        dup = true
-        break
-      end
-    end
-    if not dup then
+    local key = Path.fold(abs)
+    if not seen[key] then
+      local stored = Path.relative(abs, cwd)
+      seen[key] = true
       table.insert(scope.include, stored)
       added = added + 1
       if not Path.is_glob(p) and not vim.uv.fs_stat(abs) then table.insert(missing, stored) end
@@ -370,31 +371,30 @@ function M.add_paths(paths)
 
   if added > 0 then
     M.save()
-    fire_change()
-  else
-    unapplied("unchanged")
+    fire_change(nil, nil, refreshed)
+    return added, missing, M.last_result()
   end
-  return added, missing, M.last_result()
+  return added, missing, refuse_after_sync(refreshed, "unchanged")
 end
 
 -- Remove paths from the active scope's include list. Matches both stored
 -- form and normalized absolute form.
 function M.remove_paths(paths)
-  sync()
+  local refreshed = sync()
   if type(paths) == "string" then paths = { paths } end
   local scope = M.active_scope()
-  if not scope then return 0, unapplied("missing_scope") end
+  if not scope then return 0, refuse_after_sync(refreshed, "missing_scope") end
 
   local cwd = M.root()
   local targets = {}
   for _, p in ipairs(paths) do
-    targets[Path.key(Path.absolute(p, cwd, { expand_env = true }))] = true
+    targets[Path.fold(Path.absolute(p, cwd, { expand_env = true }))] = true
   end
 
   local removed = 0
   local kept = {}
   for _, stored in ipairs(scope.include) do
-    if targets[Path.key(Path.absolute(stored, cwd))] then
+    if targets[Path.fold(Path.absolute(stored, cwd))] then
       removed = removed + 1
     else
       table.insert(kept, stored)
@@ -404,28 +404,32 @@ function M.remove_paths(paths)
 
   if removed > 0 then
     M.save()
-    fire_change()
-  else
-    unapplied("unchanged")
+    fire_change(nil, nil, refreshed)
+    return removed, M.last_result()
   end
-  return removed, M.last_result()
+  return removed, refuse_after_sync(refreshed, "unchanged")
 end
 
 -- Add exclude pattern(s) — glob strings. Returns the number added and the
 -- list of rejected patterns the shared matcher cannot parse, followed by the
 -- structured publication result. Backend-specific acceptance is not enough.
 function M.add_excludes(patterns)
-  sync()
+  local refreshed = sync()
   if type(patterns) == "string" then patterns = { patterns } end
   local scope = M.active_scope()
-  if not scope then return 0, {}, unapplied("missing_scope") end
+  if not scope then return 0, {}, refuse_after_sync(refreshed, "missing_scope") end
+  local seen = {}
+  for _, existing in ipairs(scope.exclude) do
+    seen[existing] = true
+  end
   local added, invalid = 0, {}
   for _, p in ipairs(patterns) do
     -- Reject nil, empty, and whitespace-only patterns. The whitespace
     -- case slips through `p ~= ""` and would corrupt the exclude list if a
     -- user typed `:ScoperExclude   ` (just spaces).
-    if type(p) == "string" and p:match("%S") and not vim.tbl_contains(scope.exclude, p) then
+    if type(p) == "string" and p:match("%S") and not seen[p] then
       if Path.valid_glob(p) then
+        seen[p] = true
         table.insert(scope.exclude, p)
         added = added + 1
       else
@@ -435,18 +439,17 @@ function M.add_excludes(patterns)
   end
   if added > 0 then
     M.save()
-    fire_change()
-  else
-    unapplied(#invalid > 0 and "invalid" or "unchanged")
+    fire_change(nil, nil, refreshed)
+    return added, invalid, M.last_result()
   end
-  return added, invalid, M.last_result()
+  return added, invalid, refuse_after_sync(refreshed, #invalid > 0 and "invalid" or "unchanged")
 end
 
 function M.remove_excludes(patterns)
-  sync()
+  local refreshed = sync()
   if type(patterns) == "string" then patterns = { patterns } end
   local scope = M.active_scope()
-  if not scope then return 0, unapplied("missing_scope") end
+  if not scope then return 0, refuse_after_sync(refreshed, "missing_scope") end
   local set = {}
   for _, p in ipairs(patterns) do
     set[p] = true
@@ -463,21 +466,20 @@ function M.remove_excludes(patterns)
   scope.exclude = kept
   if removed > 0 then
     M.save()
-    fire_change()
-  else
-    unapplied("unchanged")
+    fire_change(nil, nil, refreshed)
+    return removed, M.last_result()
   end
-  return removed, M.last_result()
+  return removed, refuse_after_sync(refreshed, "unchanged")
 end
 
 -- Empty the active scope's includes (keeps excludes).
 function M.clear_active()
-  sync()
+  local refreshed = sync()
   local scope = M.active_scope()
-  if not scope then return unapplied("missing_scope") end
+  if not scope then return refuse_after_sync(refreshed, "missing_scope") end
   scope.include = {}
   M.save()
-  fire_change()
+  fire_change(nil, nil, refreshed)
   return M.last_result()
 end
 
@@ -489,71 +491,70 @@ end
 -- encodes Windows device names, trailing dots, and overlong components so
 -- existing logical names remain readable on every platform.
 function M.new_scope(name)
-  sync()
+  local refreshed = sync()
   if not name or name == "" then
     local err = "name required"
-    return false, err, unapplied("invalid", err)
+    return false, err, refuse_after_sync(refreshed, "invalid", err)
   end
   if not valid_scope_name(name) then
     local err = "invalid name (use letters, digits, '.', '-', '_')"
-    return false, err, unapplied("invalid", err)
+    return false, err, refuse_after_sync(refreshed, "invalid", err)
   end
   if M.state.scopes[name] then
     local err = "scope already exists"
-    return false, err, unapplied("exists", err)
+    return false, err, refuse_after_sync(refreshed, "exists", err)
   end
   M.state.scopes[name] = fresh_scope()
   M.state.active = name
   M.save()
-  fire_change()
+  fire_change(nil, nil, refreshed)
   return true, nil, M.last_result()
 end
 
 function M.delete_scope(name)
-  sync()
+  local refreshed = sync()
   if not M.state.scopes[name] then
     local err = "no such scope"
-    return false, err, unapplied("missing_scope", err)
+    return false, err, refuse_after_sync(refreshed, "missing_scope", err)
   end
   if vim.tbl_count(M.state.scopes) == 1 then
     local err = "cannot delete the last scope"
-    return false, err, unapplied("last_scope", err)
+    return false, err, refuse_after_sync(refreshed, "last_scope", err)
   end
   M.state.scopes[name] = nil
   if M.state.active == name then M.state.active = fallback_scope(M.state.scopes) end
   M.save()
-  fire_change()
+  fire_change(nil, nil, refreshed)
   return true, nil, M.last_result()
 end
 
 function M.set_active(name)
-  sync()
+  local refreshed = sync()
   if not M.state.scopes[name] then
     local err = "no such scope"
-    return false, err, unapplied("missing_scope", err)
+    return false, err, refuse_after_sync(refreshed, "missing_scope", err)
   end
   M.state.active = name
   M.save()
-  fire_change()
+  fire_change(nil, nil, refreshed)
   return true, nil, M.last_result()
 end
 
-local function set_enabled(on)
+local function set_enabled(on, refreshed)
   M.state.enabled = on == true
   M.save()
-  fire_change("enabled", { "enabled" })
+  fire_change("enabled", { "enabled" }, refreshed)
   return M.last_result()
 end
 
 function M.set_enabled(on)
-  sync()
-  return set_enabled(on)
+  return set_enabled(on, sync())
 end
 
 function M.toggle()
   -- Read another instance's saved value before computing its inverse.
-  sync()
-  return set_enabled(not M.is_enabled())
+  local refreshed = sync()
+  return set_enabled(not M.is_enabled(), refreshed)
 end
 
 -- ---------------------------------------------------------------------------
