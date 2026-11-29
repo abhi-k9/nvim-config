@@ -91,10 +91,12 @@ requires stable `DAPUIControls` handler counts and exercises toolbar presence
 after a control buffer is wiped and recreated. Keep this check when updating
 the fork or switching back to a fixed upstream revision.
 
-Other reported deltas include Neovim's diagnostic hooks and ungrouped callbacks,
-whose growth alone does not establish an ongoing leak. No plugin source is
-patched by this runner. A passing check establishes the specific assertions
-above, rather than claiming that all callback counts stay flat.
+On Neovim 0.12.6 the blocking RPC accumulated 6, 30 and 150 ungrouped
+`SafeState` handlers after 1, 5 and 25 cycles. The bundled
+[`matchparen.vim` BufWinEnter handler](https://github.com/neovim/neovim/blob/v0.12.6/runtime/plugin/matchparen.vim#L29)
+registers a one-shot callback each time. Closing the panels retained all 150.
+Delivering `SafeState` explicitly at the end consumed them. The runner reports
+event and callback counts at both boundaries so other growth remains visible.
 
 ## Automatic checks: execution bounds and failure visibility
 

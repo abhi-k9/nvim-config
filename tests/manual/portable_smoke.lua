@@ -211,12 +211,34 @@ end
 local function control_handlers(snapshot)
   return snapshot.groups.DAPUIControls or 0
 end
+-- Identify surviving registrations even when the owner did not assign a group.
+local function ungrouped()
+  local sites = {}
+  for _, item in ipairs(vim.api.nvim_get_autocmds({})) do
+    if not item.group then
+      local info = type(item.callback) == "function" and debug.getinfo(item.callback, "S")
+      local site = info and (info.source .. ":" .. info.linedefined) or item.command or "unknown"
+      local key = item.event .. " " .. site
+      sites[key] = (sites[key] or 0) + 1
+    end
+  end
+  return sites
+end
+local baseline, checkpoints = ungrouped(), {}
+local function sample(label)
+  local delta = {}
+  for site, count in pairs(ungrouped()) do
+    if count > (baseline[site] or 0) then delta[site] = count - (baseline[site] or 0) end
+  end
+  checkpoints[label] = delta
+end
 local before = resources()
 assert(control_handlers(before) > 0, "DAP control lifecycle was not exercised")
 local cycles, started = phase == "stress" and 25 or 1, vim.uv.hrtime()
-for _ = 1, cycles do
+for index = 1, cycles do
   assert((vim.uv.hrtime() - started) / 1e9 < 15, "lifecycle cycle budget exceeded")
   cycle()
+  if index == 1 or index == 5 or index == 25 then sample(tostring(index)) end
 end
 drain()
 local after = resources()
@@ -238,7 +260,16 @@ before.control_handlers, after.control_handlers = control_handlers(before), cont
 before.groups, after.groups = nil, nil
 assert(#errors == 0, table.concat(errors, "\n"))
 assert(#vim.lsp.get_clients() == 0, "smoke unexpectedly started a language server")
+explorer.execute({ action = "close" })
+ui.close()
+drain()
+sample("after_close")
+-- This fixture runs as one blocking RPC. Deliver the idle event explicitly
+-- to distinguish one-shot callbacks from registrations surviving that event.
+vim.api.nvim_exec_autocmds("SafeState", {})
+sample("after_safe_state")
 return {
+  ungrouped_growth = checkpoints,
   phase = phase,
   cycles = cycles,
   seconds = (vim.uv.hrtime() - started) / 1e9,
