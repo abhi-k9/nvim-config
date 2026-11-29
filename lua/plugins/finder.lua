@@ -187,7 +187,7 @@ return {
     "nvim-telescope/telescope.nvim",
     cmd = "Telescope",
     dependencies = {
-      { "abhi-k9/plenary.nvim", commit = "765058c20f134d5432c34ee5175d0bcc79945b3d" },
+      { "abhi-k9/plenary.nvim", commit = "e7241adabc3f141be580167ad61b767f32dda3bf" },
       -- Optional native C sorter, built
       -- at install/update time. Rather than guess by OS, pick whichever build
       -- toolchain is available: normally `make` (cc on Unix, gcc on Windows),

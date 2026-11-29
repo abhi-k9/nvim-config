@@ -2,7 +2,7 @@
 -- Publish only a complete clone; concurrent runners own separate staging paths.
 return function()
   if pcall(require, "plenary.busted") then return end
-  local revision = "765058c20f134d5432c34ee5175d0bcc79945b3d"
+  local revision = "e7241adabc3f141be580167ad61b767f32dda3bf"
   local install = vim.fn.stdpath("cache") .. "/test-deps/plenary.nvim-" .. revision
   local function ready(path)
     return vim.fn.filereadable(path .. "/lua/plenary/busted.lua") == 1
