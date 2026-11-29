@@ -337,7 +337,16 @@ local worker_script =
 
 -- A function so lsp_spec can make the process fail.
 function M._worker_cmd(job_path, result_path)
-  return { vim.v.progpath, "--clean", "--headless", "-l", worker_script, job_path, result_path }
+  return {
+    vim.v.progpath,
+    "--clean",
+    "--headless",
+    "-l",
+    worker_script,
+    job_path,
+    result_path,
+    require("scoper.backend").library,
+  }
 end
 
 M._worker_timeout = 120000

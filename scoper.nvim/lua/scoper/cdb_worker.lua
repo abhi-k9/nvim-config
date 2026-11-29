@@ -15,5 +15,6 @@ table.insert(package.loaders, 2, function(module)
 end)
 
 local job = vim.json.decode(table.concat(vim.fn.readfile(arg[1]), "\n"))
+if arg[3] then require("scoper.backend").worker = require("scoper.native_worker")(arg[3]) end
 local result = require("scoper.cdb").run(job)
 assert(vim.fn.writefile({ vim.json.encode(result) }, arg[2]) == 0, "can't write " .. arg[2])

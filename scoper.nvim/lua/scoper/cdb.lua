@@ -124,6 +124,8 @@ end
 -- caller should show (the worker has no UI).
 -- ---------------------------------------------------------------------------
 function M.run(job)
+  local worker = require("scoper.backend").worker
+  if worker then return worker(job) end
   if source_changed(job) then return stale_result() end
   local ok, entries = pcall(function()
     return vim.json.decode(table.concat(vim.fn.readfile(job.cc), "\n"))

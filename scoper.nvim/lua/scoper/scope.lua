@@ -16,6 +16,8 @@ local function include_region(entry, root)
 end
 
 function M.compile(scope, cwd)
+  local capture = require("scoper.backend").capture
+  if capture then return capture(cwd, { enabled = true, definition = scope }).matches end
   cwd = Path.normalize(cwd)
   local aliases = {}
   local function canonical(path)
@@ -159,7 +161,7 @@ end
 
 -- Search roots never require scanning a whole filesystem to expand a glob.
 -- The exact matcher is normative; adapters must not broaden these results.
-function M.query(scope, root, enabled)
+function M.query(scope, root, enabled, matches)
   scope = vim.deepcopy(scope or { include = {}, exclude = {} })
   if enabled == false or (#(scope.include or {}) == 0 and #(scope.exclude or {}) == 0) then
     return {
@@ -171,7 +173,7 @@ function M.query(scope, root, enabled)
       missing = {},
     }
   end
-  local matches = M.compile(scope, root)
+  matches = matches or M.compile(scope, root)
   local roots, missing, seen = {}, {}, {}
   -- Empty includes admit every path; searches still start at the project root.
   local search_entries = #scope.include == 0 and { "." } or scope.include
