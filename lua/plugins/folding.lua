@@ -66,7 +66,7 @@ local function has_ts_folds(bufnr, ft)
 end
 
 return {
-  "kevinhwang91/nvim-ufo",
+  "abhi-k9/nvim-ufo",
   dependencies = { "kevinhwang91/promise-async" },
   event = { "BufReadPost", "BufNewFile" },
   keys = {
