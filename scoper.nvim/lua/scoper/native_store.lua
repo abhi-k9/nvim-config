@@ -63,6 +63,14 @@ function M.new(root, fresh)
     end,
     save = function(state)
       local result, err, why
+      if not blocked and not token then
+        local initial = source()
+        if initial.error then
+          blocked, reason = initial.error, initial.reason
+        elseif not vim.uv.fs_stat(initial.path) then
+          token = initial.version
+        end
+      end
       if blocked or not token then
         err, why = blocked or "reload state before saving", reason or "io_error"
       else
@@ -73,7 +81,11 @@ function M.new(root, fresh)
         return true, nil, "saved"
       end
       table.insert(messages, {
-        message = "Scoper: " .. err .. ". Local edits are retained.",
+        message = "Scoper: failed to save "
+          .. path
+          .. " ("
+          .. err
+          .. "). Local edits are retained.",
         level = vim.log.levels.ERROR,
       })
       return false, err, why

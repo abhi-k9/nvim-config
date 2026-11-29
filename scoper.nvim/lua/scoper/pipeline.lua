@@ -194,7 +194,7 @@ function prepare(opts, selection)
   -- -------------------------------------------------------------------
   local fingerprint = vim.fn.sha256(vim.json.encode({
     -- Outside paths may be excluded relative to any overlapping include.
-    6,
+    require("scoper.backend").worker and "rust-1" or 6,
     Path.key(State.root()),
     cc,
     mode,
@@ -337,16 +337,12 @@ local worker_script =
 
 -- A function so lsp_spec can make the process fail.
 function M._worker_cmd(job_path, result_path)
-  return {
-    vim.v.progpath,
-    "--clean",
-    "--headless",
-    "-l",
-    worker_script,
-    job_path,
-    result_path,
-    require("scoper.backend").library,
-  }
+  local command = { vim.v.progpath, "--clean", "--headless", "-l", worker_script }
+  local library = require("scoper.backend").library
+  if library then table.insert(command, library) end
+  table.insert(command, job_path)
+  table.insert(command, result_path)
+  return command
 end
 
 M._worker_timeout = 120000
