@@ -22,7 +22,7 @@ def offline():
     # Scope firewall rules to the programs involved in this check. Leave the
     # Actions runner's own connection available. Always remove our rules.
     group = f"Neovim seed check {os.getpid()}"
-    programs = {sys.executable}
+    programs = {sys.executable, sys._base_executable}
     for name in ("nvim", "git", "curl", "wget", "tree-sitter", "pwsh", "powershell"):
         if shutil.which(name):
             programs.add(shutil.which(name))
@@ -45,6 +45,11 @@ def main():
         cfg = root / "config/nvim"
         shutil.copytree(REPO, cfg, ignore=shutil.ignore_patterns(".git", "__pycache__", "local.lua"))
         prefs = runpy.run_path(str(REPO / "scripts/portable-smoke.py"))["PREFERENCES"]
+        # A portable seed includes every lockfile entry, including smear-cursor.
+        prefs = ("local prefs = (function()\n" + prefs + "end)()\n"
+                 "prefs.ui.reduced_motion = false\n"
+                 "prefs.tools.packages = { 'stylua' }\n"
+                 "prefs.tools.parsers = { 'lua', 'javascript' }\nreturn prefs\n")
         (cfg / "local.lua").write_text(prefs, encoding="utf-8")
         env = dict(os.environ, NVIM_APPNAME="nvim", XDG_CONFIG_HOME=str(cfg.parent),
                    XDG_DATA_HOME=os.environ["PORTABLE_DATA_HOME"], XDG_STATE_HOME=str(root / "state"),
@@ -73,7 +78,7 @@ def main():
             run(*seed, "install", str(archive), "--force", prefix=prefix)
             run(*seed, "check", prefix=prefix)
             editor("offline", prefix)
-        previous, = dest.parent.rglob("previous")
+        previous, = dest.glob("offline-seed-backup-*/lazy/previous")
         assert previous.read_bytes() == marker and (dest / "unrelated").read_bytes() == marker[::-1]
         if WINDOWS:
             editor("reinstall")
