@@ -65,7 +65,11 @@ enabled version requirements for the same Mason package raise a configuration
 error before either installer is configured, including requirements added with
 native Lazy `opts` functions and server/package aliases. Disabled conditions do
 not conflict with enabled pins. Pinned seeds must contain
-the requested installed version, not just a package directory.
+the requested installed version. Mason recognizes a package directory even
+when its contents are missing. The seed check and `:checkhealth config`
+inspect the install receipt and its recorded binary links and targets.
+For an incomplete package, reinstall with `:MasonInstall --force NAME`
+(include `@VERSION` for a pin), then repeat the check.
 
 Server/package aliases use metadata from an already loaded Mason-LSP bridge or
 Mason registry, with the shipped server aliases as a fallback. Resolving intent
@@ -132,10 +136,11 @@ separate save policy; see [editing customization](editing-ui-configuration.md).
 
 `<leader>lf` requests whole-buffer formatting from attached LSP servers. It
 does not invoke a separate CLI formatter; use `<leader>cf` for Conform's
-configured formatter selection and LSP fallback.
+configured formatter selection and LSP fallback. The Conform mapping waits for
+formatting to finish or time out before returning to editing.
 
 The LSP-only action discards a response if you edit the buffer while waiting.
-Renaming, unloading or deleting the buffer, detaching its formatting server,
+Saving, renaming, unloading or deleting the buffer, detaching its formatting server,
 starting another format, or reaching the five-second timeout cancels the
 outstanding request. Replies to cancelled requests cannot alter the buffer.
 Cancellation is advisory: the server may still finish its work.

@@ -109,6 +109,102 @@ describe("asynchronous LSP formatting", function()
     assert.are.same(changed, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
   end)
 
+  it("keeps memory and disk in sync if a later save supersedes an explicit format", function()
+    response(nil, {})
+    local path = vim.api.nvim_buf_get_name(buf)
+    vim.cmd.write()
+    require("config.lsp_format").format(buf)
+    assert.equals(2, request_count)
+    vim.cmd.write()
+    response()
+    local saved = { 'local value = "😀";local x=1' }
+    assert.same(saved, vim.fn.readfile(path))
+    assert.same(saved, vim.api.nvim_buf_get_lines(buf, 0, -1, true))
+    assert.is_false(vim.bo[buf].modified)
+  end)
+
+  it("saves the chosen Conform formatter's output before a stale LSP reply arrives", function()
+    local conform = require("conform")
+    local ran = 0
+    vim.bo[buf].filetype = "format_probe"
+    conform.setup({
+      format_on_save = { timeout_ms = 500 },
+      formatters_by_ft = { format_probe = { "audit_formatter" } },
+      formatters = {
+        audit_formatter = {
+          format = function(_, _, lines, done)
+            ran = ran + 1
+            done(nil, { lines[1]:upper() })
+          end,
+        },
+      },
+    })
+    local path = vim.api.nvim_buf_get_name(buf)
+    vim.cmd.write()
+    vim.api.nvim_buf_set_lines(buf, 0, -1, true, { "later edit" })
+    vim.cmd.write()
+    response()
+    assert.equals(2, ran)
+    assert.equals(1, request_count)
+    assert.same({ "LATER EDIT" }, vim.fn.readfile(path))
+    assert.same({ "LATER EDIT" }, vim.api.nvim_buf_get_lines(buf, 0, -1, true))
+    conform.formatters_by_ft.format_probe, conform.formatters.audit_formatter = nil, nil
+    conform.setup({})
+  end)
+
+  it("falls back to LSP on save when Prettier launchers have no Node runtime", function()
+    response(nil, {})
+    local executable = vim.fn.executable
+    local conform = require("conform")
+    vim.bo[buf].filetype = "json"
+    local calls = 0
+    client.request_sync = function(_, method, _, _, target)
+      assert.equals("textDocument/formatting", method)
+      assert.equals(buf, target)
+      calls = calls + 1
+      return {
+        result = {
+          {
+            range = { start = { line = 0, character = 0 }, ["end"] = { line = 1, character = 0 } },
+            newText = "formatted by LSP\n",
+          },
+        },
+      }
+    end
+    vim.fn.executable = function(cmd)
+      if cmd == "node" then return 0 end
+      if cmd == "prettier" or cmd == "prettierd" then return 1 end
+      return executable(cmd)
+    end
+    conform.setup({ format_on_save = { timeout_ms = 500 } })
+    local ok, err = pcall(function()
+      vim.cmd.write()
+      assert.equals(1, calls)
+      assert.same({ "formatted by LSP" }, vim.api.nvim_buf_get_lines(buf, 0, -1, true))
+      assert.same({ "formatted by LSP" }, vim.fn.readfile(vim.api.nvim_buf_get_name(buf)))
+    end)
+    vim.fn.executable = executable
+    conform.setup({})
+    assert(ok, err)
+  end)
+
+  it("ignores a late Conform LSP fallback after the buffer is wiped", function()
+    response(nil, {})
+    vim.bo[buf].filetype = "format_probe"
+    client.request_sync = require("vim.lsp.client").request_sync
+    local conform_spec = dofile(vim.fn.getcwd() .. "/lua/plugins/formatting.lua")[1]
+    local conform = require("conform")
+    local previous = conform.default_format_opts.timeout_ms
+    conform.default_format_opts.timeout_ms = 25
+    local ok, err = pcall(conform_spec.keys[1][2])
+    conform.default_format_opts.timeout_ms = previous
+    assert(ok, err)
+    assert.same({ 2 }, cancelled)
+    assert.equals(2, request_count)
+    vim.api.nvim_buf_delete(buf, { force = true })
+    assert.has_no.errors(response)
+  end)
+
   it("ignores a late response after its buffer was deleted", function()
     vim.api.nvim_buf_delete(buf, { force = true })
     assert.are.same({ 1 }, cancelled)

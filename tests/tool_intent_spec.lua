@@ -42,14 +42,27 @@ describe("declared tool intent", function()
 
   it("checks actual installed versions and refuses incompatible pins", function()
     local wanted = intent.packages({ "lua_ls@3.13.5" }, {})
+    local version = "3.13.4"
+    local receipt = {
+      get_links = function()
+        return {}
+      end,
+      get_installed_package_version = function()
+        return version
+      end,
+    }
     local registry = {
       is_installed = function()
         return true
       end,
       get_package = function()
         return {
-          get_installed_version = function()
-            return "3.13.4"
+          get_receipt = function()
+            return {
+              or_else = function()
+                return receipt
+              end,
+            }
           end,
         }
       end,
@@ -61,14 +74,56 @@ describe("declared tool intent", function()
     assert.has_error(function()
       intent.packages({ "lua_ls@3.13.5" }, { "lua-language-server@3.14.0" })
     end)
-    registry.get_package = function()
-      return {
-        get_installed_version = function()
-          return "3.13.5"
-        end,
-      }
-    end
+    version = "3.13.5"
     assert.same({}, intent.missing_packages(wanted, registry))
+  end)
+
+  it("reports an unpinned package with a missing receipt or broken launcher", function()
+    local settings_module = require("mason.settings")
+    local previous, dir = settings_module.current.install_root_dir, vim.fn.tempname()
+    settings_module.current.install_root_dir = dir
+    vim.fn.mkdir(dir .. "/bin", "p")
+    local pkg = require("mason-core.package"):new({
+      schema = "registry+v1",
+      description = "",
+      homepage = "",
+      licenses = {},
+      categories = {},
+      languages = {},
+      name = "prettierd",
+      source = { id = "pkg:npm/%40fsouza/prettierd@0.29.0" },
+    }, {})
+    local registry = {
+      is_installed = function()
+        return pkg:is_installed()
+      end,
+      get_package = function()
+        return pkg
+      end,
+    }
+    local result, err = pcall(function()
+      local wanted = intent.packages({}, { "prettierd" })
+      local path = pkg:get_install_path()
+      vim.fn.mkdir(path, "p")
+      assert.same(
+        { "missing mason prettierd (missing install receipt)" },
+        intent.missing_packages(wanted, registry)
+      )
+      vim.fn.writefile(
+        { vim.json.encode({ schema_version = "2.0", links = { bin = { prettierd = "entry" } } }) },
+        pkg:get_receipt_path()
+      )
+      vim.fn.writefile({ "launcher" }, dir .. "/bin/prettierd")
+      assert.same(
+        { "missing mason prettierd (missing launcher or target: prettierd)" },
+        intent.missing_packages(wanted, registry)
+      )
+      vim.fn.writefile({ "target" }, path .. "/entry")
+      assert.same({}, intent.missing_packages(wanted, registry))
+    end)
+    settings_module.current.install_root_dir = previous
+    vim.fn.delete(dir, "rf")
+    assert(result, err)
   end)
 
   it("preserves empty selections and per-filetype formatter replacement", function()
@@ -117,7 +172,7 @@ describe("declared tool intent", function()
       "package.loaded['lazy.core.plugin'] = { values = function(p) for name, item in pairs(package.loaded['lazy.core.config'].plugins) do if item == p then return declared[name] end end return {} end }",
       "package.loaded.lazy = { load = function() end }",
       "package.loaded['mason-lspconfig'] = { get_mappings = function() return {lspconfig_to_package = {lua_ls='lua-language-server', rust_analyzer='rust-analyzer'}} end }",
-      "package.loaded['mason-registry'] = { is_installed = function(name) return name == 'lua-language-server' end, get_package = function() return {get_installed_version=function() return '3.13.5' end} end }",
+      "package.loaded['mason-registry'] = { is_installed = function(name) return name == 'lua-language-server' end, get_package = function() return {get_receipt=function() return {or_else=function() return {get_links=function() return {} end,get_installed_package_version=function() return '3.13.5' end} end} end} end }",
       "vim.env.OFFLINE_SEED_CHECK_OUT = " .. string.format("%q", output),
       "dofile(" .. string.format("%q", vim.fn.getcwd() .. "/scripts/offline-seed-check.lua") .. ")",
     }

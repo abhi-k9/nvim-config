@@ -108,7 +108,11 @@ editors, back up the winning store and compare its `breakpoints` field with
 the export to reconcile the changes.
 
 Corrupt files are not automatically deleted or replaced by empty maps: back up,
-repair JSON or restore a reviewed backup. Deleting versioned files can expose
+repair JSON or restore a reviewed backup. If startup warned “store left untouched”
+and a mapped edit then reports “repair it before saving”, export those pending
+edits with `:PBExport <file>` before quitting. Repair or restore the versioned
+file and reopen the project. A save retry in the same dirty editor still uses
+the failed load and cannot adopt the repaired file. Deleting versioned files can expose
 older legacy state again; use `<leader>dX` to clear the owned project's state.
 
 Interrupted writers may leave `.lock` / `.tmp-*` siblings. They are never stolen

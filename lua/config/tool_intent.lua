@@ -151,23 +151,45 @@ function M.parser_provisioning(parsers)
   return vim.g.treesitter_auto_install ~= false and #parsers > 0
 end
 
+-- Mason considers a package directory installed even if its receipt or
+-- launchers are gone. Only inspect packages it already claims are present.
+function M.installed_problem(registry, name, version)
+  local ok, problem = pcall(function()
+    local pkg = registry.get_package(name)
+    local receipt = pkg:get_receipt():or_else(nil)
+    if not receipt then return "missing install receipt" end
+    for entry, target in pairs(receipt:get_links().bin or {}) do
+      local bin = vim.fs.joinpath(require("mason.settings").current.install_root_dir, "bin")
+      if vim.fn.has("win32") == 1 and receipt:get_schema_version() == "1.0" then
+        entry = entry .. ".cmd"
+      end
+      if
+        vim.fn.filereadable(vim.fs.joinpath(bin, entry)) == 0
+        or vim.fn.filereadable(vim.fs.joinpath(pkg:get_install_path(), target)) == 0
+      then
+        return "missing launcher or target: " .. entry
+      end
+    end
+    if version then
+      local actual = receipt:get_installed_package_version()
+      if actual ~= version then return "installed: " .. (actual or "version unknown") end
+    end
+  end)
+  if not ok then return "cannot read installed package: " .. tostring(problem) end
+  return problem
+end
+
 function M.missing_packages(wanted, registry)
   local missing = {}
   for name, item in pairs(wanted) do
     if item.enabled then
       if not registry.is_installed(name) then
         missing[#missing + 1] = "missing mason " .. name
-      elseif item.version then
-        -- A present binary is not a complete pinned seed if startup would
-        -- immediately need to download the requested version instead.
-        local package = registry.get_package(name)
-        local actual = package:get_installed_version()
-        if actual ~= item.version then
-          missing[#missing + 1] = ("missing mason %s@%s (installed: %s)"):format(
-            name,
-            item.version,
-            actual or "version unknown"
-          )
+      else
+        local problem = M.installed_problem(registry, name, item.version)
+        if problem then
+          local label = item.version and (name .. "@" .. item.version) or name
+          missing[#missing + 1] = ("missing mason %s (%s)"):format(label, problem)
         end
       end
     end

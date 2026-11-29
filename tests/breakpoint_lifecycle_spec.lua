@@ -141,6 +141,32 @@ describe("persistent breakpoint lifecycle", function()
     assert.equals(2, #points(buf))
   end)
 
+  it("keeps malformed bytes and exports a mapped edit before recovery", function()
+    local buf = buffer("recover.cpp")
+    local name = vim.api.nvim_buf_get_name(buf)
+    local dir = root .. "/store"
+    vim.fn.mkdir(dir, "p")
+    local path = Store.new(dir, root).path
+    vim.fn.writefile({ "{broken" }, path)
+    restart()
+    for _, key in ipairs(dofile(cwd .. "/lua/plugins/dap.lua")[1].keys) do
+      if key[1] == "<F9>" then key[2]() end
+    end
+    assert.same({ "{broken" }, vim.fn.readfile(path))
+    assert.is_truthy(table.concat(notices, "\n"):find("store left untouched", 1, true))
+    assert.is_truthy(table.concat(notices, "\n"):find("repair it before saving", 1, true))
+    vim.cmd("PBExport recovered.json")
+    local pending = vim.json.decode(vim.fn.readfile("recovered.json")[1])
+    assert.same({ { line = 1 } }, pending[name])
+    vim.fn.writefile(
+      { vim.json.encode({ version = 1, root = Store.identity(root), breakpoints = pending }) },
+      path
+    )
+    assert.is_false(require("persistent-breakpoints.api").store_breakpoints())
+    restart()
+    assert.equals(1, points(buf)[1].line)
+  end)
+
   it("restores files loaded after setup without duplicating session restoration", function()
     local path = root .. "/late.cpp"
     local disk = Store.new(root .. "/store", root)

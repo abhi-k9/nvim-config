@@ -157,8 +157,47 @@ return {
       -- Per-buffer keymaps + features when an LSP attaches.
       -- ---------------------------------------------------------------------
       local hl_group = vim.api.nvim_create_augroup("user_lsp_highlight", { clear = false })
+      local attach_group = vim.api.nvim_create_augroup("user_lsp_attach", { clear = true })
+      local methods = vim.lsp.protocol.Methods
+      local bindings = {}
+      vim.api.nvim_create_autocmd("BufWipeout", {
+        group = attach_group,
+        callback = function(ev)
+          bindings[ev.buf] = nil
+        end,
+      })
+      vim.api.nvim_create_autocmd("LspDetach", {
+        group = attach_group,
+        callback = function(ev)
+          local owned = bindings[ev.buf]
+          if not owned then return end
+          local remaining = vim.tbl_filter(function(c)
+            return c.id ~= ev.data.client_id
+          end, vim.lsp.get_clients({ bufnr = ev.buf }))
+          for mode, maps in pairs(owned) do
+            for _, map in ipairs(vim.api.nvim_buf_get_keymap(ev.buf, mode)) do
+              local binding = maps[map.lhsraw]
+              if binding and binding.rhs == (map.callback or map.rhs) then
+                local keep = vim.iter(remaining):any(function(c)
+                  return not binding.method or c:supports_method(binding.method, ev.buf)
+                end)
+                if not keep then
+                  vim.keymap.del(mode, map.lhs, { buffer = ev.buf })
+                  if binding.previous then
+                    vim.api.nvim_buf_call(ev.buf, function()
+                      vim.fn.mapset(binding.previous)
+                    end)
+                  end
+                  maps[map.lhsraw] = nil
+                end
+              end
+            end
+          end
+          if #remaining == 0 then bindings[ev.buf] = nil end
+        end,
+      })
       vim.api.nvim_create_autocmd("LspAttach", {
-        group = vim.api.nvim_create_augroup("user_lsp_attach", { clear = true }),
+        group = attach_group,
         callback = function(ev)
           local buf = ev.buf
           -- Virtual buffers (diffview://, fugitive://, oil://, …) carry a
@@ -183,8 +222,24 @@ return {
             return
           end
           local client = vim.lsp.get_client_by_id(ev.data.client_id)
-          local function k(mode, lhs, rhs, desc)
-            vim.keymap.set(mode, lhs, rhs, { buffer = buf, desc = "LSP: " .. desc })
+          local owned = bindings[buf] or {}
+          bindings[buf] = owned
+          local previous = {}
+          local function k(mode, lhs, rhs, desc, method)
+            local key = vim.keycode(lhs)
+            for _, m in ipairs(type(mode) == "table" and mode or { mode }) do
+              owned[m] = owned[m] or {}
+              if not owned[m][key] then
+                if not previous[m] then
+                  previous[m] = {}
+                  for _, map in ipairs(vim.api.nvim_buf_get_keymap(buf, m)) do
+                    previous[m][map.lhsraw] = map
+                  end
+                end
+                vim.keymap.set(m, lhs, rhs, { buffer = buf, desc = "LSP: " .. desc })
+                owned[m][key] = { rhs = rhs, method = method, previous = previous[m][key] }
+              end
+            end
           end
 
           -- Python runs TWO servers on the same buffer: pyright (types +
@@ -265,14 +320,14 @@ return {
           -- Both the keymap and the auto-enable are gated on the client
           -- actually supporting inlay hints; for non-supporting servers,
           -- there's no point binding the toggle.
-          if client and client:supports_method("textDocument/inlayHint", buf) then
+          if client and client:supports_method(methods.textDocument_inlayHint, buf) then
             if vim.g.user_inlay_hints_enabled == nil then vim.g.user_inlay_hints_enabled = true end
             vim.lsp.inlay_hint.enable(vim.g.user_inlay_hints_enabled, { bufnr = buf })
             k("n", "<leader>lh", function()
               local on = vim.lsp.inlay_hint.is_enabled({ bufnr = buf })
               vim.lsp.inlay_hint.enable(not on, { bufnr = buf })
               vim.g.user_inlay_hints_enabled = not on
-            end, "Toggle inlay hints")
+            end, "Toggle inlay hints", methods.textDocument_inlayHint)
           end
 
           -- Linked editing: while you edit an HTML/XML/JSX opening tag, the
@@ -282,7 +337,7 @@ return {
           -- it, and new ones attach in the chosen state — Neovim has no
           -- per-buffer switch for this, and no is_enabled(), hence
           -- vim.g.user_linked_editing).
-          if client and client:supports_method("textDocument/linkedEditingRange", buf) then
+          if client and client:supports_method(methods.textDocument_linkedEditingRange, buf) then
             if vim.g.user_linked_editing == nil then vim.g.user_linked_editing = true end
             vim.lsp.linked_editing_range.enable(
               vim.g.user_linked_editing,
@@ -296,24 +351,24 @@ return {
                 -- from the one containing this keymap. Toggle each
                 -- supporting client once using its own attached buffers.
                 for attached_buf in pairs(c.attached_buffers) do
-                  if c:supports_method("textDocument/linkedEditingRange", attached_buf) then
+                  if c:supports_method(methods.textDocument_linkedEditingRange, attached_buf) then
                     vim.lsp.linked_editing_range.enable(on, { client_id = c.id })
                     break
                   end
                 end
               end
               vim.notify("Linked tag editing " .. (on and "ON" or "OFF"))
-            end, "Toggle linked tag editing")
+            end, "Toggle linked tag editing", methods.textDocument_linkedEditingRange)
           end
 
           -- Document colors: servers such as cssls report color values and
           -- Neovim highlights them (on by default). <leader>lc toggles it
           -- for this buffer.
-          if client and client:supports_method("textDocument/documentColor", buf) then
+          if client and client:supports_method(methods.textDocument_documentColor, buf) then
             k("n", "<leader>lc", function()
               local on = vim.lsp.document_color.is_enabled({ bufnr = buf })
               vim.lsp.document_color.enable(not on, { bufnr = buf })
-            end, "Toggle color swatches")
+            end, "Toggle color swatches", methods.textDocument_documentColor)
           end
 
           -- Document highlight on CursorHold: subtly underlines other

@@ -187,6 +187,11 @@ Its footer shows `q` / Esc; these close just that preview. `<leader>de` uses DAP
 UI's separate expression evaluator. Missing widgets give a setup hint rather
 than an unhandled require error.
 
+Each string in a launch JSON `args` array is one argument. For example,
+`["two words", "say \"hello\"", ""]` passes three arguments, including the empty
+string. Relative filenames inside those arguments resolve from the debuggee's
+`cwd`.
+
 CodeLLDB's `terminal = "console"` sends program output to the DAP console and
 avoids the terminal-launch handshake that caused problems in the tested Windows
 setup. The REPL still accepts debugger commands and expressions; typing there
