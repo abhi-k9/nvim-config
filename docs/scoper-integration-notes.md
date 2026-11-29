@@ -185,7 +185,9 @@ state. Disposal restores command/root providers only while they still
 match Scoper's owned values, preserving later user replacements. Global cwd,
 project, scope revision and build-selection checks prevent obsolete asynchronous
 results from restarting a new context's clients. Those checks remain active
-through graceful-exit polling, before any buffer is reattached. Old immutable cache objects are
+through graceful-exit polling, before any buffer is reattached. Workers sort JSON object keys before hashing the filtered database. Identical
+commands retain their object path across workers, including argument order.
+Old immutable cache objects are
 retained because another editor may still read them; close relevant editors
 before manually removing `stdpath("cache")/scoper`.
 

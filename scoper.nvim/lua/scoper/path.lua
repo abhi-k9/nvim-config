@@ -288,8 +288,8 @@ function M.valid_glob(pattern)
   return true
 end
 
--- A scope resolves its include patterns to absolute paths once. Its matcher
--- receives already folded, absolute subjects from the same scope.
+-- Compile a path pattern for already-folded subjects. Scope matchers strip
+-- the literal search directory from both pattern and subject before matching.
 function M.absolute_glob(pattern)
   return compiled(cmp_key(pattern))
 end

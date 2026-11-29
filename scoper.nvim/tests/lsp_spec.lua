@@ -217,6 +217,17 @@ describe("scoper.lsp filtered compile_commands", function()
     teardown_project(p)
   end)
 
+  it("publishes a stable digest independent of JSON object key order", function()
+    local entry = p.entry("src/a.c")
+    entry.arguments = { "cc", "-DFIRST", "-DSECOND", "-c", entry.file }
+    entry.metadata = { z = "last", a = "first" }
+    vim.fn.writefile({ vim.json.encode({ entry }) }, p.cc)
+    local dir = assert(lsp.write_filtered_compile_commands())
+    local canonical = vim.json.encode({ entry }, { sort_keys = true })
+    assert.equals(vim.fn.sha256(canonical), vim.fs.basename(dir))
+    assert.same({ canonical }, vim.fn.readfile(dir .. "/compile_commands.json"))
+  end)
+
   it("writes the entries in scope and points clangd at them", function()
     local dir, info, changed = lsp.write_filtered_compile_commands()
     assert.is_truthy(info:find("1/2 entries kept", 1, true))

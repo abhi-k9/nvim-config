@@ -15,6 +15,19 @@ describe("shared scope query plans", function()
     vim.fn.delete(root, "rf")
   end)
 
+  it("keeps glob syntax in a project directory literal for relative includes", function()
+    local project = root .. "/repo[ab]"
+    vim.fn.mkdir(project .. "/src", "p")
+    local definition = { include = { "src/**/*.c" }, exclude = {} }
+    local query = Scope.query(definition, project, true)
+    assert.same({ project .. "/src" }, query.roots)
+    assert.is_true(query.matches(project .. "/src/a.c"))
+    assert.is_false(query.matches(root .. "/repoa/src/a.c"))
+    local excluded = Scope.excluded_directory_matcher(definition, project, true)
+    assert.is_true(excluded(project .. "/docs"))
+    assert.is_false(excluded(project .. "/src"))
+  end)
+
   it("uses literal files as bounded search roots", function()
     local query = Scope.query({ include = { "src/main.c" }, exclude = {} }, root, true)
     assert.is_true(query.restricted)

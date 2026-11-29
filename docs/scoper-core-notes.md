@@ -46,6 +46,9 @@ database information.
 
 ## Search membership
 
+Relative include globs start at the literal project directory. For example,
+`src/**/*.c` still searches only `src` in a project named `repo[ab]`.
+
 See the [glob cheatsheet](glob-cheatsheet.md) for patterns and Scoper/Grug-Far examples.
 The host offers optional [Neo-tree scope markers](search-session-configuration.md#optional-scoper-markers-in-neo-tree)
 without changing membership or hiding files.

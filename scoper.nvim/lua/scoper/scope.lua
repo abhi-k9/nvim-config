@@ -2,6 +2,19 @@
 local Path = require("scoper.path")
 local M = {}
 
+-- Only the include expression supplies glob syntax. Its project directory
+-- may itself contain brackets, so keep the literal ancestor out of the glob.
+local function include_region(entry, root)
+  if not Path.is_glob(entry) then return Path.absolute(entry, root) end
+  local pattern = Path.normalize(entry)
+  local first = pattern:find("[%*%?%[{]")
+  if not first then return Path.absolute(pattern, root) end
+  local prefix = pattern:sub(1, first - 1):match("^.*/")
+    or (Path.is_windows and pattern:match("^%a:"))
+    or ""
+  return Path.absolute(prefix == "" and "." or prefix, root), pattern:sub(#prefix + 1)
+end
+
 function M.compile(scope, cwd)
   cwd = Path.normalize(cwd)
   local aliases = {}
@@ -11,18 +24,13 @@ function M.compile(scope, cwd)
   local cwd_key = Path.fold(canonical(cwd))
   local dirs, globs, excludes = {}, {}, {}
   for _, entry in ipairs(scope.include) do
-    local absolute = canonical(Path.absolute(entry, cwd))
-    table.insert(dirs, Path.key(absolute))
-    local first = absolute:find("[%*%?%[{]")
-    if first then
-      -- Excludes of an outside glob are relative to its deepest complete
-      -- literal ancestor. For /build/lib*/**/*.c that is /build, whereas
-      -- /build/lib/**/*.c starts at /build/lib. Retain the slash for roots.
-      local ancestor = absolute:sub(1, first - 1):match("^(.*)/")
-      table.insert(
-        globs,
-        { matcher = Path.absolute_glob(absolute), root = Path.key((ancestor or "") .. "/") }
-      )
+    local region, pattern = include_region(entry, cwd)
+    local absolute = pattern and Path.absolute(entry, cwd) or region
+    table.insert(dirs, Path.key(canonical(absolute)))
+    if pattern then
+      local base = Path.key(canonical(region))
+      local prefix = base:sub(-1) == "/" and base or base .. "/"
+      globs[#globs + 1] = { matcher = Path.absolute_glob(pattern), prefix = prefix }
     end
   end
   for _, pat in ipairs(scope.exclude) do
@@ -64,11 +72,14 @@ function M.compile(scope, cwd)
       end
     end
     for _, g in ipairs(globs) do
-      if g.matcher and g.matcher:match(key) ~= nil then
-        if #excludes == 0 then return true end
-        if project_rel then return allowed(key, project_rel) end
-        if not allowed(key, rel_to(key, g.root) or key) then return false end
-        included = true
+      if g.matcher and vim.startswith(key, g.prefix) then
+        local rel = key:sub(#g.prefix + 1)
+        if g.matcher:match(rel) ~= nil then
+          if #excludes == 0 then return true end
+          if project_rel then return allowed(key, project_rel) end
+          if not allowed(key, rel == "" and "." or rel) then return false end
+          included = true
+        end
       end
     end
     return included
@@ -94,10 +105,7 @@ function M.excluded_directory_matcher(scope, root, enabled)
   local root_key = key(root)
   local regions, seen = {}, {}
   for _, entry in ipairs(scope.include or {}) do
-    local absolute = Path.absolute(entry, root)
-    local first = absolute:find("[%*%?%[{]")
-    if first then absolute = (absolute:sub(1, first - 1):match("^(.*)/") or "") .. "/" end
-    local region = key(absolute)
+    local region = key(include_region(entry, root))
     if not seen[region] then
       regions[#regions + 1], seen[region] = region, true
     end
@@ -168,14 +176,7 @@ function M.query(scope, root, enabled)
   -- Empty includes admit every path; searches still start at the project root.
   local search_entries = #scope.include == 0 and { "." } or scope.include
   for _, entry in ipairs(search_entries) do
-    local path = Path.absolute(entry, root)
-    if Path.is_glob(entry) then
-      local first = path:find("[%*%?%[{]")
-      local literal = first and path:sub(1, first - 1) or path
-      path = literal:match("^(.*)/") or root
-      if path == "" then path = "/" end
-      if path:match("^%a:$") then path = path .. "/" end
-    end
+    local path = include_region(entry, root)
     local stat = vim.uv.fs_stat(path)
     if stat and (stat.type == "directory" or stat.type == "file") then
       local key = Path.key(path)

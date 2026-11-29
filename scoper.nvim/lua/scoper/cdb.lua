@@ -136,7 +136,9 @@ function M.run(job)
 
   local kept = job.kind == "copy" and entries
     or M.filter(entries, Scope.compile(job.scope, job.root))
-  local encoded = vim.json.encode(kept)
+  -- Workers run in separate Lua processes with different table iteration orders.
+  -- Canonicalize object keys so identical commands reuse the same object.
+  local encoded = vim.json.encode(kept, { sort_keys = true })
   -- Did the database clangd will read actually change? Source-database
   -- edits affecting only entries outside this scope rewrite nothing, so
   -- automatic reload can skip restarting clangd. Different scope contents
