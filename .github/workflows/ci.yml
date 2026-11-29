@@ -229,7 +229,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     name: manual native smoke (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 6
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -284,6 +284,16 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
         run: |
           "$PORTABLE_PYTHON" scripts/ci-run.py "$PORTABLE_PYTHON" scripts/portable-smoke.py --data-home "$PORTABLE_DATA_HOME" ${{ inputs.stress && '--stress' || '' }}
+
+      - name: Set up parser compiler CLI for native seed verification
+        uses: tree-sitter/setup-action/cli@faab9a23fa6195da0f1cf868219cc1e89f238d3d # v2
+
+      - name: Build and restore native offline seed
+        timeout-minutes: 6
+        shell: bash
+        env:
+          PORTABLE_DATA_HOME: ${{ runner.temp }}/portable-nvim-data
+        run: '"$PORTABLE_PYTHON" tests/manual/seed_roundtrip.py'
 
   windows-debug:
     if: github.event_name == 'workflow_dispatch'
