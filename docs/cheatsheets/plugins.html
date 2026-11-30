@@ -668,7 +668,7 @@
       <td><b>nvim-ufo</b></td><td>LSP-driven folds, falling back to treesitter or indent. <kbd class="sapphire">K</kbd> peeks a fold without opening it; elsewhere it's LSP hover, or Vim's <kbd>K</kbd> (<code>'keywordprg'</code>) with no server. Folds open by default (foldlevel=99).</td>
     </tr>
     <tr>
-      <td><b>auto-session</b></td><td>Per-cwd session, saved on exit and restored when <code>nvim</code> starts without file arguments. Never in <code>~</code>, <code>~/Downloads</code>, the temp dir (<code>$TEMP</code>/<code>$TMP</code>/<code>$TMPDIR</code>) or the drive root (<code>C:\</code> on Windows; <code>/tmp</code>, <code>/</code> elsewhere). <code>:AutoSession save|restore|delete|search</code>; browse sessions with <kbd class="lavender">&lt;leader&gt;wf</kbd> (Telescope picker).</td>
+      <td><b>auto-session</b></td><td>Per-cwd session, saved on exit and restored when <code>nvim</code> starts without file arguments. By default, automatic sessions are suppressed in <code>~</code>, <code>~/Downloads</code>, the temp dir (<code>$TEMP</code>/<code>$TMP</code>/<code>$TMPDIR</code>) or the drive root (<code>C:\</code> on Windows; <code>/tmp</code>, <code>/</code> elsewhere). Set <code>sessions.suppressed_dirs = {}</code> to clear this list. <code>:AutoSession save|restore|delete|search</code>; browse sessions with <kbd class="lavender">&lt;leader&gt;wf</kbd> (Telescope picker).</td>
       <td><b>which-key</b></td><td>Popup appears after which-key's own <code>delay</code> (200 ms; instantly for marks, registers and spelling). <code>'timeoutlen'</code> (400 ms) only decides when an ambiguous mapping fires. <kbd class="lavender">&lt;F1&gt;</kbd> (Normal mode) or <kbd class="lavender">&lt;leader&gt;?</kbd> shows buffer-local mappings; empty contexts or missing which-key open Neovim help. Native panel/picker F1 mappings take precedence. <code>:WhichKey</code> shows everything.</td>
     </tr>
   </table>
@@ -764,8 +764,7 @@
     <tr>
       <td><code>:SwapGuardToggle</code></td>
       <td colspan="3">Flip the guard. <b>Off</b> restores edit-anyway + <code>W325</code> for a
-        live local same-user owner; otherwise Neovim's stock prompt. Affects the
-        next collision.</td>
+        live local same-user owner; otherwise Neovim's stock prompt. The setting applies to subsequent collisions until you toggle it again or restart Neovim.</td>
     </tr>
     <tr>
       <td><code>:SwapDelete</code></td>
