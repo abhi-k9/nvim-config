@@ -1,3 +1,4 @@
+local Files = dofile("tests/fixtures/files.lua")
 local Project = require("scoper.project_config")
 local Scoper = require("scoper")
 local State = require("scoper.state")
@@ -212,7 +213,10 @@ describe("declarative project configuration", function()
     assert.is_true(called)
     assert.is_false(ok)
     assert.is_false(assert(Project.read(root)).enabled)
-    assert.same({}, vim.fn.glob(Project.path(root) .. ".tmp.*", false, true))
+    assert.same(
+      {},
+      Files.matching(root, "^" .. vim.pesc(vim.fs.basename(Project.path(root))) .. "%.tmp%.")
+    )
   end)
 
   it("keeps an existing export intact on publication failure", function()
