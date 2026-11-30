@@ -94,16 +94,19 @@ machine and pass it with `--sha256` on the offline one.
 
 1. Extract the config zip ([install-update-uninstall.md](install-update-uninstall.md),
    Install, step 3).
-2. Install the seed into the data folder:
+2. In the Neovim profile you want to seed, run `:echo stdpath('config')`.
+   Change to that exact directory in your shell. Its copy of the installer
+   selects the matching data folder, including for a side-by-side profile
+   such as `nvim-new`. Substitute your seed's path in the command below.
 
    ```sh
-   python3 ~/.config/nvim/scripts/offline-seed.py install ~/transfer/nvim-offline-seed_linux-x64_lock-60c75712.tar.gz
+   python3 ./scripts/offline-seed.py install "$HOME/transfer/nvim-offline-seed_linux-x64_lock-60c75712.tar.gz"
    ```
 
    On Windows (PowerShell):
 
    ```powershell
-   py -3 $env:LOCALAPPDATA\nvim\scripts\offline-seed.py install D:\transfer\nvim-offline-seed_windows-x64_lock-60c75712.zip
+   py -3 .\scripts\offline-seed.py install "D:\transfer\nvim-offline-seed_windows-x64_lock-60c75712.zip"
    ```
 
    What the installer does, in order, stopping at the first problem:

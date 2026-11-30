@@ -344,8 +344,11 @@ test revision in `scoper.nvim/tests/bootstrap.lua` together. Scoper ships in thi
 
 ## Update to a new zip
 
-Your data folder is kept: sessions, undo history, ShaDa, breakpoints and
-scoper scopes survive the update. Only the config folder is replaced.
+A config-only ZIP update preserves both the data and state directories.
+Back up `stdpath('data')` for sessions, breakpoints and Scoper scopes.
+Back up `stdpath('state')` for ShaDa and default undo history. If you use a
+custom undo directory, check `:set undodir?` and include that location in
+your backup.
 
 1. Quit every Neovim instance, including ones in other terminals, tmux or
    zellij, and IDE terminals.
