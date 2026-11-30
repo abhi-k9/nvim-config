@@ -75,7 +75,10 @@ local function open(topic)
   })
 end
 
+local pending_selection
+
 function M.show(name)
+  pending_selection = nil -- a new command supersedes any outstanding picker
   if name and name ~= "" then
     for _, topic in ipairs(topics) do
       if topic[1] == name then return open(topic) end
@@ -88,17 +91,18 @@ function M.show(name)
     )
     return
   end
-  local finished = false
+  local function selected(topic)
+    if pending_selection ~= selected then return end
+    pending_selection = nil
+    if topic then open(topic) end
+  end
+  pending_selection = selected
   local ok, err = pcall(vim.ui.select, topics, {
     prompt = "Configuration guides",
     format_item = function(topic)
       return topic[2]
     end,
-  }, function(topic)
-    if finished then return end
-    finished = true
-    if topic then open(topic) end
-  end)
+  }, selected)
   if not ok then
     vim.notify(
       "Guide selector unavailable: "
@@ -106,8 +110,8 @@ function M.show(name)
         .. ". Use :ConfigHelp with Tab completion to choose a topic directly.",
       vim.log.levels.WARN
     )
-    if not finished then
-      finished = true
+    if pending_selection == selected then
+      pending_selection = nil
       return open(topics[1])
     end
   end
