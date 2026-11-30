@@ -408,14 +408,20 @@ describe("optional local-image previews", function()
     end
     module.open(file)
     assert.is_truthy(notes[1]:find("detector failed", 1, true))
+    local copies = 0
+    vim.uv.fs_copyfile = function()
+      copies = copies + 1
+      return nil, "unexpected snapshot"
+    end
     callback()
     local drained = false
-    vim.defer_fn(function()
+    vim.schedule(function()
       drained = true
-    end, 20)
-    assert.is_true(vim.wait(100, function()
+    end)
+    assert.is_true(vim.wait(1000, function()
       return drained
-    end, 1))
+    end))
+    assert.equals(0, copies)
     assert.equals(1, #notes)
     assert.equals(0, #jobs)
   end)
