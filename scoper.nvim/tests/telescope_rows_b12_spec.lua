@@ -11,6 +11,40 @@ describe("Telescope scope filtering", function()
       in_scope = State.build_matcher({ include = { "src" }, exclude = { "src/skip" } }, cwd),
     }
   end)
+  it("keeps rows beneath literal bracket roots while hiding .git", function()
+    local cwd = ctx.cwd .. "/project[ab]"
+    local maker = Pickers._telescope_entry_maker({
+      cwd = cwd,
+      dirs = { cwd .. "/src" },
+      in_scope = State.build_matcher({ include = { "src" } }, cwd),
+    }, function()
+      return function(filename)
+        return { filename = filename }
+      end
+    end, {}, true)
+    assert.is_truthy(maker("src/a.c"))
+    assert.is_nil(maker("src/.git/config"))
+    assert.is_nil(maker("other/a.c"))
+  end)
+
+  it("uses every admitting literal root for external .git exclusions", function()
+    local outside = ctx.cwd .. "-outside[ab]"
+    local make = Pickers._telescope_entry_maker({
+      cwd = ctx.cwd,
+      dirs = { outside .. "/.git/objects", outside },
+      in_scope = function()
+        return true
+      end,
+    }, function()
+      return function(filename)
+        return { filename = filename }
+      end
+    end, {}, true)
+    assert.is_nil(make(outside .. "/.git/objects/aa"))
+    assert.is_truthy(make(outside .. "/lib/b.c"))
+    assert.is_nil(make(ctx.cwd .. "/unlisted.c"))
+  end)
+
   it("filters standard file and grep rows without requesting their lazy path", function()
     for _, find in ipairs({ true, false }) do
       local probes = 0
