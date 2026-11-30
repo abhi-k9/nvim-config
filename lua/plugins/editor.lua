@@ -55,6 +55,9 @@ return {
       languages = { c = "// %s" },
     },
     init = function()
+      -- Lazy re-runs init on reload. This hook wraps a session-wide API and
+      -- resolves the plugin at call time, so it only needs installing once.
+      if vim.g.loaded_config_context_commentstring then return end
       local get_option = vim.filetype.get_option
       local function cursor_language_matches(filetype)
         local lang = vim.treesitter.language.get_lang(filetype)
@@ -82,6 +85,7 @@ return {
         end
         return get_option(filetype, option)
       end
+      vim.g.loaded_config_context_commentstring = true
     end,
   },
 
