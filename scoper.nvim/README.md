@@ -47,6 +47,11 @@ The released library handles guarded state transactions in-process. A failed
 or uncertain write leaves the overlay unsaved. The editor never retries that
 write through the CLI or Lua. Resolve it before switching backends.
 
+For include globs, or external includes combined with excludes, the editor
+uses its Lua matcher and database filter to preserve file membership on v0.1.0.
+These decisions do not change the state writer. Run the restart test independently
+from the checkout with `python3 scoper.nvim/tests/fixtures/backend_rollback.py PATH_TO_CLI PATH_TO_LIBRARY`.
+
 **Recovery differences.** A terminated Rust writer can leave an owner-marked
 lock. Stop all writers and follow the [manual lock recovery procedure](https://github.com/abhi-k9/scoper/blob/v0.1.0/docs/stage3b.md).
 Generated Rust databases are addressed by retained row bytes, so equivalent

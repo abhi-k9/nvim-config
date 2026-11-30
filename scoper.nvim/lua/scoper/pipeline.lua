@@ -199,7 +199,7 @@ function prepare(opts, selection)
   -- too so the skip path can report the same message as a real run.
   -- -------------------------------------------------------------------
   local fingerprint = vim.fn.sha256(vim.json.encode({
-    require("scoper.backend").worker and "rust-1" or 7,
+    require("scoper.backend").worker_for(State.root(), scope) and "rust-1" or 7,
     Path.key(State.root()),
     cc,
     mode,

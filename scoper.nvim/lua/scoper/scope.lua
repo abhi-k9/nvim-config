@@ -31,7 +31,13 @@ end
 
 function M.compile(scope, cwd, already_absolute)
   local capture = require("scoper.backend").capture
-  if capture then return capture(cwd, { enabled = true, definition = scope }).matches end
+  if capture then
+    local native = capture(cwd, {
+      enabled = true,
+      definition = { include = scope.include or {}, exclude = scope.exclude or {} },
+    })
+    if native then return native.matches end
+  end
   cwd = Path.normalize(cwd)
   local includes = scope.include or {}
   local aliases = {}

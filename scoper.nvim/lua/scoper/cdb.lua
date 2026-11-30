@@ -132,7 +132,7 @@ end
 -- caller should show (the worker has no UI).
 -- ---------------------------------------------------------------------------
 function M.run(job)
-  local worker = require("scoper.backend").worker
+  local worker = require("scoper.backend").worker_for(job.root, job.scope)
   if worker then return worker(job) end
   if source_changed(job) then return stale_result() end
   local ok, entries = false, nil
