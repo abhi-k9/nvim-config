@@ -50,11 +50,7 @@ local function absolute(path, base)
   end
   local is_absolute = path:sub(1, 1) == "/"
     or windows and (path:match("^%a:[/\\]") or path:sub(1, 2) == "\\\\")
-  if not is_absolute then
-    -- joinpath collapses the leading double separator of a UNC base.
-    local separator = base:sub(-1) == "/" or (windows and base:sub(-1) == "\\")
-    path = base .. (separator and "" or "/") .. path
-  end
+  if not is_absolute then path = require("config.util").join_relative(base, path) end
   return vim.fs.normalize(path, { expand_env = false })
 end
 

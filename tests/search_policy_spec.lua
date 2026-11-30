@@ -28,9 +28,10 @@ describe("search and session policies", function()
         return path:find(pattern) ~= nil
       end)
     end
-    for _, path in ipairs({ ".git/config", "src/node_modules/a.js", "src\\[vendor]\\a.c" }) do
+    for _, path in ipairs({ ".git/config", "src/node_modules/a.js", "src/[vendor]/a.c" }) do
       assert.is_true(hidden(path), path)
     end
+    assert.equals(vim.fn.has("win32") == 1, hidden([[keep\node_modules\notes.txt]]))
     for _, path in ipairs({ "vendor.git/config", "src/my_node_modules/a.js", "vendor/a.c" }) do
       assert.is_false(hidden(path), path)
     end

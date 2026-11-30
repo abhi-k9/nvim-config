@@ -60,6 +60,10 @@ local ok, err = xpcall(function()
     debug = { root = [[D:\project]], launch_file = [[\\server\share\launch.json]] },
   })
   assert(require("config.dap").launch_file() == "//server/share/launch.json")
+  settings.configure({
+    debug = { root = [[\\server\share\project]], launch_file = "debug/launch.json" },
+  })
+  assert(require("config.dap").launch_file() == "//server/share/project/debug/launch.json")
   settings.reset()
 
   -- A valid .cmd shim must never be sent directly to uv.spawn. Place one at

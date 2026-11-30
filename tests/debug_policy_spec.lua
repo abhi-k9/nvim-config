@@ -182,6 +182,10 @@ describe("debugger customization lifecycle", function()
     end, "debug.launch_file must return a path or false")
   end)
 
+  it("preserves the double separator when joining a launch file to a share root", function()
+    assert.equals("//server/share/.vscode/launch.json", module.launch_file("//server/share/"))
+  end)
+
   local windows_it = vim.fn.has("win32") == 1 and it or pending
   windows_it("preserves absolute drive and UNC launch paths on Windows", function()
     for _, path in ipairs({

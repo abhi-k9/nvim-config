@@ -123,6 +123,10 @@ Scoper's actual project/database state.
 source file, window/tab/global cwd, configured project root, visible current-tab
 Neo-tree source/root, Scoper scope ON/OFF, explicit build selection and resolved
 clangd database/preparation status, attached LSP roots, and debugging context.
+For ordinary Find, Grep and Replace, the report shows the configured root policy
+and resolved path. A search-root callback appears as `computed on invocation`
+and runs when you use the command. If the resolved Replace root differs from
+the window cwd, the report tells you to change cwd before opening grug-far.
 Debug context includes the next launch root/file and the active session's name,
 type, program and cwd; environment/argument tables are not dumped.
 Window cwd and the default debug root are resolved for the original window,
