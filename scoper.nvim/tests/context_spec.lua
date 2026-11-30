@@ -1,3 +1,4 @@
+local Files = dofile("tests/fixtures/files.lua")
 local Scoper = require("scoper")
 local State = require("scoper.state")
 local UI = require("scoper.ui")
@@ -191,7 +192,7 @@ describe("delayed Scoper selection context", function()
   end)
 
   local function external_switch()
-    local file = vim.fn.globpath(data, "**/*.json", false, true)[1]
+    local file = Files.state_file()
     local document = vim.json.decode(table.concat(vim.fn.readfile(file), "\n"))
     document.active = "other"
     local st = assert(vim.uv.fs_stat(file))

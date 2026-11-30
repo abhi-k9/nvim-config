@@ -8,6 +8,7 @@
 -- compile_commands entry is resolved against that entry's own `directory`
 -- (per the JSON Compilation Database spec), NOT against nvim's cwd.
 
+local Files = dofile("tests/fixtures/files.lua")
 local lsp = require("scoper.lsp")
 local State = require("scoper.state")
 local Path = require("scoper.path")
@@ -584,10 +585,7 @@ describe("scoper.lsp filtered compile_commands", function()
     assert.is_truthy(info:find("1/2 entries kept", 1, true))
     assert.is_true(changed)
     assert.equals(1, #read_json(dir .. "/compile_commands.json"))
-    assert.are.same(
-      {},
-      vim.fn.glob(vim.fs.dirname(vim.fs.dirname(dir)) .. "/.scoper-job-*", true, true)
-    )
+    assert.are.same({}, Files.matching(vim.fs.dirname(vim.fs.dirname(dir)), "^%.scoper%-job%-"))
     local _, info2, changed2 = lsp.write_filtered_compile_commands()
     assert.is_truthy(info2:find("(cached)", 1, true))
     assert.is_false(changed2)
