@@ -410,6 +410,30 @@ class ExistingData(Base):
         self.assertEqual((self.data / "lazy" / "peer.txt").read_text(), "peer data")
         self.assertEqual(self.leftovers(), [])
 
+    def test_older_install_cannot_displace_a_newer_publication_at_the_same_path(self):
+        seed = make_zip(self.tmp / "transfer.zip", {"site/version": b"old"})
+        candidate = make_zip(self.tmp / "candidate.zip", {"site/version": b"new"})
+        verify = S.verify_checksum
+
+        def publish_and_install(*args):
+            verify(*args)
+            # The first installer has the old archive open. A second builder
+            # and installer finish before the first takes the destination lock.
+            try:
+                os.replace(candidate, seed)
+            except PermissionError:
+                if WINDOWS:
+                    self.skipTest("this filesystem prevents replacing an open archive")
+                raise
+            os.replace(str(candidate) + ".sha256", str(seed) + ".sha256")
+            with mock.patch.object(S, "verify_checksum", verify):
+                self.assertEqual(self.install(seed, force=True), 0)
+
+        with mock.patch.object(S, "verify_checksum", side_effect=publish_and_install):
+            self.assertRefused(self.install(seed, force=True), "replaced")
+        self.assertEqual((self.data / "site/version").read_bytes(), b"new")
+        self.assertEqual(self.leftovers(), [])
+
     def test_config_update_during_extraction_preserves_existing_install(self):
         cfg = self.tmp / "config"
         cfg.mkdir()

@@ -1084,10 +1084,10 @@ def cmd_install(args):
         except (OSError, tarfile.TarError, zipfile.BadZipFile):
             fail(f"{seed.name} is not a readable offline seed")
         with archive:
-            return install_archive(args, seed, archive)
+            return install_archive(args, seed, archive, os.fstat(stream.fileno()))
 
 
-def install_archive(args, seed, archive):
+def install_archive(args, seed, archive, opened_seed):
     manifest = read_manifest(seed, archive)
     plat = this_platform()
     if manifest.get("platform") != plat:
@@ -1127,6 +1127,15 @@ def install_archive(args, seed, archive):
                 archive.extractall(staging, [e.src for e in entries], filter="tar")
             else:
                 archive.extractall(staging, [e.src for e in entries])
+            # The open handle pins the verified bytes. A newer publisher may
+            # have replaced that file and another installer may already have
+            # promoted its replacement before we took the destination lock.
+            try:
+                current_seed = Path(args.seed).stat()
+            except OSError as exc:
+                fail(f"cannot recheck the seed before promotion: {exc}")
+            if not os.path.samestat(opened_seed, current_seed):
+                fail(f"{seed.name} was replaced during installation. Retry with the intended seed.")
             # Extraction may outlive a config update. Recheck the lock while
             # the previous installation is still in place and can be left intact.
             if not args.allow_lock_mismatch:
