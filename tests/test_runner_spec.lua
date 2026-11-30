@@ -55,11 +55,8 @@ describe("headless test runner failures", function()
     assert.matches("selected fixture failed", result.stderr)
   end)
 
-  it("reports a child terminated by a signal as a failed spec", function()
-    if vim.fn.has("win32") == 1 then
-      pending("requires POSIX signal exit status")
-      return
-    end
+  local posix_it = vim.fn.has("win32") == 0 and it or pending
+  posix_it("reports a child terminated by a POSIX signal as a failed spec", function()
     local result = run({
       'package.preload["plenary.busted"] = function() return { run = function()',
       "assert(vim.uv.kill(vim.fn.getpid(), 9))",

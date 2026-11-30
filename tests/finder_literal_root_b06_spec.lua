@@ -45,16 +45,18 @@ describe("finder mapping project roots", function()
     end
   end
 
-  if vim.fn.has("win32") == 0 then
-    it("refuses an fzf root whose bracket expression matches a sibling directory", function()
+  local posix_it = vim.fn.has("win32") == 0 and it or pending
+  posix_it(
+    "refuses a POSIX fzf root whose bracket expression matches a sibling directory",
+    function()
       vim.fn.mkdir(root .. "/[ab]", "p")
       vim.fn.mkdir(root .. "/a", "p")
       invoke(backends[2], root .. "/[ab]")
       assert.same({}, opened)
       assert.equals(3, #notices)
       assert.is_truthy(notices[1]:find("[ab]", 1, true))
-    end)
-  end
+    end
+  )
 
   for _, backend in ipairs(backends) do
     it("keeps " .. backend.module .. " from searching an expanded sibling", function()

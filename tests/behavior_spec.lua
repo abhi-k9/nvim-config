@@ -38,20 +38,50 @@ end
 
 describe("buffer deletion keeps windows", function()
   local util = require("config.util")
+  local terminal_job
   before_each(function()
     reset()
     vim.o.confirm = false -- a prompt would hide the failure mode being tested
   end)
 
+  after_each(function()
+    if terminal_job and vim.fn.jobwait({ terminal_job }, 0)[1] == -1 then
+      vim.fn.jobstop(terminal_job)
+      vim.fn.jobwait({ terminal_job }, 5000)
+    end
+    terminal_job = nil
+  end)
+
   it("bulk delete force-closes a RUNNING terminal", function()
-    vim.cmd("enew")
     local keep = vim.api.nvim_get_current_buf()
-    vim.cmd("terminal sleep 60")
-    local term = vim.api.nvim_get_current_buf()
+    local term = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_set_current_buf(term)
+    local exited = false
+    terminal_job = vim.fn.jobstart({
+      vim.v.progpath,
+      "--headless",
+      "-u",
+      "NONE",
+      "-l",
+      "tests/fixtures/terminal_child.lua",
+    }, {
+      term = true,
+      on_exit = function()
+        exited = true
+      end,
+    })
+    assert.is_true(terminal_job > 0)
+    assert.is_true(vim.wait(5000, function()
+      return vim.api.nvim_buf_get_lines(term, 0, 1, false)[1]:find("TERMINAL_AUDIT", 1, true) ~= nil
+    end))
     vim.api.nvim_set_current_buf(keep)
+    assert.equals(-1, vim.fn.jobwait({ terminal_job }, 0)[1])
 
     local res = util.delete_buffers_keep_windows({ term })
 
+    assert.is_true(vim.wait(5000, function()
+      return exited
+    end))
     assert.are.equal(1, res.deleted)
     assert.are.same({}, res.failed)
     assert.is_false(vim.api.nvim_buf_is_valid(term))
@@ -581,26 +611,15 @@ end)
 
 describe("startup without plugins", function()
   -- A first start with no git (or offline) must leave a usable editor:
-  -- explain, skip the plugin layer, keep options/keymaps. Runs a child
-  -- Neovim with a fresh data dir and a PATH that contains only nvim.
+  -- explain, skip the plugin layer, keep options/keymaps. The runner already
+  -- installed the real config under its disposable XDG_CONFIG_HOME.
   it("survives a failed lazy.nvim bootstrap", function()
-    if vim.fn.has("win32") == 1 then
-      pending("POSIX-only harness (symlinked PATH)")
-      return
-    end
     local root = tmpdir()
     local bin = root .. "/bin"
-    vim.fn.mkdir(bin, "p")
-    vim.uv.fs_symlink(vim.v.progpath, bin .. "/nvim")
-    local xdg = {}
-    for _, k in ipairs({ "config", "data", "state", "cache" }) do
-      xdg[k] = root .. "/" .. k
-      vim.fn.mkdir(xdg[k], "p")
-    end
-    vim.uv.fs_symlink(vim.fn.getcwd(), xdg.config .. "/nvim")
+    vim.fn.mkdir(bin)
     local res = vim
       .system({
-        bin .. "/nvim",
+        vim.v.progpath,
         "--headless",
         "-c",
         "lua io.stdout:write('\\nALIVE leader=' .. vim.g.mapleader .. '\\n')",
@@ -610,16 +629,17 @@ describe("startup without plugins", function()
         text = true,
         env = {
           PATH = bin,
-          XDG_CONFIG_HOME = xdg.config,
-          XDG_DATA_HOME = xdg.data,
-          XDG_STATE_HOME = xdg.state,
-          XDG_CACHE_HOME = xdg.cache,
+          XDG_DATA_HOME = root .. "/data",
+          XDG_STATE_HOME = root .. "/state",
+          XDG_CACHE_HOME = root .. "/cache",
         },
         -- (no clear_env: on Neovim 0.11 clear_env = true also dropped the
         -- `env` table itself, so the child saw none of these variables)
       })
       :wait(20000)
     local output = (res.stdout or "") .. (res.stderr or "")
+    assert.equals(0, res.code, output)
+    assert.is_truthy(output:find("git is not on PATH", 1, true), output)
     assert.is_truthy(output:find("starting WITHOUT plugins", 1, true), output)
     assert.is_truthy(output:find("ALIVE leader= ", 1, true), output)
     assert.is_nil(output:find("E5113", 1, true), output)
@@ -669,13 +689,10 @@ describe("formatting", function()
   -- Formatting must fix the surrounding sample and leave these top-level
   -- `-- stylua: ignore start/end` blocks byte-for-byte alone. StyLua can
   -- still normalize some table-internal comment spacing in other contexts.
-  it("visual <leader>cf formats only the selected lines (stylua range end)", function()
-    local stylua = vim.fn.executable("stylua") == 1 and "stylua"
-      or vim.fn.stdpath("data") .. "/mason/bin/stylua"
-    if vim.fn.executable(stylua) == 0 then
-      pending("stylua not installed yet")
-      return
-    end
+  local has_stylua = vim.fn.executable("stylua") == 1
+    or vim.fn.executable(vim.fn.stdpath("data") .. "/mason/bin/stylua") == 1
+  local formatter_it = has_stylua and it or pending
+  formatter_it("visual <leader>cf formats only the selected lines (stylua range end)", function()
     vim.cmd("edit " .. write(tmpdir() .. "/r.lua", { "local   a  =  1", "local   b  =  2" }))
     vim.api.nvim_win_set_cursor(0, { 1, 0 })
     feed("V cf")
@@ -689,13 +706,7 @@ describe("formatting", function()
     )
   end)
 
-  it("stylua (via <leader>cf) formats Lua but keeps ignore ranges intact", function()
-    local stylua = vim.fn.executable("stylua") == 1 and "stylua"
-      or vim.fn.stdpath("data") .. "/mason/bin/stylua"
-    if vim.fn.executable(stylua) == 0 then
-      pending("stylua not installed yet (Mason installs it on first start)")
-      return
-    end
+  formatter_it("stylua (via <leader>cf) formats Lua but keeps ignore ranges intact", function()
     local path = write(tmpdir() .. "/f.lua", {
       "-- stylua: ignore start",
       "local a    = 1   -- aligned",

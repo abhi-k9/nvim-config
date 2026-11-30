@@ -3,6 +3,8 @@
 describe("SwapExists recovery ownership", function()
   local dir, file, editor, swap, confirm, directory
 
+  local previous, buffers
+
   local function start_writer(line)
     editor = vim.fn.jobstart(
       { vim.v.progpath, "--embed", "--headless", "-u", "NONE", "-i", "NONE" },
@@ -24,6 +26,8 @@ describe("SwapExists recovery ownership", function()
   end
 
   before_each(function()
+    previous, buffers = vim.api.nvim_get_current_buf(), vim.api.nvim_list_bufs()
+    vim.api.nvim_set_current_buf(vim.api.nvim_create_buf(true, false))
     dir = vim.fn.tempname()
     vim.fn.mkdir(dir, "p")
     file = dir .. "/notes.txt"
@@ -42,7 +46,10 @@ describe("SwapExists recovery ownership", function()
       vim.fn.jobstop(editor)
       vim.fn.jobwait({ editor }, 5000)
     end
-    vim.cmd("silent! %bwipeout!")
+    vim.api.nvim_set_current_buf(previous)
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      if not vim.tbl_contains(buffers, buf) then vim.api.nvim_buf_delete(buf, { force = true }) end
+    end
     vim.fn.delete(dir, "rf")
   end)
 

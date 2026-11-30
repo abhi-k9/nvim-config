@@ -52,21 +52,17 @@ describe("pre-commit staged file handling", function()
     assert.equals(1, check("café.lua", "INVALID_LUA").code)
   end)
 
-  it("rejects invalid staged content with a newline filename", function()
-    if vim.fn.has("win32") == 1 then
-      pending("Windows does not permit newlines in filenames")
-      return
-    end
+  local posix_filename_it = vim.fn.has("win32") == 0 and it or pending
+  posix_filename_it("rejects invalid staged content with a POSIX newline filename", function()
     assert.equals(1, check("line\nbreak.lua", "INVALID_LUA").code)
   end)
 
-  it("rejects invalid staged content with quotes in the filename", function()
-    if vim.fn.has("win32") == 1 then
-      pending("Windows does not permit double quotes in filenames")
-      return
+  posix_filename_it(
+    "rejects invalid staged content with double quotes in a POSIX filename",
+    function()
+      assert.equals(1, check('a"b.lua', "INVALID_LUA").code)
     end
-    assert.equals(1, check('a"b.lua', "INVALID_LUA").code)
-  end)
+  )
 
   it("checks the index when the working copy was already corrected", function()
     assert.equals(1, check("staged.lua", "INVALID_LUA", "local valid = true").code)
@@ -87,12 +83,10 @@ describe("pre-commit staged file handling", function()
 end)
 
 describe("documentation layout guard", function()
-  it("accepts both Git checkout forms and still detects an undocumented file", function()
-    local source = vim.fn.getcwd()
-    if run({ git, "rev-parse", "--is-inside-work-tree" }, { cwd = source }).code ~= 0 then
-      pending("requires a Git checkout for the linked-worktree fixture")
-      return
-    end
+  local source = vim.fn.getcwd()
+  local in_checkout = run({ git, "rev-parse", "--is-inside-work-tree" }, { cwd = source }).code == 0
+  local checkout_it = in_checkout and it or pending
+  checkout_it("accepts both Git checkout forms and still detects an undocumented file", function()
     local root = vim.fn.tempname()
     local clone, linked = root .. "/clone", root .. "/linked"
     local ok, err = pcall(function()
