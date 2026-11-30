@@ -154,6 +154,8 @@ function M.read(root)
     )
     assert(#contents <= LIMIT, ".scoper.json exceeds 1 MiB")
     assert(#contents == opened.size, "incomplete project config read")
+    -- The JSON decoder accepts a complete prefix before a raw NUL.
+    assert(not contents:find("\0", 1, true), "raw NUL in project config")
     return M.validate(vim.json.decode(contents), true)
   end)
   if not ok then return nil, tostring(doc) end

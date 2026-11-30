@@ -280,12 +280,14 @@ end
 -- True if `pattern` is an exclude the matchers below can use: vim.glob
 -- parses it, and the forms exclude_matcher derives from it (trailing or
 -- leading slashes removed).
+local function parses_glob(pattern)
+  return (pcall(vim.glob.to_lpeg, glob_source(pattern)))
+end
+
 function M.valid_glob(pattern)
-  if not pattern:find("[^/]") then return false end
-  for _, p in ipairs({ pattern, (pattern:gsub("/+$", "")), (pattern:gsub("^/+", "")) }) do
-    if not pcall(vim.glob.to_lpeg, glob_source(p)) then return false end
-  end
-  return true
+  if not pattern:find("[^/]") or not parses_glob(pattern) then return false end
+  if pattern:sub(-1) == "/" and not parses_glob((pattern:gsub("/+$", ""))) then return false end
+  return pattern:sub(1, 1) ~= "/" or parses_glob((pattern:gsub("^/+", "")))
 end
 
 -- Compile a path pattern for already-folded subjects. Scope matchers strip
