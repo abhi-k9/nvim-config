@@ -28,6 +28,23 @@ describe("shared scope query plans", function()
     assert.is_false(excluded(project .. "/src"))
   end)
 
+  it(
+    "bounds absolute includes to existing bracket directories and preserves class globs",
+    function()
+      local literal, sibling = root .. "/external[ab]/lib", root .. "/externala/lib"
+      vim.fn.mkdir(literal, "p")
+      vim.fn.mkdir(sibling, "p")
+      local project = root .. "/src"
+      local query = Scope.query({ include = { literal } }, project, true)
+      assert.same({ literal }, query.roots)
+      assert.is_true(query.matches(literal .. "/b.c"))
+      assert.is_false(query.matches(sibling .. "/b.c"))
+      local glob = Scope.query({ include = { root .. "/external[ac]/lib" } }, project, true)
+      assert.is_true(glob.matches(sibling))
+      assert.is_false(glob.matches(literal))
+    end
+  )
+
   it("applies basename exclusions to an individually included external file", function()
     local file = root .. "/outside/lib/skip.c"
     vim.fn.writefile({}, file)

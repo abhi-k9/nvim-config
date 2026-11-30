@@ -229,9 +229,27 @@ function M.relative(path, base)
   return path:sub(#boundary(p) + 1)
 end
 
--- True if `s` uses glob syntax (an include that is a pattern, not a dir).
-function M.is_glob(s)
+function M.has_glob_syntax(s)
   return s:find("[%*%?%[{]") ~= nil
+end
+
+-- Given a normalized include, skip bracket components that already name a
+-- literal absolute path. A later wildcard still belongs to the expression.
+local function first_glob(path)
+  local pos = path:find("[%*%?%[{]")
+  if not pos or not M.is_absolute(path) then return pos end
+  while pos and path:sub(pos, pos) == "[" do
+    local slash = path:find("/", pos, true)
+    local prefix = slash and path:sub(1, slash - 1) or path
+    if prefix:find("[%*%?{]", pos) or not vim.uv.fs_stat(prefix) then break end
+    pos = slash and path:find("[%*%?%[{]", slash + 1)
+  end
+  return pos
+end
+
+function M.is_glob(s)
+  if not s:find("[", 1, true) then return M.has_glob_syntax(s) end
+  return first_glob(M.normalize(s)) ~= nil
 end
 
 -- ---------------------------------------------------------------------------
