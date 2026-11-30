@@ -80,6 +80,16 @@ local scope_restore_failed = false
 -- Filetypes the post-restore rescue pass never re-lists (see post_restore).
 local RESCUE_SKIP_FT = { gitcommit = true, gitrebase = true, gittag = true }
 
+local function rescuable_buffer(buf)
+  if not vim.api.nvim_buf_is_valid(buf) or RESCUE_SKIP_FT[vim.bo[buf].filetype] then
+    return false
+  end
+  if vim.api.nvim_buf_get_name(buf) == "" then
+    return vim.bo[buf].buftype == "" and vim.bo[buf].modified
+  end
+  return require("config.util").is_file_buffer(buf)
+end
+
 local dap_filetypes = {
   dapui_watches = true,
   dapui_stacks = true,
@@ -343,15 +353,11 @@ return {
           end
         end
         for _, b in ipairs(vim.api.nvim_list_bufs()) do
-          -- Only genuine, named file buffers scope has lost track of. buftype
-          -- == "" excludes terminals, help, quickfix, neo-tree, dap panels, etc.
+          -- A preserved unnamed draft has no entry in the serialized filename
+          -- map, but its edits still need a reachable tab in this editor.
           -- Git message buffers (commit/rebase/tag) are left alone: they
           -- are deliberately unlisted elsewhere and are one-shot by nature.
-          if
-            not accounted[b]
-            and require("config.util").is_file_buffer(b)
-            and not RESCUE_SKIP_FT[vim.bo[b].filetype]
-          then
+          if not accounted[b] and rescuable_buffer(b) then
             local owners = displayed[b] or { [cur] = true }
             for tab in pairs(owners) do
               if type(core.cache[tab]) ~= "table" then core.cache[tab] = {} end
