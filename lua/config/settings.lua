@@ -115,13 +115,16 @@ function M.reset()
   source, loaded = nil, false
 end
 
-function M.load(path)
+local function load(path, fallback_root)
   values, projects = {}, {}
   source, loaded = path, true
   if path == false or path == nil then return true end
   assert(type(path) == "string", "local configuration path must be a string or false")
   local stat, stat_err, stat_code = vim.uv.fs_lstat(path)
-  if not stat and stat_code == "ENOENT" then return true end
+  if not stat and stat_code == "ENOENT" then
+    if fallback_root then return M.load(vim.fs.joinpath(fallback_root, "local.json")) end
+    return true
+  end
   if stat and stat.type == "link" then
     stat, stat_err = vim.uv.fs_stat(path)
   end
@@ -156,12 +159,32 @@ function M.load(path)
   return false, message
 end
 
+function M.load(path)
+  return load(path)
+end
+
+-- was_set is shared by both scopes. The last setter belongs to each scope,
+-- so a :setlocal alone must not capture Neovim's untouched global default.
+local function capture(name, scope, target, global_only)
+  if not global_only then
+    local info = vim.api.nvim_get_option_info2(name, { scope = scope })
+    if info.last_set_sid == 0 and info.last_set_chan == 0 then return end
+  end
+  local ok, value = pcall(vim.api.nvim_get_option_value, name, { scope = scope })
+  if ok then captured[#captured + 1] = { name = name, target = target, value = value } end
+end
+
 function M.capture_options()
   captured = {}
+  local buf, win = vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_win()
   for name, info in pairs(vim.api.nvim_get_all_options_info()) do
     if info.was_set then
-      local ok, value = pcall(vim.api.nvim_get_option_value, name, { scope = "global" })
-      if ok then captured[name] = value end
+      capture(name, "global", { scope = "global" }, info.scope == "global")
+      if info.scope == "buf" then
+        capture(name, "local", { buf = buf })
+      elseif info.scope == "win" then
+        capture(name, "local", { win = win, scope = "local" })
+      end
     end
   end
 end
@@ -187,15 +210,19 @@ function M.apply_globals()
 end
 
 function M.apply_options()
-  local options = copy(captured)
-  local overrides = M.get("options", {})
-  local valid = type(overrides) == "table"
-  if valid then
-    for name, value in pairs(overrides) do
-      options[name] = value
+  for _, item in ipairs(captured) do
+    local ok, err = pcall(vim.api.nvim_set_option_value, item.name, item.value, item.target)
+    if not ok then
+      vim.notify(
+        "Invalid pre-set option " .. item.name .. ": " .. tostring(err),
+        vim.log.levels.ERROR
+      )
     end
-  else
+  end
+  local options = M.get("options", {})
+  if type(options) ~= "table" then
     vim.notify("Local options must be a table", vim.log.levels.ERROR)
+    return false
   end
   for name, value in pairs(options) do
     local ok, err = pcall(function()
@@ -208,7 +235,7 @@ function M.apply_options()
       )
     end
   end
-  return valid
+  return true
 end
 
 function M.bootstrap(config_root)
@@ -216,15 +243,13 @@ function M.bootstrap(config_root)
   M.capture_options()
   local path = vim.g.config_local_file
   if path == nil then
-    path = vim.fs.joinpath(config_root, "local.lua")
-    local _, _, code = vim.uv.fs_lstat(path)
-    if code == "ENOENT" then path = vim.fs.joinpath(config_root, "local.json") end
-  end
-  if path ~= false and type(path) ~= "string" then
+    load(vim.fs.joinpath(config_root, "local.lua"), config_root)
+  elseif path == false or type(path) == "string" then
+    M.load(path)
+  else
     vim.notify("g:config_local_file must be a filename or false", vim.log.levels.ERROR)
-    path = false
+    M.load(false)
   end
-  M.load(path)
   M.apply_globals()
 end
 
