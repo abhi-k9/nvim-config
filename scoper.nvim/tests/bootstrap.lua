@@ -14,6 +14,11 @@ return function()
   end
   if not ready(install) then
     if vim.uv.fs_lstat(install) then
+      -- A peer can publish a complete clone after our first readiness check.
+      if ready(install) then
+        vim.opt.rtp:append(install)
+        return
+      end
       fail("incomplete Plenary cache: " .. install .. "; remove it when no tests are running")
       return
     end

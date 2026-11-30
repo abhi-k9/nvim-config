@@ -2,3 +2,6 @@
 /local.lua
 
 /local.json
+
+# Neovim can start logging before its state directory is available.
+/nvim.log

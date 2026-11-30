@@ -85,13 +85,13 @@ awk '
   }' README.md >"$tmp1"
 
 # Byproducts of running things here (Python bytecode, editor swap files,
-# Finder metadata) are not part of the layout.
+# Finder metadata and Neovim's root log) are not part of the layout.
 {
   find lua tests docs scripts .githooks .github -name __pycache__ -prune -o -type f \
     ! -name '*.pyc' ! -name '*.sw?' ! -name '*~' ! -name '.DS_Store' -print 2>/dev/null
   for f in * .[!.]*; do
     [ -f "$f" ] || continue
-    case "$f" in .git | *.sw? | *~ | .DS_Store | local.lua | local.json) continue ;; esac
+    case "$f" in .git | nvim.log | *.sw? | *~ | .DS_Store | local.lua | local.json) continue ;; esac
     printf '%s\n' "$f"
   done
 } | sort -u >"$tmp2"

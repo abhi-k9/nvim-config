@@ -75,8 +75,16 @@ for i = 1, 100 do
   diags[i] = { lnum = 0, col = 0, message = "d", severity = (i % 4) + 1 }
 end
 for _, b in ipairs(buffers) do
-  vim.diagnostic.set(ns, b, diags)
+  vim.diagnostic.set(ns, b, vim.deepcopy(diags))
 end
+local diagnostics = vim.diagnostic.get(nil, { namespace = ns })
+local owners = {}
+for _, diagnostic in ipairs(diagnostics) do
+  owners[diagnostic.bufnr] = true
+end
+local owner_count = vim.tbl_count(owners)
+assert(#diagnostics == 10000, ("expected 10000 diagnostics, got %d"):format(#diagnostics))
+assert(owner_count == 100, ("expected 100 diagnostic buffers, got %d"):format(owner_count))
 vim.wait(25, function()
   return false
 end, 5)
@@ -96,7 +104,8 @@ local report = {
   median_ms = times[13],
   p95_ms = times[24],
   buffers = 100,
-  diagnostics = 10000,
+  diagnostics = #diagnostics,
+  diagnostic_buffers = owner_count,
   samples = 25,
 }
 if kind == "native" then
