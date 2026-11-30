@@ -592,8 +592,10 @@ These checks are now *enforced*, not just available:
 
 Run `make test` from the repository root (the harness resolves paths
 against the cwd); any checkout location works.
-Both suites enter through a Lua `-l` script so initialization and harness errors
-exit nonzero instead of leaving a headless editor waiting indefinitely.
+Both suites enter through a Lua `-l` script. Initialization errors in that parent
+process exit nonzero. Also check the output for errors from a child editor’s
+initializer, which can appear alongside a passing spec. See the
+[CI troubleshooting guide](docs/ci-troubleshooting.md#automatic-checks-execution-bounds-and-failure-visibility).
 Spec files run sequentially to avoid simultaneous full-config startups contending
 for plugin caches and short asynchronous UI deadlines. The test initializer
 disables automatic parser/tool provisioning in child processes; installer specs

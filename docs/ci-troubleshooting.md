@@ -113,9 +113,15 @@ The workflow now sets explicit limits:
 | Scoper, each OS | 10 minutes | 5 minutes specs; 2 minutes for the additional Windows adapter fixture |
 | Python seed tests, each OS | 5 minutes | 3 minutes tests |
 
-The Lua harness also bounds each spec process to 60 seconds. These limits cover
-different layers: a process initialization error should fail promptly, a stalled
-spec is bounded by the harness, and a stuck tool/bootstrap is bounded by Actions.
+The Lua harness allows 60 seconds per spec process. If the log shows `E5113`
+in a child’s `tests/minimal_init.lua`, investigate that traceback even when
+the summary says Success. Once Plenary is available, the child can continue
+into the spec after an initializer error and exit zero. From the checkout root,
+rerun the affected file on its own, for example:
+
+```sh
+nvim --headless --noplugin -u NONE -l scoper.nvim/tests/run.lua tests/config_spec.lua
+```
 
 `scripts/ci-run.py` streams the complete command output, preserves its exit code,
 and adds bounded, escaped failure details to GitHub annotations. This makes a
