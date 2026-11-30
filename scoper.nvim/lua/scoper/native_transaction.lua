@@ -1,16 +1,11 @@
--- Optional ABI in the matched Stage 6 library. Older installations keep the
--- versioned CLI transport for state. A failed write is never replayed.
-return function(library)
+-- Bind state operations once, before selecting Rust. A failed write is never replayed.
+return function(lib)
   local ffi = require("ffi")
   ffi.cdef([[
     char *scoper_state_v1(const char *, size_t);
     void scoper_state_free_v1(char *);
   ]])
-  local lib = ffi.load(library)
-  local available = pcall(function()
-    return lib.scoper_state_v1, lib.scoper_state_free_v1
-  end)
-  if not available then return nil end
+  assert(lib.scoper_state_v1 and lib.scoper_state_free_v1, "missing Scoper state ABI")
   return function(root, op, input, expected)
     local data = vim.json.encode({
       project_root = root,

@@ -427,6 +427,58 @@ describe("scoper.lsp filtered compile_commands", function()
     assert.equals(2, #read_json(result .. "/compile_commands.json"))
   end)
 
+  it("recovers strict preparation when a concurrent publisher replaces the output", function()
+    local original, calls, delivered = vim.system, 0, nil
+    vim.system = function(cmd, _, callback)
+      calls = calls + 1
+      local output = require("scoper.cdb").run(read_json(cmd[#cmd - 1]))
+      if calls == 1 then
+        local path = output.dir .. "/compile_commands.json"
+        assert(require("scoper.util").atomic_write(path, vim.fn.readfile(path)))
+      end
+      vim.fn.writefile({ vim.json.encode(output) }, cmd[#cmd])
+      callback({ code = 0 })
+    end
+    local ok, err = pcall(lsp._filter_async, function(dir)
+      delivered = { dir = dir }
+    end, { no_sync = true })
+    vim.wait(1000, function()
+      return delivered ~= nil
+    end)
+    vim.system = original
+    assert.is_true(ok, err)
+    assert.is_string(delivered.dir)
+    assert.equals(2, calls)
+  end)
+
+  it("retries a worker failure when the source is replaced before delivery", function()
+    local original, calls, delivered, result = vim.system, 0, false, nil
+    vim.system = function(cmd, _, callback)
+      calls = calls + 1
+      local output
+      if calls == 1 then
+        output = { info = "compile_commands.json is not valid JSON" }
+        p.write_cc({ p.entry("src/new.c") })
+      else
+        output = require("scoper.cdb").run(read_json(cmd[#cmd - 1]))
+      end
+      vim.fn.writefile({ vim.json.encode(output) }, cmd[#cmd])
+      callback({ code = 0 })
+    end
+    local ok, err = pcall(lsp._filter_async, function(dir)
+      delivered, result = true, dir
+    end)
+    vim.wait(1000, function()
+      return delivered
+    end)
+    vim.system = original
+
+    assert.is_true(ok, err)
+    assert.equals(2, calls)
+    assert.is_string(result)
+    assert.equals(2, #read_json(result .. "/compile_commands.json"))
+  end)
+
   it("rejects incomplete worker replies and outputs removed before delivery", function()
     local original = vim.system
     local ok, err = pcall(function()

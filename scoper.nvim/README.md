@@ -4,38 +4,22 @@ Scope searches to selected directories, files or globs. Optionally select a
 compilation database for clangd, with or without filtering it. Built for
 monorepos and large C/C++ codebases.
 
-## Portable Rust backend (Stage 6 review)
+## Optional Rust backend
 
-Lua is the default. To try Rust, install the matched CLI and library from a
-trusted Stage 6 native CI archive, or build both from the pinned revision.
-The editor uses the library for scope predicates, local state transactions
-and database filtering. Standalone clients use the same store via the CLI.
-
-```sh
-git clone https://github.com/abhi-k9/scoper
-cd scoper
-git fetch origin stage6/recovery
-git checkout --detach a5488be5798c33ab0d33f04519d38df045ee337c
-cargo build --workspace --release --locked
-```
-
-Add the absolute installation paths to your trusted machine-local `local.lua`.
-For standalone Neovim, pass the inner `backend` table to `require("scoper").setup`.
-Place both artifacts in a stable installation directory before configuring them.
-Linux uses `libscoper_nvim.so`, macOS uses `libscoper_nvim.dylib`, and Windows
-uses `scoper.exe` with `scoper_nvim.dll`.
+Lua is the default. Download the [v0.1.0 archive and SHA-256 checksum](https://github.com/abhi-k9/scoper/releases/tag/v0.1.0)
+for your OS and CPU. Verify the checksum before extracting. Keep the executable
+and library together and put that trusted directory on your PATH. In the host
+config's machine-local `local.lua`, add the backend to your settings:
 
 ```lua
-return {
-  scoper = {
-    backend = {
-      mode = "rust",
-      executable = "/absolute/path/to/scoper",
-      library = "/absolute/path/to/libscoper_nvim.so",
-    },
-  },
-}
+return { scoper = { backend = { mode = "rust" } } }
 ```
+
+Standalone users pass `{ backend = { mode = "rust" } }` to
+`require("scoper").setup`. To select another installation, specify an absolute
+`executable` and optionally an absolute `library` in that backend table.
+By default the library is the executable's sibling: `libscoper_nvim.so` on Linux,
+`libscoper_nvim.dylib` on macOS, or `scoper_nvim.dll` on Windows.
 
 Restart Neovim and run `:lua =require("scoper.backend").name`. Discovery tests
 the version envelope, protocol operations, matcher ABI and worker exports.
@@ -57,17 +41,17 @@ set `mode = "legacy"`, and restart. Both paths use the same saved scopes.
 If you separately chose portable migration, close the editors, inspect
 `scoper state plan --json`, and use the portable CLI's guarded rollback.
 After either store has subsequent edits, reconcile those edits first. Keep
-a copy of both stores. [Migration and rollback contract](https://github.com/abhi-k9/scoper/blob/a5488be5798c33ab0d33f04519d38df045ee337c/docs/stage3b.md)
+a copy of both stores. [Migration and rollback contract](https://github.com/abhi-k9/scoper/blob/4629fb6a64e11fa8a5e717b239dfeb4599b0231c/docs/stage3b.md)
 
-**Recovery.** The opt-in adapter can recover supported malformed state. It
-reports the unique backup path in `:messages`. Failed backups, unsupported
-schemas and ambiguous partial objects keep saves blocked. Fix the store and
-use `:ScoperReload!` to retry. A damaged regular database cache object is
-regenerated under a per-object lock. The selected source database stays intact.
+The released library handles guarded state transactions in-process. A failed
+or uncertain write leaves the overlay unsaved. The editor never retries that
+write through the CLI or Lua. Resolve it before switching backends.
 
-The Stage 5 installation still works with CLI-backed state transactions and its
-earlier recovery behavior. Warm database latency and full standalone parity
-remain under review. [Stage 5 validation and rollout gates](https://github.com/abhi-k9/nvim-config/pull/11)
+**Recovery differences.** A terminated Rust writer can leave an owner-marked
+lock. Stop all writers and follow the [manual lock recovery procedure](https://github.com/abhi-k9/scoper/blob/v0.1.0/docs/stage3b.md).
+Generated Rust databases are addressed by retained row bytes, so equivalent
+JSON with different key ordering can use different cache paths.
+[Cache identity](https://github.com/abhi-k9/scoper/blob/v0.1.0/docs/stage3c.md)
 
 ## Idea
 
@@ -301,6 +285,23 @@ Special cases:
 
 The [state and scope guide](../docs/scoper-core-notes.md) documents the shared
 query representation, project resolver, snapshots and compatibility boundaries.
+
+### Displaying scope membership in Neo-tree
+
+The host configuration also provides `:ScoperMarkersToggle` for optional Neo-tree
+markers and `:ScoperFilterToggle` for an optional includes-minus-excludes view.
+These host commands change presentation only and are not part of the standalone
+Scoper plugin. Filtering retains navigation ancestors and uncertain directories;
+see the host [explorer settings](../docs/search-session-configuration.md#optional-scoped-only-neo-tree-view).
+
+`require("scoper").excluded_directory_matcher(root)` returns a captured predicate
+that proves a directory subtree outside the effective scope, either through
+exclusions or lack of overlap with every include region. Literal includes retain
+their ancestors and descendants. Glob includes conservatively retain the subtree
+below their complete literal ancestor; `**/*.cpp` cannot rule out any directory.
+Empty includes admit everything, and exclusions always win. Disabled Scoper,
+paths outside the root and uncertain cases return false. The predicate performs
+no directory traversal and caches at most 4,096 path results per snapshot.
 
 ## Multiple scopes per project
 
@@ -723,18 +724,3 @@ dead-owner recovery. The host config's `tests/scoper_telescope_spec.lua` runs
 the actual pinned Telescope and ripgrep. Standalone specs still use controlled
 picker modules and LSP clients; a full native debugger/clangd matrix is not
 covered by this suite.
-
-The host configuration also provides `:ScoperMarkersToggle` for optional Neo-tree
-markers and `:ScoperFilterToggle` for an optional includes-minus-excludes view.
-These host commands change presentation only and are not part of the standalone
-Scoper plugin. Filtering retains navigation ancestors and uncertain directories;
-see the host [explorer settings](../docs/search-session-configuration.md#optional-scoped-only-neo-tree-view).
-
-`require("scoper").excluded_directory_matcher(root)` returns a captured predicate
-that proves a directory subtree outside the effective scope, either through
-exclusions or lack of overlap with every include region. Literal includes retain
-their ancestors and descendants. Glob includes conservatively retain the subtree
-below their complete literal ancestor; `**/*.cpp` cannot rule out any directory.
-Empty includes admit everything, and exclusions always win. Disabled Scoper,
-paths outside the root and uncertain cases return false. The predicate performs
-no directory traversal and caches at most 4,096 path results per snapshot.

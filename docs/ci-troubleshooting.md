@@ -62,7 +62,11 @@ behavior.
 
 Bounds: **180 seconds** for cold plugin preparation, **45 seconds** for the UI
 check, a **15-second** cycle-loop budget, **4 minutes** for the Actions check step
-and **6 minutes** for each complete job. The jobs run in parallel. Timeouts fail
+and **12 minutes** for each complete job. A separate six-minute step builds a
+native seed from the full plugin lock, Mason StyLua, and Lua and JavaScript
+parsers. It restores the archive over recognizable destination files, checks the
+backup, starts the restored editor and exercises the tools with outbound access
+blocked. Windows also uninstalls and reinstalls the ZIP-restored JavaScript parser. The jobs run in parallel. Timeouts fail
 and terminate the owned Neovim process tree; there is no automatic retry.
 Warm caches already at the lockfile revisions skip `Lazy restore` and its fetches.
 

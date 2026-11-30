@@ -12,7 +12,7 @@ vim.fn.mkdir(root .. "/src", "p")
 vim.fn.mkdir(other, "p")
 vim.api.nvim_set_current_dir(root)
 local scoper, state = require("scoper"), require("scoper.state")
-local opts = { mode = mode, executable = exe, library = library }
+local opts = { mode = mode == "legacy" and "legacy" or "rust", executable = exe, library = library }
 if mode == "missing-cli" then opts.executable = exe .. ".missing" end
 if mode == "missing-library" then opts.library = library .. ".missing" end
 if mode == "incompatible-abi" then
@@ -47,7 +47,9 @@ end
 scoper.setup({ backend = opts, default_excludes = { "build" } })
 local backend = require("scoper.backend")
 assert(backend.name == (mode == "rust" and "rust" or "legacy"), backend.diagnostic)
-if mode ~= "rust" and mode ~= "legacy" then assert(backend.diagnostic) end
+if mode ~= "rust" and mode ~= "legacy" then
+  assert(backend.diagnostic and vim.fn.execute("messages"):find("Scoper is using Lua", 1, true))
+end
 assert(vim.deep_equal(scoper.snapshot().definition.exclude, { "build" }))
 local events = {}
 vim.api.nvim_create_autocmd("User", {

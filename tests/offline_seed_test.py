@@ -362,6 +362,13 @@ class Authenticity(Base):
         self.assertRefused(self.install(seed), "--allow-lock-mismatch")
         self.assertEqual(self.install(seed, allow_lock_mismatch=True), 0)
 
+    def test_missing_config_lock_requires_explicit_override(self):
+        seed = make_zip(self.tmp / "seed.zip")
+        with mock.patch.object(S, "CONFIG_DIR", self.tmp):
+            self.assertRefused(self.install(seed), "lazy-lock.json")
+            self.assertFalse(self.data.exists())
+            self.assertEqual(self.install(seed, allow_lock_mismatch=True), 0)
+
     def test_platform_mismatch(self):
         seed = make_zip(self.tmp / "seed.zip", man=manifest(platform="plan9-mips"))
         self.assertRefused(self.install(seed), "--allow-platform-mismatch")

@@ -14,7 +14,7 @@ describe("Scoper state I/O recovery", function()
     original = {
       mkdir = vim.fn.mkdir,
       readfile = vim.fn.readfile,
-      copyfile = vim.uv.fs_copyfile,
+      open = vim.uv.fs_open,
       stat = vim.uv.fs_stat,
       notify = vim.notify,
     }
@@ -32,7 +32,7 @@ describe("Scoper state I/O recovery", function()
 
   after_each(function()
     vim.fn.mkdir, vim.fn.readfile = original.mkdir, original.readfile
-    vim.uv.fs_copyfile, vim.uv.fs_stat = original.copyfile, original.stat
+    vim.uv.fs_open, vim.uv.fs_stat = original.open, original.stat
     vim.notify = original.notify
     vim.api.nvim_del_autocmd(autocmd)
     vim.env.XDG_DATA_HOME = old_data
@@ -110,17 +110,35 @@ describe("Scoper state I/O recovery", function()
   it("preserves corrupt data when its backup cannot be created", function()
     State.save()
     vim.fn.writefile({ "{ precious broken JSON" }, path)
-    vim.uv.fs_copyfile = function()
+    vim.uv.fs_open = function()
       return nil, "permission denied", "EACCES"
     end
     State.load({ quiet = true })
     State.add_paths("temporary")
     assert.is_false(State.save())
     assert.same({ "{ precious broken JSON" }, vim.fn.readfile(path))
-    vim.uv.fs_copyfile = original.copyfile
+    vim.uv.fs_open = original.open
     State.load({ quiet = true })
     assert.equals(1, #vim.fn.glob(path .. ".corrupt-*", false, true))
     assert.is_true(State.save())
+  end)
+
+  it("backs up the bytes it read when another editor replaces the corrupt store", function()
+    State.save()
+    local corrupt = { "{ truncated\r", "\n", "" }
+    vim.fn.writefile(corrupt, path, "b")
+    local replacement = { '{"scopes":{"default":{"include":["their-edit"]}}}' }
+    vim.uv.fs_open = function(file, ...)
+      if file:find(".corrupt-", 1, true) then assert(Util.atomic_write(path, replacement)) end
+      return original.open(file, ...)
+    end
+    State.load({ quiet = true })
+    vim.uv.fs_open = original.open
+    local backups = vim.fn.glob(path .. ".corrupt-*", false, true)
+    assert.equals(1, #backups)
+    assert.same(corrupt, vim.fn.readfile(backups[1], "b"))
+    assert.is_false(State.save())
+    assert.same(replacement, vim.fn.readfile(path))
   end)
   it("retains an unsaved clear when a forced reload cannot read a replacement", function()
     State.add_paths("src")

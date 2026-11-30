@@ -3,7 +3,7 @@
 local M = {}
 function M.new(root, fresh)
   local backend = require("scoper.backend")
-  local api = backend.state_api or backend.api
+  local api = assert(backend.state_api)
   local path = vim.fn.stdpath("data")
     .. "/scoper/"
     .. require("scoper.util").cwd_hash(require("scoper.path").key(root))

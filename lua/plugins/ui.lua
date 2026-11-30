@@ -148,9 +148,9 @@ return {
   -- -------------------------------------------------------------------------
   {
     "abhi-k9/bufferline.nvim",
-    commit = "40b97c3788cdcdf4154cc39363fd7f07682762f7",
+    commit = "220629669a0d87eae26fa7c536dd090a4618f90d",
     -- At startup, not VeryLazy: setup() registers the SessionLoadPost
-    -- handler that restores pinned buffers, and auto-session restores the
+    -- handlers that restore pins and buffer order. Auto-session restores the
     -- session in VimEnter, before VeryLazy.
     lazy = false,
     dependencies = { "nvim-tree/nvim-web-devicons" },
@@ -546,6 +546,7 @@ return {
           show_buffer_close_icons = false,
           show_close_icon = false,
           separator_style = "slant",
+          compact = true,
           always_show_bufferline = false, -- hide when only one buffer is open
           offsets = { -- shift bufferline when the file tree is open
             -- stylua: ignore start

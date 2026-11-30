@@ -61,7 +61,7 @@ jobs:
           sudo unzip -o -q /tmp/stylua.zip -d /usr/local/bin
           stylua --version
 
-      # `make check` = luacheck + stylua --check, in init.lua lua/ tests/ AND
+      # `make check` = luacheck + stylua --check, in init.lua lua/ scripts/ tests/ AND
       # in scoper.nvim's lua/ plugin/ tests/, each tree using its own
       # .luacheckrc / stylua.toml.
       - name: Lint + format check (both trees)
@@ -130,9 +130,7 @@ jobs:
       - name: Cache Neovim plugins
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: |
-            ~/.cache/nvim/config-tests/data/nvim/lazy
-            ~/.cache/nvim/config-tests/cache/nvim/test-deps/plenary.nvim
+          path: ~/.cache/nvim/config-tests/data/nvim/lazy
           # Exact matches only: Lazy setup does not restore already-installed
           # plugins to lockfile revisions. A fallback can load an old upstream
           # checkout after switching to a fork. The cache contains test dependencies only.
@@ -210,39 +208,28 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          repository: abhi-k9/scoper
-          ref: a5488be5798c33ab0d33f04519d38df045ee337c
-          path: portable-core
-          persist-credentials: false
       - uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7 # v1
         with:
           neovim: true
           version: stable
-      - run: cargo build --workspace --release --locked
-        working-directory: portable-core
-      - name: Compare entry points, failed discovery and concurrent writers
+      - name: Verify the released pair, fallback and rollback
         shell: bash
         run: |
-          bin=portable-core/target/release
+          set -eu
           case "$RUNNER_OS" in
-            Windows) exe=scoper.exe; lib=scoper_nvim.dll ;;
-            macOS) exe=scoper; lib=libscoper_nvim.dylib ;;
-            *) exe=scoper; lib=libscoper_nvim.so ;;
+            Windows) target=x86_64-pc-windows-msvc; ext=zip; exe=scoper.exe; lib=scoper_nvim.dll; digest=96851ab21d358d20e71a3c86cd0240075944ea17f7922042c523e51fecbf1779 ;;
+            macOS) target=aarch64-apple-darwin; ext=tar.gz; exe=scoper; lib=libscoper_nvim.dylib; digest=e459438823ab01f8fb8498dd7e451c441f3ad79975a7fffbdfe6d9f8e6fe4999 ;;
+            Linux) target=x86_64-unknown-linux-gnu; ext=tar.gz; exe=scoper; lib=libscoper_nvim.so; digest=e9d7f3b678609ee45b344b734910980dbd4fc4d860b113e37ad73825fc22af24 ;;
           esac
+          bin=scoper-0.1.0-$target
+          archive=$bin.$ext
+          curl --fail --location --retry 3 -o "$archive" "https://github.com/abhi-k9/scoper/releases/download/v0.1.0/$archive"
+          python3 -c 'import hashlib, pathlib, sys; assert hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest() == sys.argv[2]' "$archive" "$digest"
+          if [ "$ext" = zip ]; then unzip -q "$archive"; else tar xzf "$archive"; fi
+          python3 scoper.nvim/tests/fixtures/backend_rollback.py "$bin/$exe" "$bin/$lib"
           for mode in legacy rust missing-cli missing-library incompatible incompatible-abi; do
             nvim --clean --headless -i NONE -l scoper.nvim/tests/fixtures/portable_backend.lua "$mode" "$bin/$exe" "$bin/$lib"
           done
-          py=$(command -v python3 || command -v python)
-          "$py" portable-core/validation/paired.py . "$bin/$exe" "$bin/$lib" > paired.json
-          "$py" -c 'import json; print("::notice title=Paired p95 in milliseconds::" + json.dumps(json.load(open("paired.json"))["p95_ms"]))'
-      - name: Upload paired headless latency samples
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: scoper-latency-${{ runner.os }}-${{ runner.arch }}
-          path: paired.json
-          if-no-files-found: error
 
   test-seed:
     if: github.event_name != 'workflow_dispatch'
@@ -276,7 +263,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     name: manual native smoke (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 6
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -331,6 +318,16 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
         run: |
           "$PORTABLE_PYTHON" scripts/ci-run.py "$PORTABLE_PYTHON" scripts/portable-smoke.py --data-home "$PORTABLE_DATA_HOME" ${{ inputs.stress && '--stress' || '' }}
+
+      - name: Set up parser compiler CLI for native seed verification
+        uses: tree-sitter/setup-action/cli@faab9a23fa6195da0f1cf868219cc1e89f238d3d # v2
+
+      - name: Build and restore native offline seed
+        timeout-minutes: 6
+        shell: bash
+        env:
+          PORTABLE_DATA_HOME: ${{ runner.temp }}/portable-nvim-data
+        run: '"$PORTABLE_PYTHON" tests/manual/seed_roundtrip.py'
 
   windows-debug:
     if: github.event_name == 'workflow_dispatch'
