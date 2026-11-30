@@ -300,6 +300,8 @@ return {
     },
     opts = function()
       local actions = require("telescope.actions")
+      local search = require("config.search")
+      local visibility = search.visibility("telescope", "find")
       local buffer_maps = {
         ["<C-d>"] = telescope_action(picker_delete_buffers, "Close buffers (keep windows)"),
         ["<M-d>"] = telescope_action(picker_delete_buffers, "Close buffers (keep windows)"),
@@ -417,9 +419,7 @@ return {
           -- "build/" pattern can also match a component ending in "build/",
           -- while "%.lock" hides Cargo.lock / flake.lock. The shared helper
           -- uses exact directory boundaries and both path separators.
-          file_ignore_patterns = require("config.search").component_patterns(
-            require("config.search").visibility("telescope", "find").exclude_dirs
-          ),
+          file_ignore_patterns = search.component_patterns(visibility.exclude_dirs),
         },
         pickers = {
           -- By default dotfiles are shown and .git/ is excluded at the source: with
@@ -428,12 +428,10 @@ return {
           -- thousands of entries on a large repo). nil command = telescope's
           -- own default search when neither tool is installed.
           find_files = {
-            hidden = require("config.search").visibility("telescope", "find").hidden,
-            no_ignore = not require("config.search").visibility("telescope", "find").respect_gitignore,
-            follow = require("config.search").visibility("telescope", "find").follow_links,
-            find_command = require("config.search").find_command(
-              require("config.search").visibility("telescope", "find")
-            ),
+            hidden = visibility.hidden,
+            no_ignore = not visibility.respect_gitignore,
+            follow = visibility.follow_links,
+            find_command = search.find_command(visibility),
           },
           buffers = {
             results_title = "F1: keys | Tab: mark | Ctrl-d: close",
