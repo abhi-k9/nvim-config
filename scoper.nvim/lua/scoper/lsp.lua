@@ -303,13 +303,17 @@ local function stale_reload(opts)
 end
 
 local function queue_reload(opts)
-  -- A forced request must not be downgraded by a later automatic one.
-  local auto = opts.auto and (not M._pending or M._pending.auto)
+  -- Only coalesce requests for the same project. A forced reload in one
+  -- project must not turn a later automatic request elsewhere into a restart.
+  local root = Path.key(State.root())
+  local pending = M._pending and M._pending._root == root and M._pending
+  local auto = opts.auto and (not pending or pending.auto)
   M._pending = {
+    _root = root,
     auto = auto,
     _managed_generation = opts._managed_generation,
     _generation = auto and opts._generation or nil,
-    _resume = opts._resume or (M._pending and M._pending._resume),
+    _resume = opts._resume or (pending and pending._resume),
   }
 end
 
@@ -318,7 +322,7 @@ function M.reload_clangd(opts)
   opts = vim.tbl_extend("force", {}, opts or {})
   opts._managed_generation = opts._managed_generation or managed_generation
   if opts.auto then opts._generation = opts._generation or (M._auto_generation or 0) end
-  if stale_reload(opts) then return end
+  if stale_reload(opts) or (opts._root and opts._root ~= Path.key(State.root())) then return end
   -- Re-entrancy guard + pending flag. The reload below is ASYNCHRONOUS
   -- (a libuv timer polls for the old clients to exit instead of
   -- blocking), so a ScoperChanged debounce can absolutely fire while a
@@ -399,15 +403,13 @@ function M._start_reload(done, opts)
   local context, selection = Pipeline.context_key()
   M._filter_async(function(dir, info, changed, _, obsolete, resolved, current)
     local ok, err = pcall(function()
-      if stale_reload(opts) then return done() end
-      if Path.key(State.root()) ~= root or obsolete then
-        queue_reload(opts)
-        return done()
-      end
-      if not current then
+      -- No client has been stopped yet. Leaving the project cancels this
+      -- request; done() still services an independent reload queued there.
+      if stale_reload(opts) or Path.key(State.root()) ~= root then return done() end
+      if not obsolete and not current then
         current, resolved = Pipeline.context_key()
       end
-      if current ~= context then
+      if obsolete or current ~= context then
         queue_reload(opts)
         return done()
       end
