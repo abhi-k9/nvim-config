@@ -191,6 +191,10 @@ describe("change history across files", function()
       assert.matches("^#1 ", entries[1].display)
       assert.matches("^#1 ", entries[2].display)
       picker:set_selection(1)
+      -- A renamed buffer still has a valid number and line.
+      vim.api.nvim_buf_set_name(stale, vim.fn.tempname() .. "-renamed.txt")
+      require("telescope.actions").select_default(prompt)
+      assert.equals(prompt, vim.api.nvim_get_current_buf())
       -- Wiping a different selected target while the picker is open must
       -- leave the picker usable for the next selection.
       vim.api.nvim_buf_delete(stale, { force = true })

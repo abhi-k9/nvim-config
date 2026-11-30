@@ -6,7 +6,8 @@ macOS or Windows. On first launch, let Lazy finish installing plugins.
 
 For your first editing session, follow the [quick start](docs/quick-start.md).
 Use the [guide index](docs/README.md) to find a task, or open `:ConfigHelp`
-inside Neovim. Coming from Visual Studio? Start with the
+inside Neovim. See the [changelog](CHANGES.md) for recent changes.
+Coming from Visual Studio? Start with the
 [migration guide](docs/visual-studio-migration.md).
 
 ## Prerequisites
@@ -196,12 +197,17 @@ affect Neovim's subprocess lookup anyway.
 
 ## Customization
 
-Create an optional, Git-ignored `local.lua` next to `init.lua` to override
-leaders/options, selected tools, Scoper, search/debug roots, sessions, editing
-policies and UI behavior. It loads before maps and plugins. Keep shipped files
-unchanged and use normal Lazy specs for plugin-specific overrides.
-See [docs/customization.md](docs/customization.md) for examples, load order,
-list/false semantics, trusted project overlays, inspection and feature guides.
+Copy the [Lua template](docs/templates/nvim/local.lua.example) or the
+[data-only JSON template](docs/templates/nvim/local.json.example) to
+`local.lua` or `local.json` beside `init.lua`. If you already have personal
+settings, merge the entries you want into your existing file. Both files are
+Git-ignored. Restart after editing. Startup reads Lua first and selects JSON
+only when Lua is absent. See the [customization guide](docs/customization.md)
+for examples, precedence and project settings.
+
+To show scope exclusions in Neo-tree, use `:ScoperMarkersToggle`. To hide
+excluded entries, use `:ScoperFilterToggle`. Both start off and can be set
+independently in your [explorer preferences](docs/search-session-configuration.md#optional-scoper-markers-in-neo-tree).
 
 Scoper keeps search scope, selected build database and clangd mode separate.
 The existing automatic filtered behavior remains the default; explicit
@@ -529,7 +535,7 @@ behaviour that was once broken.
 make test         # config smoke test, keymap duplicates, behaviour specs
 make test-scoper  # scoper.nvim's own test suite
 make test-seed    # scripts/offline-seed.py: hostile seeds, install safety (Python, no Neovim)
-make lint         # luacheck init.lua lua/ tests/
+make lint         # luacheck init.lua lua/ scripts/ tests/
 make fmt-check    # stylua --check (this tree)
 make format       # stylua, both trees, in place
 make check        # luacheck + stylua --check over this tree AND scoper.nvim/ (lua/ plugin/ tests/)
@@ -539,12 +545,11 @@ make ci           # check + check-docs + check-actions + test + test-scoper + te
 make hooks        # enable the tracked pre-commit hook (one-time per clone)
 ```
 
-For a short native Windows/macOS check, manually dispatch **CI → Run workflow**.
-The optional stress checkbox adds 25 lifecycle cycles. This runs only the two
-native smoke jobs, with a 45-second check deadline and separate bounded plugin
-preparation. It is excluded from push/PR runs and `make ci`. See
-[manual native checks](docs/ci-troubleshooting.md#manual-native-smoke-and-stress-checks)
-for scope, limits and a local command.
+Manually dispatch **Actions → CI → Run workflow** for the native Windows and
+macOS UI and offline-seed checks. The same dispatch runs a separate Windows
+job for live clangd reloads and CodeLLDB launches with a PDB. The **stress**
+checkbox adds 25 UI lifecycle cycles. See the [native checks guide](docs/ci-troubleshooting.md#manual-native-smoke-and-stress-checks)
+for the job limits and local UI command.
 
 ### Enforcement: CI + pre-commit hook
 
@@ -988,21 +993,3 @@ nvim
 | Sluggish typing | treesitter on a huge buffer | check `:DiagnosticDump`'s buffer table for big files with `ts=true` and `big_file=false` (the big-file guard isn't catching it) |
 | Hang on git operation in a huge repo | gitsigns / diffview blocking | `:Lazy reload gitsigns.nvim` to confirm |
 | Repeated slow native debugger startup on Windows | Symbol loading or another startup bottleneck | Try the per-project [CodeLLDB symbol-loading settings](docs/debug-terminal-configuration.md#codelldb-symbol-loading-for-slow-launches), then inspect adapter logs; timing alone does not identify antivirus scanning |
-
-### Local settings templates and scope markers
-
-Copy `docs/templates/nvim/local.lua.example` to `local.lua` beside `init.lua`, customize the returned
-table, and restart Neovim. If you already have `local.lua`, merge the settings
-you want into it rather than overwriting your existing configuration.
-
-Copy `docs/templates/nvim/local.json.example` to `local.json` in the config root for optional personal
-settings. Both `local.json` and `local.lua` are ignored by Git. If both exist,
-`local.lua` takes precedence; they are not merged. JSON supports data settings
-only (no functions or comments). Restart after editing local settings.
-The JSON root must be an object (`{}`), not an array or `null`. An unreadable
-or invalid Lua file reports an error; it does not silently select JSON instead.
-
-`:ScoperMarkersToggle` toggles Neo-tree scope markers for the current editor,
-including before Neo-tree loads. It does not open the explorer or change Scoper's
-include/exclude rules. Missing plugins are harmless. The toggle is temporary;
-set `explorer.scope_markers.enabled` in local settings for the startup default.

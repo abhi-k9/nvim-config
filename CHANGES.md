@@ -6,6 +6,60 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-11-29 — November 16–29 configuration changes
+
+This covers 146 commits on `main` across 184 files. The comparison includes
+the direct commits and merged pull requests. [Full commit and file history](https://github.com/abhi-k9/nvim-config/compare/ffd07f1...61a5be7)
+
+### Changed
+
+- **Scope and build selection.** Neo-tree can mark excluded files and directories
+  or hide them. Both options default off. Project configuration reloads use one
+  resolved root, detect concurrent edits and preserve unsaved local scope
+  changes. Scoper completes paths from that root even under `:lcd`. [Explorer settings](docs/search-session-configuration.md#optional-scoper-markers-in-neo-tree) · [Project configuration](docs/scoper-project-config.md)
+- **clangd.** Scoper bounds database discovery, reuses file checks within each
+  lookup and detects changes to the selected build. Prepared database copies
+  are isolated from later source changes. Deferred startup, shutdown polling
+  and retries handle slow exits and obsolete filter results. [Build selection and reload behavior](docs/scoper-integration-notes.md)
+- **Finding and editing.** Telescope can search prior edit locations in the
+  current file or across loaded files. The picker keeps each file's history
+  numbers and byte columns. Shell commands regain native Tab completion.
+  Large-file highlighting and fold restoration respect filetype changes and
+  individual splits. [Change history](docs/search-session-configuration.md#search-edit-locations-without-git) · [Editing and appearance](docs/editing-ui-configuration.md)
+- **Sessions and buffers.** Restoring another project preserves modified buffers.
+  Visible files missing from saved tab groups regain membership in the tabs
+  displaying them. A directory launch reopens the explorer after session
+  restoration. Bufferline shows a compact active label at narrow widths and
+  reapplies saved order and pins after hidden buffers are recreated. [Sessions](docs/search-session-configuration.md#sessions-and-global-buffers)
+- **Debugger, terminal and LSP.** Launch selection uses the invoking window's
+  directory. Late debugger callbacks no longer reopen panels for a finished
+  session. LazyGit uses a separate terminal from numbered shells. LSP cleanup
+  releases buffer highlights on final detach and discards obsolete formatting
+  replies. [Debugging and terminals](docs/debug-terminal-configuration.md) · [Tooling](docs/tooling-configuration.md)
+- **Plugins and startup.** Snacks supplies smooth scrolling. The host plugins
+  and test suite share the Plenary fork, and standalone Scoper tests check out
+  the same revision. Folding, which-key, terminal and debugger integrations
+  gained or advanced fork pins. Cold Lazy bootstrap checks out the locked
+  manager. [Plugin updates and fork contracts](docs/workflows/install-update-uninstall.md#forks-and-compatibility-checks)
+- **Installation and recovery.** Seed writers serialize publication. Install
+  verifies and extracts the same open archive, honors overwrite policy during
+  promotion and reports incomplete rollback. Native Windows and macOS fixtures
+  exercise ZIP update and rollback, seed restoration, a Mason tool and compiled
+  parsers. Swap cleanup, log rotation and diagnostic reports also gained file
+  and ownership checks. [Offline installation](docs/workflows/offline-install.md) · [CI coverage](docs/ci-troubleshooting.md)
+- **Local settings.** A data-only `local.json` can supply machine preferences.
+  An existing `local.lua` takes precedence. Project Lua discovery requires an
+  explicit `exrc` opt-in. [Templates and precedence](docs/customization.md)
+
+### Fixed
+
+- This review corrected five additional cases. A broken personal settings
+  symlink reports its path. Session suppression reads the invoking window's
+  directory. A renamed history target leaves the picker open. `:ImageOpen` preserves
+  a literal backslash after a leading tilde in a Unix filename. Offline seed
+  installation requires an explicit override when it cannot verify the
+  configuration's plugin lockfile.
+
 ## 2026-11-09 — Adopt the Bufferline maintenance-fork integration
 
 ### Changed
