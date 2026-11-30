@@ -7,15 +7,48 @@
 -- Telescope provides extension-based pickers; fzf-lua delegates matching to
 -- fzf. Telescope can also use the optional native sorter below. Performance
 -- depends on the workload and which native tools are installed.
+-- Telescope substitutes environment variables in job or result paths. fzf-lua
+-- uses Vim's expand(), which can also change wildcard paths and unset names.
+-- Check the pinned backend's interpretation before giving it a literal root.
+local function preserves_root(cwd, expanded, backend)
+  local function key(path)
+    path = vim.fs.normalize(path, { expand_env = false })
+    return vim.fn.has("win32") == 1 and path:lower() or path
+  end
+  if expanded and key(cwd) == key(expanded) then return true end
+  vim.notify(
+    ("%s cannot preserve the literal search directory %q"):format(backend, cwd),
+    vim.log.levels.WARN
+  )
+  return false
+end
+
 local function telescope_search(method, kind)
   return function()
-    require("telescope.builtin")[method](require("config.search").telescope_options(kind))
+    local opts = require("config.search").telescope_options(kind)
+    if
+      opts.cwd:find("%$[%w_]+")
+      and not preserves_root(
+        opts.cwd,
+        require("telescope.utils").path_expand(opts.cwd),
+        "Telescope"
+      )
+    then
+      return
+    end
+    require("telescope.builtin")[method](opts)
   end
 end
 
 local function fzf_search(method, kind)
   return function()
-    require("fzf-lua")[method](require("config.search").fzf_options(kind))
+    local opts = require("config.search").fzf_options(kind)
+    if opts.cwd:find("[$*`?%[{]") then
+      -- Backtick expressions are not literal arguments to expand().
+      local expanded = not opts.cwd:find("`", 1, true) and require("fzf-lua.libuv").expand(opts.cwd)
+      if not preserves_root(opts.cwd, expanded, "fzf-lua") then return end
+    end
+    require("fzf-lua")[method](opts)
   end
 end
 
