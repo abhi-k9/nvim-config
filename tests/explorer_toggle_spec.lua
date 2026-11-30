@@ -1,8 +1,13 @@
 describe("explorer buffers/files toggle", function()
-  local command, manager, notify, preload, mapping, spec
+  local command, manager, notify, preload, spec
   local states, calls, messages, windows, tabs, buffers, original_win, original_tab
 
+  local function mapping()
+    vim.cmd.normal(vim.g.mapleader .. "be")
+  end
+
   before_each(function()
+    require("lazy").load({ plugins = { "neo-tree.nvim" } })
     command, manager =
       package.loaded["neo-tree.command"], package.loaded["neo-tree.sources.manager"]
     notify, preload = vim.notify, package.preload["neo-tree.command"]
@@ -22,9 +27,6 @@ describe("explorer buffers/files toggle", function()
       messages[#messages + 1] = message
     end
     spec = dofile(vim.fn.getcwd() .. "/lua/plugins/explorer.lua")
-    for _, key in ipairs(spec.keys) do
-      if key[1] == "<leader>be" then mapping = key[2] end
-    end
   end)
 
   after_each(function()

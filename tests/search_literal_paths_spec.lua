@@ -1,11 +1,8 @@
 describe("current-file search preserves literal names", function()
   local root, original_grug, original_notify, original_variable, opened, notes, buf, previous
-  local callback
-  for _, key in ipairs(require("plugins.search").keys) do
-    if key[1] == "<leader>sf" then callback = key[2] end
-  end
 
   before_each(function()
+    require("lazy").load({ plugins = { "grug-far.nvim" } })
     previous = vim.api.nvim_get_current_buf()
     buf = vim.api.nvim_create_buf(true, false)
     vim.api.nvim_set_current_buf(buf)
@@ -38,7 +35,7 @@ describe("current-file search preserves literal names", function()
     vim.fn.writefile({ "unrelated contents" }, expanded)
     vim.env.NVIM_AUDIT_LITERAL_NAME = "other"
     vim.api.nvim_buf_set_name(buf, literal)
-    callback()
+    vim.cmd.normal(vim.g.mapleader .. "sf")
     assert.is_nil(opened)
     assert.is_truthy(table.concat(notes, "\n"):find("literal $NAME", 1, true))
     assert.are.same({ "literal contents" }, vim.fn.readfile(literal))
@@ -50,7 +47,7 @@ describe("current-file search preserves literal names", function()
     vim.fn.writefile({ "literal contents" }, literal)
     vim.env.NVIM_AUDIT_LITERAL_NAME = nil
     vim.api.nvim_buf_set_name(buf, literal)
-    callback()
+    vim.cmd.normal(vim.g.mapleader .. "sf")
     assert.is_nil(opened)
   end)
 
@@ -58,7 +55,7 @@ describe("current-file search preserves literal names", function()
     local literal = root .. "/price$.lua"
     vim.fn.writefile({ "literal contents" }, literal)
     vim.api.nvim_buf_set_name(buf, literal)
-    callback()
+    vim.cmd.normal(vim.g.mapleader .. "sf")
     assert.equals(literal, opened.prefills.paths)
   end)
 end)

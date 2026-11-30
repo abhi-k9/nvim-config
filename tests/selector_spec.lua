@@ -82,10 +82,14 @@ describe("UI selection ownership", function()
       cb(nil, 1)
     end
     Selector.setup()
+    local deliveries = 0
     vim.ui.select({ false }, {}, function(item, index)
+      deliveries = deliveries + 1
       assert.is_false(item)
       assert.equals(1, index)
     end)
+    assert.equals(1, deliveries)
+    assert.equals(0, calls)
   end)
 
   it("delivers cancellation once and handles empty lists without loading", function()
@@ -144,7 +148,7 @@ describe("UI selection ownership", function()
     assert.equals(other, vim.ui.select)
   end)
 
-  it("falls back safely when loading or registration throws", function()
+  it("falls back safely when loading throws", function()
     package.preload["fzf-lua"] = function()
       error("plugin disabled")
     end
@@ -153,6 +157,28 @@ describe("UI selection ownership", function()
       vim.ui.select({ "one" }, {}, function() end)
     end)
     assert.equals(1, calls)
+  end)
+
+  it("restores the dispatcher when registration replaces the provider and then throws", function()
+    package.loaded["fzf-lua"] = {
+      register_ui_select = function()
+        vim.ui.select = function()
+          error("partially registered picker")
+        end
+        error("registration failed")
+      end,
+    }
+    Selector.setup()
+    local dispatcher = vim.ui.select
+    local deliveries = 0
+    vim.ui.select({ "one" }, {}, function(item, index)
+      deliveries = deliveries + 1
+      assert.is_nil(item)
+      assert.is_nil(index)
+    end)
+    assert.equals(1, calls)
+    assert.equals(1, deliveries)
+    assert.equals(dispatcher, vim.ui.select)
   end)
 
   it("does not replay choices when the callback throws", function()

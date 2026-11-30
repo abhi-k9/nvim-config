@@ -23,16 +23,19 @@ describe("live picker help", function()
 
   local function open(all_tabs)
     if all_tabs then
-      for _, key in ipairs(require("plugins.finder")[1].keys) do
-        if key[1] == "<leader>fB" then key[2]() end
-      end
+      vim.cmd.normal(vim.g.mapleader .. "fB")
     else
       require("telescope.builtin").buffers({ initial_mode = "normal", previewer = false })
     end
+    assert.equals("TelescopePrompt", vim.bo.filetype)
     prompt = vim.api.nvim_get_current_buf()
     picker = require("telescope.actions.state").get_current_picker(prompt)
+    local finished = false
+    picker:register_completion_callback(function()
+      finished = true
+    end)
     assert.is_true(vim.wait(2000, function()
-      return picker.manager and picker.manager:num_results() >= #buffers
+      return finished
     end, 10))
   end
 
@@ -80,9 +83,19 @@ describe("live picker help", function()
     telescope.load_extension = function()
       error("scope unavailable")
     end
+    local listed = vim.tbl_filter(function(buf)
+      return vim.bo[buf].buflisted
+    end, vim.api.nvim_list_bufs())
     local ok, err = pcall(open, true)
     telescope.load_extension = load
     assert.is_true(ok, tostring(err))
+    local rows = {}
+    for entry in picker.manager:iter() do
+      rows[#rows + 1] = entry.bufnr
+    end
+    table.sort(rows)
+    table.sort(listed)
+    assert.same(listed, rows)
     assert.is_truthy(table.concat(messages, "\n"):find("listed buffers", 1, true))
   end)
 
