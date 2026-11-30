@@ -442,10 +442,11 @@ if you want to keep the newer selection. Then run `:Lazy restore` and restart.
 If the update was committed, select the earlier known-good revision instead.
 
 For a **zip update**, first verify that `nvim.bak/init.lua` is your previous
-config and that the destination `nvim.new` is unused. Quit Neovim, move the new config aside, rename `nvim.bak` back to `nvim`,
-start Neovim, and run `:Lazy restore`. That returns the plugins to the old
-lockfile's commits, which needs the network. Offline, reinstall the old
-seed with `--force`, or follow the [seed rollback steps](offline-install.md#roll-back-a-seed).
+config and that the destination `nvim.new` is unused. Quit Neovim, move
+the new config aside, and rename `nvim.bak` back to `nvim`. Online, start
+Neovim and run `:Lazy restore` to restore the old plugin pins. Offline,
+[restore the matching seed](offline-install.md#roll-back-a-seed) before
+starting the editor.
 
 ```powershell
 Move-Item "$env:LOCALAPPDATA\nvim" "$env:LOCALAPPDATA\nvim.new" -ErrorAction Stop

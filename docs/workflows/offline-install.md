@@ -207,9 +207,10 @@ seed works.
 Quit all editors using the destination data directory. Restore the matching
 config and lockfile. If you kept the old seed, install it with `--force`.
 
-For a manual rollback, read `contents` in the installed
-`offline-seed-manifest.json` and locate the backup directory printed by that
-installation. Move the new manifest and each **included** directory to an
+For a manual rollback, list the archive you installed with
+`python3 -m tarfile -l "seed.tar.gz"` or `python3 -m zipfile -l "seed.zip"`,
+using the actual filename. Identify which of `lazy/`, `mason/` and `site/`
+have entries, and locate the backup directory printed by that installation. Move the new manifest and each **included** directory to an
 unused holding directory outside the data folder. Move the entries from
 that installation's backup back to their original names, including its
 previous manifest if present. An entry with no previous copy stays absent.
