@@ -46,8 +46,9 @@ end
 -- "warn" (recommended); present tools always report ok with their version.
 local function check(bin, label, level, why)
   if have(bin) then
-    h.ok(("%s — %s"):format(label, version(bin) or "found (version unknown)"))
-    return true
+    local found_version = version(bin)
+    h.ok(("%s — %s"):format(label, found_version or "found (version unknown)"))
+    return true, found_version
   end
   local msg = ("%s not found on PATH"):format(label)
   if level == "error" then
@@ -235,8 +236,9 @@ function M.check()
       "`cargo install --locked tree-sitter-cli`, or a release binary from",
       "https://github.com/tree-sitter/tree-sitter/releases — not npm.",
     }
-    if check("tree-sitter", "tree-sitter CLI", "error", ts_why) then
-      local tv = vim.version.parse(version("tree-sitter") or "", { strict = false })
+    local found, tree_sitter_version = check("tree-sitter", "tree-sitter CLI", "error", ts_why)
+    if found then
+      local tv = vim.version.parse(tree_sitter_version or "", { strict = false })
       if tv and not vim.version.ge(tv, { 0, 26, 1 }) then
         h.error(("tree-sitter CLI %s is older than 0.26.1"):format(tostring(tv)), ts_why)
       elseif vim.fn.exepath("tree-sitter"):find("node_modules", 1, true) then
@@ -307,16 +309,15 @@ function M.check()
     "Backs live-grep and file-finding in telescope and fzf-lua.",
     "Without it those pickers fall back to slow built-ins or empty results.",
   })
-  check("fzf", "fzf", "warn", {
-    "The fzf-lua backend (<leader>F…) needs the real fzf binary.",
-    "The telescope backend (<leader>f…) does not, so this is only a warning.",
-  })
-  -- Distro fzf packages lag badly (Ubuntu 24.04 ships 0.44). fzf-lua
-  -- drives fzf with the `transform` action (fzf 0.45+); with an older
-  -- binary pickers such as :FzfLua tabs fail with "unknown action:
-  -- transform" and never open (observed with 0.44.1).
   do
-    local fzf_v = version("fzf")
+    local _, fzf_v = check("fzf", "fzf", "warn", {
+      "The fzf-lua backend (<leader>F…) needs the real fzf binary.",
+      "The telescope backend (<leader>f…) does not, so this is only a warning.",
+    })
+    -- Distro fzf packages lag badly (Ubuntu 24.04 ships 0.44). fzf-lua
+    -- drives fzf with the `transform` action (fzf 0.45+); with an older
+    -- binary pickers such as :FzfLua tabs fail with "unknown action:
+    -- transform" and never open (observed with 0.44.1).
     local maj, minor = (fzf_v or ""):match("^(%d+)%.(%d+)")
     if maj and tonumber(maj) == 0 and tonumber(minor) < 45 then
       h.warn(("fzf %s is older than 0.45; some fzf-lua pickers will not open"):format(fzf_v), {

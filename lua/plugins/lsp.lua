@@ -373,8 +373,18 @@ return {
 
           -- Document highlight on CursorHold: subtly underlines other
           -- occurrences of the symbol under the cursor.
-          if client and client:supports_method("textDocument/documentHighlight", buf) then
-            vim.api.nvim_clear_autocmds({ group = hl_group, buffer = buf })
+          -- These callbacks serve all capable clients on the buffer. The
+          -- final detach removes them so a later attach can install them again.
+          if
+            client
+            and client:supports_method("textDocument/documentHighlight", buf)
+            and #vim.api.nvim_get_autocmds({
+                group = hl_group,
+                buffer = buf,
+                event = "CursorHold",
+              })
+              == 0
+          then
             vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
               group = hl_group,
               buffer = buf,

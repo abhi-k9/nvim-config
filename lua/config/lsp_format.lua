@@ -7,20 +7,11 @@ local method = "textDocument/formatting"
 function M.format(buf, opts)
   opts = opts or {}
   if not buf or buf == 0 then buf = vim.api.nvim_get_current_buf() end
-  if pending[buf] then pending[buf].cancel() end
-  if not vim.api.nvim_buf_is_loaded(buf) then return end
-  local clients = vim.lsp.get_clients({ bufnr = buf, method = method })
-  if #clients == 0 then
-    vim.notify("[LSP] No formatting server attached. Use :checkhealth vim.lsp or :ConformInfo.")
-    return
-  end
-
-  local state = { tick = vim.api.nvim_buf_get_changedtick(buf), uri = vim.uri_from_bufnr(buf) }
-  pending[buf] = state
-  local function finish(message)
+  local state = {}
+  local function finish(message, replacement)
     if pending[buf] ~= state then return end
     -- Invalidate first: cancel_request may synchronously deliver a response.
-    pending[buf] = nil
+    pending[buf] = replacement
     if state.timer and not state.timer:is_closing() then
       state.timer:stop()
       state.timer:close()
@@ -32,6 +23,22 @@ function M.format(buf, opts)
     if message then vim.notify("[LSP] " .. message, vim.log.levels.WARN) end
   end
   state.cancel = finish
+  -- Publish this call before cancelling the old request. A synchronous
+  -- LspRequest cancellation hook may start (and even finish) a newer format.
+  if pending[buf] then
+    pending[buf].cancel(nil, state)
+    if pending[buf] ~= state then return end
+  else
+    pending[buf] = state
+  end
+  if not vim.api.nvim_buf_is_loaded(buf) then return finish() end
+  local clients = vim.lsp.get_clients({ bufnr = buf, method = method })
+  if #clients == 0 then
+    vim.notify("[LSP] No formatting server attached. Use :checkhealth vim.lsp or :ConformInfo.")
+    return finish()
+  end
+
+  state.tick, state.uri = vim.api.nvim_buf_get_changedtick(buf), vim.uri_from_bufnr(buf)
   state.autocmd = vim.api.nvim_create_autocmd(
     { "BufWritePre", "BufUnload", "BufWipeout", "BufFilePost", "LspDetach" },
     {
