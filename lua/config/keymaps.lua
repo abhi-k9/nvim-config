@@ -409,32 +409,9 @@ map("n", "<leader>ld", vim.diagnostic.open_float, { desc = "Line diagnostics" })
 -- back. (`vim.diagnostic.open_float`/`<leader>ld` is the one-shot
 -- alternative if you don't want to change the display mode.)
 --
--- We snapshot the LIVE virtual_text config the first time we toggle off
--- (vim.diagnostic.config() with no args returns the current global opts),
--- so toggling back restores exactly what lua/plugins/lsp.lua set — no
--- hardcoded copy to drift out of sync. virtual_lines uses
--- `current_line = true` so only the cursor's line expands; showing every
--- diagnostic's full block at once gets noisy fast in a busy file.
-do
-  local saved_vtext = nil
-  local lines_on = false
-  map("n", "<leader>lv", function()
-    lines_on = not lines_on
-    if lines_on then
-      if saved_vtext == nil then
-        -- capture whatever virtual_text is currently configured (Neovim's
-        -- own default is off)
-        local cur = vim.diagnostic.config() or {}
-        saved_vtext = cur.virtual_text or false
-      end
-      vim.diagnostic.config({ virtual_text = false, virtual_lines = { current_line = true } })
-      vim.notify("Diagnostics: virtual lines (wrapped, current line)", vim.log.levels.INFO)
-    else
-      vim.diagnostic.config({ virtual_lines = false, virtual_text = saved_vtext })
-      vim.notify("Diagnostics: virtual text (compact)", vim.log.levels.INFO)
-    end
-  end, { desc = "Toggle diagnostic virtual text / lines" })
-end
+map("n", "<leader>lv", function()
+  require("config.diagnostics").toggle_virtual_lines()
+end, { desc = "Toggle diagnostic virtual text / lines" })
 
 -- ---------------------------------------------------------------------------
 -- Terminal-mode escape
