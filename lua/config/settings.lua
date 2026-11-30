@@ -115,13 +115,16 @@ function M.reset()
   source, loaded = nil, false
 end
 
-function M.load(path)
+local function load(path, fallback_root)
   values, projects = {}, {}
   source, loaded = path, true
   if path == false or path == nil then return true end
   assert(type(path) == "string", "local configuration path must be a string or false")
   local stat, stat_err, stat_code = vim.uv.fs_lstat(path)
-  if not stat and stat_code == "ENOENT" then return true end
+  if not stat and stat_code == "ENOENT" then
+    if fallback_root then return M.load(vim.fs.joinpath(fallback_root, "local.json")) end
+    return true
+  end
   if stat and stat.type == "link" then
     stat, stat_err = vim.uv.fs_stat(path)
   end
@@ -154,6 +157,10 @@ function M.load(path)
     vim.log.levels.ERROR
   )
   return false, message
+end
+
+function M.load(path)
+  return load(path)
 end
 
 -- was_set is shared by both scopes. The last setter belongs to each scope,
@@ -236,15 +243,13 @@ function M.bootstrap(config_root)
   M.capture_options()
   local path = vim.g.config_local_file
   if path == nil then
-    path = vim.fs.joinpath(config_root, "local.lua")
-    local _, _, code = vim.uv.fs_lstat(path)
-    if code == "ENOENT" then path = vim.fs.joinpath(config_root, "local.json") end
-  end
-  if path ~= false and type(path) ~= "string" then
+    load(vim.fs.joinpath(config_root, "local.lua"), config_root)
+  elseif path == false or type(path) == "string" then
+    M.load(path)
+  else
     vim.notify("g:config_local_file must be a filename or false", vim.log.levels.ERROR)
-    path = false
+    M.load(false)
   end
-  M.load(path)
   M.apply_globals()
 end
 
