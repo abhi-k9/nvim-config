@@ -555,6 +555,38 @@ class CompletenessCheck(Base):
         self.assertEqual(self.install(seed, data_dir=str(dest)), 0)
         self.assertEqual((dest / "site" / "sample").read_bytes(), b"parser fixture")
 
+    def test_failed_rebuild_preserves_published_seed_and_checksum(self):
+        out = self.tmp / "transfer with spaces"
+        (self.data / "lazy").mkdir()
+        site = self.data / "site"
+        site.mkdir()
+        sample = site / "sample"
+        args = argparse.Namespace(data_dir=str(self.data), out_dir=str(out), only="site",
+                                  no_check=True, allow_mismatch=False)
+        with redirect_stdout(io.StringIO()):
+            sample.write_bytes(b"first generation")
+            S.cmd_build(args)
+            seed, = (p for p in out.iterdir() if p.suffix != ".sha256")
+            checksum = Path(str(seed) + ".sha256")
+            original = seed.read_bytes(), checksum.read_bytes()
+            sample.write_bytes(b"second generation")
+            replace = os.replace
+            for busy in (checksum, seed):
+                with self.subTest(busy=busy.name):
+                    def refuse(src, dst):
+                        if Path(dst) == busy:
+                            raise PermissionError("destination in use")
+                        return replace(src, dst)
+
+                    with mock.patch.object(S.os, "replace", side_effect=refuse):
+                        with self.assertRaises(OSError):
+                            S.cmd_build(args)
+                    self.assertEqual((seed.read_bytes(), checksum.read_bytes()), original)
+                    self.assertCountEqual(out.iterdir(), [seed, checksum])
+            restored = self.tmp / "restored"
+            self.assertEqual(self.install(seed, data_dir=str(restored)), 0)
+            self.assertEqual((restored / "site/sample").read_bytes(), b"first generation")
+
     def test_build_refuses_output_inside_archived_tree(self):
         (self.data / "lazy").mkdir()
         site = self.data / "site"

@@ -371,10 +371,34 @@ def cmd_build(args):
         with open_seed(part) as archive:  # never ship a seed `install` would refuse
             validate(seed_entries(archive), MAX_ENTRIES, MAX_TOTAL_MB * 2**20, MAX_FILE_MB * 2**20)
         digest = write_checksum(part)
-        os.replace(part, out)
-        os.replace(str(part) + ".sha256", str(out) + ".sha256")
+        publish_seed(part, out)
     print(f"Done: {out.name} ({out.stat().st_size / 2**20:.1f} MB)\n  sha256 {digest}  (also in {out.name}.sha256)")
     return 0
+
+
+def publish_seed(part, out):
+    """Publish the archive last so its atomic replace commits the new pair."""
+    staged_checksum = Path(str(part) + ".sha256")
+    checksum = Path(str(out) + ".sha256")
+    backup = None
+    try:
+        if os.path.lexists(checksum):
+            # Keep the small sidecar outside disposable staging so a failed
+            # rollback or a killed publisher leaves the old digest recoverable.
+            backup = Path(tempfile.mkdtemp(prefix="offline-seed-backup-", dir=out.parent))
+            shutil.copy2(checksum, backup / checksum.name, follow_symlinks=False)
+        os.replace(staged_checksum, checksum)
+        os.replace(part, out)
+    finally:
+        # The source names also identify which moves completed if Python was
+        # interrupted immediately after a successful rename.
+        if part.exists() and not staged_checksum.exists():
+            if backup is None:
+                checksum.unlink()
+            else:
+                os.replace(backup / checksum.name, checksum)
+        if backup is not None:
+            remove_tree(backup)
 
 
 def sha256_of(path):
