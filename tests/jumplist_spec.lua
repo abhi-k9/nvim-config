@@ -24,9 +24,8 @@ describe("jumplist picker presentation", function()
     end
     local prompt
     local ok, err = pcall(function()
-      for _, key in ipairs(require("plugins.finder")[1].keys) do
-        if key[1] == "<leader>fj" then key[2]() end
-      end
+      vim.cmd.normal(vim.g.mapleader .. "fj")
+      assert.equals("TelescopePrompt", vim.bo.filetype)
       prompt = vim.api.nvim_get_current_buf()
       local picker = require("telescope.actions.state").get_current_picker(prompt)
       assert.is_true(vim.wait(1000, function()
@@ -76,9 +75,8 @@ describe("jumplist picker presentation", function()
     end
     local prompt
     local ok, err = pcall(function()
-      for _, key in ipairs(require("plugins.finder")[1].keys) do
-        if key[1] == "<leader>fj" then key[2]() end
-      end
+      vim.cmd.normal(vim.g.mapleader .. "fj")
+      assert.equals("TelescopePrompt", vim.bo.filetype)
       prompt = vim.api.nvim_get_current_buf()
       local picker = require("telescope.actions.state").get_current_picker(prompt)
       assert.is_true(vim.wait(1000, function()
@@ -119,9 +117,8 @@ describe("jumplist picker presentation", function()
     vim.api.nvim_set_current_buf(buf)
     local prompt
     local ok, err = pcall(function()
-      for _, key in ipairs(require("plugins.finder")[1].keys) do
-        if key[1] == "<leader>fC" then key[2]() end
-      end
+      vim.cmd.normal(vim.g.mapleader .. "fC")
+      assert.equals("TelescopePrompt", vim.bo.filetype)
       prompt = vim.api.nvim_get_current_buf()
       local picker = require("telescope.actions.state").get_current_picker(prompt)
       assert.is_true(vim.wait(1000, function()
@@ -173,9 +170,8 @@ describe("change history across files", function()
     end
     local prompt
     local ok, err = pcall(function()
-      for _, key in ipairs(require("plugins.finder")[1].keys) do
-        if key[1] == "<leader>fE" then key[2]() end
-      end
+      vim.cmd.normal(vim.g.mapleader .. "fE")
+      assert.equals("TelescopePrompt", vim.bo.filetype)
       prompt = vim.api.nvim_get_current_buf()
       local picker = require("telescope.actions.state").get_current_picker(prompt)
       assert.is_true(vim.wait(1000, function()
