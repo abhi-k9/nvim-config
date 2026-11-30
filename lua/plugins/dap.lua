@@ -46,12 +46,25 @@ end
 
 -- Exit, termination and transport callbacks can all describe the same end.
 -- A later callback must leave panels the user has since reopened alone.
-local cleanup_done = setmetatable({}, { __mode = "k" })
+local panel_generation = 0
+local session_generation = setmetatable({}, { __mode = "k" })
+local function owns_panels(session)
+  if not session then return true end
+  if session_generation[session] == nil then session_generation[session] = panel_generation end
+  return session_generation[session] == panel_generation
+end
+
 local function close_ui_if_idle(dap, ending)
-  if cleanup_done[ending] or vim.g.dap_autoclose_ui == false or other_live_session(dap, ending) then
+  if
+    not owns_panels(ending)
+    or vim.g.dap_autoclose_ui == false
+    or other_live_session(dap, ending)
+  then
     return
   end
-  if package.loaded.dapui and ui_action("close") and ending then cleanup_done[ending] = true end
+  -- All sessions sharing these panels have finished. Their remaining replies
+  -- and scheduled close callbacks belong to the layout we just closed.
+  if package.loaded.dapui and ui_action("close") then panel_generation = panel_generation + 1 end
 end
 
 local Settings = require("config.settings")
@@ -351,9 +364,10 @@ return {
       local function open_ui(session, err)
         -- nvim-dap invokes before.launch/attach on the adapter response.
         if err or session.closed then
-          cleanup_done[session] = true
+          session_generation[session] = false
           return
         end
+        if not owns_panels(session) then return end
         session.on_close.dapui_config = function()
           vim.schedule(function()
             close_ui_if_idle(dap, session)
