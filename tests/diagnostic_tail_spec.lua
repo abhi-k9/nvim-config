@@ -33,29 +33,33 @@ describe("diagnostic dump log I/O", function()
     assert.are.equal(64 * 1024, #body)
   end)
 
-  it("keeps reports private on POSIX systems", function()
-    if vim.fn.has("win32") == 1 then return end
+  local posix_it = vim.fn.has("win32") == 0 and it or pending
+  posix_it("keeps reports private on POSIX systems", function()
     local dest = diagnostics.dump()
     assert.equals(0, bit.band(vim.uv.fs_stat(dest).mode, 63))
   end)
 
-  it("skips nonregular log paths without blocking", function()
-    if vim.fn.has("win32") == 1 or vim.fn.executable("mkfifo") == 0 then return end
+  local fifo_it = vim.fn.executable("mkfifo") == 1 and posix_it or pending
+  fifo_it("skips a POSIX FIFO log without blocking", function()
     vim.fn.system({ "mkfifo", log_path })
     assert.are.equal(0, vim.v.shell_error)
-    local source = debug.getinfo(diagnostics.dump, "S").source:sub(2)
     local script = dir .. "/fifo.lua"
     vim.fn.writefile({
       "vim.opt.rtp:prepend(" .. vim.inspect(vim.fn.getcwd()) .. ")",
       "vim.lsp.log.get_filename = function() return " .. vim.inspect(log_path) .. " end",
-      "assert(loadfile(" .. vim.inspect(source) .. "))().dump()",
+      "io.stdout:write(assert(require('config.diagnostics').dump()))",
     }, script)
     -- wait(timeout) sends SIGKILL on expiration, so a regression fails
     -- without leaving a child stuck in the FIFO's blocking open().
     local result = vim
-      .system({ vim.v.progpath, "--headless", "-u", "NONE", "-l", script }, { text = true })
+      .system(
+        { vim.v.progpath, "--headless", "-u", "NONE", "-l", script },
+        { text = true, env = { XDG_STATE_HOME = dir } }
+      )
       :wait(1000)
     assert.are.equal(0, result.code, result.stderr)
+    local report = vim.fn.readfile(result.stdout)
+    assert.is_true(vim.tbl_contains(report, "(not a regular file: " .. log_path .. ")"))
   end)
 
   it("reports an actual directory-creation failure instead of throwing", function()
