@@ -1,16 +1,18 @@
 describe("buffer menu split placement", function()
-  local options, original_equalalways, original_splitright, original_splitbelow, panel, file
+  local options, original_equalalways, original_splitright, original_splitbelow
+  local editor, fixture_tab, panel, file, scratch
 
   before_each(function()
     original_equalalways, original_splitright, original_splitbelow =
       vim.o.equalalways, vim.o.splitright, vim.o.splitbelow
     vim.o.equalalways, vim.o.splitright, vim.o.splitbelow = false, true, true
-    vim.cmd("silent! only!")
-    file = vim.api.nvim_create_buf(true, false)
-    vim.api.nvim_win_set_buf(0, file)
+    vim.cmd.tabnew()
+    fixture_tab = vim.api.nvim_get_current_tabpage()
+    editor = vim.api.nvim_get_current_win()
+    file = vim.api.nvim_get_current_buf()
     vim.cmd("vsplit")
     panel = vim.api.nvim_get_current_win()
-    local scratch = vim.api.nvim_create_buf(false, true)
+    scratch = vim.api.nvim_create_buf(false, true)
     vim.api.nvim_win_set_buf(panel, scratch)
     vim.bo[scratch].filetype = "neo-tree"
     vim.api.nvim_win_set_width(panel, 20)
@@ -20,7 +22,11 @@ describe("buffer menu split placement", function()
   end)
 
   after_each(function()
-    vim.cmd("silent! only!")
+    vim.api.nvim_set_current_tabpage(fixture_tab)
+    vim.cmd("tabclose!")
+    for _, buf in ipairs({ file, scratch }) do
+      if vim.api.nvim_buf_is_valid(buf) then vim.api.nvim_buf_delete(buf, { force = true }) end
+    end
     vim.o.equalalways, vim.o.splitright, vim.o.splitbelow =
       original_equalalways, original_splitright, original_splitbelow
   end)
@@ -30,14 +36,18 @@ describe("buffer menu split placement", function()
     local action = vim.fn.maparg(tostring(index), "n", false, true).callback
     assert.equals("function", type(action))
     action()
-    vim.wait(100, function()
+    assert.is_true(vim.wait(1000, function()
       return vim.api.nvim_get_current_buf() == file
-    end)
+    end))
+    assert.equals(3, #vim.api.nvim_tabpage_list_wins(fixture_tab))
+    assert.is_not.equals(editor, vim.api.nvim_get_current_win())
+    assert.equals(file, vim.api.nvim_win_get_buf(editor))
   end
 
   it("opens vertical splits beside the file instead of inside the focused panel", function()
     pick(1)
     local split = vim.api.nvim_get_current_win()
+    assert.equals(vim.api.nvim_win_get_position(editor)[1], vim.api.nvim_win_get_position(split)[1])
     assert.is_not.equals(panel, split)
     assert.equals(file, vim.api.nvim_win_get_buf(split))
     assert.is_true(
@@ -54,6 +64,7 @@ describe("buffer menu split placement", function()
     assert.is_true(
       vim.api.nvim_win_get_position(split)[2] < vim.api.nvim_win_get_position(panel)[2]
     )
+    assert.equals(vim.api.nvim_win_get_position(editor)[2], vim.api.nvim_win_get_position(split)[2])
     assert.equals(height, vim.api.nvim_win_get_height(panel))
   end)
 
