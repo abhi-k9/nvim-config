@@ -252,7 +252,7 @@ function M._reattach(bufs)
   local targets = {}
   for _, buf in ipairs(bufs or vim.api.nvim_list_bufs()) do
     if vim.api.nvim_buf_is_loaded(buf) and C_FAMILY[vim.bo[buf].filetype] then
-      table.insert(targets, buf)
+      table.insert(targets, { buf = buf, name = vim.api.nvim_buf_get_name(buf) })
     end
   end
   if #targets == 0 then return end
@@ -263,12 +263,20 @@ function M._reattach(bufs)
     )
     return
   end
-  for _, buf in ipairs(targets) do
-    vim.api.nvim_exec_autocmds("FileType", {
-      group = "nvim.lsp.enable",
-      buffer = buf,
-      modeline = false,
-    })
+  for _, target in ipairs(targets) do
+    -- An earlier FileType callback can delete, rename or repurpose a later buffer.
+    local buf = target.buf
+    if
+      vim.api.nvim_buf_is_loaded(buf)
+      and vim.api.nvim_buf_get_name(buf) == target.name
+      and C_FAMILY[vim.bo[buf].filetype]
+    then
+      vim.api.nvim_exec_autocmds("FileType", {
+        group = "nvim.lsp.enable",
+        buffer = buf,
+        modeline = false,
+      })
+    end
   end
 end
 

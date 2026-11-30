@@ -69,4 +69,24 @@ describe("clangd restart targets", function()
     assert.is_true(visited[external])
     assert.is_nil(visited[moved])
   end)
+
+  it("rechecks later targets after each synchronous FileType callback", function()
+    local targets = {}
+    for i = 1, 5 do
+      targets[i] = buffer(vim.fn.tempname() .. ".cpp")
+    end
+    local visited = {}
+    on_attach(function(event)
+      table.insert(visited, event.buf)
+      if event.buf == targets[1] then
+        vim.api.nvim_buf_delete(targets[2], { force = true })
+        vim.api.nvim_buf_call(targets[3], function()
+          vim.cmd("noautocmd setlocal filetype=text")
+        end)
+        vim.api.nvim_buf_set_name(targets[4], vim.fn.tempname() .. ".cpp")
+      end
+    end)
+    Lsp._reattach(targets)
+    assert.are.same({ targets[1], targets[5] }, visited)
+  end)
 end)
