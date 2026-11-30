@@ -217,7 +217,7 @@ local function our_clients(include_stopping)
 end
 
 -- C-family buffers to start clangd in again: the ones the stopped clients
--- had (`stopped_bufs` is a set), plus this project's buffers that have no
+-- still have under the same name, plus this project's buffers that have no
 -- clangd.
 local function reattach_targets(stopped_bufs)
   local root = State.root()
@@ -227,9 +227,9 @@ local function reattach_targets(stopped_bufs)
       vim.api.nvim_buf_is_loaded(buf)
       and C_FAMILY[vim.bo[buf].filetype]
       and #vim.lsp.get_clients({ name = "clangd", bufnr = buf }) == 0
-      and (stopped_bufs[buf] or Path.is_under(vim.api.nvim_buf_get_name(buf), root))
     then
-      table.insert(out, buf)
+      local name = vim.api.nvim_buf_get_name(buf)
+      if stopped_bufs[buf] == name or Path.is_under(name, root) then table.insert(out, buf) end
     end
   end
   return out
@@ -252,7 +252,7 @@ function M._reattach(bufs)
   local targets = {}
   for _, buf in ipairs(bufs or vim.api.nvim_list_bufs()) do
     if vim.api.nvim_buf_is_loaded(buf) and C_FAMILY[vim.bo[buf].filetype] then
-      table.insert(targets, buf)
+      table.insert(targets, { buf = buf, name = vim.api.nvim_buf_get_name(buf) })
     end
   end
   if #targets == 0 then return end
@@ -263,12 +263,20 @@ function M._reattach(bufs)
     )
     return
   end
-  for _, buf in ipairs(targets) do
-    vim.api.nvim_exec_autocmds("FileType", {
-      group = "nvim.lsp.enable",
-      buffer = buf,
-      modeline = false,
-    })
+  for _, target in ipairs(targets) do
+    -- An earlier FileType callback can delete, rename or repurpose a later buffer.
+    local buf = target.buf
+    if
+      vim.api.nvim_buf_is_loaded(buf)
+      and vim.api.nvim_buf_get_name(buf) == target.name
+      and C_FAMILY[vim.bo[buf].filetype]
+    then
+      vim.api.nvim_exec_autocmds("FileType", {
+        group = "nvim.lsp.enable",
+        buffer = buf,
+        modeline = false,
+      })
+    end
   end
 end
 
@@ -295,13 +303,17 @@ local function stale_reload(opts)
 end
 
 local function queue_reload(opts)
-  -- A forced request must not be downgraded by a later automatic one.
-  local auto = opts.auto and (not M._pending or M._pending.auto)
+  -- Only coalesce requests for the same project. A forced reload in one
+  -- project must not turn a later automatic request elsewhere into a restart.
+  local root = Path.key(State.root())
+  local pending = M._pending and M._pending._root == root and M._pending
+  local auto = opts.auto and (not pending or pending.auto)
   M._pending = {
+    _root = root,
     auto = auto,
     _managed_generation = opts._managed_generation,
     _generation = auto and opts._generation or nil,
-    _resume = opts._resume or (M._pending and M._pending._resume),
+    _resume = opts._resume or (pending and pending._resume),
   }
 end
 
@@ -310,7 +322,7 @@ function M.reload_clangd(opts)
   opts = vim.tbl_extend("force", {}, opts or {})
   opts._managed_generation = opts._managed_generation or managed_generation
   if opts.auto then opts._generation = opts._generation or (M._auto_generation or 0) end
-  if stale_reload(opts) then return end
+  if stale_reload(opts) or (opts._root and opts._root ~= Path.key(State.root())) then return end
   -- Re-entrancy guard + pending flag. The reload below is ASYNCHRONOUS
   -- (a libuv timer polls for the old clients to exit instead of
   -- blocking), so a ScoperChanged debounce can absolutely fire while a
@@ -391,15 +403,13 @@ function M._start_reload(done, opts)
   local context, selection = Pipeline.context_key()
   M._filter_async(function(dir, info, changed, _, obsolete, resolved, current)
     local ok, err = pcall(function()
-      if stale_reload(opts) then return done() end
-      if Path.key(State.root()) ~= root or obsolete then
-        queue_reload(opts)
-        return done()
-      end
-      if not current then
+      -- No client has been stopped yet. Leaving the project cancels this
+      -- request; done() still services an independent reload queued there.
+      if stale_reload(opts) or Path.key(State.root()) ~= root then return done() end
+      if not obsolete and not current then
         current, resolved = Pipeline.context_key()
       end
-      if current ~= context then
+      if obsolete or current ~= context then
         queue_reload(opts)
         return done()
       end
@@ -453,7 +463,7 @@ function restart(done, opts, context, cmd, info, changed)
   for _, client in ipairs(clients) do
     table.insert(ids, client.id)
     for buf in pairs(client.attached_buffers or {}) do
-      stopped_bufs[buf] = true
+      if vim.api.nvim_buf_is_valid(buf) then stopped_bufs[buf] = vim.api.nvim_buf_get_name(buf) end
     end
     -- is_stopped() also means "stopping" on Neovim 0.12. A retry must
     -- still wait for that client, without restarting its shutdown timer.
