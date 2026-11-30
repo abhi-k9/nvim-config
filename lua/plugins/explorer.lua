@@ -137,13 +137,12 @@ return {
       local win, tab = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_tabpage()
       vim.schedule(function() -- ← defer until the event loop is idle
         -- A startup command or another callback may already have opened
-        -- a file, closed this window or moved to a different tab.
+        -- a file, closed this window or moved focus to another split.
         if
-          not vim.api.nvim_win_is_valid(win)
-          or vim.api.nvim_win_get_tabpage(win) ~= tab
+          vim.api.nvim_get_current_win() ~= win
+          or vim.api.nvim_get_current_tabpage() ~= tab
           or vim.api.nvim_win_get_buf(win) ~= ev.buf
           or vim.api.nvim_buf_get_name(ev.buf) ~= name
-          or vim.api.nvim_get_current_tabpage() ~= tab
           or not require("config.settings").get("explorer.auto_open", true)
         then
           return
