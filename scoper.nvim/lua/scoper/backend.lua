@@ -11,7 +11,10 @@ local function discover(opts)
       and require("scoper.path").is_absolute(vim.fs.normalize(exe)),
     "set backend.executable to the absolute CLI path"
   )
-  local library = opts.library
+  local sibling = vim.fn.has("win32") == 1 and "scoper_nvim.dll"
+    or vim.fn.has("mac") == 1 and "libscoper_nvim.dylib"
+    or "libscoper_nvim.so"
+  local library = opts.library or vim.fs.joinpath(vim.fs.dirname(exe), sibling)
   assert(
     type(library) == "string" and require("scoper.path").is_absolute(vim.fs.normalize(library)),
     "set backend.library to the absolute matched library path"
@@ -49,7 +52,9 @@ local function discover(opts)
       if_version = version_token,
     })
   end
-  local capture = require("scoper.native").load(library)
+  local native_api = require("scoper.native")
+  local lib = native_api.open(library)
+  local capture = native_api.matcher(lib)
   local root = vim.fs.joinpath(vim.fn.getcwd(-1, -1), "scoper[probe]")
   local probe =
     { enabled = true, definition = { include = { "src/**/*.c" }, exclude = { "ignored" } } }
@@ -63,23 +68,25 @@ local function discover(opts)
       and not native.matches("src/ignored/x.c"),
     "matched CLI/library with the Stage 5 literal-root fix required"
   )
-  local worker = require("scoper.native_worker")(library)
+  local worker = require("scoper.native_worker")(lib)
   M.capture, M.api, M.worker, M.library, M.name = capture, api, worker, library, "rust"
 end
 
 function M.setup(opts)
   if configured then return end
   configured = true
-  if not opts or opts.mode == "legacy" then return end
+  if type(opts) ~= "table" or opts.mode ~= "rust" then return end
   local ok, err = pcall(discover, opts)
   if not ok then
     M.diagnostic = tostring(err)
-    vim.notify(
-      "Scoper is using Lua: "
-        .. M.diagnostic
-        .. ". Check the matched CLI/library paths and restart.",
-      vim.log.levels.WARN
-    )
+    vim.api.nvim_echo({
+      {
+        "Scoper is using Lua: "
+          .. M.diagnostic
+          .. ". Check the matched CLI/library paths and restart.",
+        "WarningMsg",
+      },
+    }, true, {})
   end
 end
 return M

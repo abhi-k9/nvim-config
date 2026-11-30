@@ -8,7 +8,7 @@ void scoper_matcher_free(void *);
 ]])
 
 local M = {}
-function M.load(path)
+function M.open(path)
   assert(type(path) == "string", "expected a native library path")
   local spelling = path:gsub("\\", "/")
   if vim.fn.has("win32") == 1 then
@@ -21,6 +21,11 @@ function M.load(path)
   end
   local lib = ffi.load(path)
   assert(lib.scoper_matcher_abi() == 1, "incompatible Scoper matcher ABI")
+  return lib
+end
+
+function M.matcher(lib)
+  assert(lib.scoper_matcher_free and lib.scoper_matcher_test, "missing matcher exports")
   return function(root, snapshot)
     local source = vim.json.encode(snapshot)
     local err = ffi.new("char[1024]")

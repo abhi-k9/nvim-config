@@ -208,27 +208,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          repository: abhi-k9/scoper
-          ref: 4629fb6a64e11fa8a5e717b239dfeb4599b0231c
-          path: portable-core
-          persist-credentials: false
       - uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7 # v1
         with:
           neovim: true
           version: stable
-      - run: cargo build --workspace --release --locked
-        working-directory: portable-core
-      - name: Compare entry points, failed discovery and concurrent writers
+      - name: Verify the released pair, fallback and rollback
         shell: bash
         run: |
-          bin=portable-core/target/release
+          set -eu
           case "$RUNNER_OS" in
-            Windows) exe=scoper.exe; lib=scoper_nvim.dll ;;
-            macOS) exe=scoper; lib=libscoper_nvim.dylib ;;
-            *) exe=scoper; lib=libscoper_nvim.so ;;
+            Windows) target=x86_64-pc-windows-msvc; ext=zip; exe=scoper.exe; lib=scoper_nvim.dll; digest=96851ab21d358d20e71a3c86cd0240075944ea17f7922042c523e51fecbf1779 ;;
+            macOS) target=aarch64-apple-darwin; ext=tar.gz; exe=scoper; lib=libscoper_nvim.dylib; digest=e459438823ab01f8fb8498dd7e451c441f3ad79975a7fffbdfe6d9f8e6fe4999 ;;
+            Linux) target=x86_64-unknown-linux-gnu; ext=tar.gz; exe=scoper; lib=libscoper_nvim.so; digest=e9d7f3b678609ee45b344b734910980dbd4fc4d860b113e37ad73825fc22af24 ;;
           esac
+          bin=scoper-0.1.0-$target
+          archive=$bin.$ext
+          curl --fail --location --retry 3 -o "$archive" "https://github.com/abhi-k9/scoper/releases/download/v0.1.0/$archive"
+          python3 -c 'import hashlib, pathlib, sys; assert hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest() == sys.argv[2]' "$archive" "$digest"
+          if [ "$ext" = zip ]; then unzip -q "$archive"; else tar xzf "$archive"; fi
+          python3 scoper.nvim/tests/fixtures/backend_rollback.py "$bin/$exe" "$bin/$lib"
           for mode in legacy rust missing-cli missing-library incompatible incompatible-abi; do
             nvim --clean --headless -i NONE -l scoper.nvim/tests/fixtures/portable_backend.lua "$mode" "$bin/$exe" "$bin/$lib"
           done
