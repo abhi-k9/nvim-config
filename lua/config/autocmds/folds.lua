@@ -81,11 +81,12 @@ local function load_fold_view(buf)
   -- Apply only the folds; loadview can otherwise move the cursor (see the
   -- header note), so bracket it with a view save/restore.
   local view = vim.fn.winsaveview()
-  pcall(vim.cmd, "silent! loadview")
+  local loaded = pcall(vim.cmd, "silent loadview")
   pcall(vim.fn.winrestview, view)
+  return loaded
 end
 
--- Save fold state when leaving a window or after writing. silent! + pcall so an
+-- Save fold state when leaving a window or after writing. Use pcall so an
 -- odd buffer can never raise (e.g. a name that can't be encoded to a viewfile).
 --
 -- The view is saved IN a real window that shows the buffer
@@ -119,7 +120,10 @@ vim.api.nvim_create_autocmd({ "BufWinLeave", "BufWritePost" }, {
     end
     if not win then return end
     pcall(vim.api.nvim_win_call, win, function()
-      vim.cmd("silent! mkview")
+      vim.cmd("silent mkview")
+      -- All splits share this file. An older entry must not reassert the
+      -- layout just saved by a different window.
+      vim.b[args.buf].fold_view_revision = (vim.b[args.buf].fold_view_revision or 0) + 1
     end)
   end,
 })
@@ -128,9 +132,10 @@ vim.api.nvim_create_autocmd({ "BufWinLeave", "BufWritePost" }, {
 vim.api.nvim_create_autocmd("BufWinEnter", {
   group = fold_persistence,
   callback = function(args)
-    if fold_view_eligible(args.buf) then
-      vim.w.fold_view_settled = nil -- allow one reassert this entry
-      load_fold_view(args.buf)
+    vim.w.fold_view_pending = nil
+    if fold_view_eligible(args.buf) and load_fold_view(args.buf) then
+      vim.w.fold_view_pending =
+        { buf = args.buf, revision = vim.b[args.buf].fold_view_revision or 0 }
     end
   end,
 })
@@ -141,9 +146,14 @@ vim.api.nvim_create_autocmd("BufWinEnter", {
 vim.api.nvim_create_autocmd("CursorHold", {
   group = fold_persistence,
   callback = function(args)
-    if vim.w.fold_view_settled == args.buf then return end
-    vim.w.fold_view_settled = args.buf
-    if fold_view_eligible(args.buf) then
+    local pending = vim.w.fold_view_pending
+    if not pending then return end
+    vim.w.fold_view_pending = nil
+    if
+      pending.buf == args.buf
+      and pending.revision == (vim.b[args.buf].fold_view_revision or 0)
+      and fold_view_eligible(args.buf)
+    then
       -- Fires ~updatetime after a gd / <C-o> / <C-i> jump settles, hence the
       -- cursor-preserving load.
       load_fold_view(args.buf)
