@@ -29,6 +29,7 @@
 -- the OS clipboard or any register. Bound to <C-S-c> and Y in
 -- window.mappings below. Neo-tree stores the filesystem path separately
 -- from its source-specific node ID.
+local visibility = require("config.search").visibility("explorer", "find")
 local icons = require("config.settings").get("ui.icons", true)
 
 local function copy_node_path(state)
@@ -137,13 +138,12 @@ return {
       local win, tab = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_tabpage()
       vim.schedule(function() -- ← defer until the event loop is idle
         -- A startup command or another callback may already have opened
-        -- a file, closed this window or moved to a different tab.
+        -- a file, closed this window or moved focus to another split.
         if
-          not vim.api.nvim_win_is_valid(win)
-          or vim.api.nvim_win_get_tabpage(win) ~= tab
+          vim.api.nvim_get_current_win() ~= win
+          or vim.api.nvim_get_current_tabpage() ~= tab
           or vim.api.nvim_win_get_buf(win) ~= ev.buf
           or vim.api.nvim_buf_get_name(ev.buf) ~= name
-          or vim.api.nvim_get_current_tabpage() ~= tab
           or not require("config.settings").get("explorer.auto_open", true)
         then
           return
@@ -362,9 +362,9 @@ return {
       -- finding (each backend has its own visibility policy). These are
       -- hide_by_name filters, not permanent never_show exclusions.
       filtered_items = {
-        hide_dotfiles = not require("config.search").visibility("explorer", "find").hidden,
-        hide_gitignored = require("config.search").visibility("explorer", "find").respect_gitignore,
-        hide_by_name = require("config.search").visibility("explorer", "find").exclude_dirs,
+        hide_dotfiles = not visibility.hidden,
+        hide_gitignored = visibility.respect_gitignore,
+        hide_by_name = visibility.exclude_dirs,
       },
       -- Keep the tree's cursor on the file you're currently editing.
       follow_current_file = { enabled = true },
