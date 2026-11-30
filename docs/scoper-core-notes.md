@@ -58,8 +58,11 @@ Includes accept directories, individual files and globs. For example:
 ```vim
 :ScoperAdd src/ include/public.h tests/**/*.cpp
 :ScoperExclude **/generated/**
-:ScoperToggle
+:ScoperStatus
 ```
+
+If the status is OFF, run `:ScoperToggle` to enable filtering. An ON scope
+already uses the new patterns.
 
 `ScoperAdd` completes ordinary file/directory prefixes from the loaded project,
 including after a window-local directory change. Its no-argument directory prompt
@@ -222,12 +225,10 @@ within the running editor; an editor exit still loses unsaved session state.
 
 Use the recovery commands deliberately:
 
-```vim
-:ScoperReload       " Re-read saved state; refuses unsaved local changes
-:ScoperReload!      " Discard local changes and re-read saved state
-```
+- Use `:ScoperReload` to read saved state. It refuses to discard unsaved local changes.
+- Use `:ScoperReload!` only when you intend to discard those edits and use the saved state.
 
-The equivalent API is `require("scoper").reload({ force = true })`. Reload acts
+The API for the forced reload is `require("scoper").reload({ force = true })`. Reload acts
 on the active loaded project and does not reconfigure plugins. Retrying
 `require("scoper.state").save()` after an ordinary I/O failure can persist local
 changes; a conflict requires an explicit reload and reconciliation. `State.load()`
@@ -236,11 +237,11 @@ that need discard protection should use `reload()`.
 
 ## Selecting a build
 
-```vim
-:ScoperDatabase /external/build/compile_commands.json
-:ScoperDatabase           " Show selection and integration status
-:ScoperDatabase!          " Clear the saved selection
-```
+| Intent | Command |
+| --- | --- |
+| Select a build | `:ScoperDatabase /external/build/compile_commands.json` |
+| Inspect the current selection and integration status | `:ScoperDatabase` |
+| Clear the saved selection | `:ScoperDatabase!` |
 
 The path is project-wide and persists independently of the named scope. A missing
 database may be selected before a build generates it. Clearing selection returns
