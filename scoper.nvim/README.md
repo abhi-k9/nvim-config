@@ -43,6 +43,11 @@ If you separately chose portable migration, close the editors, inspect
 After either store has subsequent edits, reconcile those edits first. Keep
 a copy of both stores. [Migration and rollback contract](https://github.com/abhi-k9/scoper/blob/4629fb6a64e11fa8a5e717b239dfeb4599b0231c/docs/stage3b.md)
 
+For include globs, or external includes combined with excludes, the editor
+uses its Lua matcher and database filter to preserve file membership on v0.1.0.
+These decisions do not change the state writer. Run the restart test independently
+from the checkout with `python3 scoper.nvim/tests/fixtures/backend_rollback.py PATH_TO_CLI PATH_TO_LIBRARY`.
+
 **Recovery differences.** A terminated Rust writer can leave an owner-marked
 lock. Stop all writers and follow the [manual lock recovery procedure](https://github.com/abhi-k9/scoper/blob/v0.1.0/docs/stage3b.md).
 Generated Rust databases are addressed by retained row bytes, so equivalent

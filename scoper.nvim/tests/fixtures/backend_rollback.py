@@ -48,7 +48,7 @@ def main(executable, library):
         run("verify")
         assert list((root / "data").rglob("*.json")) == [store]
         assert not list((root / "portable").rglob("*.json"))
-        print("Verified Lua → released Rust → Lua across six editor processes.")
+        print("Verified Lua -> released Rust -> Lua across six editor processes.")
 
 
 if __name__ == "__main__":

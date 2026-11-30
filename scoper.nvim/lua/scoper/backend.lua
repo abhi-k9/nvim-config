@@ -3,6 +3,27 @@
 local M = { name = "legacy" }
 local configured
 
+-- v0.1.0 treats glob spellings as additional literal directories and uses
+-- a different exclusion base for individually included external files.
+-- Keep matching and database filtering on the same semantics for these scopes.
+local function supported(root, scope)
+  local path = require("scoper.path")
+  for _, entry in ipairs(scope.include or {}) do
+    if path.is_glob(entry) then return false end
+    if
+      #(scope.exclude or {}) > 0
+      and not path.key_under(path.key(path.absolute(entry, root)), path.key(root))
+    then
+      return false
+    end
+  end
+  return true
+end
+
+function M.worker_for(root, scope)
+  if M.worker and supported(root, scope) then return M.worker end
+end
+
 local function discover(opts)
   local exe = opts.executable or vim.fn.exepath("scoper")
   assert(
@@ -69,7 +90,10 @@ local function discover(opts)
     "matched CLI/library with the Stage 5 literal-root fix required"
   )
   local worker = require("scoper.native_worker")(lib)
-  M.capture, M.api, M.worker, M.library, M.name = capture, api, worker, library, "rust"
+  M.capture = function(cwd, snapshot)
+    if supported(cwd, snapshot.definition) then return capture(cwd, snapshot) end
+  end
+  M.api, M.worker, M.library, M.name = api, worker, library, "rust"
 end
 
 function M.setup(opts)
