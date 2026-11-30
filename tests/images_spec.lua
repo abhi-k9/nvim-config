@@ -10,6 +10,7 @@ describe("optional local-image previews", function()
       executable = vim.fn.executable,
       has = vim.fn.has,
       uis = vim.api.nvim_list_uis,
+      windows = vim.api.nvim_list_wins(),
       image = package.loaded["snacks.image"],
       tempname = vim.fn.tempname,
       normalize = vim.fs.normalize,
@@ -84,7 +85,10 @@ describe("optional local-image previews", function()
     package.loaded["snacks.image"] = saved.image
     vim.uv.fs_copyfile = saved.copyfile
     for _, other in ipairs(vim.api.nvim_list_wins()) do
-      if vim.api.nvim_win_get_config(other).relative ~= "" then
+      if
+        not vim.tbl_contains(saved.windows, other)
+        and vim.api.nvim_win_get_config(other).relative ~= ""
+      then
         vim.api.nvim_win_close(other, true)
       end
     end
