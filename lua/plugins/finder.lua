@@ -71,12 +71,18 @@ local function history_picker(jumps, title, results_title)
           -- Jumplists can refer to unloaded files. Load only the chosen
           -- target, so a shortened file is checked before the picker closes.
           if not vim.api.nvim_buf_is_loaded(buf) then
-            if vim.fn.filereadable(vim.api.nvim_buf_get_name(buf)) == 0 then return true end
+            if
+              vim.api.nvim_buf_get_name(buf) ~= entry.filename
+              or vim.fn.filereadable(entry.filename) == 0
+            then
+              return true
+            end
             local ok = pcall(vim.fn.bufload, buf)
             if not ok or not vim.api.nvim_buf_is_loaded(buf) then return true end
           end
-          -- Loading the target can itself close the originating window.
+          -- BufRead hooks can rename the selected file or close the origin.
           return not vim.api.nvim_win_is_valid(picker.original_win_id)
+            or vim.api.nvim_buf_get_name(buf) ~= entry.filename
             or entry.lnum > vim.api.nvim_buf_line_count(buf)
         end, function()
           vim.notify("History location is no longer available", vim.log.levels.INFO)

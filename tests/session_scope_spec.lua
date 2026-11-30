@@ -75,20 +75,23 @@ describe("session scope ordering", function()
     assert.is_false(vim.bo[second_buf].buflisted)
   end)
 
-  it("restores pins after scope recreates a hidden buffer", function()
+  it("restores pins and order after scope recreates a hidden buffer", function()
     local line = require("bufferline")
     line.setup({})
     local name = vim.fn.tempname() .. ",hidden.lua"
     vim.g.ScopeState = vim.json.encode({ cache = { {}, { name } } })
     vim.g.BufferlinePinnedBuffers = "bufferline-pins-v1:" .. vim.json.encode({ name })
+    vim.g.BufferlinePositions = vim.json.encode({ name, vim.api.nvim_buf_get_name(second_buf) })
     vim.api.nvim_exec_autocmds("SessionLoadPost", {})
     for _, hook in ipairs(spec.opts.post_restore_cmds) do
       hook()
     end
     local hidden = core.cache[first_tab][1]
     assert.is_true(line.is_pinned(hidden))
+    assert.same({ hidden, second_buf }, require("bufferline.state").custom_sort)
     assert.is_false(vim.bo[hidden].buflisted)
     vim.g.BufferlinePinnedBuffers = nil
+    vim.g.BufferlinePositions = nil
   end)
 
   it("restores hidden filenames literally without executing Ex syntax", function()

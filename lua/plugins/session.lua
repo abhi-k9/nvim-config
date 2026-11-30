@@ -361,13 +361,14 @@ return {
           end
         end
       end,
-      -- Scope can recreate hidden buffers after SessionLoadPost. Apply saved
-      -- pin names only after scope restoration and visibility reconciliation.
+      -- Scope can recreate hidden buffers after SessionLoadPost. Resolve their
+      -- saved pins and positions after restoring visibility.
       function()
         if scope_restore_failed then return end
         local line = package.loaded.bufferline
-        if type(line) == "table" and type(line.restore_pins) == "function" then
-          line.restore_pins()
+        if type(line) == "table" then
+          if type(line.restore_pins) == "function" then line.restore_pins() end
+          if type(line.restore_order) == "function" then line.restore_order() end
         end
       end,
       function()

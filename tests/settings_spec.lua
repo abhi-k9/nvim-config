@@ -90,9 +90,9 @@ describe("local customization lifecycle", function()
 
   it("rejects a non-regular local configuration before opening it", function()
     local path = root .. "/local.json"
-    local stat, read = vim.uv.fs_stat, vim.fn.readfile
+    local stat, read = vim.uv.fs_lstat, vim.fn.readfile
     local opened = false
-    vim.uv.fs_stat = function(file)
+    vim.uv.fs_lstat = function(file)
       if file == path then return { type = "fifo" } end
       return stat(file)
     end
@@ -101,7 +101,7 @@ describe("local customization lifecycle", function()
       return { "{}" }
     end
     local ok, result = pcall(settings.load, path)
-    vim.uv.fs_stat, vim.fn.readfile = stat, read
+    vim.uv.fs_lstat, vim.fn.readfile = stat, read
     assert.is_true(ok)
     assert.is_false(opened)
     assert.is_false(result)
@@ -131,16 +131,36 @@ describe("local customization lifecycle", function()
     settings.bootstrap(root)
     assert.equals("lua", settings.get("example"))
     settings.reset()
-    local stat = vim.uv.fs_stat
-    vim.uv.fs_stat = function(path, ...)
+    local stat = vim.uv.fs_lstat
+    vim.uv.fs_lstat = function(path, ...)
       if path == root .. "/local.lua" then return nil, "permission denied", "EACCES" end
       return stat(path, ...)
     end
     local ok, err = pcall(settings.bootstrap, root)
-    vim.uv.fs_stat = stat
+    vim.uv.fs_lstat = stat
     assert.is_true(ok, err)
     assert.is_nil(settings.get("example"))
     assert.equals(root .. "/local.lua", settings.info().source)
+  end)
+
+  it("reports a dangling local.lua link and loads its target once repaired", function()
+    local link, target = root .. "/local.lua", root .. "/personal.lua"
+    -- Some Windows installations require privileges to create symbolic links.
+    local linked, err = vim.uv.fs_symlink(target, link)
+    if not linked and vim.fn.has("win32") == 1 then
+      return pending("symlink unavailable: " .. err)
+    end
+    assert.is_truthy(linked, err)
+    vim.fn.writefile({ '{"example":"json"}' }, root .. "/local.json")
+    vim.g.config_local_file = nil
+    settings.bootstrap(root)
+    assert.equals(link, settings.info().source)
+    assert.is_nil(settings.get("example"))
+    assert.equals(1, #messages)
+    settings.reset()
+    vim.fn.writefile({ 'return { example = "linked Lua" }' }, target)
+    settings.bootstrap(root)
+    assert.equals("linked Lua", settings.get("example"))
   end)
 
   it("layers trusted project dictionaries and replaces lists without leaking on cd", function()

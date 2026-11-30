@@ -325,11 +325,15 @@ GitHub Actions have their own update mechanisms.
 Lazy follows each spec’s branch, version range or explicit commit. Blink selects
 release tags and LuaSnip selects v2 tags. Bufferline has an explicit commit in
 `lua/plugins/ui.lua`: change that SHA as well as the lock entry for an intentional
-update. Scoper ships in this repository and updates with the configuration.
+update. Plenary also has an explicit commit. Update its dependency in
+`lua/plugins/finder.lua`, its entry in `lazy-lock.json` and the standalone
+test revision in `scoper.nvim/tests/bootstrap.lua` together. Scoper ships in this repository and updates with the configuration.
 
 | Dependency | Contract to verify before switching source or removing a workaround |
 |---|---|
-| Bufferline fork | Check numeric labels against jump targets after pinning, `is_pinned(bufnr)`, diagnostic caching, and `restore_pins()` after scope restoration. Verify a saved session with hidden pins and a comma in a filename. [Migration and rollback](../editing-ui-configuration.md#migrating-saved-pins) |
+| Bufferline fork | Check numeric labels against jump targets after pinning, `is_pinned(bufnr)`, diagnostic caching, and compact rendering. Restore a session with hidden buffers, a custom order and a pinned filename containing a comma. [Migration and rollback](../editing-ui-configuration.md#migrating-saved-pins) |
+| Plenary fork | Run both `make test` and `make test-scoper` to exercise the host and standalone installations. |
+| nvim-ufo and which-key forks | Open a folded buffer, peek a fold with `K`, then press Space and check the configured leader groups. |
 | DAP UI fork | Verify repeated open/close, immediate reopen after a control-buffer wipe and floating-window cleanup. Test the separate fixed-width guard independently. [Lifecycle checks](../debug-terminal-configuration.md#dap-ui-fork-and-toolbar-lifecycle) |
 | DAP virtual text fork | Check current-frame inline values and the optional all-frames mode. Deliver a delayed variables response after switching sessions and verify the focused session’s values stay visible. |
 | Persistent breakpoints fork | Before switching, verify that the candidate reads existing project stores, preserves all breakpoint fields, rejects stale writes, exports pending edits with `:PBExport`, and reports failed clears. Back up the stores before a trial. [Storage and recovery](../breakpoint-persistence.md) |

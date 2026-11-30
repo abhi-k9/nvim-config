@@ -158,7 +158,7 @@ machine and pass it with `--sha256` on the offline one.
    | `--force` | Replace existing `lazy/`, `mason/`, `site/` (the old ones go to the backup folder) |
    | `--sha256 HEX` | The hash to expect, from a source you trust (default: the `.sha256` file) |
    | `--no-verify` | Skip the checksum comparison (for a seed you built yourself without one) |
-   | `--allow-lock-mismatch` | Install a seed built from another `lazy-lock.json`: plugins run at the seed's commits, and `:Lazy restore` needs the network |
+   | `--allow-lock-mismatch` | Install when the config lockfile differs, is missing or cannot be read. Plugins run at the seed’s commits. Restore the matching config and lockfile to reproduce the installation. |
    | `--allow-platform-mismatch` | Install a seed built for another OS or CPU (its native tools won't run) |
    | `--max-total-mb N`, `--max-file-mb N`, `--max-entries N` | Size limits (defaults 16384, 4096, 1000000; a real seed is about 1.3 GB unpacked, about 50,000 entries) |
 3. Start `nvim`. Nothing should download: no lazy.nvim install window, no
