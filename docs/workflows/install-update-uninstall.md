@@ -349,25 +349,52 @@ scoper scopes survive the update. Only the config folder is replaced.
 
 1. Quit every Neovim instance, including ones in other terminals, tmux or
    zellij, and IDE terminals.
-2. Move the current config aside. It keeps your own edits and the old
-   lockfile for a rollback. These examples use the default config location.
-   If you set XDG variables or `NVIM_APPNAME`, substitute the config path
-   reported by `:echo stdpath('config')` and its parent.
+2. Extract the new ZIP into a staging folder beside the active config. Check
+   its layout before moving the old config to `nvim.bak`. These examples
+   assume a packaged ZIP with the `nvim/` prefix. For XDG overrides or
+   another app name, use the config path printed by `:echo stdpath('config')`.
 
    ```powershell
    $config = Join-Path $env:LOCALAPPDATA "nvim"
-   if (Test-Path -LiteralPath "$config.bak") { throw "Move the existing config backup aside first" }
-   Move-Item -LiteralPath $config -Destination "$config.bak" -ErrorAction Stop
-   Expand-Archive .\nvim-config.zip -DestinationPath $env:LOCALAPPDATA -ErrorAction Stop
+   $backup = "$config.bak"
+   if (Test-Path -LiteralPath $backup) { throw "Move the existing config backup aside first" }
+   $stage = Join-Path (Split-Path -Parent $config) ([guid]::NewGuid().ToString())
+   Expand-Archive -LiteralPath .\nvim-config.zip -DestinationPath $stage -ErrorAction Stop
+   if (!(Test-Path -LiteralPath "$stage\nvim\init.lua" -PathType Leaf) -or
+       !(Test-Path -LiteralPath "$stage\nvim\lazy-lock.json" -PathType Leaf)) {
+     throw "Unexpected ZIP layout in $stage"
+   }
+   Move-Item -LiteralPath $config -Destination $backup -ErrorAction Stop
+   try {
+     Move-Item -LiteralPath "$stage\nvim" -Destination $config -ErrorAction Stop
+   } catch {
+     Move-Item -LiteralPath $backup -Destination $config -ErrorAction Stop
+     throw
+   }
+   Remove-Item -LiteralPath $stage
    ```
 
    ```sh
-   config="${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
-   if [ -e "$config.bak" ] || [ -L "$config.bak" ]; then
-     echo "Move the existing config backup aside first" >&2
-   else
-     mv "$config" "$config.bak" && unzip -q nvim-config.zip -d "${config%/*}"
-   fi
+   (
+     set -e
+     config="${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
+     if [ -e "$config.bak" ] || [ -L "$config.bak" ]; then
+       echo "Move the existing config backup aside first" >&2
+       exit 1
+     fi
+     stage=$(mktemp -d "${config%/*}/.nvim-stage.XXXXXXXX")
+     unzip -q nvim-config.zip -d "$stage"
+     if [ ! -f "$stage/nvim/init.lua" ] || [ ! -f "$stage/nvim/lazy-lock.json" ]; then
+       echo "Unexpected ZIP layout in $stage" >&2
+       exit 1
+     fi
+     mv "$config" "$config.bak"
+     if ! mv "$stage/nvim" "$config"; then
+       mv "$config.bak" "$config"
+       exit 1
+     fi
+     rmdir "$stage"
+   )
    ```
 
 3. Copy your machine-specific `local.lua` and `local.json` from the backup if
@@ -415,12 +442,11 @@ if you want to keep the newer selection. Then run `:Lazy restore` and restart.
 If the update was committed, select the earlier known-good revision instead.
 
 For a **zip update**, first verify that `nvim.bak/init.lua` is your previous
-config and that the destination `nvim.new` is unused. Quit Neovim, move the new config aside, rename `nvim.bak` back to `nvim`,
-start Neovim, and run `:Lazy restore`. That returns the plugins to the old
-lockfile's commits, which needs the network. Offline, reinstall the old
-seed with `--force`, or move `lazy/`, `mason/` and `site/` back from the
-`offline-seed-backup-*` folder the new seed's install left in the data
-folder.
+config and that the destination `nvim.new` is unused. Quit Neovim, move
+the new config aside, and rename `nvim.bak` back to `nvim`. Online, start
+Neovim and run `:Lazy restore` to restore the old plugin pins. Offline,
+[restore the matching seed](offline-install.md#roll-back-a-seed) before
+starting the editor.
 
 ```powershell
 Move-Item "$env:LOCALAPPDATA\nvim" "$env:LOCALAPPDATA\nvim.new" -ErrorAction Stop

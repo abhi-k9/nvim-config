@@ -79,7 +79,7 @@ long E325 prompt. What happens depends on who owns the swap:
   read-only with a notice. Run `:SwapDelete`, then `:e!`.
 
 `:SwapGuardToggle` switches to stock Neovim behaviour (edit anyway for a
-running owner, the full E325 prompt otherwise) for the next collision.
+running owner, the full E325 prompt otherwise) until you toggle it again or restart Neovim.
 
 ## Recover unsaved work
 
@@ -150,7 +150,7 @@ is closed; `:SwapClean` never forces deletion of these swaps.
 ### From a shell, without the config
 
 List swaps with their recorded file name, process ID and whether they
-holds unsaved changes ("modified: YES"). This works the same on every OS
+hold unsaved changes ("modified: YES"). This works the same on every OS
 and doesn't start an editor:
 
 ```sh
