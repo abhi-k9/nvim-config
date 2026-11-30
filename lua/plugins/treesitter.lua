@@ -143,35 +143,6 @@ return {
       -- installer reports one result for the batch, so probe each requested
       -- language separately (a different language may have failed).
       local startup, waiting = {}, {}
-      if
-        require("config.tool_intent").parser_provisioning(opts.parsers)
-        and require("config.tooling").parsers_ready()
-      then
-        for _, lang in ipairs(opts.parsers) do
-          startup[lang] = true
-        end
-        vim.defer_fn(function()
-          ts.install(opts.parsers):await(function()
-            vim.schedule(function()
-              startup = {}
-              for buf, lang in pairs(waiting) do
-                if
-                  vim.api.nvim_buf_is_loaded(buf)
-                  and not vim.b[buf].big_file
-                  and vim.treesitter.language.get_lang(vim.bo[buf].filetype) == lang
-                then
-                  if vim.treesitter.language.add(lang) then
-                    attach(buf)
-                  else
-                    state[lang] = { status = "failed", at = os.time() }
-                  end
-                end
-              end
-              waiting = {}
-            end)
-          end)
-        end, 0)
-      end
       local function maybe_install(buf)
         local ft = vim.bo[buf].filetype
         local lang = vim.treesitter.language.get_lang(ft)
@@ -227,13 +198,46 @@ return {
         end)
       end
 
-      vim.api.nvim_create_autocmd("FileType", {
+      local filetype_handler = vim.api.nvim_create_autocmd("FileType", {
         group = vim.api.nvim_create_augroup("user_treesitter", { clear = true }),
         callback = function(args)
           attach(args.buf)
           if not vim.b[args.buf].big_file then maybe_install(args.buf) end
         end,
       })
+
+      if
+        require("config.tool_intent").parser_provisioning(opts.parsers)
+        and require("config.tooling").parsers_ready()
+      then
+        for _, lang in ipairs(opts.parsers) do
+          startup[lang] = true
+        end
+        vim.defer_fn(function()
+          -- Reloading the spec replaces its FileType handler. The old setup
+          -- no longer owns the parser selection by the time its timer fires.
+          if #vim.api.nvim_get_autocmds({ id = filetype_handler }) == 0 then return end
+          ts.install(opts.parsers):await(function()
+            vim.schedule(function()
+              startup = {}
+              for buf, lang in pairs(waiting) do
+                if
+                  vim.api.nvim_buf_is_loaded(buf)
+                  and not vim.b[buf].big_file
+                  and vim.treesitter.language.get_lang(vim.bo[buf].filetype) == lang
+                then
+                  if vim.treesitter.language.add(lang) then
+                    attach(buf)
+                  else
+                    state[lang] = { status = "failed", at = os.time() }
+                  end
+                end
+              end
+              waiting = {}
+            end)
+          end)
+        end, 0)
+      end
 
       -- Session restore: a buffer whose filetype came back through
       -- sessionoptions' `localoptions` can miss the FileType handler above.
