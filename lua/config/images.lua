@@ -90,12 +90,15 @@ local function path_for(path)
   if path:find("%c") or path:match("^[%a][%w+.-]*://") then
     return nil, "ImageOpen accepts local file paths, without control characters or URI schemes."
   end
-  if vim.fn.has("win32") == 1 and path:match("^%a:") and not path:match("^%a:[/\\]") then
+  local windows = vim.fn.has("win32") == 1
+  if windows and path:match("^%a:") and not path:match("^%a:[/\\]") then
     return nil, "Use a fully qualified Windows image path; drive-relative paths are ambiguous."
   end
-  if path:match("^~[/\\]") then path = (vim.uv.os_homedir() or "~") .. path:sub(2) end
+  if path:sub(1, 2) == "~/" or windows and path:sub(1, 2) == "~\\" then
+    path = (vim.uv.os_homedir() or "~") .. path:sub(2)
+  end
   -- nvim_win_call switches the editor window without changing the process cwd.
-  local windows_path = vim.fn.has("win32") == 1 and (path:sub(1, 1) == "\\" or path:match("^%a:"))
+  local windows_path = windows and (path:sub(1, 1) == "\\" or path:match("^%a:"))
   if path:sub(1, 1) ~= "/" and not windows_path then
     local cwd = vim.fs.normalize(vim.fn.getcwd(0, 0), { expand_env = false })
     path = cwd:gsub("/$", "") .. "/" .. path

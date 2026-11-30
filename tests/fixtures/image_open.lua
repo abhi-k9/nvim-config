@@ -40,11 +40,12 @@ else
   assert(argv[1] == "xdg-open")
 end
 if vim.fn.has("win32") == 0 then
-  local name = "diagram:local.png"
-  vim.fn.writefile({ "fixture" }, root .. "/" .. name)
   vim.cmd.lcd(root)
-  vim.cmd("ImageOpen! " .. vim.fn.fnameescape(name))
-  assert(argv[#argv] == root .. "/" .. name, vim.inspect(argv))
+  for _, name in ipairs({ "diagram:local.png", [[~\diagram.png]] }) do
+    vim.fn.writefile({ "fixture" }, root .. "/" .. name)
+    vim.cmd("ImageOpen! " .. vim.fn.fnameescape(name))
+    assert(argv[#argv] == root .. "/" .. name, vim.inspect({ name, argv, notes }))
+  end
 end
 vim.fn.delete(root, "rf")
 print("Portable image command fixture passed")

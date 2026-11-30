@@ -208,7 +208,7 @@ def collect(data_dir, parts, lock, allow_mismatch):
                     mismatches.append(f"{name} (have {head or '?'}, lockfile {lock[name]['commit']})")
             paths.append(Path("lazy") / name)
         if missing:
-            fail("not installed: " + ", ".join(missing) + ". Run :Lazy sync first.")
+            fail("not installed: " + ", ".join(missing) + ". Install the missing locked plugins and run :Lazy restore first.")
         if not have_git:
             warn("git not found: plugin commits were not compared with lazy-lock.json")
         if mismatches:
@@ -1044,8 +1044,15 @@ def install_archive(args, seed, archive):
             fail(msg + "; its Mason tools and parsers won't run here (--allow-platform-mismatch installs anyway)")
         warn(msg)
     lock_path = CONFIG_DIR / "lazy-lock.json"
-    if lock_path.is_file() and hashlib.sha256(lock_path.read_bytes()).hexdigest() != manifest.get("lockfile_sha256"):
-        msg = "the seed was built from a different lazy-lock.json than this config's"
+    msg = None
+    try:
+        if not lock_path.is_file():
+            msg = f"no regular config lockfile at {lock_path}"
+        elif sha256_of(lock_path) != manifest.get("lockfile_sha256"):
+            msg = "the seed was built from a different lazy-lock.json than this config's"
+    except OSError as exc:
+        msg = f"cannot read {lock_path}: {exc}"
+    if msg:
         if not args.allow_lock_mismatch:
             fail(msg + ". Use the config the seed was built with, or pass --allow-lock-mismatch "
                  "(plugins then run at the seed's commits, and :Lazy restore needs the network).")
@@ -1116,7 +1123,7 @@ def main():
                                     "(default: compare with <seed>.sha256)")
     i.add_argument("--no-verify", action="store_true", help="skip the checksum comparison")
     i.add_argument("--allow-lock-mismatch", action="store_true",
-                   help="install a seed built from a different lazy-lock.json")
+                   help="install even when the config lockfile is absent, unreadable or different")
     i.add_argument("--allow-platform-mismatch", action="store_true",
                    help="install a seed built for another OS or CPU")
     i.add_argument("--max-total-mb", type=float, default=MAX_TOTAL_MB,

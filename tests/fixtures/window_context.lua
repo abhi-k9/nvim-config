@@ -25,6 +25,19 @@ end)) == first)
 assert(normalize(vim.api.nvim_win_call(source, function()
   return settings.resolve("file")
 end)) == first)
+settings.configure({
+  sessions = {
+    suppress = function(ctx)
+      return normalize(ctx.cwd) == first
+    end,
+  },
+})
+assert(
+  vim.api.nvim_win_call(source, function()
+    return require("config.session").suppressed("current project")
+  end),
+  "session policy did not receive the source window's directory"
+)
 local data = workspace.snapshot(source)
 assert(normalize(data.window_cwd) == first, vim.inspect(data))
 assert(normalize(data.debug_root) == first, vim.inspect(data))

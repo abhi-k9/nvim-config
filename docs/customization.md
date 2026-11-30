@@ -4,7 +4,9 @@ Copy [`local.lua.example`](templates/nvim/local.lua.example) to `local.lua` besi
 settings in one Lua table. For data-only settings, copy [`local.json.example`](templates/nvim/local.json.example) to
 `local.json` and edit its JSON object. Both personal files are optional and
 ignored by Git. Startup selects Lua first and tries JSON only when the Lua
-file is absent. An error reading or executing the selected file is reported.
+file is absent. If you symlink your settings, a missing link target reports an
+error. Repair the link or remove it to select JSON. An error reading or
+executing the selected file is reported.
 Restart Neovim after changing startup policy.
 
 ```lua

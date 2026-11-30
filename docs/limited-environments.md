@@ -142,6 +142,6 @@ checks as unversioned entries.
 - [Microsoft's Python installation and Store-shortcut FAQ](https://github.com/MicrosoftDocs/windows-dev-docs/blob/docs/hub/dev-environment/python.md#why-does-running-pythonexe-open-the-microsoft-store).
 - [Mason LSP version parsing](https://github.com/mason-org/mason-lspconfig.nvim/blob/761d376b5fbe6b21f659432ffadc1205c660176c/lua/mason-lspconfig/features/ensure_installed.lua).
 - [Mason tool installer per-package conditions](https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim/blob/443f1ef8b5e6bf47045cb2217b6f748a223cf7dc/lua/mason-tool-installer/init.lua).
-- [Treesitter source download and compilation](https://github.com/nvim-treesitter/nvim-treesitter/blob/1a4f47b03dfe92d28de7d5654c67327ef008c9e6/lua/nvim-treesitter/install.lua).
+- [Treesitter source download and compilation](https://github.com/nvim-treesitter/nvim-treesitter/blob/52773f0d13a0c11d0c3ef33c14ab6ecc1c17148b/lua/nvim-treesitter/install.lua).
 - [Blink native/Lua matcher choices](https://github.com/Saghen/blink.cmp/blob/78336bc89ee5365633bcf754d93df01678b5c08f/lua/blink/cmp/config/fuzzy.lua).
 - [Telescope native sorter Makefile](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/b25b749b9db64d375d782094e2b9dce53ad53a40/Makefile).

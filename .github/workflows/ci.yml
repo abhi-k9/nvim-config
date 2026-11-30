@@ -61,7 +61,7 @@ jobs:
           sudo unzip -o -q /tmp/stylua.zip -d /usr/local/bin
           stylua --version
 
-      # `make check` = luacheck + stylua --check, in init.lua lua/ tests/ AND
+      # `make check` = luacheck + stylua --check, in init.lua lua/ scripts/ tests/ AND
       # in scoper.nvim's lua/ plugin/ tests/, each tree using its own
       # .luacheckrc / stylua.toml.
       - name: Lint + format check (both trees)
@@ -130,9 +130,7 @@ jobs:
       - name: Cache Neovim plugins
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: |
-            ~/.cache/nvim/config-tests/data/nvim/lazy
-            ~/.cache/nvim/config-tests/cache/nvim/test-deps/plenary.nvim
+          path: ~/.cache/nvim/config-tests/data/nvim/lazy
           # Exact matches only: Lazy setup does not restore already-installed
           # plugins to lockfile revisions. A fallback can load an old upstream
           # checkout after switching to a fork. The cache contains test dependencies only.
@@ -267,7 +265,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     name: manual native smoke (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 6
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -322,6 +320,16 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
         run: |
           "$PORTABLE_PYTHON" scripts/ci-run.py "$PORTABLE_PYTHON" scripts/portable-smoke.py --data-home "$PORTABLE_DATA_HOME" ${{ inputs.stress && '--stress' || '' }}
+
+      - name: Set up parser compiler CLI for native seed verification
+        uses: tree-sitter/setup-action/cli@faab9a23fa6195da0f1cf868219cc1e89f238d3d # v2
+
+      - name: Build and restore native offline seed
+        timeout-minutes: 6
+        shell: bash
+        env:
+          PORTABLE_DATA_HOME: ${{ runner.temp }}/portable-nvim-data
+        run: '"$PORTABLE_PYTHON" tests/manual/seed_roundtrip.py'
 
   windows-debug:
     if: github.event_name == 'workflow_dispatch'

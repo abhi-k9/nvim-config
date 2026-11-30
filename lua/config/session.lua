@@ -11,7 +11,7 @@ function M.suppressed(session_name)
   -- are based on the global cwd unless the user explicitly names a session.
   local predicate = require("config.settings").get("sessions.suppress")
   return type(predicate) == "function"
-    and predicate({ cwd = vim.fn.getcwd(), session_name = session_name }) == true
+    and predicate({ cwd = vim.fn.getcwd(0, 0), session_name = session_name }) == true
 end
 
 function M.attach(session)

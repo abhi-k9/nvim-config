@@ -134,6 +134,14 @@ public `is_pinned(bufnr)` API. Unknown pin state cancels the whole operation,
 and stale entries hidden by tab scoping are excluded. The shared close helpers
 continue to skip unsaved edits and preserve windows.
 
+### Narrow windows and saved order
+
+When the active tab label no longer fits, compact mode shows the active
+filename and adds its number, modified marker and diagnostics as space permits.
+The numbered buffer jumps keep their usual targets. Restoring a session also
+reapplies saved pins and custom order after the session loader recreates
+hidden buffers from scope.nvim’s per-tab groups.
+
 ### Migrating saved pins
 
 Back up your sessions before switching Bufferline versions. When moving from
@@ -189,7 +197,7 @@ The underlying contracts are documented in Neovim's
 [`EditorConfig`](https://neovim.io/doc/user/editorconfig.html),
 [`viewdir`](https://neovim.io/doc/user/options.html#'viewdir') and
 [`nvim_buf_call`](https://neovim.io/doc/user/api.html#nvim_buf_call()) references,
-and the upstream [lualine](https://github.com/nvim-lualine/lualine.nvim),
-[bufferline](https://github.com/akinsho/bufferline.nvim),
-[which-key](https://github.com/folke/which-key.nvim) and
+and the [lualine](https://github.com/nvim-lualine/lualine.nvim),
+[bufferline](https://github.com/abhi-k9/bufferline.nvim),
+[which-key](https://github.com/abhi-k9/which-key.nvim) and
 [Fidget](https://github.com/j-hui/fidget.nvim) configuration documentation.

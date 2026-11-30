@@ -161,6 +161,13 @@ describe("declarative project configuration", function()
     assert.is_nil(Scoper.project_config_status.error)
   end)
 
+  it("round-trips a filesystem root as a literal include", function()
+    local doc = { version = 1, scopes = { default = { include = { "/" } } } }
+    local ok, err = Project.export(root, doc, false)
+    assert.is_true(ok, err)
+    assert.same(doc, (Project.read(root)))
+  end)
+
   it("exports readable config exclusively and only overwrites explicitly", function()
     Scoper.setup({})
     State.add_paths("src")
