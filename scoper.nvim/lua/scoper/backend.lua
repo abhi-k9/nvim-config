@@ -90,6 +90,13 @@ local function discover(opts)
     "matched CLI/library with the Stage 5 literal-root fix required"
   )
   local worker = require("scoper.native_worker")(lib)
+  assert(
+    vim.tbl_contains(version.capabilities, "state.recovery-plan")
+      and vim.tbl_contains(version.capabilities, "state.recover"),
+    "install the released CLI with guarded recovery"
+  )
+  local state_api = require("scoper.native_transaction")(lib)
+  M.state_api, M.recovery = state_api, true
   M.capture = function(cwd, snapshot)
     if supported(cwd, snapshot.definition) then return capture(cwd, snapshot) end
   end

@@ -145,6 +145,40 @@ if mode == "rust" then
   assert(not saved and failure.reason == "conflict")
   assert(scoper.snapshot().scope == "overlay" and not scoper.reload().applied)
   assert(scoper.reload({ force = true }).persisted and scoper.snapshot().scope == "external")
+  assert(backend.recovery and backend.state_api ~= backend.api)
+  -- A successful publication whose reply was lost is still an uncertain write.
+  local transaction, writes = backend.state_api, 0
+  backend.state_api = function(project, op, ...)
+    local reply, err, code = transaction(project, op, ...)
+    if op == "state.replace" then
+      assert(reply, err)
+      writes = writes + 1
+      error("lost native reply")
+    end
+    return reply, err, code
+  end
+  assert(scoper.reload({ force = true }).persisted)
+  assert(not scoper.new("uncertain").persisted and scoper.snapshot().unsaved and writes == 1)
+  assert(assert(backend.api(root, "state.read")).state.active == "uncertain")
+  assert(not scoper.reload().applied)
+  backend.state_api = transaction
+  assert(scoper.reload({ force = true }).persisted)
+  -- The repair must not replace a valid document installed after the plan.
+  local original = vim.fn.readfile(read.path, "b")
+  assert(vim.fn.writefile({ "[]" }, read.path, "b") == 0)
+  local plan = assert(transaction(root, "state.recovery-plan"))
+  assert(vim.fn.writefile(original, read.path, "b") == 0)
+  assert(not transaction(root, "state.recover", {}, plan.version))
+  assert(vim.deep_equal(original, vim.fn.readfile(read.path, "b")))
+  assert(vim.fn.writefile({ "[]" }, read.path, "b") == 0)
+  assert(scoper.reload({ force = true }).persisted)
+  assert(vim.deep_equal(scoper.snapshot().definition.exclude, { "build" }))
+  local backups = vim.fn.glob(read.path .. ".corrupt-*", false, true)
+  assert(#backups == 1 and vim.deep_equal(vim.fn.readfile(backups[1], "b"), { "[]" }))
+  assert(vim.fn.writefile({ '{"schema_version":99}' }, read.path) == 0)
+  assert(scoper.reload({ force = true }).reason == "unsupported_schema")
+  assert(not scoper.new("blocked").persisted)
+  assert(vim.fn.readfile(read.path)[1] == '{"schema_version":99}')
 end
 vim.api.nvim_set_current_dir(vim.fn.fnamemodify(tmp, ":h"))
 vim.fn.delete(tmp, "rf")

@@ -43,6 +43,10 @@ If you separately chose portable migration, close the editors, inspect
 After either store has subsequent edits, reconcile those edits first. Keep
 a copy of both stores. [Migration and rollback contract](https://github.com/abhi-k9/scoper/blob/4629fb6a64e11fa8a5e717b239dfeb4599b0231c/docs/stage3b.md)
 
+The released library handles guarded state transactions in-process. A failed
+or uncertain write leaves the overlay unsaved. The editor never retries that
+write through the CLI or Lua. Resolve it before switching backends.
+
 For include globs, or external includes combined with excludes, the editor
 uses its Lua matcher and database filter to preserve file membership on v0.1.0.
 These decisions do not change the state writer. Run the restart test independently
