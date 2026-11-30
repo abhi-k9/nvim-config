@@ -187,17 +187,9 @@ local function attach_show_path_mapping(prompt_bufnr, map)
     local entry = action_state.get_selected_entry()
     if not entry then return end
     local p = entry.path or entry.filename or entry.value
-    if not p then return end
-    -- Make it absolute against telescope's cwd for unambiguous display.
-    local is_abs = p:match("^/") or p:match("^[A-Za-z]:[/\\]")
-    if not is_abs then
-      local cwd = (action_state.get_current_picker(prompt_bufnr) or {}).cwd or vim.uv.cwd()
-      p = vim.fs.joinpath(cwd, p)
-    end
-    p = Path.normalize(p)
-    -- Telescope doesn't re-render the prompt title by itself: it shows
-    -- this path until the next <M-p> or until the picker closes.
+    if type(p) ~= "string" then return end
     local picker = action_state.get_current_picker(prompt_bufnr)
+    p = Path.absolute(p, picker and picker.cwd or Path.cwd())
     if picker and picker.prompt_border and picker.prompt_border.change_title then
       picker.prompt_border:change_title(p)
     else

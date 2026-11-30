@@ -2,6 +2,20 @@
 local Path = require("scoper.path")
 local M = {}
 
+function M.valid_name(name)
+  return type(name) == "string"
+    and name:match("^[%w_%-%.]+$") ~= nil
+    and name ~= "."
+    and name ~= ".."
+end
+
+function M.fallback_name(scopes)
+  if scopes.default then return "default" end
+  local names = vim.tbl_keys(scopes)
+  table.sort(names)
+  return names[1]
+end
+
 -- Only the include expression supplies glob syntax. Its project directory
 -- may itself contain brackets, so keep the literal ancestor out of the glob.
 local function include_region(entry, root)
@@ -26,12 +40,12 @@ function M.compile(scope, cwd, already_absolute)
   local dirs, globs, excludes = {}, {}, {}
   for _, entry in ipairs(includes) do
     local region, pattern = include_region(entry, cwd)
-    local absolute = pattern and Path.absolute(entry, cwd) or region
-    table.insert(dirs, Path.key(canonical(absolute)))
     if pattern then
-      local base = Path.key(canonical(region))
+      local base = Path.fold(canonical(region))
       local prefix = base:sub(-1) == "/" and base or base .. "/"
       globs[#globs + 1] = { matcher = Path.absolute_glob(pattern), prefix = prefix }
+    else
+      dirs[#dirs + 1] = Path.fold(canonical(region))
     end
   end
   for _, pat in ipairs(scope.exclude or {}) do
@@ -67,7 +81,9 @@ function M.compile(scope, cwd, already_absolute)
       if Path.key_under(key, d) then
         if #excludes == 0 then return true end
         if project_rel then return allowed(key, project_rel) end
-        if not allowed(key, rel_to(key, d)) then return false end
+        -- An individual external file has its own name relative to its parent.
+        local rel = key == d and vim.fs.basename(d) or rel_to(key, d)
+        if not allowed(key, rel) then return false end
         included = true
       end
     end
@@ -183,15 +199,13 @@ function M.query(scope, root, enabled)
   local search_entries = #includes == 0 and { "." } or includes
   for _, entry in ipairs(search_entries) do
     local path = include_region(entry, root)
-    local stat = vim.uv.fs_stat(path)
-    if stat and (stat.type == "directory" or stat.type == "file") then
-      local key = Path.key(path)
-      if not seen[key] then
-        roots[#roots + 1], seen[key] = path, true
-      end
-    else
-      missing[#missing + 1] = entry
+    local key = Path.fold(path)
+    if seen[key] == nil then
+      local stat = vim.uv.fs_stat(path)
+      seen[key] = stat ~= nil and (stat.type == "directory" or stat.type == "file")
+      if seen[key] then roots[#roots + 1] = path end
     end
+    if not seen[key] then missing[#missing + 1] = entry end
   end
   return {
     roots = roots,

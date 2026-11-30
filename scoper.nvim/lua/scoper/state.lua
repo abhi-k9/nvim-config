@@ -57,31 +57,13 @@ local function fresh_state()
   end
   return {
     schema_version = Store.SCHEMA_VERSION,
-    active = seed.active or (scopes.default and "default" or vim.fn.sort(vim.tbl_keys(scopes))[1]),
+    active = seed.active or Scope.fallback_name(scopes),
     enabled = seed.enabled == true,
     scopes = scopes,
   }
 end
 
 M.state = fresh_state()
-
--- Scope to fall back to when the active one is missing: "default" if it
--- exists, else the first name in sorted order (pairs() order is arbitrary).
-local function fallback_scope(scopes)
-  if scopes.default then return "default" end
-  local names = vim.tbl_keys(scopes)
-  table.sort(names)
-  return names[1]
-end
-
--- Scope names are command-friendly identifiers; "." and ".." are out.
--- pipeline.lua additionally encodes names that cannot be filesystem components.
-local function valid_scope_name(name)
-  return type(name) == "string"
-    and name:match("^[%w_%-%.]+$") ~= nil
-    and name ~= "."
-    and name ~= ".."
-end
 
 -- Project/application state. Disk ownership belongs to store.lua and matching
 -- belongs to scope.lua. Legacy state/accessors remain for existing callers;
@@ -140,7 +122,8 @@ end
 
 local refresh_fields = { "scope", "enabled", "database" }
 
-local function fire_change(reason, fields, refreshed)
+local function fire_change(reason, fields, refreshed, persistence)
+  local outcome = vim.deepcopy(persistence or result)
   revision = revision + 1
   vim.api.nvim_exec_autocmds("User", {
     pattern = "ScoperChanged",
@@ -152,14 +135,17 @@ local function fire_change(reason, fields, refreshed)
       reason = reason or "scope",
       changed = vim.deepcopy(refreshed and refresh_fields or fields or { "scope" }),
       database = M.database(),
-      persistence = M.last_result(),
+      persistence = vim.deepcopy(outcome),
     },
   })
+  return outcome
 end
 
 local function refuse_after_sync(refreshed, reason, err)
-  if refreshed then fire_change("refresh", refresh_fields) end
-  return unapplied(reason, err)
+  local persistence = result
+  local outcome = unapplied(reason, err)
+  if refreshed then fire_change("refresh", refresh_fields, nil, persistence) end
+  return outcome
 end
 
 local function read_state(source)
@@ -190,11 +176,8 @@ function M.load(opts)
     reason = loaded and "loaded" or store.reason(),
     error = store.error(),
   }
-  if not opts.quiet then
-    fire_change("load", { "project", "scope", "database" })
-  else
-    revision = revision + 1
-  end
+  if not opts.quiet then return fire_change("load", { "project", "scope", "database" }) end
+  revision = revision + 1
   return M.last_result()
 end
 
@@ -219,8 +202,7 @@ function M.initialize(next_root)
   unsaved[next_store.path()] = nil
   root, store = next_root, previous.store
   M.state, result, dirty = previous.state, previous.result, true
-  fire_change("restore_unsaved", { "project", "scope", "database" })
-  return M.last_result()
+  return fire_change("restore_unsaved", { "project", "scope", "database" })
 end
 
 function M.follow_cwd()
@@ -308,8 +290,7 @@ function M.apply_project_defaults()
   if seed.active then M.state.active = seed.active end
   if seed.enabled ~= nil then M.state.enabled = seed.enabled end
   M.save()
-  fire_change("project_config", { "scope" }, refreshed)
-  return M.last_result()
+  return fire_change("project_config", { "scope" }, refreshed)
 end
 
 -- A picker can outlive a project/scope switch. Refresh before capturing or
@@ -334,8 +315,7 @@ function M.set_database(path)
   local refreshed = sync()
   M.state.database_path = path and path ~= "" and Path.absolute(path, M.root()) or nil
   M.save()
-  fire_change("database", { "database" }, refreshed)
-  return M.last_result()
+  return fire_change("database", { "database" }, refreshed)
 end
 
 -- Add directory/path entries to the active scope's include list. Duplicates
@@ -371,8 +351,7 @@ function M.add_paths(paths)
 
   if added > 0 then
     M.save()
-    fire_change(nil, nil, refreshed)
-    return added, missing, M.last_result()
+    return added, missing, fire_change(nil, nil, refreshed)
   end
   return added, missing, refuse_after_sync(refreshed, "unchanged")
 end
@@ -404,8 +383,7 @@ function M.remove_paths(paths)
 
   if removed > 0 then
     M.save()
-    fire_change(nil, nil, refreshed)
-    return removed, M.last_result()
+    return removed, fire_change(nil, nil, refreshed)
   end
   return removed, refuse_after_sync(refreshed, "unchanged")
 end
@@ -439,8 +417,7 @@ function M.add_excludes(patterns)
   end
   if added > 0 then
     M.save()
-    fire_change(nil, nil, refreshed)
-    return added, invalid, M.last_result()
+    return added, invalid, fire_change(nil, nil, refreshed)
   end
   return added, invalid, refuse_after_sync(refreshed, #invalid > 0 and "invalid" or "unchanged")
 end
@@ -466,8 +443,7 @@ function M.remove_excludes(patterns)
   scope.exclude = kept
   if removed > 0 then
     M.save()
-    fire_change(nil, nil, refreshed)
-    return removed, M.last_result()
+    return removed, fire_change(nil, nil, refreshed)
   end
   return removed, refuse_after_sync(refreshed, "unchanged")
 end
@@ -479,8 +455,7 @@ function M.clear_active()
   if not scope then return refuse_after_sync(refreshed, "missing_scope") end
   scope.include = {}
   M.save()
-  fire_change(nil, nil, refreshed)
-  return M.last_result()
+  return fire_change(nil, nil, refreshed)
 end
 
 -- Create a new scope (seeded with default_excludes) and switch to it.
@@ -496,7 +471,7 @@ function M.new_scope(name)
     local err = "name required"
     return false, err, refuse_after_sync(refreshed, "invalid", err)
   end
-  if not valid_scope_name(name) then
+  if not Scope.valid_name(name) then
     local err = "invalid name (use letters, digits, '.', '-', '_')"
     return false, err, refuse_after_sync(refreshed, "invalid", err)
   end
@@ -507,8 +482,7 @@ function M.new_scope(name)
   M.state.scopes[name] = fresh_scope()
   M.state.active = name
   M.save()
-  fire_change(nil, nil, refreshed)
-  return true, nil, M.last_result()
+  return true, nil, fire_change(nil, nil, refreshed)
 end
 
 function M.delete_scope(name)
@@ -522,10 +496,9 @@ function M.delete_scope(name)
     return false, err, refuse_after_sync(refreshed, "last_scope", err)
   end
   M.state.scopes[name] = nil
-  if M.state.active == name then M.state.active = fallback_scope(M.state.scopes) end
+  if M.state.active == name then M.state.active = Scope.fallback_name(M.state.scopes) end
   M.save()
-  fire_change(nil, nil, refreshed)
-  return true, nil, M.last_result()
+  return true, nil, fire_change(nil, nil, refreshed)
 end
 
 function M.set_active(name)
@@ -536,15 +509,13 @@ function M.set_active(name)
   end
   M.state.active = name
   M.save()
-  fire_change(nil, nil, refreshed)
-  return true, nil, M.last_result()
+  return true, nil, fire_change(nil, nil, refreshed)
 end
 
 local function set_enabled(on, refreshed)
   M.state.enabled = on == true
   M.save()
-  fire_change("enabled", { "enabled" }, refreshed)
-  return M.last_result()
+  return fire_change("enabled", { "enabled" }, refreshed)
 end
 
 function M.set_enabled(on)

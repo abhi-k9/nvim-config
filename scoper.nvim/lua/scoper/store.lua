@@ -1,6 +1,7 @@
 -- Versioned on-disk scope storage. Each instance owns its read baseline and
 -- lock; it never reaches into the active project or UI configuration.
 local Path = require("scoper.path")
+local Scope = require("scoper.scope")
 local Util = require("scoper.util")
 local M = {}
 M.SCHEMA_VERSION = 1
@@ -31,22 +32,6 @@ function M.new(root, fresh_state)
     local fresh = fresh_state()
     return fresh.scopes.default or fresh.scopes[fresh.active]
   end
-  local function fallback_scope(scopes)
-    if scopes.default then return "default" end
-    local names = vim.tbl_keys(scopes)
-    table.sort(names)
-    return names[1]
-  end
-
-  -- Scope names are command-friendly identifiers; "." and ".." are out.
-  -- pipeline.lua additionally encodes names that cannot be filesystem components.
-  local function valid_scope_name(name)
-    return type(name) == "string"
-      and name:match("^[%w_%-%.]+$") ~= nil
-      and name ~= "."
-      and name ~= ".."
-  end
-
   -- The strings of list `t`, in order; anything else is dropped.
   local function strings(t)
     local out = {}
@@ -252,7 +237,7 @@ function M.new(root, fresh_state)
     --     that aren't strings.
     if type(parsed.scopes) ~= "table" then parsed.scopes = {} end
     for name, sc in pairs(parsed.scopes) do
-      if type(sc) ~= "table" or not valid_scope_name(name) then
+      if type(sc) ~= "table" or not Scope.valid_name(name) then
         parsed.scopes[name] = nil
       else
         sc.include = type(sc.include) == "table" and strings(sc.include) or {}
@@ -261,7 +246,7 @@ function M.new(root, fresh_state)
     end
     if vim.tbl_isempty(parsed.scopes) then parsed.scopes.default = fresh_scope() end
     if type(parsed.active) ~= "string" or not parsed.scopes[parsed.active] then
-      parsed.active = fallback_scope(parsed.scopes)
+      parsed.active = Scope.fallback_name(parsed.scopes)
     end
     parsed.enabled = parsed.enabled == true
     return parsed
