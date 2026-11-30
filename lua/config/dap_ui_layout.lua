@@ -49,15 +49,18 @@ local function capture(node, widths, column)
     return
   end
   for _, child in ipairs(node[2]) do
-    local child_fixed, child_column = fixed(child)
-    if column then
-      capture(child, widths, true)
-    elseif node[1] == "row" and child_fixed then
-      -- A compound grid of fixed windows has coupled inner/outer widths.
-      -- Leave it to Neovim rather than impose contradictory per-leaf sizes.
-      if child_column then capture(child, widths, true) end
+    if column or node[1] == "col" then
+      capture(child, widths, column)
     else
-      capture(child, widths, false)
+      -- Only siblings in a row compete for width. Once a fixed column is
+      -- identified, its stacked leaves can be captured without probing again.
+      local child_fixed, child_column = fixed(child)
+      -- Leave compound fixed grids to Neovim to avoid conflicting leaf widths.
+      if child_fixed then
+        if child_column then capture(child, widths, true) end
+      else
+        capture(child, widths, false)
+      end
     end
   end
 end
