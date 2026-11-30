@@ -6,10 +6,12 @@ local function settings()
   return require("config.settings")
 end
 
+function M.root_policy(kind)
+  return settings().get("search." .. kind .. "_root", settings().get("search.root", "cwd"))
+end
+
 function M.root(kind)
-  return settings().resolve(
-    settings().get("search." .. kind .. "_root", settings().get("search.root", "cwd"))
-  )
+  return settings().resolve(M.root_policy(kind))
 end
 
 function M.visibility(backend, kind)
@@ -139,14 +141,17 @@ end
 -- grug-far resolves deferred commands against whichever window is current;
 -- even absolute prefills are made relative again by its pinned path parser.
 -- Refuse a non-current root rather than imply durable cwd confinement.
-function M.replace_options(prefills)
-  local root = M.root("replace")
-  local cwd = vim.fs.normalize(vim.fn.getcwd(), { expand_env = false })
+function M.replace_accepts_root(root, cwd)
+  cwd = vim.fs.normalize(cwd, { expand_env = false })
   local selected = vim.fs.normalize(root, { expand_env = false })
   if vim.fn.has("win32") == 1 then
     cwd, selected = cwd:lower(), selected:lower()
   end
-  if cwd ~= selected then
+  return cwd == selected
+end
+
+function M.replace_options(prefills)
+  if not M.replace_accepts_root(M.root("replace"), vim.fn.getcwd()) then
     vim.notify(
       "Search/replace cannot preserve a different root with this grug-far version. "
         .. "Change the working directory explicitly before opening it.",

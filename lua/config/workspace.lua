@@ -13,7 +13,38 @@ local function text(value)
   return type(value) == "table" and "(structured value)" or tostring(value)
 end
 
-function M.snapshot(win)
+-- Called in the source window so file and cwd policies see the same context
+-- as an ordinary search. A dynamic search root is evaluated only by the command.
+local function search_roots(data)
+  local search = require("config.search")
+  local rows = {}
+  for _, action in ipairs({ "Find", "Grep", "Replace" }) do
+    local policy = search.root_policy(action:lower())
+    local path, err
+    if policy == "project" or (policy == "scope" and not package.loaded["scoper.state"]) then
+      path, err = data.project_root, data.project_error
+    elseif type(policy) ~= "function" then
+      path, err = attempt(function()
+        return require("config.settings").resolve(policy)
+      end)
+    end
+    local group
+    for _, row in ipairs(rows) do
+      if path and row.policy == policy and row.path == path then group = row end
+    end
+    if group then
+      group.actions = group.actions .. ", " .. action
+    else
+      rows[#rows + 1] = { actions = action, policy = policy, path = path, error = err }
+    end
+    if action == "Replace" and path then
+      data.replace_unavailable = not search.replace_accepts_root(path, data.window_cwd)
+    end
+  end
+  return rows
+end
+
+function M.snapshot(win, source_buf)
   win = win or vim.api.nvim_get_current_win()
   local data = { global_cwd = vim.fn.getcwd(-1, -1), clients = {}, trees = {} }
   if not vim.api.nvim_win_is_valid(win) then
@@ -22,12 +53,21 @@ function M.snapshot(win)
   end
   local tab = vim.api.nvim_win_get_tabpage(win)
   local buf = vim.api.nvim_win_get_buf(win)
+  if source_buf and buf ~= source_buf then
+    data.origin_error = "Original window changed buffers"
+    return data
+  end
   data.filename = vim.api.nvim_buf_get_name(buf)
   data.window_cwd = vim.fn.getcwd(win, vim.api.nvim_tabpage_get_number(tab))
   data.tab_cwd = vim.fn.getcwd(-1, vim.api.nvim_tabpage_get_number(tab))
   data.project_root, data.project_error = attempt(function()
     return vim.api.nvim_win_call(win, function()
       return require("config.settings").project_root()
+    end)
+  end)
+  data.search_roots, data.search_error = attempt(function()
+    return vim.api.nvim_win_call(win, function()
+      return search_roots(data)
     end)
   end)
   data.debug_root, data.debug_error = attempt(function()
@@ -118,8 +158,21 @@ function M.lines(data)
     "Global cwd: " .. text(data.global_cwd),
     "Configured project root: " .. text(data.project_error or data.project_root),
     "",
-    "Neo-tree: " .. text(data.neotree_error or data.neotree),
+    "Ordinary search roots:",
   }
+  if data.search_error then lines[#lines + 1] = "  " .. text(data.search_error) end
+  for _, row in ipairs(data.search_roots or {}) do
+    local dynamic = type(row.policy) == "function"
+    lines[#lines + 1] = ("  %s (%s): %s"):format(
+      row.actions,
+      dynamic and "callback" or text(row.policy),
+      dynamic and "computed on invocation" or text(row.error or row.path)
+    )
+  end
+  if data.replace_unavailable then
+    lines[#lines + 1] = "  Replace unavailable: change cwd to its root before opening grug-far."
+  end
+  vim.list_extend(lines, { "", "Neo-tree: " .. text(data.neotree_error or data.neotree) })
   for _, tree in ipairs(data.trees) do
     lines[#lines + 1] = "  " .. text(tree.source) .. ": " .. text(tree.root)
   end
@@ -163,16 +216,19 @@ function M.lines(data)
   return lines
 end
 
-function M.show(win)
+function M.show(win, source_buf)
   win = win or vim.api.nvim_get_current_win()
-  return require("config.readonly").open(M.lines(M.snapshot(win)), {
+  if not source_buf and vim.api.nvim_win_is_valid(win) then
+    source_buf = vim.api.nvim_win_get_buf(win)
+  end
+  return require("config.readonly").open(M.lines(M.snapshot(win, source_buf)), {
     title = "Workspace summary",
     footer = " q / Esc: close | r: refresh | h: guide ",
     actions = {
       r = {
         desc = "Refresh original workspace context",
         run = function()
-          M.show(win)
+          M.show(win, source_buf)
         end,
       },
       h = {
