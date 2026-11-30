@@ -201,9 +201,16 @@ describe("health reports effective tool intent", function()
     require("config.health").check()
     assert.equals(1500, waited)
     assert.is_truthy(table.concat(messages, "\n"):find("found (version unknown)", 1, true))
-    vim.system = function()
+    messages = {}
+    local tried_git = false
+    vim.system = function(argv)
+      if vim.deep_equal(argv, { "git", "--version" }) then tried_git = true end
       error("process creation failed")
     end
     require("config.health").check()
+    assert.is_true(tried_git)
+    local report = table.concat(messages, "\n")
+    assert.is_truthy(report:find("git — found (version unknown)", 1, true))
+    assert.is_truthy(report:find("ripgrep (rg) not found on PATH", 1, true))
   end)
 end)
