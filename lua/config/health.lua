@@ -202,7 +202,11 @@ function M.check()
 
   -- ── Core system prerequisites Mason cannot provide ────────────────────────
   h.start("Core prerequisites (must be on PATH — Mason cannot supply these)")
-  check("git", "git", "error", { "Required by lazy.nvim to clone/update plugins and by Mason." })
+  local offline_help = "For installation from an offline seed, run :ConfigHelp offline"
+  check("git", "git", "error", {
+    "Required by lazy.nvim to clone/update plugins and by Mason.",
+    offline_help,
+  })
   if parser_builds then
     local msvc = msvc_install_path()
     local explicit_cc = require("config.settings").get("tools.executables.compiler", vim.env.CC)
@@ -444,7 +448,10 @@ function M.check()
         .. ":Mason and :checkhealth mason."
     )
   else
-    h.warn("mason.nvim not loaded", { "Run once after startup so lazy.nvim can install it." })
+    h.warn(
+      "mason.nvim not loaded",
+      { "Run once after startup so lazy.nvim can install it.", offline_help }
+    )
   end
 
   h.start("Optional tooling skipped on this machine")

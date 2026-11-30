@@ -26,6 +26,12 @@ local topics = {
   { "tools", "Missing tools and limited systems", "limited-environments.md" },
   { "images", "Optional local-image previews", "image-previews.md" },
   { "install", "Install, update and roll back", "workflows/install-update-uninstall.md" },
+  {
+    "offline",
+    "Install from an offline seed",
+    "workflows/offline-install.md",
+    "## 2. Install (on the offline machine)",
+  },
   { "migration", "Visual Studio migration", "visual-studio-migration.md" },
   { "customization", "Local settings and project policy", "customization.md" },
 }

@@ -28,9 +28,12 @@ local function manager_installed()
   return vim.fn.filereadable(lazypath .. "/lua/lazy/init.lua") == 1
 end
 
+local download_recovery =
+  "Fix the download problem and restart Neovim, or open the offline seed guide with :ConfigHelp offline"
+
 local function clone_manager()
   if vim.fn.executable("git") == 0 then
-    bootstrap_failed("git is not on PATH; it is needed to download lazy.nvim.")
+    bootstrap_failed("git is not on PATH; it is needed to download lazy.nvim.", download_recovery)
     return
   end
   -- The manager itself runs before lazy.nvim can read its lockfile. Check
@@ -76,7 +79,7 @@ local function clone_manager()
   if vim.v.shell_error ~= 0 then
     vim.fn.delete(staging, "rf")
     if not manager_installed() then
-      bootstrap_failed("git clone " .. lazyrepo .. " failed:\n" .. out)
+      bootstrap_failed("git clone " .. lazyrepo .. " failed:\n" .. out, download_recovery)
       return
     end
   else

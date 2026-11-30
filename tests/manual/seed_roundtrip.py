@@ -76,10 +76,39 @@ def unpack_config(root):
     return cfg
 
 
+def verify_offline_help(root, cfg):
+    """Follow the first-launch recovery hint with no Git or installed plugins."""
+    config = root / "config with spaces"
+    app = "nvim-offline"
+    shutil.copytree(cfg, config / app, ignore=shutil.ignore_patterns(".git"))
+    empty_path = root / "empty-path"
+    empty_path.mkdir()
+    env = dict(os.environ, NVIM_APPNAME=app, PATH=str(empty_path), XDG_CONFIG_HOME=str(config),
+               XDG_DATA_HOME=str(root / "empty-data"), XDG_CACHE_HOME=str(root / "empty-cache"),
+               XDG_STATE_HOME=str(root / "empty-state"))
+    probe = root / "offline-help.lua"
+    probe.write_text(r"""
+assert(vim.fn.executable("git") == 0)
+local messages = vim.api.nvim_exec2("messages", { output = true }).output
+assert(messages:find(":ConfigHelp offline", 1, true), messages)
+vim.cmd("checkhealth config")
+local report = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+local command = assert(report:match("(:ConfigHelp offline)"), report)
+vim.cmd(command)
+assert(vim.api.nvim_get_current_line() == "## 2. Install (on the offline machine)")
+assert(not package.loaded.lazy)
+""", encoding="utf-8")
+    subprocess.run([shutil.which("nvim"), "--headless", "-i", "NONE", "-c",
+                    "lua local ok,e=pcall(dofile,vim.env.HELP_PROBE); "
+                    "if not ok then print(e); vim.cmd('cquit 1') end", "-c", "qa!"],
+                   env=dict(env, HELP_PROBE=str(probe)), check=True, timeout=30)
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         cfg = unpack_config(root)
+        verify_offline_help(root, cfg)
         prefs = runpy.run_path(str(REPO / "scripts/portable-smoke.py"))["PREFERENCES"]
         # A portable seed includes every lockfile entry, including smear-cursor.
         prefs = ("local prefs = (function()\n" + prefs + "end)()\n"
