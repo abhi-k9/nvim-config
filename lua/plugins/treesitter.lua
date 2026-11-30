@@ -137,6 +137,12 @@ return {
       -- without the CLI nothing is recorded, so it starts once the CLI is
       -- on PATH, and a failed install is retried 5 minutes later at the
       -- earliest. Opt out with `vim.g.treesitter_auto_install = false`.
+      -- Clearing the FileType group replaces its handler, but scheduled work
+      -- from the previous setup can still run after a reload.
+      local filetype_handler
+      local function current_setup()
+        return #vim.api.nvim_get_autocmds({ id = filetype_handler }) > 0
+      end
       local state = {} -- lang -> { status = "pending" | "failed" | "unavailable", at = os.time() }
       local RETRY_AFTER = 300
       -- The startup batch owns its selected languages until it completes. The
@@ -151,8 +157,10 @@ return {
           startup[lang] = true
         end
         vim.defer_fn(function()
+          if not current_setup() then return end
           ts.install(opts.parsers):await(function()
             vim.schedule(function()
+              if not current_setup() then return end
               startup = {}
               for buf, lang in pairs(waiting) do
                 if
@@ -198,6 +206,7 @@ return {
         vim.notify(("Treesitter: installing the %s parser…"):format(lang))
         ts.install({ lang }):await(function(err, success)
           vim.schedule(function()
+            if not current_setup() then return end
             -- Failed downloads/builds return false without throwing, so
             -- the task's error argument alone does not establish success.
             if err or not success then
@@ -227,7 +236,7 @@ return {
         end)
       end
 
-      vim.api.nvim_create_autocmd("FileType", {
+      filetype_handler = vim.api.nvim_create_autocmd("FileType", {
         group = vim.api.nvim_create_augroup("user_treesitter", { clear = true }),
         callback = function(args)
           attach(args.buf)
@@ -243,6 +252,7 @@ return {
         group = vim.api.nvim_create_augroup("user_treesitter_session", { clear = true }),
         callback = function()
           vim.schedule(function()
+            if not current_setup() then return end
             for _, buf in ipairs(vim.api.nvim_list_bufs()) do
               if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].filetype ~= "" then attach(buf) end
             end
