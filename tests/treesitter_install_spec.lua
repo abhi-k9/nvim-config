@@ -1,7 +1,7 @@
 describe("on-demand parser installation", function()
   local original_ts, original_add, original_executable, original_notify, original_auto_install
   local attempts, notes, installed, result, task_error, fake_time, original_time
-  local buf
+  local buf, previous_cc
 
   before_each(function()
     original_auto_install, vim.g.treesitter_auto_install = vim.g.treesitter_auto_install, true
@@ -17,8 +17,10 @@ describe("on-demand parser installation", function()
     vim.notify = function(msg)
       notes[#notes + 1] = msg
     end
+    previous_cc, vim.env.CC = vim.env.CC, "fixture-cc"
+    local available = { ["fixture-cc"] = true, ["tree-sitter"] = true, curl = true, tar = true }
     vim.fn.executable = function(name)
-      return name == "tree-sitter" and 1 or original_executable(name)
+      return available[name] and 1 or original_executable(name)
     end
     vim.treesitter.language.add = function(lang, opts)
       if lang == "audit_parser" then return installed end
@@ -57,7 +59,7 @@ describe("on-demand parser installation", function()
     pcall(vim.api.nvim_buf_delete, buf, { force = true })
     package.loaded["nvim-treesitter"] = original_ts
     vim.treesitter.language.add = original_add
-    vim.fn.executable = original_executable
+    vim.fn.executable, vim.env.CC = original_executable, previous_cc
     vim.notify = original_notify
     os.time = original_time
   end)

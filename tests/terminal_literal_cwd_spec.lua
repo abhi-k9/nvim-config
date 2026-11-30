@@ -30,15 +30,19 @@ describe("literal terminal working directories", function()
   end)
 end)
 
-describe("real shell literal cwd", function()
-  local base, literal, previous, previous_env, previous_shell, original_count
+describe("real POSIX shell literal cwd", function()
+  local shell_it = vim.fn.has("win32") == 0 and it or pending
+  local base, literal, previous, previous_env, previous_shell, original_terms
   local terminals
 
   before_each(function()
     require("lazy.core.loader").load("toggleterm.nvim", { cmd = "spec" })
     terminals = require("toggleterm.terminal")
     previous, previous_env, previous_shell = vim.fn.getcwd(), vim.env.NVIM_TERM_LITERAL, vim.o.shell
-    original_count = #terminals.get_all(true)
+    original_terms = {}
+    for _, term in ipairs(terminals.get_all(true)) do
+      original_terms[term] = true
+    end
     base = vim.fn.tempname()
     literal = base .. "/$NVIM_TERM_LITERAL"
     vim.fn.mkdir(literal, "p")
@@ -48,9 +52,8 @@ describe("real shell literal cwd", function()
   end)
 
   after_each(function()
-    local all = terminals.get_all(true)
-    for i = #all, original_count + 1, -1 do
-      all[i]:shutdown()
+    for _, term in ipairs(terminals.get_all(true)) do
+      if not original_terms[term] then term:shutdown() end
     end
     vim.o.shell, vim.env.NVIM_TERM_LITERAL = previous_shell, previous_env
     assert(vim.uv.chdir(previous))
@@ -90,27 +93,15 @@ describe("real shell literal cwd", function()
     assert.equals(vim.uv.fs_realpath(literal), vim.uv.fs_realpath(actual))
   end
 
-  it("spawns in a literal global cwd rather than its environment expansion", function()
-    if vim.fn.has("win32") == 1 then
-      pending("uses a POSIX shell")
-      return
-    end
+  shell_it("spawns in a literal global cwd rather than its environment expansion", function()
     capture(false)
   end)
 
-  it("spawns in a literal window-local cwd", function()
-    if vim.fn.has("win32") == 1 then
-      pending("uses a POSIX shell")
-      return
-    end
+  shell_it("spawns in a literal window-local cwd", function()
     capture(true)
   end)
 
-  it("keeps shell number one available when LazyGit is opened first", function()
-    if vim.fn.has("win32") == 1 then
-      pending("uses a POSIX shell stand-in for the interactive LazyGit job")
-      return
-    end
+  shell_it("keeps shell number one available when LazyGit is opened first", function()
     local executable = base .. "/lazygit"
     vim.fn.writefile({ "#!/bin/sh", "exec /bin/sh" }, executable)
     assert(vim.uv.fs_chmod(executable, 448))
@@ -124,7 +115,11 @@ describe("real shell literal cwd", function()
     end)
     vim.env.PATH = path
     assert.is_true(ok, tostring(err))
-    local git = terminals.get_all(true)[1]
+    local created = vim.tbl_filter(function(term)
+      return not original_terms[term]
+    end, terminals.get_all(true))
+    assert.equals(1, #created)
+    local git = created[1]
     assert.is_true(git.hidden)
     git:close()
     require("toggleterm").toggle(1, nil, ".", "horizontal")
@@ -133,11 +128,7 @@ describe("real shell literal cwd", function()
     assert.is_not.equal(git.job_id, shell.job_id)
   end)
 
-  it("keeps a running terminal's directory when reopened from another project", function()
-    if vim.fn.has("win32") == 1 then
-      pending("uses a POSIX shell")
-      return
-    end
+  shell_it("keeps a running terminal's directory when reopened from another project", function()
     assert(vim.uv.chdir(literal))
     vim.api.nvim_set_current_dir(".")
     local term = terminals.Terminal:new({ dir = ".", direction = "horizontal" })

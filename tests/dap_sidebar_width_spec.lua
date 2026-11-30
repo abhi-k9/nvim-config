@@ -92,6 +92,30 @@ end
 ]=])
   end)
 
+  it("restores the editor layout when the adapter socket closes without an exit event", function()
+    scenario([=[
+local dap = require("dap")
+local spec = require("plugins.dap")[3]
+spec.config(nil, spec.opts)
+-- The pinned nvim-dap test adapter speaks DAP over a loopback socket.
+local server = dofile(assert(vim.api.nvim_get_runtime_file("spec/server.lua", false)[1])).spawn()
+dap.adapters.fixture = server.adapter
+local original = vim.api.nvim_tabpage_list_wins(0)
+dap.run({ name = "Socket shutdown", type = "fixture", request = "launch" })
+assert(vim.wait(3000, function()
+  return dap.session() and dap.session().initialized and #vim.api.nvim_tabpage_list_wins(0) > #original
+end), "DAP session or panels did not open")
+local session = dap.session()
+server.stop()
+assert(vim.wait(3000, function()
+  return session.closed and not next(dap.sessions())
+    and vim.deep_equal(original, vim.api.nvim_tabpage_list_wins(0))
+end), "Adapter disconnected but the original editor layout did not return")
+assert(vim.api.nvim_get_current_win() == editor)
+width(side, 32)
+]=])
+  end)
+
   it("preserves a restarted session's layout while the old close callback drains", function()
     scenario([=[
 local dap = require("dap")

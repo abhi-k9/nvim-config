@@ -39,14 +39,17 @@ describe("LSP buffer and capability lifecycle", function()
     end)
   end
 
+  local enabled_configs, previous_hints, previous_linked
+
   before_each(function()
     require("lazy.core.loader").load("mason-lspconfig.nvim", { cmd = "spec" })
     -- The full-config harness normally enables real installed servers.
     -- These lifecycle cases supply controlled clients, so do not race
     -- asynchronous server attachment against the event under examination.
-    for name in pairs(vim.lsp._enabled_configs) do
-      vim.lsp.enable(name, false)
-    end
+    enabled_configs = vim.tbl_keys(vim.lsp._enabled_configs)
+    vim.lsp.enable(enabled_configs, false)
+    previous_hints, previous_linked = vim.g.user_inlay_hints_enabled, vim.g.user_linked_editing
+    vim.g.user_inlay_hints_enabled, vim.g.user_linked_editing = nil, nil
     old_buf = vim.api.nvim_get_current_buf()
     buffers, clients, detached, hints, linked = {}, {}, {}, {}, {}
     original_client, original_detach = vim.lsp.get_client_by_id, vim.lsp.buf_detach_client
@@ -76,7 +79,8 @@ describe("LSP buffer and capability lifecycle", function()
     for _, buf in ipairs(buffers) do
       if vim.api.nvim_buf_is_valid(buf) then vim.api.nvim_buf_delete(buf, { force = true }) end
     end
-    vim.g.user_inlay_hints_enabled, vim.g.user_linked_editing = nil, nil
+    vim.g.user_inlay_hints_enabled, vim.g.user_linked_editing = previous_hints, previous_linked
+    vim.lsp.enable(enabled_configs, true)
   end)
 
   it("detaches servers from named virtual nofile buffers before enabling features", function()
@@ -154,6 +158,23 @@ describe("LSP buffer and capability lifecycle", function()
     local c = client(9109, { documentHighlightProvider = true })
     attach(first, c)
     attach(second, c)
+    vim.api.nvim_set_current_buf(second)
+    local function marks(buf)
+      local highlights = vim.api.nvim_buf_get_extmarks(buf, -1, 0, -1, {
+        type = "highlight",
+        details = true,
+      })
+      return #vim.tbl_filter(function(mark)
+        return mark[4].hl_group == "LspReferenceText"
+      end, highlights)
+    end
+    for _, buf in ipairs({ first, second }) do
+      vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "name" })
+      vim.lsp.util.buf_highlight_references(buf, {
+        { range = { start = { line = 0, character = 0 }, ["end"] = { line = 0, character = 4 } } },
+      }, "utf-8")
+      assert.equals(1, marks(buf))
+    end
     vim.lsp.get_clients = function()
       return { c }
     end
@@ -162,10 +183,18 @@ describe("LSP buffer and capability lifecycle", function()
       buffer = first,
       data = { client_id = c.id },
     })
+    assert.equals(0, marks(first))
+    assert.equals(1, marks(second))
     assert.equals(0, #vim.api.nvim_get_autocmds({ group = "user_lsp_highlight", buffer = first }))
-    assert.is_true(
-      #vim.api.nvim_get_autocmds({ group = "user_lsp_highlight", buffer = second }) > 0
-    )
+    attach(first, client(9113, { documentHighlightProvider = true }))
+    attach(first, client(9114, { documentHighlightProvider = true }))
+    for _, buf in ipairs({ first, second }) do
+      assert.equals(1, #vim.api.nvim_get_autocmds({
+        group = "user_lsp_highlight",
+        buffer = buf,
+        event = "CursorHold",
+      }))
+    end
   end)
 
   it("releases only unsupported mappings in the detaching buffer", function()

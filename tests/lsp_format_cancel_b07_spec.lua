@@ -9,6 +9,14 @@ describe("formatting requested from a cancellation hook", function()
         local buf = vim.api.nvim_create_buf(true, false)
         local get_clients = vim.lsp.get_clients
         local replies, cancellations = {}, {}
+        local function insertion(text)
+          return {
+            {
+              range = { start = { line = 0, character = 0 }, ["end"] = { line = 0, character = 0 } },
+              newText = text,
+            },
+          }
+        end
         local client = {
           id = 7007,
           name = "cancel-hook",
@@ -19,7 +27,7 @@ describe("formatting requested from a cancellation hook", function()
           end,
           request = function(_, _, _, reply)
             replies[#replies + 1] = reply
-            if #replies == 2 and immediate then reply(nil, {}) end
+            if #replies == 2 and immediate then reply(nil, insertion("newest")) end
             return true, #replies
           end,
           cancel_request = function(_, id)
@@ -33,18 +41,13 @@ describe("formatting requested from a cancellation hook", function()
         local ok, err = pcall(function()
           format(buf)
           format(buf)
-          replies[1](nil, {
-            {
-              range = {
-                start = { line = 0, character = 0 },
-                ["end"] = { line = 0, character = 0 },
-              },
-              newText = "stale",
-            },
-          })
           assert.equals(2, #replies)
-          assert.same({ "" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
-          if not immediate then replies[2](nil, {}) end
+          replies[1](nil, insertion("stale"))
+          if not immediate then
+            assert.same({ "" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+            replies[2](nil, insertion("newest"))
+          end
+          assert.same({ "newest" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
           assert.same({ 1 }, cancellations)
           assert.same({}, vim.api.nvim_get_autocmds({ event = "BufFilePost", buffer = buf }))
         end)
