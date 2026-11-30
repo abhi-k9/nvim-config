@@ -419,7 +419,7 @@
     </tr>
     <tr>
       <td>which-key won't pop up</td>
-      <td><code>:WhichKey</code> manually · the popup waits which-key's <code>delay</code> (200 ms, in <span class="file">which-key.lua</span>), not <code>'timeoutlen'</code> · plugin loaded on VeryLazy</td>
+      <td><code>:WhichKey</code> manually · ordinary prefixes use which-key’s default 200 ms delay. Its marks, registers and spelling views open immediately. The config loads which-key on <code>VeryLazy</code> or on its help keys</td>
       <td>Plugin build fails on Win</td>
       <td>Often a make/CC issue. Skip optional native builds (e.g. jsregexp); pure-Lua usually works</td>
     </tr>
@@ -475,7 +475,7 @@
 </div>
 <footer>
   <span>Catppuccin Mocha · JetBrains Mono</span>
-  <span>Reference: keymaps.html · Inventory: plugins.html · Recipes: this file · Long guides: docs/workflows/</span>
+  <span><a href="keymaps.html">Keymaps</a> · <a href="plugins.html">Plugin inventory</a> · <a href="../README.md">Guide index</a></span>
 </footer>
 </body>
 </html>
