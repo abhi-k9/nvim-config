@@ -106,6 +106,18 @@ def read_lock():
     return json.loads(raw), hashlib.sha256(raw).hexdigest()
 
 
+def lock_problem(expected_hash):
+    lock_path = CONFIG_DIR / "lazy-lock.json"
+    try:
+        if not lock_path.is_file():
+            return f"no regular config lockfile at {lock_path}"
+        if sha256_of(lock_path) != expected_hash:
+            return "the seed was built from a different lazy-lock.json than this config's"
+    except OSError as exc:
+        return f"cannot read {lock_path}: {exc}"
+    return None
+
+
 def git(*args):
     try:
         res = subprocess.run(["git", *args], capture_output=True, text=True)
@@ -371,6 +383,9 @@ def cmd_build(args):
         with open_seed(part) as archive:  # never ship a seed `install` would refuse
             validate(seed_entries(archive), MAX_ENTRIES, MAX_TOTAL_MB * 2**20, MAX_FILE_MB * 2**20)
         digest = write_checksum(part)
+        problem = lock_problem(lock_hash)
+        if problem:
+            fail(f"{problem}. Check the current config and retry the build.")
         publish_seed(part, out)
     print(f"Done: {out.name} ({out.stat().st_size / 2**20:.1f} MB)\n  sha256 {digest}  (also in {out.name}.sha256)")
     return 0
@@ -1067,15 +1082,8 @@ def install_archive(args, seed, archive):
         if not args.allow_platform_mismatch:
             fail(msg + "; its Mason tools and parsers won't run here (--allow-platform-mismatch installs anyway)")
         warn(msg)
-    lock_path = CONFIG_DIR / "lazy-lock.json"
-    msg = None
-    try:
-        if not lock_path.is_file():
-            msg = f"no regular config lockfile at {lock_path}"
-        elif sha256_of(lock_path) != manifest.get("lockfile_sha256"):
-            msg = "the seed was built from a different lazy-lock.json than this config's"
-    except OSError as exc:
-        msg = f"cannot read {lock_path}: {exc}"
+    expected_lock = manifest.get("lockfile_sha256")
+    msg = lock_problem(expected_lock)
     if msg:
         if not args.allow_lock_mismatch:
             fail(msg + ". Use the config the seed was built with, or pass --allow-lock-mismatch "
@@ -1106,6 +1114,12 @@ def install_archive(args, seed, archive):
                 archive.extractall(staging, [e.src for e in entries], filter="tar")
             else:
                 archive.extractall(staging, [e.src for e in entries])
+            # Extraction may outlive a config update. Recheck the lock while
+            # the previous installation is still in place and can be left intact.
+            if not args.allow_lock_mismatch:
+                problem = lock_problem(expected_lock)
+                if problem:
+                    fail(f"{problem}. Check the current config and retry the install.")
             backup = promote(staging, data_dir, tops, overwrite=args.force)
         finally:
             remove_tree(staging)

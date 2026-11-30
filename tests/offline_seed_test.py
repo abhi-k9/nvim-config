@@ -410,6 +410,28 @@ class ExistingData(Base):
         self.assertEqual((self.data / "lazy" / "peer.txt").read_text(), "peer data")
         self.assertEqual(self.leftovers(), [])
 
+    def test_config_update_during_extraction_preserves_existing_install(self):
+        cfg = self.tmp / "config"
+        cfg.mkdir()
+        lock = cfg / "lazy-lock.json"
+        lock.write_bytes((S.CONFIG_DIR / lock.name).read_bytes())
+        (self.data / "lazy").mkdir(parents=True)
+        previous = self.data / "lazy/local.lua"
+        previous.write_bytes(b"prior install")
+        seed = make_zip(self.tmp / "seed.zip")
+        extract = S.extract_zip
+
+        def change_config(*args):
+            extract(*args)
+            lock.write_bytes(b"{}")
+
+        with mock.patch.object(S, "CONFIG_DIR", cfg), mock.patch.object(S, "extract_zip", side_effect=change_config):
+            self.assertRefused(self.install(seed, force=True), "lazy-lock.json")
+            self.assertEqual(previous.read_bytes(), b"prior install")
+            self.assertEqual(self.leftovers(), [])
+            self.assertCountEqual(self.data.iterdir(), [self.data / "lazy"])
+            self.assertEqual(self.install(seed, force=True, allow_lock_mismatch=True), 0)
+
     def test_reports_incomplete_rollback_and_preserves_backup(self):
         (self.data / "lazy").mkdir(parents=True)
         (self.data / "lazy" / "stale.txt").write_text("old")
@@ -586,6 +608,34 @@ class CompletenessCheck(Base):
             restored = self.tmp / "restored"
             self.assertEqual(self.install(seed, data_dir=str(restored)), 0)
             self.assertEqual((restored / "site/sample").read_bytes(), b"first generation")
+
+    def test_build_rechecks_lock_before_replacing_an_existing_archive(self):
+        source = self.data / "site"
+        source.mkdir()
+        (self.data / "lazy").mkdir()
+        sample = source / "sample"
+        sample.write_bytes(b"first")
+        out = self.tmp / "transfer"
+        cfg = self.tmp / "config"
+        cfg.mkdir()
+        lock = cfg / "lazy-lock.json"
+        lock.write_bytes(b"{}")
+        args = argparse.Namespace(data_dir=str(self.data), out_dir=str(out), only="site",
+                                  no_check=True, allow_mismatch=False)
+        pack = "write_zip" if WINDOWS else "write_tgz"
+        writer = getattr(S, pack)
+
+        def update_lock(*args):
+            writer(*args)
+            lock.write_bytes(b'{"next": {}}')
+
+        with mock.patch.object(S, "CONFIG_DIR", cfg), redirect_stdout(io.StringIO()):
+            S.cmd_build(args)
+            original = {p.name: p.read_bytes() for p in out.iterdir()}
+            sample.write_bytes(b"second")
+            with mock.patch.object(S, pack, side_effect=update_lock), self.assertRaisesRegex(SystemExit, "lazy-lock.json"):
+                S.cmd_build(args)
+            self.assertEqual({p.name: p.read_bytes() for p in out.iterdir()}, original)
 
     def test_build_refuses_output_inside_archived_tree(self):
         (self.data / "lazy").mkdir()
