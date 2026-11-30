@@ -88,7 +88,7 @@ local function bind_workspace(value, root)
   if type(value) ~= "table" then return value end
   local result = {}
   for key, item in pairs(value) do
-    result[key] = bind_workspace(item, root)
+    result[bind_workspace(key, root)] = bind_workspace(item, root)
   end
   local mt = getmetatable(value)
   if mt and mt.__call then
