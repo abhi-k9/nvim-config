@@ -24,7 +24,7 @@ function M.launch_file(root)
   assert(type(path) == "string" and path ~= "", "debug.launch_file must return a path or false")
   path = vim.fs.normalize(path, { expand_env = false })
   if path:sub(1, 1) ~= "/" and not path:match("^%a:[/\\]") and path:sub(1, 2) ~= "\\\\" then
-    path = vim.fs.joinpath(root, path)
+    path = require("config.util").join_relative(root, path)
   end
   return vim.fs.normalize(path, { expand_env = false })
 end

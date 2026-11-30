@@ -3,7 +3,8 @@
 -- Swap-file handling: the SwapExists guard (:SwapGuardToggle), :SwapDelete
 -- and :SwapClean.
 
-local augroup = require("config.util").augroup
+local Util = require("config.util")
+local augroup = Util.augroup
 
 local M = {}
 
@@ -285,17 +286,26 @@ do
   -- :set's own escaping has already happened before we read vim.o.directory.
   local function swap_dirs(file)
     local dirs, seen = {}, {}
-    for _, dir in ipairs(require("config.util").option_paths(vim.o.directory)) do
+    for _, dir in ipairs(Util.option_paths(vim.o.directory)) do
       -- "." and "./sub" are relative to the edited file. An inventory
       -- without a buffer cannot resolve these entries.
-      if dir == "." or dir:match("^%.[/\\]") then
-        dir = file and (vim.fs.dirname(file) .. dir:sub(2))
+      if
+        dir == "."
+        or dir:sub(1, 2) == "./"
+        or (vim.fn.has("win32") == 1 and dir:sub(1, 2) == ".\\")
+      then
+        -- Expand only the option text. The buffer's directory is already a filename.
+        dir = file
+          and vim.fs.normalize(
+            Util.join_relative(vim.fs.dirname(file), vim.fs.normalize(dir)),
+            { expand_env = false }
+          )
       elseif dir == "" then
-        dir = vim.fn.getcwd()
+        dir = vim.fs.normalize(vim.fn.getcwd(), { expand_env = false })
+      else
+        dir = vim.fs.normalize(dir)
       end
       if dir then
-        -- normalize removes the dir// suffix while preserving filesystem roots.
-        dir = vim.fs.normalize(dir)
         -- Keep the existing share spelling in inventory output. Unlike a
         -- drive root, a UNC share is still absolute without a final slash.
         if

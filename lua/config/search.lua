@@ -44,10 +44,11 @@ end
 
 function M.component_patterns(names)
   local out = {}
+  local separator = vim.fn.has("win32") == 1 and "[/\\]" or "/"
   for _, name in ipairs(names) do
     local escaped = name:gsub("([^%w])", "%%%1")
-    out[#out + 1] = "^" .. escaped .. "[/\\]"
-    out[#out + 1] = "[/\\]" .. escaped .. "[/\\]"
+    out[#out + 1] = "^" .. escaped .. separator
+    out[#out + 1] = separator .. escaped .. separator
   end
   return out
 end

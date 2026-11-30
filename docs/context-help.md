@@ -21,12 +21,13 @@ second hand-maintained list in the configuration.
 `<leader>h` / `:ConfigHelp [topic]` reads the existing Markdown guides in a
 read-only floating window. With no topic, choose from a menu; Tab completion
 also supports direct commands. Topics are `quickstart`, `navigation`, `buffers`,
-`workspace`, `debugging`, `help`, `tools`, `images`, `install`, `migration` and `customization`.
+`workspace`, `debugging`, `help`, `tools`, `images`, `install`, `offline`, `migration` and `customization`.
 `/` searches the document, `b` returns to topics, and `q` / Esc closes the reader.
 The source document stays untouched. References skip FileType provisioning, so
 reading a guide does not install parsers or start a language server for it.
 
-`<leader>wi` / `:WorkspaceInfo` compares cwd scopes, visible Neo-tree roots,
+`<leader>wi` / `:WorkspaceInfo` shows the source window’s cwd and the roots used by
+Find, Grep and Replace. It also compares tab and global cwd, visible Neo-tree roots,
 Scoper's scope/build state, attached language-server roots and debugger context.
 Its footer offers `r` to refresh the original source window and `h` for the
 directory guide. `q` / Esc closes only that report. Plugins are queried only

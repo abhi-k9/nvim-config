@@ -1,7 +1,7 @@
 describe("swap directory option decoding", function()
   local swap = require("config.autocmds.swap")
   local root, current, original_directory, original_confirm, original_notify
-  local created
+  local created, previous_env, original_scandir
 
   before_each(function()
     root = vim.fn.tempname()
@@ -9,6 +9,7 @@ describe("swap directory option decoding", function()
     current = vim.api.nvim_get_current_buf()
     original_directory, original_confirm = vim.o.directory, vim.fn.confirm
     original_notify = vim.notify
+    previous_env, original_scandir = vim.env.NVIM_SWAP_LITERAL, vim.uv.fs_scandir
     created = {}
     vim.fn.confirm = function()
       return 1
@@ -18,6 +19,7 @@ describe("swap directory option decoding", function()
 
   after_each(function()
     vim.o.directory, vim.fn.confirm = original_directory, original_confirm
+    vim.env.NVIM_SWAP_LITERAL, vim.uv.fs_scandir = previous_env, original_scandir
     vim.notify = original_notify
     if vim.api.nvim_buf_is_valid(current) then vim.api.nvim_set_current_buf(current) end
     for _, buf in ipairs(created) do
@@ -83,6 +85,25 @@ describe("swap directory option decoding", function()
     assert.equals("", vim.fn.swapname("%"))
     vim.cmd("SwapDelete")
     assert.is_nil(vim.uv.fs_stat(path))
+  end)
+
+  it("keeps the buffer directory literal when looking for file-relative swaps", function()
+    vim.env.NVIM_SWAP_LITERAL = "expanded"
+    local parent = vim.fs.normalize(root, { expand_env = false }) .. "/$NVIM_SWAP_LITERAL"
+    vim.fn.mkdir(parent, "p")
+    local buf = vim.api.nvim_create_buf(true, false)
+    created[#created + 1] = buf
+    vim.bo[buf].swapfile = false
+    vim.api.nvim_buf_set_name(buf, parent .. "/file.txt")
+    local scanned = {}
+    vim.uv.fs_scandir = function(path)
+      scanned[#scanned + 1] = path
+    end
+    vim.o.directory = ".,./sub"
+    vim.api.nvim_buf_call(buf, function()
+      vim.cmd.SwapDelete()
+    end)
+    assert.same({ parent, parent .. "/sub" }, scanned)
   end)
 
   it("also discovers native swaps with a backslash immediately before the comma", function()

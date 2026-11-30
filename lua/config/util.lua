@@ -22,6 +22,13 @@
 
 local M = {}
 
+-- Join a relative path without collapsing a leading double slash on the base.
+function M.join_relative(base, path)
+  local last = base:sub(-1)
+  local separated = last == "/" or (last == "\\" and vim.fn.has("win32") == 1)
+  return base .. (separated and "" or "/") .. path
+end
+
 -- Pick the buffer a window should land on when its current buffer goes
 -- away. `excluded` is a set (bufnr -> true) of buffers that must not be
 -- chosen — for a single delete that's just the dying buffer, for a bulk
