@@ -110,6 +110,7 @@ end
 -- or global project changes while a picker is open.
 function M._telescope_entry_maker(ctx, factory, opts, hide_git)
   local make = opts.entry_maker
+  local custom = make or opts.entry_index
   local in_scope = ctx.in_scope or State.matcher(ctx.cwd)
   local outside_git = hide_git
     and State.build_matcher({
@@ -120,7 +121,10 @@ function M._telescope_entry_maker(ctx, factory, opts, hide_git)
     if not make then make = factory(opts) end
     local entry = make(line)
     if not entry then return nil end
-    local path = entry.path or entry.filename or (hide_git and entry.value)
+    -- Default makers parse filename relative to the captured project. Reading
+    -- their lazy path probes the filesystem even for rows we discard. Custom
+    -- makers and index overrides can intentionally supply a different path.
+    local path = (custom and entry.path) or entry.filename or (hide_git and entry.value)
     if type(path) ~= "string" or path == "" then return nil end
     if not in_scope(path) or outside_git and not outside_git(path) then return nil end
     return entry
