@@ -1,12 +1,11 @@
 describe("asynchronous LSP formatting", function()
   local original_clients, original_client, original_notify, old_buf, buf, response
-  local client, cancelled, messages, request_count, other_buffers
+  local client, cancelled, messages, request_count, other_buffers, enabled_configs
 
   before_each(function()
     require("lazy.core.loader").load("mason-lspconfig.nvim", { cmd = "spec" })
-    for name in pairs(vim.lsp._enabled_configs) do
-      vim.lsp.enable(name, false)
-    end
+    enabled_configs = vim.tbl_keys(vim.lsp._enabled_configs)
+    vim.lsp.enable(enabled_configs, false)
     old_buf = vim.api.nvim_get_current_buf()
     buf = vim.api.nvim_create_buf(true, false)
     vim.api.nvim_buf_set_name(buf, vim.fn.tempname() .. ".lua")
@@ -92,6 +91,7 @@ describe("asynchronous LSP formatting", function()
     for _, other in ipairs(other_buffers) do
       if vim.api.nvim_buf_is_valid(other) then vim.api.nvim_buf_delete(other, { force = true }) end
     end
+    vim.lsp.enable(enabled_configs, true)
   end)
 
   it("applies a delayed formatter response using its negotiated UTF-16 offsets", function()
