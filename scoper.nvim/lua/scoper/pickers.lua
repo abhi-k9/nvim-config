@@ -464,6 +464,30 @@ function M.find()
   end)
 end
 
+-- findfile() expands environment variables in its directory list, even when
+-- the caller escapes the dollar sign. For literal-dollar roots, glob() can
+-- quote the directory and the requested filename separately from the **.
+local function native_matches(name, dirs)
+  if not vim.iter(dirs):any(function(dir)
+    return dir:find("$", 1, true)
+  end) then
+    return vim.fn.findfile(name, M._find_path(dirs), -1)
+  end
+  local matches = {}
+  local suffixes = vim.list_extend({ "" }, vim.opt_local.suffixesadd:get())
+  for _, dir in ipairs(dirs) do
+    for _, suffix in ipairs(suffixes) do
+      local pattern = vim.fn.fnameescape(name .. suffix)
+      if not Path.is_absolute(name) then pattern = vim.fn.fnameescape(dir) .. "/**/" .. pattern end
+      for _, file in ipairs(vim.fn.glob(pattern, true, true)) do
+        if vim.fn.filereadable(file) == 1 then table.insert(matches, file) end
+      end
+    end
+    if Path.is_absolute(name) then break end
+  end
+  return matches
+end
+
 -- The plain-vim :ScoperFind lookup: the absolute path of the first file
 -- called `name` below the scope's dirs that the scope's excludes don't
 -- hide (or nil), and how many files of that name there were in all.
@@ -482,7 +506,7 @@ function M._find_in_scope(ctx, name)
     end
   end
   if #dirs > 0 then
-    for _, file in ipairs(vim.fn.findfile(name, M._find_path(dirs), -1)) do
+    for _, file in ipairs(native_matches(name, dirs)) do
       local key = Path.key(Path.absolute(file, ctx.cwd))
       if not seen[key] then
         found[#found + 1], seen[key] = file, true
