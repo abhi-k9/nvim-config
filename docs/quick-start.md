@@ -80,6 +80,14 @@ For adapter setup, program input or slow CodeLLDB launches, see
 - **Resume** a project with `nvim .`. To save a session explicitly use
   `<leader>wS`; `<leader>wf` picks a saved session. Save edited files first.
   Sessions restore layout and file names. [Session settings](search-session-configuration.md#sessions-and-global-buffers)
+- **Find an unnamed draft after a session restore.** If the original editor
+  is still running, use `:ls!` and look for `[No Name]` marked `+`
+  (modified). Run `:buffer N` with the number at the start of that row.
+  Check the text before saving.
+- **Recover edits after a crash.** If the named file has a recoverable swap,
+  run `nvim -r "path/to/file"` from the shell. Compare the recovered buffer
+  with the file on disk before saving.
+  [Compare recovered text and clean up the swap](workflows/swap-files.md#recover-unsaved-work)
 
 ## Scope a large project
 
