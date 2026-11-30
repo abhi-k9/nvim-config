@@ -204,10 +204,10 @@ Foo* c = <span class="key">new</span> Foo();
 <div class="card col-2">
   <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2>Decision tree <span class="note">"where should this suppression live?"</span></h2></div>
   <table>
-    <tr><td class="desc"><span style="color:var(--green)">▸</span> The diagnostic is correct in general, but wrong for <strong>this one line</strong></td>
-        <td class="code-y" style="white-space:normal">Trailing <code>// NOLINT(check)</code>, or a <code>// clang-format off</code> / <code>// clang-format on</code> pair around the line</td></tr>
-    <tr><td class="desc"><span style="color:var(--green)">▸</span> Wrong for a <strong>small region</strong> (e.g. matrix literal, generated table)</td>
-        <td class="code-y" style="white-space:normal"><code>// NOLINTBEGIN/END</code> or <code>// clang-format off/on</code></td></tr>
+    <tr><td class="desc"><span style="color:var(--green)">▸</span> A clang-tidy check flags <strong>one line</strong></td>
+        <td class="code-y" style="white-space:normal">Append <code>// NOLINT(check-name)</code> on the flagged line.</td></tr>
+    <tr><td class="desc"><span style="color:var(--green)">▸</span> Protect a <strong>small region</strong> (e.g. a generated table)</td>
+        <td class="code-y" style="white-space:normal">For a tidy check, pair <code>// NOLINTBEGIN(check-name)</code> with <code>// NOLINTEND(check-name)</code>. For layout, pair <code>// clang-format off</code> with <code>// clang-format on</code>.</td></tr>
     <tr><td class="desc"><span style="color:var(--green)">▸</span> Wrong for <strong>this entire file</strong> (e.g. generated header, vendored code)</td>
         <td class="code-s" style="white-space:normal">A conditional <code>If: PathMatch</code> block in <code>.clangd</code></td></tr>
     <tr><td class="desc"><span style="color:var(--green)">▸</span> Wrong <strong>project-wide</strong> (you've decided you don't care)</td>
