@@ -54,7 +54,7 @@ menu. No global terminal-input help binding intercepts program input. See the
 | --- | --- |
 | `debug.root` | `"cwd"`: current window/tab/global cwd at invocation. Also accepts `"project"`, `"scope"`, `"file"`, an explicit path or the shared root callback. |
 | `debug.launch_file` | `".vscode/launch.json"`, relative to the resolved debug root. Absolute/home-relative paths are accepted; environment variables stay literal. A function receives `(root, bufnr)` and returns a path or `false`; `false` disables launch-file discovery. |
-| `debug.pause_pick_thread` | `false`, unless `vim.g.dap_pause_pick_thread` is already set. `:DapTogglePausePicker` still toggles the live preference. |
+| `debug.pause_pick_thread` | `false`, unless `vim.g.dap_pause_pick_thread` is already set. Press `<leader>dT` in Normal mode to toggle the live preference. |
 | `debug.fallbacks` | `true`: add C/C++/Rust, Python and shell examples without replacing existing user configurations. `false` removes only this module's generated examples. |
 | `debug.adapters` | Native nvim-dap adapter definitions/functions keyed by type. Existing adapters survive unless explicitly overridden. A `false` entry disables that adapter and omits its generated fallbacks. |
 | `debug.configurations` | Exact per-filetype configuration lists, applied after defaults. An empty list or `false` disables that filetype's configurations. |
