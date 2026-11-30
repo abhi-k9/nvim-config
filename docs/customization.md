@@ -96,8 +96,10 @@ dynamic.
 contains `cwd` (global directory), `filename`, and `bufnr`. Relative paths resolve
 against the global directory. Paths preserve literal `$`, `%`, `#`, and POSIX
 backslashes; a standalone `~` path component at the start selects the home directory.
-The standalone `scoper.project.root` callback instead receives the global cwd
-string, following Scoper's own API; the shared resolver adapts that fallback.
+If a configured `project.root` callback returns `nil` or `false`, the shared
+project root is the global cwd. The shared resolver consults `scoper.project.root`
+only when the `project.root` setting is absent. Scoper’s own root callback
+receives the global cwd string.
 On Windows use fully qualified drive/UNC paths. Drive-relative `C:folder` roots
 are rejected; both `/folder` and `\folder` use the global cwd's drive and require an explicit
 fully qualified path when that cwd is on a UNC share.
@@ -111,7 +113,7 @@ Commands choose their context at invocation through
 | `"project"` | `project.root`, then `scoper.project.root`, then global cwd |
 | `"file"` | Current file's parent; unnamed/URI buffers use invocation cwd |
 | `"scope"` | Loaded Scoper project root; project root before Scoper loads |
-| Path or `function(ctx)` | Explicit root resolved against global cwd |
+| Path or `function(ctx)` | Relative paths resolve against global cwd. A callback returning `nil` or `false` uses invocation cwd. |
 
 This resolver does not change third-party cwd contracts automatically. See the
 feature guides for supported boundaries.
