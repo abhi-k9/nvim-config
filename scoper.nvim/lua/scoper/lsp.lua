@@ -217,7 +217,7 @@ local function our_clients(include_stopping)
 end
 
 -- C-family buffers to start clangd in again: the ones the stopped clients
--- had (`stopped_bufs` is a set), plus this project's buffers that have no
+-- still have under the same name, plus this project's buffers that have no
 -- clangd.
 local function reattach_targets(stopped_bufs)
   local root = State.root()
@@ -227,9 +227,9 @@ local function reattach_targets(stopped_bufs)
       vim.api.nvim_buf_is_loaded(buf)
       and C_FAMILY[vim.bo[buf].filetype]
       and #vim.lsp.get_clients({ name = "clangd", bufnr = buf }) == 0
-      and (stopped_bufs[buf] or Path.is_under(vim.api.nvim_buf_get_name(buf), root))
     then
-      table.insert(out, buf)
+      local name = vim.api.nvim_buf_get_name(buf)
+      if stopped_bufs[buf] == name or Path.is_under(name, root) then table.insert(out, buf) end
     end
   end
   return out
@@ -453,7 +453,7 @@ function restart(done, opts, context, cmd, info, changed)
   for _, client in ipairs(clients) do
     table.insert(ids, client.id)
     for buf in pairs(client.attached_buffers or {}) do
-      stopped_bufs[buf] = true
+      if vim.api.nvim_buf_is_valid(buf) then stopped_bufs[buf] = vim.api.nvim_buf_get_name(buf) end
     end
     -- is_stopped() also means "stopping" on Neovim 0.12. A retry must
     -- still wait for that client, without restarting its shutdown timer.
