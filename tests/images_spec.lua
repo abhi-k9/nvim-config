@@ -465,16 +465,12 @@ describe("optional local-image previews", function()
       :wait(5000)
     assert.equals(0, result.code, result.stderr)
   end)
-  it(
-    "decodes and emits image protocol using the locked renderer, then handles a corrupt file",
+  local has_decoder = vim.fn.executable("magick") == 1
+    or (vim.fn.executable("convert") == 1 and vim.fn.executable("identify") == 1)
+  local decoder_it = has_decoder and it or pending
+  decoder_it(
+    "decodes and emits image protocol using ImageMagick, then handles a corrupt file",
     function()
-      if
-        saved.executable("magick") ~= 1
-        and (saved.executable("convert") ~= 1 or saved.executable("identify") ~= 1)
-      then
-        pending("requires ImageMagick for the native decoder fixture")
-        return
-      end
       local plugin = assert(require("lazy.core.config").plugins["snacks.nvim"]).dir
       local script = ([=[
 vim.opt.rtp:prepend(%q)

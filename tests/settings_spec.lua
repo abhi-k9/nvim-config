@@ -143,14 +143,22 @@ describe("local customization lifecycle", function()
     assert.equals(root .. "/local.lua", settings.info().source)
   end)
 
-  it("reports a dangling local.lua link and loads its target once repaired", function()
-    local link, target = root .. "/local.lua", root .. "/personal.lua"
-    -- Some Windows installations require privileges to create symbolic links.
-    local linked, err = vim.uv.fs_symlink(target, link)
-    if not linked and vim.fn.has("win32") == 1 then
-      return pending("symlink unavailable: " .. err)
+  local link_case = "reports a dangling local.lua link and loads its target once repaired"
+  local link_it = it
+  if vim.fn.has("win32") == 1 then
+    local probe = vim.fn.tempname()
+    local linked, err, code = vim.uv.fs_symlink(probe .. ".target", probe)
+    if linked then
+      assert(vim.uv.fs_unlink(probe))
+    elseif code == "EPERM" or code == "EACCES" then
+      link_it, link_case = pending, link_case .. " (symlink privilege unavailable)"
+    else
+      error(err)
     end
-    assert.is_truthy(linked, err)
+  end
+  link_it(link_case, function()
+    local link, target = root .. "/local.lua", root .. "/personal.lua"
+    assert(vim.uv.fs_symlink(target, link))
     vim.fn.writefile({ '{"example":"json"}' }, root .. "/local.json")
     vim.g.config_local_file = nil
     settings.bootstrap(root)
