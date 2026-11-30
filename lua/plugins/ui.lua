@@ -412,11 +412,16 @@ return {
         -- Run file actions from a normal window so they do not replace or
         -- split a focused neo-tree, terminal, help, or trouble panel. If no
         -- file window exists, use the current window.
+        local function is_file_window(win)
+          return vim.api.nvim_win_get_config(win).relative == ""
+            and vim.bo[vim.api.nvim_win_get_buf(win)].buftype == ""
+        end
+
         local function in_file_window(fn)
           local cur_win = vim.api.nvim_get_current_win()
-          if vim.bo[vim.api.nvim_win_get_buf(cur_win)].buftype ~= "" then
+          if not is_file_window(cur_win) then
             for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-              if vim.bo[vim.api.nvim_win_get_buf(w)].buftype == "" then
+              if is_file_window(w) then
                 vim.api.nvim_set_current_win(w)
                 break
               end
@@ -437,22 +442,10 @@ return {
           { "Copy relative path",   copy_path(":.") },
           { "Copy filename",        copy_path(":t") },
           { "Toggle pin",           function()
-              -- BufferLineTogglePin acts on the current buffer; from a
-              -- file window, jump to the clicked buffer, toggle, then
-              -- restore both the buffer and the originally-focused
-              -- window so the action is fully transparent.
-              local prev_win = vim.api.nvim_get_current_win()
-              in_file_window(function()
-                local cur = vim.api.nvim_get_current_buf()
-                vim.cmd("buffer " .. bufnum)
-                vim.cmd("BufferLineTogglePin")
-                if cur ~= bufnum and vim.api.nvim_buf_is_valid(cur) then
-                  vim.cmd("buffer " .. cur)
-                end
-              end)
-              if vim.api.nvim_win_is_valid(prev_win) then
-                vim.api.nvim_set_current_win(prev_win)
-              end
+              -- The public command reads the current buffer. Borrow the
+              -- target's context without replacing a preview or firing its
+              -- bufhidden=wipe policy in the user's window.
+              vim.api.nvim_buf_call(bufnum, function() vim.cmd("BufferLineTogglePin") end)
             end },
           -- stylua: ignore end
           {
