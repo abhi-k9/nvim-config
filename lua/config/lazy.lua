@@ -28,7 +28,7 @@ local function manager_installed()
   return vim.fn.filereadable(lazypath .. "/lua/lazy/init.lua") == 1
 end
 
-if not vim.uv.fs_stat(lazypath) then
+local function clone_manager()
   if vim.fn.executable("git") == 0 then
     bootstrap_failed("git is not on PATH; it is needed to download lazy.nvim.")
     return
@@ -108,13 +108,27 @@ if not vim.uv.fs_stat(lazypath) then
       return
     end
   end
+  return true
 end
+
 if not manager_installed() then
-  bootstrap_failed(
-    "Existing lazy.nvim checkout is incomplete: " .. lazypath,
-    "Close editors using this data directory, move the incomplete checkout aside, then restart Neovim."
-  )
-  return
+  local entry, err, code = vim.uv.fs_lstat(lazypath)
+  if not entry then
+    if code ~= "ENOENT" then
+      bootstrap_failed("Cannot inspect lazy.nvim checkout: " .. tostring(err))
+      return
+    end
+    if not clone_manager() then return end
+  end
+  -- A concurrent start may have published a complete manager since our first
+  -- read. Never clone over an existing entry, including a dangling symlink.
+  if not manager_installed() then
+    bootstrap_failed(
+      "Existing lazy.nvim checkout is incomplete: " .. lazypath,
+      "Close editors using this data directory, move the incomplete checkout aside, then restart Neovim."
+    )
+    return
+  end
 end
 vim.opt.rtp:prepend(lazypath)
 
