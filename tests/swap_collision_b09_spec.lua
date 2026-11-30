@@ -84,4 +84,39 @@ describe("SwapExists recovery ownership", function()
     assert.is_true(vim.bo.modified)
     assert.same({ "on disk" }, vim.fn.readfile(file))
   end)
+
+  it("does not offer an unreadable swap from a previous buffer name", function()
+    vim.fn.writefile({ "original recovery bytes" }, swap)
+    vim.cmd.edit({ args = { file } })
+    assert.is_true(vim.bo.readonly)
+    vim.cmd.file({ args = { dir .. "/other.txt" } })
+    vim.wait(20)
+    vim.fn.confirm = function()
+      return 1
+    end
+    vim.cmd.SwapDelete()
+    assert.same({ "original recovery bytes" }, vim.fn.readfile(swap))
+  end)
+
+  it("removes the same unreadable swap only while it belongs to this buffer", function()
+    vim.fn.writefile({ "original recovery bytes" }, swap)
+    vim.cmd.edit({ args = { file } })
+    vim.fn.confirm = function()
+      return 1
+    end
+    vim.cmd.SwapDelete()
+    assert.is_nil(vim.uv.fs_lstat(swap))
+  end)
+
+  it("keeps replacement bytes at a remembered unreadable swap path", function()
+    vim.fn.writefile({ "original recovery bytes" }, swap)
+    vim.cmd.edit({ args = { file } })
+    vim.wait(20)
+    vim.fn.writefile({ "different recovery bytes" }, swap)
+    vim.fn.confirm = function()
+      return 1
+    end
+    vim.cmd.SwapDelete()
+    assert.same({ "different recovery bytes" }, vim.fn.readfile(swap))
+  end)
 end)

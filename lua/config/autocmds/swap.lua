@@ -111,8 +111,9 @@ vim.api.nvim_create_autocmd("SwapExists", {
         return
       end
       vim.v.swapchoice = "o"
+      vim.b[buf].swap_unreadable =
+        { path = swap, file = vim.api.nvim_buf_get_name(buf), stat = before }
       vim.schedule(function()
-        if vim.api.nvim_buf_is_valid(buf) then vim.b[buf].swap_unreadable = swap end
         vim.notify(
           ("%s: its swap file can't be read (%s) — opened READ-ONLY.\n:SwapDelete removes the swap, then :e! to edit.\n  %s"):format(
             file,
@@ -353,7 +354,11 @@ do
       -- in 'directory'), and the scan skips the unreadable swap the guard
       -- opened this buffer over; fold them in.
       -- ("%": like bufname(), swapname(0) means the alternate buffer.)
-      for _, sn in ipairs({ vim.fn.swapname("%"), vim.b.swap_unreadable or "" }) do
+      local hint = vim.b.swap_unreadable
+      local unreadable = type(hint) == "table"
+        and hint.file == path
+        and same_swap_file(hint.stat, vim.uv.fs_lstat(hint.path))
+      for _, sn in ipairs({ vim.fn.swapname("%"), unreadable and hint.path or "" }) do
         if sn ~= "" and vim.uv.fs_stat(sn) and not vim.tbl_contains(targets, sn) then
           targets[#targets + 1] = sn
         end
