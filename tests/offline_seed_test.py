@@ -479,6 +479,29 @@ class ExistingData(Base):
         else:
             os.unlink(backup / "lazy")
 
+    def test_interrupted_replace_restores_all_prior_parts(self):
+        seed = make_zip(self.tmp / "seed.zip")
+        for after_move in (False, True):
+            with self.subTest(after_move=after_move):
+                dest = self.tmp / ("existing install " + str(after_move))
+                for part in ("lazy", "mason"):
+                    (dest / part).mkdir(parents=True)
+                    (dest / part / "previous").write_bytes(part.encode())
+                replace = os.replace
+
+                def interrupt(src, dst):
+                    if Path(dst) == dest / "mason" and ".offline-seed-staging-" in Path(src).parent.name:
+                        if after_move:
+                            replace(src, dst)
+                        raise KeyboardInterrupt
+                    return replace(src, dst)
+
+                with mock.patch.object(S.os, "replace", side_effect=interrupt), self.assertRaises(KeyboardInterrupt):
+                    self.install(seed, data_dir=str(dest), force=True)
+                self.assertCountEqual([p.name for p in dest.iterdir()], ["lazy", "mason"])
+                for part in ("lazy", "mason"):
+                    self.assertEqual((dest / part / "previous").read_bytes(), part.encode())
+
     def test_failed_swap_rolls_back(self):
         (self.data / "lazy").mkdir(parents=True)
         (self.data / "lazy" / "stale.txt").write_text("old")

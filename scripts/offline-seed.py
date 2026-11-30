@@ -658,6 +658,17 @@ def promote(staging, data_dir, tops, overwrite=False):
     """
     backup, done = None, []
     top = None
+
+    def move(src, dst):
+        # Record the intent first. Ctrl-C can arrive between a successful
+        # rename and the next Python instruction.
+        done.append((src, dst))
+        try:
+            os.replace(src, dst)
+        except OSError:
+            done.pop()
+            raise
+
     try:
         for top in tops:
             target = data_dir / top
@@ -667,11 +678,11 @@ def promote(staging, data_dir, tops, overwrite=False):
                 if backup is None:
                     stamp = time.strftime("%Y%m%d-%H%M%S")
                     backup = Path(tempfile.mkdtemp(prefix=f"offline-seed-backup-{stamp}-", dir=data_dir))
-                os.replace(target, backup / top)
-                done.append((target, backup / top))
-            os.replace(staging / top, target)
-            done.append((staging / top, target))
-    except OSError as e:
+                move(target, backup / top)
+            move(staging / top, target)
+    except (OSError, KeyboardInterrupt) as e:
+        if isinstance(e, KeyboardInterrupt) and done and os.path.lexists(done[-1][0]):
+            done.pop()  # The last planned rename had not taken effect.
         rollback_failed = False
         for src, dst in reversed(done):
             try:
@@ -688,6 +699,8 @@ def promote(staging, data_dir, tops, overwrite=False):
             recovery = f" Backup location: {backup}." if backup else ""
             fail(f"could not move {top} into {data_dir} ({e}); rollback incomplete."
                  f"{recovery} Review the warnings and restore the affected folders before retrying.")
+        if isinstance(e, KeyboardInterrupt):
+            raise
         fail(f"could not move {top} into {data_dir} ({e}); the data folder was left as it was. "
              "Quit every Neovim that uses it and try again.")
     return backup
