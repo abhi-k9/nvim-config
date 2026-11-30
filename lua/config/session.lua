@@ -80,6 +80,7 @@ function M.restore_scopes()
   if not core or vim.g.ScopeState == nil then return end
   local encoded, tabs, current =
     vim.g.ScopeState, vim.api.nvim_list_tabpages(), vim.api.nvim_get_current_tabpage()
+  local previous_cache = core.cache
   local ok, cache = pcall(function()
     local saved = vim.json.decode(encoded)
     assert(
@@ -126,6 +127,7 @@ function M.restore_scopes()
   -- bufadd can fire BufNew hooks, including a nested session or tab switch.
   if
     scope_core() ~= core
+    or core.cache ~= previous_cache
     or vim.g.ScopeState ~= encoded
     or vim.api.nvim_get_current_tabpage() ~= current
     or not vim.deep_equal(vim.api.nvim_list_tabpages(), tabs)
@@ -137,18 +139,25 @@ function M.restore_scopes()
     return false
   end
   core.cache, core.last_tab = cache, 0
+  local function still_current()
+    return core.cache == cache
+      and package.loaded["scope.core"] == core
+      and vim.api.nvim_get_current_tabpage() == current
+  end
   local visible = {}
-  for _, buf in ipairs(cache[vim.api.nvim_get_current_tabpage()] or {}) do
+  for _, buf in ipairs(cache[current] or {}) do
     visible[buf] = true
   end
   -- Retained buffers stay listed: avoid redundant BufDelete/BufAdd events.
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
     if vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buflisted and not visible[buf] then
       vim.bo[buf].buflisted = false
+      -- BufDelete can synchronously restore another session or switch tabs.
+      if not still_current() then return false end
     end
   end
   core.on_tab_enter()
-  return true
+  return still_current()
 end
 
 return M
