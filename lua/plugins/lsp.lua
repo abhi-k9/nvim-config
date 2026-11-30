@@ -25,8 +25,12 @@ return {
       require("mason").setup(opts)
     end,
     keys = { { "<leader>cm", "<cmd>Mason<cr>", desc = "Mason" } },
-    build = function()
-      if require("config.tooling").mason_download_ready() then vim.cmd.MasonUpdate() end
+    build = function(plugin)
+      if not require("config.tooling").mason_download_ready() then return end
+      -- Lazy runs function builds before loading the plugin on a fresh install.
+      -- Use its configured setup (including the Windows tar shim) to register :MasonUpdate.
+      require("lazy").load({ plugins = { plugin.name } })
+      vim.cmd.MasonUpdate()
     end,
     opts = {
       ui = {
