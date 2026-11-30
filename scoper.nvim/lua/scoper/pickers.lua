@@ -322,15 +322,34 @@ local function search_excludes(ctx, cwd)
   return ctx.excludes
 end
 
+-- fzf-lua expands cwd during setup and resume. Run from a literal ancestor
+-- when a component has expand() syntax. Pass the actual roots as quoted
+-- operands and keep the captured matcher for project-relative exclusions.
+local function fzf_roots(ctx)
+  local cwd = ctx.cwd or State.root()
+  local base = cwd
+  while base:find("[$*`?%[{]") do
+    local parent = vim.fs.dirname(base)
+    if not parent or parent == base then return nil end
+    base = parent
+  end
+  return base, base ~= cwd and (ctx.dirs or { cwd }) or nil
+end
+
+local function quoted_roots(roots, escape)
+  return table.concat(vim.tbl_map(escape, roots), " ")
+end
+
 -- fzf-lua files() options for `ctx`. ripgrep lists the files when it is
 -- installed (fzf-lua would pick fd first; fd can't match excludes
 -- case-insensitively), with the search dirs appended to the command the
 -- way fzf-lua appends `search_paths`: relative to the project root and quoted.
 -- `.git` is excluded explicitly because hidden files are listed.
 function M._fzf_files_opts(ctx, escape)
-  local cwd = ctx.cwd or State.root()
+  local cwd, literal_roots = fzf_roots(ctx)
+  if not cwd then return nil end
   local opts = { prompt = ("Find [%s]> "):format(ctx.name), cwd = cwd }
-  local excludes = vim.list_extend({ ".git" }, search_excludes(ctx, cwd))
+  local excludes = vim.list_extend({ ".git" }, literal_roots and {} or search_excludes(ctx, cwd))
   local follow = follow_links() and " --follow" or ""
   if vim.fn.executable("rg") == 1 then
     local parts = { "rg --files --color=never --hidden" .. follow .. rg_case_flag() }
@@ -339,9 +358,13 @@ function M._fzf_files_opts(ctx, escape)
     end
     -- Quoting protects shell syntax; -- protects directory names that rg
     -- would otherwise parse as options (for example an include named -U).
-    if ctx.dirs and #ctx.dirs > 0 then table.insert(parts, "--") end
-    for _, d in ipairs(ctx.dirs or {}) do
-      table.insert(parts, escape(Path.relative(d, cwd)))
+    if literal_roots then
+      table.insert(parts, "-- " .. quoted_roots(literal_roots, escape))
+    elseif ctx.dirs and #ctx.dirs > 0 then
+      table.insert(parts, "--")
+      for _, d in ipairs(ctx.dirs) do
+        table.insert(parts, escape(Path.relative(d, cwd)))
+      end
     end
     opts.cmd = table.concat(parts, " ")
     return exact_fzf(opts, ctx, false)
@@ -352,6 +375,16 @@ function M._fzf_files_opts(ctx, escape)
   local parts = { "--color=never --type f --type l --hidden" .. follow }
   for _, ex in ipairs(excludes) do
     table.insert(parts, "--exclude " .. escape(ex))
+  end
+  if literal_roots then
+    local fd = vim.fn.executable("fdfind") == 1 and "fdfind" or "fd"
+    if vim.fn.executable(fd) == 0 then return nil end
+    opts.cmd = fd
+      .. " "
+      .. table.concat(parts, " ")
+      .. " -- . "
+      .. quoted_roots(literal_roots, escape)
+    return exact_fzf(opts, ctx, false)
   end
   opts.fd_opts = table.concat(parts, " ")
   opts.search_paths = ctx.dirs
@@ -378,8 +411,11 @@ function M.find()
   -- To force the telescope backend instead, set
   -- `vim.g.scoper_picker = "telescope"`.
   if not files_without_rg and Util.prefer_fzf() then
-    require("fzf-lua").files(M._fzf_files_opts(ctx, require("fzf-lua.libuv").shellescape))
-    return
+    local opts = M._fzf_files_opts(ctx, require("fzf-lua.libuv").shellescape)
+    if opts then
+      require("fzf-lua").files(opts)
+      return
+    end
   end
 
   if not files_without_rg and has("telescope.builtin") then
@@ -466,19 +502,22 @@ end
 -- with "-" (`-Wall`) is then still a pattern, not a flag. Use the loaded
 -- project root for cwd, just as M.find does.
 function M._fzf_grep_opts(ctx, query, escape)
-  local cwd = ctx.cwd or State.root()
+  local cwd, literal_roots = fzf_roots(ctx)
+  if not cwd then return nil end
   local parts = {
     "--column --line-number --no-heading --color=always --smart-case --max-columns=4096"
       .. rg_case_flag(),
   }
-  for _, ex in ipairs(M._rg_globs(search_excludes(ctx, cwd), ctx.dirs, cwd)) do
+  for _, ex in ipairs(M._rg_globs(literal_roots and {} or search_excludes(ctx, cwd), ctx.dirs, cwd)) do
     table.insert(parts, M._rg_exclude(ex, escape))
   end
+  if literal_roots then table.insert(parts, "--with-filename") end
   table.insert(parts, "-e")
   return exact_fzf({
     prompt = ("Grep [%s]> "):format(ctx.name),
     cwd = cwd,
     search_paths = ctx.dirs,
+    filespec = literal_roots and ("-- " .. quoted_roots(literal_roots, escape)) or nil,
     query = query or "",
     rg_opts = table.concat(parts, " "),
   }, ctx, true)
@@ -501,10 +540,11 @@ function M.grep(initial_query)
   if not ctx then return end
 
   if Util.prefer_fzf() then
-    require("fzf-lua").live_grep(
-      M._fzf_grep_opts(ctx, initial_query, require("fzf-lua.libuv").shellescape)
-    )
-    return
+    local opts = M._fzf_grep_opts(ctx, initial_query, require("fzf-lua.libuv").shellescape)
+    if opts then
+      require("fzf-lua").live_grep(opts)
+      return
+    end
   end
 
   if has("telescope.builtin") then
