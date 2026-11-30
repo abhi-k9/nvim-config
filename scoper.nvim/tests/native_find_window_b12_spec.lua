@@ -38,7 +38,7 @@ describe("deferred plain ScoperFind", function()
     assert.same({ "one" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
     assert.equals(
       Path.key(Path.expand_short(dir .. "/one/src/needle.txt", {})),
-      Path.key(vim.api.nvim_buf_get_name(buf))
+      Path.key(Path.expand_short(vim.api.nvim_buf_get_name(buf), {}))
     )
     assert.equals("", vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(other)))
     assert.equals(other, vim.api.nvim_get_current_win())

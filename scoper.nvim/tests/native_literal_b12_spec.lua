@@ -23,7 +23,11 @@ describe("native find below a literal environment-variable directory", function(
       for _, restricted in ipairs({ false, true }) do
         ctx.dirs = restricted and { root .. "/src" } or nil
         local needle = Pickers._find_in_scope(ctx, "needle")
-        assert.equals(Path.key(root .. "/src/needle.h"), Path.key(needle))
+        assert.is_string(needle)
+        assert.equals(
+          Path.key(Path.expand_short(root .. "/src/needle.h", {})),
+          Path.key(Path.expand_short(needle, {}))
+        )
         assert.is_nil((Pickers._find_in_scope(ctx, "decoy")))
       end
     end)

@@ -464,6 +464,13 @@ function M.find()
   end)
 end
 
+local function literal_glob_path(path)
+  if not Path.is_windows then return vim.fn.fnameescape(path) end
+  -- In a Windows glob a backslash may be a directory separator. Character
+  -- classes quote literal metacharacters without changing the path components.
+  return (path:gsub("\\", "/"):gsub("[$%[%]*?{}`]", "[%0]"))
+end
+
 -- findfile() expands environment variables in its directory list, even when
 -- the caller escapes the dollar sign. For literal-dollar roots, glob() can
 -- quote the directory and the requested filename separately from the **.
@@ -477,8 +484,8 @@ local function native_matches(name, dirs)
   local suffixes = vim.list_extend({ "" }, vim.opt_local.suffixesadd:get())
   for _, dir in ipairs(dirs) do
     for _, suffix in ipairs(suffixes) do
-      local pattern = vim.fn.fnameescape(name .. suffix)
-      if not Path.is_absolute(name) then pattern = vim.fn.fnameescape(dir) .. "/**/" .. pattern end
+      local pattern = literal_glob_path(name .. suffix)
+      if not Path.is_absolute(name) then pattern = literal_glob_path(dir) .. "/**/" .. pattern end
       for _, file in ipairs(vim.fn.glob(pattern, true, true)) do
         if vim.fn.filereadable(file) == 1 then table.insert(matches, file) end
       end
