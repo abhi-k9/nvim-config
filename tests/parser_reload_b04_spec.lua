@@ -30,11 +30,13 @@ describe("parser setup ownership", function()
 
   it("submits only the latest selection when setup is reloaded before startup", function()
     spec.config(nil, { parsers = { "cpp" } })
+    spec.config(nil, { parsers = {} })
     spec.config(nil, { parsers = { "lua" } })
     assert.is_true(vim.wait(1000, function()
       return vim.deep_equal(submissions[#submissions], { "lua" })
     end))
     assert.same({ { "lua" } }, submissions)
+    assert.equals(1, #vim.api.nvim_get_autocmds({ group = "user_treesitter", event = "FileType" }))
   end)
 
   it("retires queued session and install callbacks after setup is replaced", function()
