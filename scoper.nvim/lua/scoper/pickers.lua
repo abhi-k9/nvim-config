@@ -103,6 +103,33 @@ function M._anchor_excludes(excludes, dirs, cwd)
   return out, #roots > 1
 end
 
+-- Query roots are already resolved. Keep them literal, including bracket
+-- characters. Like Scope.compile, use the project's exclusion base inside
+-- cwd and each admitting root's exclusion base for external results.
+local function find_row_visible(ctx)
+  local aliases = {}
+  local function key(path)
+    return Path.fold(Path.expand_short(path, aliases))
+  end
+  local project = key(ctx.cwd)
+  local roots = vim.tbl_map(key, ctx.dirs or { ctx.cwd })
+  local is_git = Path.exclude_matcher(".git")
+  return function(path)
+    local absolute = key(Path.absolute(path, ctx.cwd))
+    local inside_project = Path.key_under(absolute, project)
+    local admitted = false
+    for _, root in ipairs(roots) do
+      if Path.key_under(absolute, root) then
+        if inside_project then return not is_git(absolute, Path.relative(absolute, project)) end
+        local rel = absolute == root and vim.fs.basename(root) or Path.relative(absolute, root)
+        if is_git(absolute, rel) then return false end
+        admitted = true
+      end
+    end
+    return admitted
+  end
+end
+
 -- Telescope entry_maker is a public filtering hook: returning nil discards
 -- an entry. Wrap the normal/configured maker after it has parsed the filename,
 -- so every supported glob uses State's matcher without a lossy translation.
@@ -112,11 +139,7 @@ function M._telescope_entry_maker(ctx, factory, opts, hide_git)
   local make = opts.entry_maker
   local custom = make or opts.entry_index
   local in_scope = ctx.in_scope or State.matcher(ctx.cwd)
-  local outside_git = hide_git
-    and State.build_matcher({
-      include = ctx.dirs or { ctx.cwd },
-      exclude = { ".git" },
-    }, ctx.cwd)
+  local outside_git = hide_git and find_row_visible(ctx)
   return function(line)
     if not make then make = factory(opts) end
     local entry = make(line)
