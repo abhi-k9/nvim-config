@@ -468,6 +468,9 @@ describe("optional local-image previews", function()
       }, { text = true })
       :wait(5000)
     assert.equals(0, result.code, result.stderr)
+    assert.is_truthy(
+      (result.stdout .. result.stderr):find("Portable image command fixture passed", 1, true)
+    )
   end)
   local has_decoder = vim.fn.executable("magick") == 1
     or (vim.fn.executable("convert") == 1 and vim.fn.executable("identify") == 1)

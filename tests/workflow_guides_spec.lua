@@ -128,5 +128,12 @@ describe("in-editor workflow references", function()
       }, { text = true })
       :wait(5000)
     assert.equals(0, result.code, result.stderr)
+    assert.is_truthy(
+      (result.stdout .. result.stderr):find(
+        "Portable source-window context fixture passed",
+        1,
+        true
+      )
+    )
   end)
 end)

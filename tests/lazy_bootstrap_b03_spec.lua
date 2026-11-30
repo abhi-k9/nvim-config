@@ -17,9 +17,11 @@ describe("unusable lazy.nvim destination", function()
           dofile("lua/config/lazy.lua")
           local messages = vim.api.nvim_exec2("messages", { output = true }).output
           assert(messages:find(path, 1, true) and messages:find("move", 1, true), messages)
+          io.stdout:write("Unusable manager verified")
         ]],
       })
       :wait(10000)
     assert.equals(0, result.code, result.stderr)
+    assert.matches("Unusable manager verified", result.stdout)
   end)
 end)

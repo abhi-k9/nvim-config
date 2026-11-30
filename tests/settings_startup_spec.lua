@@ -21,10 +21,12 @@ describe("machine-local startup policy", function()
         settings.configure({ options = { exrc = true } })
         settings.apply_options()
         assert(vim.o.exrc, "explicit opt-in ignored")
+        io.stdout:write("Project discovery policy verified")
       ]],
       })
       :wait(5000)
     assert.equals(0, result.code, result.stderr)
+    assert.matches("Project discovery policy verified", result.stdout)
   end)
 
   it("applies the real override file before maps and first plugin options", function()
