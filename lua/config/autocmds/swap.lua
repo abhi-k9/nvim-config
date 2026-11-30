@@ -283,8 +283,35 @@ do
   -- backslashes (including Windows/UNC separators) are literal. Even two
   -- backslashes before a comma still quote that comma, retaining one slash.
   -- :set's own escaping has already happened before we read vim.o.directory.
-  local function directory_entries()
-    return require("config.util").option_paths(vim.o.directory)
+  local function swap_dirs(file)
+    local dirs, seen = {}, {}
+    for _, dir in ipairs(require("config.util").option_paths(vim.o.directory)) do
+      -- "." and "./sub" are relative to the edited file. An inventory
+      -- without a buffer cannot resolve these entries.
+      if dir == "." or dir:match("^%.[/\\]") then
+        dir = file and (vim.fs.dirname(file) .. dir:sub(2))
+      elseif dir == "" then
+        dir = vim.fn.getcwd()
+      end
+      if dir then
+        -- normalize removes the dir// suffix while preserving filesystem roots.
+        dir = vim.fs.normalize(dir)
+        -- Keep the existing share spelling in inventory output. Unlike a
+        -- drive root, a UNC share is still absolute without a final slash.
+        if
+          vim.fn.has("win32") == 1
+          and dir:match("^//[^/]+/[^/]+/$")
+          and not dir:match("^//[?.]/")
+        then
+          dir = dir:sub(1, -2)
+        end
+        local key = vim.fn.has("win32") == 1 and dir:lower() or dir
+        if not seen[key] then
+          dirs[#dirs + 1], seen[key] = dir, true
+        end
+      end
+    end
+    return dirs
   end
 
   -- Swap files record a path under your home folder as `~user/…`
@@ -307,19 +334,13 @@ do
   -- Every swap in the 'directory' dirs whose recorded fname is this path.
   local function swaps_for(path)
     local want, found = norm(path), {}
-    for _, dir in ipairs(directory_entries()) do
-      -- 'directory' semantics: "." (or "./sub") is relative to the EDITED
-      -- FILE's directory, not the cwd; "~" and $VARs are expanded.
-      if dir == "." or dir:match("^%.[/\\]") then dir = vim.fs.dirname(path) .. dir:sub(2) end
-      if dir == "" then dir = vim.fn.getcwd() end
-      dir = vim.fs.normalize(dir, { expand_env = true })
-      dir = dir:gsub("[/\\]+$", "") -- drop the dir// trailing slashes
+    for _, dir in ipairs(swap_dirs(path)) do
       local h = vim.uv.fs_scandir(dir)
       while h do
         local name, t = vim.uv.fs_scandir_next(h)
         if not name then break end
         if t == "file" and name:match("%.sw[a-z]$") then
-          local full = dir .. "/" .. name
+          local full = dir:gsub("/$", "") .. "/" .. name
           local ok, info = pcall(vim.fn.swapinfo, full)
           if
             ok
@@ -514,18 +535,6 @@ do
   -- them first) and non-empty unreadable ones. "."-relative entries in
   -- 'directory' are per edited file and can't be scanned here.
   -- -------------------------------------------------------------------------
-  local function swap_dirs()
-    local dirs = {}
-    for _, dir in ipairs(directory_entries()) do
-      if dir == "" then dir = vim.fn.getcwd() end
-      if dir ~= "." and not dir:match("^%.[/\\]") then
-        dir = vim.fs.normalize(dir, { expand_env = true }):gsub("[/\\]+$", "")
-        dirs[#dirs + 1] = dir
-      end
-    end
-    return dirs
-  end
-
   -- Every swap in the scannable 'directory' dirs, classified:
   --   { swap, fname, pid, kind, error }, kind one of
   --   own · live (another running local Nvim) · remote (unknown host owner)
@@ -542,7 +551,7 @@ do
         local name, t = vim.uv.fs_scandir_next(handle)
         if not name then break end
         if t == "file" and name:match("%.sw[a-z]$") then
-          local swap = dir .. "/" .. name
+          local swap = dir:gsub("/$", "") .. "/" .. name
           local ok, info = pcall(vim.fn.swapinfo, swap)
           info = ok and type(info) == "table" and info or { error = "unreadable" }
           local pid = type(info.pid) == "number" and info.pid or 0
