@@ -244,10 +244,11 @@ For a large tree, use Scoper's explicit commands:
 :ScoperNew subsystem
 :ScoperAdd src/ include/
 :ScoperExclude **/generated/**
-:ScoperShow
-:ScoperFind
-:ScoperGrep
+:ScoperStatus
 ```
+
+If the status is OFF, run `:ScoperToggle`. Then use `:ScoperFind` or
+`:ScoperGrep`. To inspect the stored paths, run `:ScoperShow`.
 
 Replace those example paths with your own. `:ScoperNew` creates and selects a
 named scope. Includes can be directories, files or globs; `:ScoperFind` and
