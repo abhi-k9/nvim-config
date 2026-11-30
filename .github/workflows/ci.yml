@@ -61,7 +61,7 @@ jobs:
           sudo unzip -o -q /tmp/stylua.zip -d /usr/local/bin
           stylua --version
 
-      # `make check` = luacheck + stylua --check, in init.lua lua/ tests/ AND
+      # `make check` = luacheck + stylua --check, in init.lua lua/ scripts/ tests/ AND
       # in scoper.nvim's lua/ plugin/ tests/, each tree using its own
       # .luacheckrc / stylua.toml.
       - name: Lint + format check (both trees)
@@ -130,9 +130,7 @@ jobs:
       - name: Cache Neovim plugins
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: |
-            ~/.cache/nvim/config-tests/data/nvim/lazy
-            ~/.cache/nvim/config-tests/cache/nvim/test-deps/plenary.nvim
+          path: ~/.cache/nvim/config-tests/data/nvim/lazy
           # Exact matches only: Lazy setup does not restore already-installed
           # plugins to lockfile revisions. A fallback can load an old upstream
           # checkout after switching to a fork. The cache contains test dependencies only.

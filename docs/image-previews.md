@@ -5,6 +5,7 @@
 `:ImageOpen path/to/image.png` opens a local raster image. Tab completes file
 names, including Vim's escaping for spaces and `%` / `#`; do not use shell quoting.
 Relative paths use the invoking window's cwd, including `:lcd` / `:tcd`.
+Use `~/` for your home directory. On Unix a backslash in a filename is literal.
 `:ImageOpen` without a path uses the current buffer's file name. It does not
 infer a Markdown link or use Scoper's root/filter.
 

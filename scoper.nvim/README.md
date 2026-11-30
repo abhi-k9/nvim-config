@@ -237,6 +237,23 @@ Special cases:
 The [state and scope guide](../docs/scoper-core-notes.md) documents the shared
 query representation, project resolver, snapshots and compatibility boundaries.
 
+### Displaying scope membership in Neo-tree
+
+The host configuration also provides `:ScoperMarkersToggle` for optional Neo-tree
+markers and `:ScoperFilterToggle` for an optional includes-minus-excludes view.
+These host commands change presentation only and are not part of the standalone
+Scoper plugin. Filtering retains navigation ancestors and uncertain directories;
+see the host [explorer settings](../docs/search-session-configuration.md#optional-scoped-only-neo-tree-view).
+
+`require("scoper").excluded_directory_matcher(root)` returns a captured predicate
+that proves a directory subtree outside the effective scope, either through
+exclusions or lack of overlap with every include region. Literal includes retain
+their ancestors and descendants. Glob includes conservatively retain the subtree
+below their complete literal ancestor; `**/*.cpp` cannot rule out any directory.
+Empty includes admit everything, and exclusions always win. Disabled Scoper,
+paths outside the root and uncertain cases return false. The predicate performs
+no directory traversal and caches at most 4,096 path results per snapshot.
+
 ## Multiple scopes per project
 
 The state file is keyed by the loaded project root. Cooperating editors refresh
@@ -658,18 +675,3 @@ dead-owner recovery. The host config's `tests/scoper_telescope_spec.lua` runs
 the actual pinned Telescope and ripgrep. Standalone specs still use controlled
 picker modules and LSP clients; a full native debugger/clangd matrix is not
 covered by this suite.
-
-The host configuration also provides `:ScoperMarkersToggle` for optional Neo-tree
-markers and `:ScoperFilterToggle` for an optional includes-minus-excludes view.
-These host commands change presentation only and are not part of the standalone
-Scoper plugin. Filtering retains navigation ancestors and uncertain directories;
-see the host [explorer settings](../docs/search-session-configuration.md#optional-scoped-only-neo-tree-view).
-
-`require("scoper").excluded_directory_matcher(root)` returns a captured predicate
-that proves a directory subtree outside the effective scope, either through
-exclusions or lack of overlap with every include region. Literal includes retain
-their ancestors and descendants. Glob includes conservatively retain the subtree
-below their complete literal ancestor; `**/*.cpp` cannot rule out any directory.
-Empty includes admit everything, and exclusions always win. Disabled Scoper,
-paths outside the root and uncertain cases return false. The predicate performs
-no directory traversal and caches at most 4,096 path results per snapshot.

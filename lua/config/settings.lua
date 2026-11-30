@@ -120,8 +120,11 @@ function M.load(path)
   source, loaded = path, true
   if path == false or path == nil then return true end
   assert(type(path) == "string", "local configuration path must be a string or false")
-  local stat, stat_err, stat_code = vim.uv.fs_stat(path)
+  local stat, stat_err, stat_code = vim.uv.fs_lstat(path)
   if not stat and stat_code == "ENOENT" then return true end
+  if stat and stat.type == "link" then
+    stat, stat_err = vim.uv.fs_stat(path)
+  end
   if not stat or stat.type ~= "file" then
     stat_err = stat_err or "expected a regular file"
     vim.notify(
@@ -214,7 +217,7 @@ function M.bootstrap(config_root)
   local path = vim.g.config_local_file
   if path == nil then
     path = vim.fs.joinpath(config_root, "local.lua")
-    local _, _, code = vim.uv.fs_stat(path)
+    local _, _, code = vim.uv.fs_lstat(path)
     if code == "ENOENT" then path = vim.fs.joinpath(config_root, "local.json") end
   end
   if path ~= false and type(path) ~= "string" then

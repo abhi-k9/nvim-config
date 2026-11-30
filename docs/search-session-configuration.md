@@ -180,6 +180,31 @@ picker when `fzf` is installed. Or use `:ScoperFind` for a deliberately bounded
 working set. `:checkhealth telescope` checks the optional native sorter; a healthy
 sorter does not remove result-formatting, preview or UI rendering costs.
 
+## Search edit locations without Git
+
+Use `<leader>fC` (capital C) for the current file's change list, or
+`<leader>fE` (capital E) across loaded, listed file buffers in all tabs.
+Search filenames or current line text, then press Enter to jump to the stored
+line and byte column. The jump and change pickers skip stale lines in loaded
+buffers. If the selected buffer is renamed or wiped, or the line disappears, the picker
+stays open so you can choose another location. Long results wrap. F1 opens help.
+Lowercase `<leader>fc` remains the commands picker.
+
+The across-files picker puts the current file first. Changes are newest-first
+within each file, not globally chronological: Neovim supplies no global edit
+timestamps. `#N` is the position in each file's change list (oldest = 1), so
+numbers can repeat across files and remain stable while searching.
+
+These are edit locations, not Git changes or historical file contents. Displayed
+text is the current text at each recorded location. Neovim may coalesce edits;
+this is not a keystroke log. Unloaded, wiped, unlisted and special buffers are
+excluded from the across-files picker. It neither loads closed files nor scans
+the disk. Empty change lists produce an empty picker.
+
+Use `g;` / `g,` for older/newer edit locations within a file, or `:changes` to
+inspect the native list. For navigation history rather than edits, use
+`<leader>fj` or Ctrl-o / Ctrl-i.
+
 ## Context help and buffer actions
 
 F1 opens Telescope's native live keymap overlay from either picker mode; `g?`
@@ -261,31 +286,9 @@ request. Ordinary fzf pickers retain their existing resume behavior.
 The provider preserves formatted items, original indices, cancellation, and
 single callback delivery. If fzf fails after scheduling a callback, only the
 fallback menu can accept or cancel that request. Code-action presentation differs from Telescope's
-client/title columns; previews depend on the caller and fzf-lua support.
-
-
-### Selection provider assessment and validation
-
-The removed Telescope UI Select pin (`6e51d7d`, December 2023) supports ordinary
-formatted choices and specialized LSP columns, but has longstanding open
-presentation/preview reports. Slow development alone is not the reason for this
-change: the already-installed fzf-lua provides the required selection contract
-without an additional extension. Its pinned `d9725e6` implementation supports
-callable menu options and previews; no fzf-lua update is required.
-
-References: [Telescope UI Select issues](https://github.com/nvim-telescope/telescope-ui-select.nvim/issues),
-[fzf-lua selection implementation](https://github.com/ibhagwan/fzf-lua/blob/d9725e6446b82ed38186686fe9d4f9826a98c269/lua/fzf-lua/providers/ui_select.lua).
-
-Regression coverage includes lazy registration, prior-provider fallback, legacy
-settings, cancellation, formatted/false items, callback failures and duplicate
-callbacks. Linux attached-UI checks during evaluation verified selection,
-Escape cancellation, focus restoration and a caller-provided preview. Native
-Windows/macOS interaction and live LSP server code actions still require manual
-validation; try a multi-action menu and both Escape and Ctrl-C after it opens.
-No startup benchmark claim is made: initialization installs only the small
-selection dispatcher, while fzf-lua remains lazy. A broken or unsupported fzf
-binary can still fail inside upstream without raising a Lua error; native mode
-is the recovery option in that case.
+client/title columns; previews depend on the caller and fzf-lua support. If the external fzf
+executable fails, set `selector.provider = "native"` to use the native
+selector after restarting. [fzf-lua selection implementation](https://github.com/ibhagwan/fzf-lua/blob/a3b5e6bebcc604d0286fffa1c4eb05b066a2a198/lua/fzf-lua/providers/ui_select.lua)
 
 `explorer.auto_open=false` disables the config-owned startup directory hook.
 The startup hook ignores preliminary buffer entries and checks again at VimEnter,
@@ -439,10 +442,10 @@ boundary; its detach operation restores the prior function only while it still
 owns that function. Automatic restore uses the backend's supported pre-restore
 hook. Explicit saves retain all debugger/explorer cleanup and scope serialization.
 
-Sessions store file names and layout, not unsaved buffer contents or a running
-debuggee. Save edits or retain swap recovery before quitting; session files are
-not a content backup. Session files are executable Vim scripts, so restore only
-files you trust. Session naming uses auto-session's global-cwd contract, even
+Restoring a different session in the same editor keeps modified buffers,
+including hidden ones. Session files store names and layout. Save edited
+contents before quitting or keep the swap file for recovery. Session files are
+executable Vim scripts, so restore only files you trust. Session naming uses auto-session's global-cwd contract, even
 when a search or the suppression predicate observes a window-local directory.
 
 When launched with file arguments, automatic saving defaults to a minimum of
@@ -493,7 +496,7 @@ the existing picker suite covers cwd confinement, quoting and replacement refusa
 reentrant tab changes and missing scope.nvim. Its plugin-free native fixture also
 runs in the existing Windows CI job. The serialized shape and unsafe upstream
 filename path were checked against the pinned
-[scope.nvim implementation](https://github.com/tiagovla/scope.nvim/blob/01cc3d5bb794e6d7afbb1b02a7e941ddf736d9ea/lua/scope/utils.lua#L36-L76)
+[scope.nvim implementation](https://github.com/tiagovla/scope.nvim/blob/d7b7e315975dee119248b818ed6785180b27c1f0/lua/scope/utils.lua#L36-L76)
 and Neovim's [`bufadd()` contract](https://neovim.io/doc/user/vimfn.html#bufadd()).
 
 Backend contracts were checked against the installed locked sources:
@@ -504,30 +507,5 @@ Backend contracts were checked against the installed locked sources:
 [grug-far](https://github.com/MagicDuck/grug-far.nvim).
 The pinned [session path matcher](https://github.com/rmagatti/auto-session/blob/02a5588f677970a9bc784115c62bef9e5855499b/lua/auto-session/lib.lua#L615),
 [native fzf syntax](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/b25b749b9db64d375d782094e2b9dce53ad53a40/README.md), and
-[fzf filename-first formatter](https://github.com/ibhagwan/fzf-lua/blob/d9725e6446b82ed38186686fe9d4f9826a98c269/lua/fzf-lua/defaults.lua#L385)
+[fzf filename-first formatter](https://github.com/ibhagwan/fzf-lua/blob/a3b5e6bebcc604d0286fffa1c4eb05b066a2a198/lua/fzf-lua/defaults.lua#L403)
 explain the matching boundaries described above.
-
-## Search edit locations without Git
-
-Use `<leader>fC` (capital C) for the current file's change list, or
-`<leader>fE` (capital E) across loaded, listed file buffers in all tabs.
-Search filenames or current line text, then press Enter to jump to the stored
-line and byte column. The jump and change pickers skip stale lines in loaded
-buffers. If a selected buffer or line disappears while searching, the picker
-stays open so you can choose another location. Long results wrap. F1 opens help.
-Lowercase `<leader>fc` remains the commands picker.
-
-The across-files picker puts the current file first. Changes are newest-first
-within each file, not globally chronological: Neovim supplies no global edit
-timestamps. `#N` is the position in each file's change list (oldest = 1), so
-numbers can repeat across files and remain stable while searching.
-
-These are edit locations, not Git changes or historical file contents. Displayed
-text is the current text at each recorded location. Neovim may coalesce edits;
-this is not a keystroke log. Unloaded, wiped, unlisted and special buffers are
-excluded from the across-files picker. It neither loads closed files nor scans
-the disk. Empty change lists produce an empty picker.
-
-Use `g;` / `g,` for older/newer edit locations within a file, or `:changes` to
-inspect the native list. For navigation history rather than edits, use
-`<leader>fj` or Ctrl-o / Ctrl-i.
