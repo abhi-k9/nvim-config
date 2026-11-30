@@ -278,7 +278,7 @@ To disable one locally, add `{ "owner/repository", enabled = false }` under
 
 ## Keymap conventions
 
-`<Space>` is leader. Hold it and `which-key` will pop up the rest.
+`<Space>` is leader. Press it once and pause to see the available shortcuts in `which-key`.
 
 | Prefix         | Theme                                    |
 |----------------|------------------------------------------|
@@ -417,8 +417,9 @@ features you need. A missing language tool is not a reason to abandon setup.
   Its callback honors `:FormatToggle` / `:FormatToggle!`;
   `editing.trim_whitespace` separately controls core trimming.
 - **Big-file threshold**: files larger than `vim.g.big_file_size` bytes
-  (default 1 MB) open in big-file mode: no treesitter, regex syntax, swap,
-  folding (ufo included) or LSP, and no whitespace trim on save.
+  (default 1 MiB) use manual folding. You can still create a fold with
+  `:1,3fold`. The config skips automatic fold providers, Treesitter highlighting,
+  regex syntax, swap, LSP attachment and whitespace trimming for these buffers.
   Set it in your own config or live: `:let g:big_file_size = 5000000`.
 - **Treesitter parsers on demand**: opening a filetype whose parser isn't
   installed builds it in the background (needs the tree-sitter CLI; once
