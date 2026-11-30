@@ -1,25 +1,26 @@
 describe("parser installation completion", function()
-  local original_ts, original_add, original_start, original_query, original_executable, original_notify
-  local buffers, attached, installed, completion, attempts
+  local original_ts, original_add, original_start, original_query, original_ready, original_notify
+  local tooling = require("config.tooling")
+  local buffers, starts, installed, completion, attempts
   local original_auto_install
 
   before_each(function()
     original_auto_install, vim.g.treesitter_auto_install = vim.g.treesitter_auto_install, true
     original_ts = package.loaded["nvim-treesitter"]
     original_add, original_start = vim.treesitter.language.add, vim.treesitter.start
-    original_query, original_executable, original_notify =
-      vim.treesitter.query.get, vim.fn.executable, vim.notify
-    buffers, attached, installed, completion, attempts = {}, {}, false, nil, 0
+    original_query, original_ready, original_notify =
+      vim.treesitter.query.get, tooling.parsers_ready, vim.notify
+    buffers, starts, installed, completion, attempts = {}, {}, false, nil, 0
     vim.notify = function() end
-    vim.fn.executable = function(name)
-      return name == "tree-sitter" and 1 or original_executable(name)
+    tooling.parsers_ready = function()
+      return true
     end
     vim.treesitter.language.add = function(lang, opts)
       if lang == "javascript" then return installed end
       return original_add(lang, opts)
     end
     vim.treesitter.start = function(buf)
-      if installed then attached[buf] = true end
+      starts[buf] = (starts[buf] or 0) + 1
     end
     vim.treesitter.query.get = function()
       return nil
@@ -40,10 +41,12 @@ describe("parser installation completion", function()
     }
     local spec = dofile(vim.fn.getcwd() .. "/lua/plugins/treesitter.lua")[1]
     spec.config(nil, { parsers = { "lua" } })
-    vim.wait(20, function()
-      return false
-    end)
-    attempts = 0
+    -- Complete the unrelated startup batch before capturing a first-use request.
+    assert.is_true(vim.wait(1000, function()
+      return completion ~= nil
+    end))
+    completion(nil, true)
+    completion = nil
   end)
 
   after_each(function()
@@ -53,8 +56,8 @@ describe("parser installation completion", function()
     end
     package.loaded["nvim-treesitter"] = original_ts
     vim.treesitter.language.add, vim.treesitter.start = original_add, original_start
-    vim.treesitter.query.get, vim.fn.executable, vim.notify =
-      original_query, original_executable, original_notify
+    vim.treesitter.query.get, tooling.parsers_ready, vim.notify =
+      original_query, original_ready, original_notify
   end)
 
   local function buffer(ft)
@@ -71,15 +74,12 @@ describe("parser installation completion", function()
     assert.equals("javascript", vim.treesitter.language.get_lang("javascriptreact"))
     local js, jsx = buffer("javascript"), buffer("javascriptreact")
     assert.equals(1, attempts)
-    assert.is_nil(attached[js])
-    assert.is_nil(attached[jsx])
+    local previous_js, previous_jsx = starts[js], starts[jsx]
     installed = true
     completion(nil, true)
-    vim.wait(100, function()
-      return attached[js] and attached[jsx]
-    end)
-    assert.is_true(attached[js])
-    assert.is_true(attached[jsx])
+    assert.is_true(vim.wait(1000, function()
+      return starts[js] == previous_js + 1 and starts[jsx] == previous_jsx + 1
+    end))
   end)
 
   it("attaches startup-list buffers without submitting a second install", function()
@@ -89,22 +89,24 @@ describe("parser installation completion", function()
       return attempts > 0
     end))
     assert.equals(1, attempts)
+    local previous_js, previous_jsx = starts[js], starts[jsx]
     installed = true
     completion(nil, false) -- a different language in a batch can fail
     assert.is_true(vim.wait(1000, function()
-      return attached[js] and attached[jsx]
+      return starts[js] == previous_js + 1 and starts[jsx] == previous_jsx + 1
     end))
   end)
 
   it("does not start highlighting a large buffer when the shared parser finishes", function()
-    buffer("javascript")
+    local js = buffer("javascript")
     local big = buffer("javascriptreact")
+    local previous_js, previous_big = starts[js], starts[big]
     vim.b[big].big_file = true
     installed = true
     completion(nil, true)
-    vim.wait(20, function()
-      return false
-    end)
-    assert.is_nil(attached[big])
+    assert.is_true(vim.wait(1000, function()
+      return starts[js] == previous_js + 1
+    end))
+    assert.equals(previous_big, starts[big])
   end)
 end)
