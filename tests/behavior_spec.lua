@@ -38,20 +38,50 @@ end
 
 describe("buffer deletion keeps windows", function()
   local util = require("config.util")
+  local terminal_job
   before_each(function()
     reset()
     vim.o.confirm = false -- a prompt would hide the failure mode being tested
   end)
 
+  after_each(function()
+    if terminal_job and vim.fn.jobwait({ terminal_job }, 0)[1] == -1 then
+      vim.fn.jobstop(terminal_job)
+      vim.fn.jobwait({ terminal_job }, 5000)
+    end
+    terminal_job = nil
+  end)
+
   it("bulk delete force-closes a RUNNING terminal", function()
-    vim.cmd("enew")
     local keep = vim.api.nvim_get_current_buf()
-    vim.cmd("terminal sleep 60")
-    local term = vim.api.nvim_get_current_buf()
+    local term = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_set_current_buf(term)
+    local exited = false
+    terminal_job = vim.fn.jobstart({
+      vim.v.progpath,
+      "--headless",
+      "-u",
+      "NONE",
+      "-l",
+      "tests/fixtures/terminal_child.lua",
+    }, {
+      term = true,
+      on_exit = function()
+        exited = true
+      end,
+    })
+    assert.is_true(terminal_job > 0)
+    assert.is_true(vim.wait(5000, function()
+      return vim.api.nvim_buf_get_lines(term, 0, 1, false)[1]:find("TERMINAL_AUDIT", 1, true) ~= nil
+    end))
     vim.api.nvim_set_current_buf(keep)
+    assert.equals(-1, vim.fn.jobwait({ terminal_job }, 0)[1])
 
     local res = util.delete_buffers_keep_windows({ term })
 
+    assert.is_true(vim.wait(5000, function()
+      return exited
+    end))
     assert.are.equal(1, res.deleted)
     assert.are.same({}, res.failed)
     assert.is_false(vim.api.nvim_buf_is_valid(term))
