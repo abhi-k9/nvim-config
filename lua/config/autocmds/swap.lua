@@ -76,7 +76,9 @@ pcall(vim.api.nvim_del_augroup_by_name, "nvim.swapfile")
 vim.api.nvim_create_autocmd("SwapExists", {
   group = augroup("swap_collision"),
   callback = function(args)
-    local info = vim.fn.swapinfo(vim.v.swapname)
+    local swap = vim.v.swapname
+    local before = vim.uv.fs_lstat(swap)
+    local info = vim.fn.swapinfo(swap)
     local user = vim.uv.os_get_passwd().username
     local iswin = vim.fn.has("win32") == 1
 
@@ -94,10 +96,14 @@ vim.api.nvim_create_autocmd("SwapExists", {
     -- it for :SwapDelete, whose scan can't match a swap it can't read.
     if info.error then
       if vim.g.swap_guard == false then return end
-      local swap, buf = vim.v.swapname, args.buf
+      local buf = args.buf
       local file = vim.fn.fnamemodify(args.file, ":t")
-      local st = vim.uv.fs_stat(swap)
-      if st and st.size == 0 and os.time() - st.mtime.sec > 60 then
+      if
+        before
+        and before.size == 0
+        and os.time() - before.mtime.sec > 60
+        and same_swap_file(before, vim.uv.fs_lstat(swap))
+      then
         vim.v.swapchoice = "d"
         vim.schedule(function()
           vim.notify(("Deleted an empty swap file for %s."):format(file), vim.log.levels.INFO)
@@ -211,6 +217,21 @@ vim.api.nvim_create_autocmd("SwapExists", {
       default,
       "Question"
     )
+    -- A decision to recover, edit or delete belongs to the swap the user saw.
+    -- While confirm was open another editor could have taken over this name.
+    if choice == 1 or choice == 3 or choice == 4 then
+      local current = vim.fn.swapinfo(swap)
+      if not vim.deep_equal(info, current) or not same_swap_file(before, vim.uv.fs_lstat(swap)) then
+        vim.v.swapchoice = "o"
+        vim.schedule(function()
+          vim.notify(
+            file .. ": swap changed during confirmation — opened READ-ONLY.",
+            vim.log.levels.WARN
+          )
+        end)
+        return
+      end
+    end
     vim.v.swapchoice = ({ [1] = "r", [2] = "o", [3] = "e", [4] = "d", [5] = "q" })[choice] or "q"
   end,
 })
