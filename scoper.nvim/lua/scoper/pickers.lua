@@ -404,18 +404,22 @@ function M.find()
   -- recursive, see M._find_path), then the first match that is in scope.
   -- The search path is passed to findfile() rather than set in 'path', so
   -- a prompt left open or cancelled can't leave the option changed.
+  local source = vim.api.nvim_get_current_win()
   vim.ui.input({ prompt = ("Find [%s] file: "):format(ctx.name) }, function(name)
-    if not name or name == "" then return end
-    local file, found = M._find_in_scope(ctx, name)
-    if not file then
-      vim.notify(
-        found > 0 and ("Scoper: %q only matches excluded files in scope %q"):format(name, ctx.name)
-          or ("Scoper: no file %q in scope %q"):format(name, ctx.name),
-        vim.log.levels.WARN
-      )
-      return
-    end
-    local ok, err = pcall(vim.cmd.edit, vim.fn.fnameescape(file))
+    if not name or name == "" or not vim.api.nvim_win_is_valid(source) then return end
+    local ok, err = pcall(vim.api.nvim_win_call, source, function()
+      local file, found = M._find_in_scope(ctx, name)
+      if not file then
+        vim.notify(
+          found > 0
+              and ("Scoper: %q only matches excluded files in scope %q"):format(name, ctx.name)
+            or ("Scoper: no file %q in scope %q"):format(name, ctx.name),
+          vim.log.levels.WARN
+        )
+        return
+      end
+      vim.cmd.edit(vim.fn.fnameescape(file))
+    end)
     if not ok then vim.notify(tostring(err), vim.log.levels.ERROR) end
   end)
 end
