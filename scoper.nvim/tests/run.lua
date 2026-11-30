@@ -40,6 +40,8 @@ if vim.fn.filereadable(checkout .. "/lazy-lock.json") == 1 then
   end
 end
 
+local runner = debug.getinfo(1, "S").source:sub(2)
+local child_init = vim.fs.joinpath(vim.fs.dirname(vim.fs.abspath(runner)), "child_init.lua")
 local target = arg[1] or "tests/"
 local stat = vim.uv.fs_stat(target)
 assert(stat, "test target does not exist: " .. target)
@@ -64,7 +66,7 @@ if stat.type == "file" then
       "--headless",
       "--noplugin",
       "-u",
-      "tests/minimal_init.lua",
+      child_init,
       "-c",
       'lua require("plenary.busted").run(vim.env.NVIM_TEST_SPEC)',
     }, { env = { NVIM_TEST_SPEC = vim.fn.fnamemodify(target, ":p") }, text = true })
@@ -80,7 +82,7 @@ if stat.type == "file" then
   return
 end
 require("plenary.test_harness").test_directory(target, {
-  minimal_init = "tests/minimal_init.lua",
+  minimal_init = child_init,
   -- This entrypoint serves standalone Scoper and the full host config.
   -- Sequential children avoid shared-cache contention and UI timer starvation.
   sequential = true,

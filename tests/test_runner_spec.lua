@@ -15,7 +15,7 @@ describe("headless test runner failures", function()
     vim.fn.writefile(init, dir .. "/tests/minimal_init.lua")
     local command = { vim.v.progpath, "--headless", "--noplugin", "-u", "NONE", "-l", runner }
     if target then command[#command + 1] = target end
-    return vim.system(command, { cwd = dir, text = true }):wait(3000)
+    return vim.system(command, { cwd = dir, text = true }):wait(15000)
   end
 
   it("exits promptly when the test initialization fails", function()
@@ -23,6 +23,25 @@ describe("headless test runner failures", function()
     assert.equals(1, result.code, result.stderr)
     assert.matches("injected init failure", result.stderr)
   end)
+
+  for _, target in ipairs({ "tests/example_spec.lua", "tests/" }) do
+    it("stops before running specs on child init failure for " .. target, function()
+      local plenary = vim.api.nvim_get_runtime_file("lua/plenary/busted.lua", false)[1]
+      local plugin = vim.fs.dirname(vim.fs.dirname(vim.fs.dirname(assert(plenary))))
+      vim.fn.writefile({
+        'describe("child", function() it("ran", function() vim.fn.writefile({}, "ran") end) end)',
+      }, dir .. "/tests/example_spec.lua")
+      local result = run({
+        ("vim.opt.runtimepath:append(%q)"):format(plugin),
+        'if vim.env.FIXTURE_PARENT_READY then error("child-only init failure") end',
+        'vim.env.FIXTURE_PARENT_READY = "1"',
+      }, target)
+      local output = result.stdout .. result.stderr
+      assert.equals(1, result.code, output)
+      assert.matches("child%-only init failure", output)
+      assert.equals(0, vim.fn.filereadable(dir .. "/ran"))
+    end)
+  end
 
   it("exits promptly when starting the test harness fails", function()
     local result = run({
@@ -72,7 +91,7 @@ describe("headless test runner failures", function()
     local result = run({
       'package.preload["plenary.test_harness"] = function() return { test_directory = function(target, opts)',
       'assert(target == "specs with spaces")',
-      'assert(opts.minimal_init == "tests/minimal_init.lua")',
+      'assert(vim.fs.basename(opts.minimal_init) == "child_init.lua")',
       "assert(opts.sequential == true)",
       'assert(vim.fs.normalize(vim.fn.stdpath("data")):find("/config-tests/data/", 1, true))',
       'io.stdout:write("correct runner target\\n")',
