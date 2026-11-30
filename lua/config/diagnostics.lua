@@ -21,6 +21,23 @@
 
 local M = {}
 
+-- Save both live policies for this toggle cycle, including custom renderers.
+-- Keeping the snapshot here lets a keymap reload finish the same cycle.
+local previous_display
+function M.toggle_virtual_lines()
+  if previous_display then
+    vim.diagnostic.config(previous_display)
+    previous_display = nil
+    vim.notify("Diagnostics: restored previous display", vim.log.levels.INFO)
+  else
+    local current = vim.diagnostic.config()
+    previous_display =
+      { virtual_text = current.virtual_text, virtual_lines = current.virtual_lines }
+    vim.diagnostic.config({ virtual_text = false, virtual_lines = { current_line = true } })
+    vim.notify("Diagnostics: virtual lines (wrapped, current line)", vim.log.levels.INFO)
+  end
+end
+
 -- Capture the output of an ex command (e.g. :messages) as a string.
 -- Wraps the nvim_exec2 quirks: pcall'd, returns a placeholder on error.
 local function capture(cmd)
