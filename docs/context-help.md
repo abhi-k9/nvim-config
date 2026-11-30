@@ -6,6 +6,12 @@ which-key. Empty contexts or missing which-key fall back to Neovim help.
 Press Space and wait to discover leader groups; `<leader>fk` searches mappings,
 `<leader>fc` searches commands and `<leader>fh` searches help topics.
 
+In `<leader>fk`, type a chord such as `<leader>lr` or `<Space>lr`, an action
+such as `stage hunk`, or a mode such as `Terminal`. Results include global
+mappings, local bindings from loaded buffers and contextual shortcuts from
+the keymap cheat sheet. Enter runs an active Normal-mode binding. On a guide entry
+or a binding for another buffer or mode, Enter shows the shortcut and where to use it.
+
 References describe the active context: a Diffview merge layout has different
 actions from its file-history panel. Help stays with the plugin rather than a
 second hand-maintained list in the configuration.
@@ -77,7 +83,7 @@ input-mode F1 handler or custom help window.
 | Debugger panes | F1 / `<leader>?` in Normal mode lists the focused element's mappings; Space-d shows debugger commands. See the [debugger guide](debug-terminal-configuration.md). | DAP UI has no native help-page action. Expand/open/edit/remove actions differ by element. |
 | Debug REPL | Type `.help` at its prompt for native commands; `:help dap.repl.open()` describes the API. | REPL command help is separate from debugger-pane keymaps. |
 | Terminal | Esc-Esc enters terminal Normal mode, then F1 / `<leader>?` lists local mappings. See `:help terminal-input`. | Running programs receive their own input. Their `--help`, `help`, `man` or `?` commands depend on the program. |
-| Lazygit (`<leader>gg`) | Use lazygit's own `?` keybinding menu. | External program configuration/version controls that help; Neovim does not intercept its key. |
+| Lazygit (`<leader>tg`) | Use lazygit's own `?` keybinding menu. | External program configuration/version controls that help; Neovim does not intercept its key. |
 | Alignment (`ga` / `gA`) | Use `gA` for preview and wait for mini.align's helper status; `:help MiniAlign-modifiers-builtin` lists modifiers. | This character-input workflow gets no injected global help chord. |
 | Jump labels / structural jumps | Flash's labels guide selection; Esc cancels. See `:help flash.nvim.txt` and global mapping search. | F1 is not an extra character-input handler inside Flash. |
 | Fold preview | `K` peeks a closed fold; otherwise it requests hover or native keyword help. See `:help ufo.txt`. | A fold preview and LSP hover are different contexts. |

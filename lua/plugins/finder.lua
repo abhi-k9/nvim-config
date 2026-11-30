@@ -278,7 +278,7 @@ return {
       -- Vim things
       -- stylua: ignore start
       { "<leader>fh", "<cmd>Telescope help_tags<cr>",                 desc = "Help tags" },
-      { "<leader>fk", "<cmd>Telescope keymaps<cr>",                   desc = "Keymaps" },
+      { "<leader>fk", function() require("config.keymap_picker").open() end, desc = "Keymaps" },
       { "<leader>fc", "<cmd>Telescope commands<cr>",                  desc = "Commands" },
       { "<leader>fm", "<cmd>Telescope marks<cr>",                     desc = "Marks" },
       { "<leader>fE", all_change_history,            desc = "Change history (loaded files)" },

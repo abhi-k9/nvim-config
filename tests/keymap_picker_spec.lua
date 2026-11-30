@@ -1,0 +1,128 @@
+describe("keymap search", function()
+  local source, buf, prompt, picker
+
+  before_each(function()
+    source = vim.api.nvim_get_current_buf()
+    buf = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_set_current_buf(buf)
+    require("lazy").load({ plugins = { "telescope.nvim" } })
+  end)
+
+  after_each(function()
+    if prompt and vim.api.nvim_buf_is_valid(prompt) then
+      require("telescope.actions").close(prompt)
+    end
+    prompt = nil
+    vim.api.nvim_set_current_buf(source)
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
+  local function open()
+    vim.api.nvim_feedkeys(vim.keycode("<leader>fk"), "mx", false)
+    prompt = vim.api.nvim_get_current_buf()
+    assert.are_not.equal(buf, prompt)
+    picker = require("telescope.actions.state").get_current_picker(prompt)
+  end
+
+  local function find(query, matches)
+    local previous = picker.manager
+    picker:set_prompt(query)
+    assert.is_true(
+      vim.wait(2000, function()
+        if not picker.manager or picker.manager == previous then return false end
+        for i = 1, picker.manager:num_results() do
+          local entry = picker.manager:get_entry(i)
+          if matches(entry.value) then
+            picker:set_selection(picker:get_row(i))
+            return true
+          end
+        end
+      end, 10),
+      "Missing search result: " .. query
+    )
+  end
+
+  it("finds terminal, operator, select and language mappings in their own modes", function()
+    local calls = 0
+    vim.keymap.set("n", "zx", function()
+      calls = calls + 1
+    end, { buffer = buf })
+    for _, mode in ipairs({ "o", "s", "l" }) do
+      vim.keymap.set(mode, "zx", "<Nop>", { buffer = buf, desc = "Fixture " .. mode })
+    end
+    open()
+    find("Exit terminal mode", function(map)
+      return map.mode == "t" and map.desc == "Exit terminal mode"
+    end)
+    for _, mode in ipairs({ "o", "s", "l" }) do
+      find("Fixture " .. mode, function(map)
+        return map.mode == mode and map.desc == "Fixture " .. mode
+      end)
+    end
+    require("telescope.actions").select_default(prompt)
+    vim.api.nvim_feedkeys("", "x", false)
+    assert.equals(0, calls)
+  end)
+
+  it("finds an executable local binding by leader notation and by the physical key", function()
+    local calls = 0
+    vim.keymap.set("n", "<leader>z9", function()
+      calls = calls + 1
+    end, { buffer = buf, desc = "Fixture action" })
+    open()
+    for _, chord in ipairs({ "<Space>z9", "<leader>z9" }) do
+      find(chord, function(map)
+        return map.desc == "Fixture action"
+      end)
+    end
+    require("telescope.actions").select_default(prompt)
+    vim.api.nvim_feedkeys("", "x", false)
+    assert.equals(buf, vim.api.nvim_get_current_buf())
+    assert.equals(1, calls)
+  end)
+
+  it("lists local bindings from another loaded buffer without replaying them", function()
+    local calls = 0
+    local other = vim.api.nvim_create_buf(true, false)
+    local function bump()
+      calls = calls + 1
+    end
+    vim.keymap.set("n", "zx", bump, { buffer = other, desc = "Hidden panel fixture" })
+    vim.keymap.set("n", "zx", bump, { buffer = buf, desc = "Current panel fixture" })
+    local ok, err = pcall(function()
+      open()
+      find("Hidden panel fixture", function(map)
+        return map.desc == "Hidden panel fixture"
+      end)
+      require("telescope.actions").select_default(prompt)
+      vim.api.nvim_feedkeys("", "x", false)
+      assert.equals(0, calls)
+      assert.equals(buf, vim.api.nvim_get_current_buf())
+    end)
+    vim.api.nvim_buf_delete(other, { force = true })
+    assert.is_true(ok, tostring(err))
+  end)
+
+  it(
+    "finds detached and panel shortcuts without replaying their keys in the source buffer",
+    function()
+      local calls = 0
+      vim.keymap.set("n", "<leader>lr", function()
+        calls = calls + 1
+      end, { buffer = buf, desc = "Custom action" })
+      open()
+      for _, term in ipairs({ "Stage hunk", "Copy absolute path", "Apply replace" }) do
+        find(term, function(ref)
+          return ref.context and ref.desc:find(term, 1, true)
+        end)
+      end
+      find("Rename symbol", function(ref)
+        return ref.keys == "<leader>lr" and ref.context:find("LSP")
+      end)
+      require("telescope.actions").select_default(prompt)
+      vim.api.nvim_feedkeys("", "x", false)
+      assert.equals(buf, vim.api.nvim_get_current_buf())
+      assert.equals(0, calls)
+    end
+  )
+end)

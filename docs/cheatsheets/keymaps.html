@@ -165,6 +165,9 @@
     <tr><td><kbd class="sky">&lt;leader&gt;1</kbd>…<kbd class="sky">&lt;leader&gt;9</kbd></td><td>Jump to visual buffer position N <span class="note">matches its superscript after pinning or reordering</span></td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;0</kbd></td><td>Jump to last buffer</td></tr>
     <tr><td colspan="2" class="note">Right-click a tab in the bufferline for a context menu: open in split/vsplit, copy path/filename, toggle pin, close, close others.</td></tr>
+    <tr class="divider"><td colspan="2">Inside the buffer action menu</td></tr>
+    <tr><td><kbd class="sky">&lt;CR&gt;</kbd> / <kbd class="sky">1</kbd>–<kbd class="sky">8</kbd></td><td>Run the selected or numbered buffer action</td></tr>
+    <tr><td><kbd class="sky">q</kbd> <kbd class="sky">&lt;Esc&gt;</kbd></td><td>Close the buffer menu</td></tr>
     <tr class="divider"><td colspan="2">Save / quit</td></tr>
     <tr><td><kbd class="sky">&lt;C-s&gt;</kbd></td><td>Save (works in n/i/v)</td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;W</kbd></td><td>Save all</td></tr>
@@ -172,7 +175,14 @@
     <tr><td><kbd class="sky">&lt;leader&gt;Q</kbd></td><td>Quit all and discard unsaved changes</td></tr>
     <tr class="divider"><td colspan="2">History</td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;u</kbd></td><td>Toggle undo tree pane (atone.nvim)</td></tr>
-    <tr><td colspan="2" class="note">In the pane: <kbd>j</kbd>/<kbd>k</kbd> navigate · <kbd>&lt;CR&gt;</kbd> revert to node · <kbd>m</kbd>/<kbd>x</kbd> set/clear marks · <kbd>q</kbd> close. See <kbd>?</kbd> in-pane for the full table.</td></tr>
+    <tr class="divider"><td colspan="2">Inside the Atone undo tree</td></tr>
+    <tr><td><kbd class="sky">&lt;CR&gt;</kbd></td><td>Revert the attached buffer to the selected undo node</td></tr>
+    <tr><td><kbd class="sky">m</kbd> <kbd class="sky">x</kbd></td><td>Set / clear a node mark</td></tr>
+    <tr><td><kbd class="sky">gd</kbd></td><td>Toggle the floating diff for the selected node</td></tr>
+    <tr><td><kbd class="sky">?</kbd> <kbd class="sky">g?</kbd> <kbd class="sky">&lt;F1&gt;</kbd></td><td>Show Atone keymap help</td></tr>
+    <tr><td><kbd class="sky">j</kbd> <kbd class="sky">k</kbd></td><td>Next / previous undo node</td></tr>
+    <tr><td><kbd class="sky">u</kbd> <kbd class="sky">&lt;C-r&gt;</kbd></td><td>Undo / redo one step in the attached buffer</td></tr>
+    <tr><td><kbd class="sky">q</kbd> <kbd class="sky">&lt;C-c&gt;</kbd></td><td>Close Atone panes</td></tr>
   </table>
 </div>
 
@@ -244,7 +254,7 @@
     <tr><td><kbd class="blue">&lt;leader&gt;f/</kbd></td><td>Search in current buffer</td></tr>
     <tr class="divider"><td colspan="2">Vim things</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fh</kbd></td><td>Help tags</td></tr>
-    <tr><td><kbd class="blue">&lt;leader&gt;fk</kbd></td><td>Keymaps</td></tr>
+    <tr><td><kbd class="blue">&lt;leader&gt;fk</kbd></td><td>Search keymaps by chord, action, mode or context</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fc</kbd></td><td>Ex commands</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fm</kbd></td><td>Marks</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fj</kbd></td><td>Search jump history <span class="note">current window; #N = history position (oldest = 1); wrapped paths/text, Enter to jump</span></td></tr>
@@ -416,7 +426,11 @@
     <tr><td><kbd class="mauve">&lt;F10&gt;</kbd></td><td>Step over</td></tr>
     <tr><td><kbd class="mauve">&lt;F11&gt;</kbd></td><td>Step into</td></tr>
     <tr><td colspan="2" class="note">Only the <em>unmodified</em> F-keys are bound. The modified ones VS Code uses — Shift+F5 (stop), Shift+F11 (step out), Ctrl+Shift+F5 (restart) — don't reach nvim reliably on the Windows console (or zellij/tmux running over it), so they're left unbound; use <kbd class="mauve">&lt;leader&gt;dt</kbd> / <kbd class="mauve">dO</kbd> / <kbd class="mauve">dR</kbd> for those.</td></tr>
-    <tr><td colspan="2" class="note">In the dap-ui <strong>Breakpoints</strong> panel: <kbd class="mauve">o</kbd> jump to it, <kbd class="mauve">t</kbd> enable/disable, <kbd class="mauve">d</kbd> remove. <kbd>t</kbd> and <kbd>d</kbd> last for this session only — the saved breakpoints come back on the next start. To delete one for good: <kbd class="mauve">o</kbd> then <kbd class="mauve">&lt;leader&gt;db</kbd>. No multi-select (dap-ui limitation).</td></tr>
+    <tr class="divider"><td colspan="2">Inside the dap-ui Breakpoints panel</td></tr>
+    <tr><td><kbd class="mauve">o</kbd></td><td>Open the breakpoint location</td></tr>
+    <tr><td><kbd class="mauve">t</kbd></td><td>Toggle the breakpoint for this session</td></tr>
+    <tr><td><kbd class="mauve">d</kbd></td><td>Remove the breakpoint for this session</td></tr>
+    <tr><td colspan="2" class="note">Saved breakpoints return on the next start. To delete one for good: <kbd class="mauve">o</kbd> then <kbd class="mauve">&lt;leader&gt;db</kbd>. No multi-select (dap-ui limitation).</td></tr>
   </table>
 </div>
 
@@ -446,26 +460,26 @@
     <tr><td><kbd class="flamingo">&lt;leader&gt;sw</kbd></td><td>Replace word under cursor</td></tr>
     <tr><td><kbd class="flamingo">&lt;leader&gt;sf</kbd></td><td>Replace within current file only</td></tr>
     <tr class="divider"><td colspan="2">Inside the grug-far buffer (localleader = \) <span class="note">grug-far's stock keys</span></td></tr>
-    <tr><td><kbd class="flamingo">\r</kbd></td><td>Apply replace</td></tr>
-    <tr><td><kbd class="flamingo">\q</kbd></td><td>Send results to quickfix</td></tr>
-    <tr><td><kbd class="flamingo">\s</kbd></td><td>Sync <em>all</em> edited results back to their files</td></tr>
-    <tr><td><kbd class="flamingo">\l</kbd></td><td>Sync current line back to its file</td></tr>
-    <tr><td><kbd class="flamingo">\c</kbd></td><td>Close</td></tr>
-    <tr><td><kbd class="flamingo">\t</kbd> <kbd class="flamingo">\a</kbd></td><td>History open / add the current search</td></tr>
-    <tr><td><kbd class="flamingo">\f</kbd></td><td>Refresh</td></tr>
-    <tr><td><kbd class="flamingo">\b</kbd></td><td>Abort a running search or replace</td></tr>
-    <tr><td><kbd class="flamingo">\w</kbd></td><td>Show / hide the rg command line</td></tr>
-    <tr><td><kbd class="flamingo">\e</kbd></td><td>Swap engine (rg → ast-grep → ast-grep rules)</td></tr>
-    <tr><td><kbd class="flamingo">\x</kbd></td><td>Swap the replacement interpreter (e.g. a Lua expression)</td></tr>
+    <tr><td><kbd class="flamingo">&lt;localleader&gt;r</kbd></td><td>Apply replace</td></tr>
+    <tr><td><kbd class="flamingo">&lt;localleader&gt;q</kbd></td><td>Send results to quickfix</td></tr>
+    <tr><td><kbd class="flamingo">&lt;localleader&gt;s</kbd></td><td>Sync <em>all</em> edited results back to their files</td></tr>
+    <tr><td><kbd class="flamingo">&lt;localleader&gt;l</kbd></td><td>Sync current line back to its file</td></tr>
+    <tr><td><kbd class="flamingo">&lt;localleader&gt;c</kbd></td><td>Close</td></tr>
+    <tr><td><kbd class="flamingo">&lt;localleader&gt;t</kbd> <kbd class="flamingo">&lt;localleader&gt;a</kbd></td><td>History open / add the current search</td></tr>
+    <tr><td><kbd class="flamingo">&lt;localleader&gt;f</kbd></td><td>Refresh</td></tr>
+    <tr><td><kbd class="flamingo">&lt;localleader&gt;b</kbd></td><td>Abort a running search or replace</td></tr>
+    <tr><td><kbd class="flamingo">&lt;localleader&gt;w</kbd></td><td>Show / hide the rg command line</td></tr>
+    <tr><td><kbd class="flamingo">&lt;localleader&gt;e</kbd></td><td>Swap engine (rg → ast-grep → ast-grep rules)</td></tr>
+    <tr><td><kbd class="flamingo">&lt;localleader&gt;x</kbd></td><td>Swap the replacement interpreter (e.g. a Lua expression)</td></tr>
     <tr><td><kbd class="flamingo">&lt;Tab&gt;</kbd> <kbd class="flamingo">&lt;S-Tab&gt;</kbd></td><td>Next / prev input field</td></tr>
     <tr class="divider"><td colspan="2">Navigation (in results)</td></tr>
     <tr><td><kbd class="flamingo">&lt;Down&gt;</kbd> <kbd class="flamingo">&lt;Up&gt;</kbd></td><td>Next / prev match (opens it)</td></tr>
-    <tr><td><kbd class="flamingo">\j</kbd> <kbd class="flamingo">\k</kbd></td><td>Apply the change on this line, drop it from the list, go to the next / prev one</td></tr>
-    <tr><td><kbd class="flamingo">\n</kbd> <kbd class="flamingo">\p</kbd></td><td>Sync the edit on this line, go to the next / prev match</td></tr>
-    <tr><td><kbd class="flamingo">\v</kbd></td><td>Sync the edits in the current file only</td></tr>
+    <tr><td><kbd class="flamingo">&lt;localleader&gt;j</kbd> <kbd class="flamingo">&lt;localleader&gt;k</kbd></td><td>Apply the change on this line, drop it from the list, go to the next / prev one</td></tr>
+    <tr><td><kbd class="flamingo">&lt;localleader&gt;n</kbd> <kbd class="flamingo">&lt;localleader&gt;p</kbd></td><td>Sync the edit on this line, go to the next / prev match</td></tr>
+    <tr><td><kbd class="flamingo">&lt;localleader&gt;v</kbd></td><td>Sync the edits in the current file only</td></tr>
     <tr><td><kbd class="flamingo">&lt;Enter&gt;</kbd></td><td>Jump to match under cursor</td></tr>
-    <tr><td><kbd class="flamingo">\o</kbd></td><td>Open the match in the other window, cursor stays in grug-far</td></tr>
-    <tr><td><kbd class="flamingo">\i</kbd></td><td>Preview match under cursor</td></tr>
+    <tr><td><kbd class="flamingo">&lt;localleader&gt;o</kbd></td><td>Open the match in the other window, cursor stays in grug-far</td></tr>
+    <tr><td><kbd class="flamingo">&lt;localleader&gt;i</kbd></td><td>Preview match under cursor</td></tr>
     <tr><td><kbd class="flamingo">]f</kbd> <kbd class="flamingo">[f</kbd></td><td>Next / prev FILE header <span class="note">custom (lua/plugins/search.lua) — grug-far has no built-in file jump; works off the blank-line-separated file groups</span></td></tr>
     <tr><td><kbd class="flamingo">g?</kbd></td><td>Help</td></tr>
   </table>
@@ -482,7 +496,8 @@
     <tr><td><kbd class="green">&lt;leader&gt;tg</kbd></td><td>Lazygit float</td></tr>
     <tr class="divider"><td colspan="2">Inside the terminal</td></tr>
     <tr><td><kbd class="green">&lt;Esc&gt;&lt;Esc&gt;</kbd></td><td>Exit terminal mode <span class="note">a single <kbd>&lt;Esc&gt;</kbd> still reaches the shell or TUI (vi-mode), after <code>'timeoutlen'</code>; Neovim's own <kbd>&lt;C-\&gt;&lt;C-n&gt;</kbd> works too</span></td></tr>
-    <tr><td><kbd class="green">&lt;C-h/j/k/l&gt;</kbd></td><td>Navigate out to splits <span class="note">on Windows too</span></td></tr>
+    <tr><td><kbd class="green">&lt;C-h&gt;</kbd> <kbd class="green">&lt;C-j&gt;</kbd> <kbd class="green">&lt;C-k&gt;</kbd> <kbd class="green">&lt;C-l&gt;</kbd></td><td>Navigate out to splits <span class="note">on Windows too</span></td></tr>
+    <tr><td><kbd class="green">&lt;Esc&gt;</kbd></td><td>Pass Escape directly to Lazygit in its float</td></tr>
     <tr><td colspan="2" class="note">Lazygit float: <kbd>&lt;Esc&gt;</kbd> goes to lazygit at once and <kbd>&lt;C-h/j/k/l&gt;</kbd> stay lazygit's; leave terminal mode with <kbd>&lt;C-\&gt;&lt;C-n&gt;</kbd>, quit with <kbd>q</kbd>.</td></tr>
   </table>
 </div>
@@ -513,6 +528,7 @@
     <tr><td><kbd class="rosewater">&lt;Tab&gt;</kbd> <span class="note">/ <kbd class="rosewater">&lt;C-;&gt;</kbd></span></td><td>Multi-select toggle / clear selection</td></tr>
     <tr><td><kbd class="rosewater">?</kbd> / <kbd class="rosewater">g?</kbd> / <kbd class="rosewater">&lt;F1&gt;</kbd></td><td>Full keymap help</td></tr>
     <tr><td colspan="2" class="note"><kbd>&lt;C-s&gt;</kbd> quick-jump and <kbd>&lt;Tab&gt;</kbd>/<kbd>&lt;C-;&gt;</kbd> select are neo-tree defaults on its <code>main</code> branch, which <code>explorer.lua</code> tracks (<code>:Lazy sync</code> after changing the branch). <kbd>&lt;C-;&gt;</kbd> also needs a terminal that transmits Ctrl+punctuation.</td></tr>
+    <tr><td><kbd class="rosewater">d</kbd> <kbd class="rosewater">bd</kbd></td><td>Close the selected buffer in Neo-tree’s buffers view, preserving splits</td></tr>
     <tr class="divider"><td colspan="2">auto-session</td></tr>
     <tr><td><kbd class="rosewater">&lt;leader&gt;wf</kbd></td><td>Find session (picker) <span class="note"><code>:AutoSession search</code></span></td></tr>
     <tr><td><kbd class="rosewater">&lt;leader&gt;wS</kbd></td><td>Save session <span class="note"><code>:AutoSession save</code></span></td></tr>
@@ -557,7 +573,7 @@
     <tr><td><kbd class="lavender">&lt;M-e&gt;</kbd> <span class="note">(insert)</span></td><td>Fast wrap: after typing an opening bracket or quote, press it and pick where the closing one goes (autopairs)</td></tr>
     <tr><td><kbd class="lavender">gzn</kbd></td><td>Surround: change how many lines around the cursor are searched</td></tr>
     <tr><td><kbd class="lavender">q</kbd></td><td>Close help, man, quickfix, <code>:checkhealth</code> and test-popup windows <span class="note">not commit messages. <code>:cq</code> aborts the editor with a failure status; <code>:q!</code> only discards edits and may still accept an existing saved message.</span></td></tr>
-    <tr><td><code>, . ! ? ; :</code> <span class="note">(insert)</span></td><td>Start a new undo step <span class="note">Markdown, text and commit messages only, so one <kbd>u</kbd> doesn't undo a paragraph; code buffers keep Vim's behaviour</span></td></tr>
+    <tr><td><kbd>,</kbd> <kbd>.</kbd> <kbd>!</kbd> <kbd>?</kbd> <kbd>;</kbd> <kbd>:</kbd> <span class="note">(insert, prose buffers)</span></td><td>Start a new undo step <span class="note">Markdown, text and commit messages only, so one <kbd>u</kbd> doesn't undo a paragraph; code buffers keep Vim's behaviour</span></td></tr>
     <tr><td><code>:trust</code></td><td>Trust the current file (e.g. a project's <code>.nvim.lua</code>) <span class="note">enable <code>options.exrc</code> in local.lua to discover <code>.nvim.lua</code> from the working directory and its parents once you trust it; <code>:trust ++remove</code> revokes it</span></td></tr>
   </table>
 </div>

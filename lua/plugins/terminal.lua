@@ -60,7 +60,7 @@ return {
               -- the float, and <Esc> reaches lazygit at once instead of
               -- after the <Esc><Esc> timeout (keymaps.lua).
               on_create = function(term)
-                vim.keymap.set("t", "<Esc>", "<Esc>", { buffer = term.bufnr, nowait = true })
+                vim.keymap.set("t", "<Esc>", "<Esc>", { buffer = term.bufnr, nowait = true, desc = "Pass Escape to Lazygit" })
               end,
               -- Quitting lazygit (q) ends the job; drop the handle so the
               -- next press starts a fresh one rather than toggling a
