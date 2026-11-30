@@ -1,7 +1,7 @@
 describe("in-editor workflow references", function()
-  local views, select, notify, current, filetypes, group
+  local windows, select, notify, current, filetypes, group
   before_each(function()
-    views, filetypes = {}, 0
+    windows, filetypes = vim.api.nvim_list_wins(), 0
     current, select, notify = vim.api.nvim_get_current_win(), vim.ui.select, vim.notify
     group = vim.api.nvim_create_augroup("test_reference_filetypes", { clear = true })
     vim.api.nvim_create_autocmd("FileType", {
@@ -15,8 +15,8 @@ describe("in-editor workflow references", function()
     vim.api.nvim_del_augroup_by_id(group)
     vim.ui.select = select
     vim.notify = notify
-    for _, view in ipairs(views) do
-      view.close()
+    for _, win in ipairs(vim.api.nvim_list_wins()) do
+      if not vim.tbl_contains(windows, win) then vim.api.nvim_win_close(win, true) end
     end
     if vim.api.nvim_win_is_valid(current) then vim.api.nvim_set_current_win(current) end
   end)
@@ -24,7 +24,6 @@ describe("in-editor workflow references", function()
     "reads the existing guide without editing its file or triggering filetype installers",
     function()
       local view = require("config.guides").show("quickstart")
-      views[#views + 1] = view
       assert.same(
         vim.fn.readfile("docs/quick-start.md"),
         vim.api.nvim_buf_get_lines(view.buf, 0, -1, false)
@@ -40,24 +39,32 @@ describe("in-editor workflow references", function()
     end
   )
   it("opens the intended sections and provides native topic selection and completion", function()
-    for _, name in ipairs({ "navigation", "buffers", "workspace" }) do
-      local view = require("config.guides").show(name)
-      views[#views + 1] = view
-      local line = vim.api.nvim_win_get_cursor(view.win)[1]
-      assert.is_true(line > 1, name)
-      assert.is_truthy(vim.api.nvim_buf_get_lines(view.buf, line - 1, line, false)[1]:match("^## "))
-      view.close()
+    for name, heading in pairs({
+      navigation = "## Find files, text and symbols",
+      buffers = "## Keep a useful layout and resume work",
+      workspace = "## Changing directories after startup",
+    }) do
+      vim.cmd.ConfigHelp(name)
+      assert.equals(heading, vim.api.nvim_get_current_line(), name)
+      local buf = vim.api.nvim_get_current_buf()
+      vim.api.nvim_feedkeys("q", "mx", false)
+      assert.equals(current, vim.api.nvim_get_current_win())
+      assert.is_false(vim.api.nvim_buf_is_valid(buf))
     end
-    assert.same({ "debugging" }, require("config.guides").complete("deb"))
+    assert.same({ "debugging" }, vim.fn.getcompletion("ConfigHelp deb", "cmdline"))
+    local first_topic
     vim.ui.select = function(items, opts, callback)
-      assert.is_truthy(opts.format_item(items[1]):find("workflows", 1, true))
+      first_topic = opts.format_item(items[1])
       callback(nil)
     end
-    require("config.guides").show()
+    vim.cmd.ConfigHelp()
+    assert.equals("Everyday workflows", first_topic)
+    assert.equals(current, vim.api.nvim_get_current_win())
   end)
   it("never closes a window that has been repurposed for another buffer", function()
     local view = require("config.readonly").open({ "Report" })
     local replacement = vim.api.nvim_create_buf(false, true)
+    vim.bo[replacement].bufhidden = "wipe"
     vim.api.nvim_win_set_buf(view.win, replacement)
     view.close()
     assert.is_true(vim.api.nvim_win_is_valid(view.win))
@@ -72,7 +79,6 @@ describe("in-editor workflow references", function()
       warning = message
     end
     local view = require("config.guides").show()
-    views[#views + 1] = view
     assert.same(
       vim.fn.readfile("docs/quick-start.md"),
       vim.api.nvim_buf_get_lines(view.buf, 0, -1, false)
@@ -88,7 +94,6 @@ describe("in-editor workflow references", function()
       error("selector failed after queuing a choice")
     end
     local fallback = require("config.guides").show()
-    views[#views + 1] = fallback
     late()
     assert.equals(fallback.win, vim.api.nvim_get_current_win())
   end)
