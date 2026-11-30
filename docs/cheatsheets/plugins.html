@@ -68,6 +68,7 @@
     .note{color:#777} td:last-child{color:#333} header h1{color:#000}
   }
 </style>
+<link rel="stylesheet" href="layout.css">
 </head>
 <body>
 <header>
@@ -319,9 +320,9 @@
     <tr><td><code>:DapEditLaunch</code></td><td>Open configured launch file in a split without creating/writing it; disabled launch-file policy is respected.</td></tr>
     <tr class="divider"><td colspan="2">QOL (Visual-Studio-like)</td></tr>
     <tr><td>inline values</td><td>nvim-dap-virtual-text paints each variable's value at end-of-line while stopped (VS inline values)</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;dp</kbd> / <kbd class="mauve">dT</kbd></td><td>Pause without the thread picker / toggle the picker back for non-stop adapters</td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dp</kbd> / <kbd class="mauve">&lt;leader&gt;dT</kbd></td><td>Pause without the thread picker / toggle the picker back for non-stop adapters</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dE</kbd></td><td>Exception breakpoints — break on thrown/caught (VS Exception Settings)</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;dg</kbd> / <kbd class="mauve">dR</kbd></td><td>Set next statement / restart session (VS yellow-arrow drag / Ctrl+Shift+F5)</td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dg</kbd> / <kbd class="mauve">&lt;leader&gt;dR</kbd></td><td>Set next statement / restart session (VS yellow-arrow drag / Ctrl+Shift+F5)</td></tr>
   </table>
 </div>
 
@@ -442,7 +443,7 @@
     <tr><td><kbd class="peach">p</kbd></td><td>Preview</td></tr>
     <tr><td><kbd class="peach">P</kbd></td><td>Toggle preview window</td></tr>
     <tr><td><kbd class="peach">r</kbd></td><td>Refresh</td></tr>
-    <tr><td><kbd class="peach">?</kbd></td><td>Help</td></tr>
+    <tr><td><kbd class="peach">?</kbd> <kbd class="peach">g?</kbd> <kbd class="peach">&lt;F1&gt;</kbd></td><td>In Normal mode with the Trouble panel focused, open its key list. Press <kbd>q</kbd> in help to return to that panel.</td></tr>
     <tr><td colspan="2" class="note">Enter keeps the list open; <kbd>o</kbd> jumps and closes. Escape returns to the editor without closing the panel. After a jump, <code>:q</code> closes the focused file window, not the remaining Trouble panel. The statusline's “Diagnostics” label identifies Trouble. For <kbd>gr</kbd>, <code>:Trouble lsp_references close</code> closes just the references panel from any window. A single reference stays in the list until you choose it. If you accidentally close the editor window, use <code>:new</code> to create a replacement; close the panel with its <kbd>q</kbd> binding.</td></tr>
   </table>
 </div>

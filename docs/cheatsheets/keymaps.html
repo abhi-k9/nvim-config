@@ -68,6 +68,7 @@
     .note{color:#777} td:last-child{color:#333} header h1{color:#000}
   }
 </style>
+<link rel="stylesheet" href="layout.css">
 </head>
 <body>
 <header>
@@ -425,7 +426,7 @@
     <tr><td><kbd class="mauve">&lt;F9&gt;</kbd></td><td>Toggle breakpoint <span class="note">persistent, like <kbd class="mauve">&lt;leader&gt;db</kbd></span></td></tr>
     <tr><td><kbd class="mauve">&lt;F10&gt;</kbd></td><td>Step over</td></tr>
     <tr><td><kbd class="mauve">&lt;F11&gt;</kbd></td><td>Step into</td></tr>
-    <tr><td colspan="2" class="note">Only the <em>unmodified</em> F-keys are bound. The modified ones VS Code uses — Shift+F5 (stop), Shift+F11 (step out), Ctrl+Shift+F5 (restart) — don't reach nvim reliably on the Windows console (or zellij/tmux running over it), so they're left unbound; use <kbd class="mauve">&lt;leader&gt;dt</kbd> / <kbd class="mauve">dO</kbd> / <kbd class="mauve">dR</kbd> for those.</td></tr>
+    <tr><td colspan="2" class="note">Only the <em>unmodified</em> F-keys are bound. The modified ones VS Code uses — Shift+F5 (stop), Shift+F11 (step out), Ctrl+Shift+F5 (restart) — don't reach nvim reliably on the Windows console (or zellij/tmux running over it), so they're left unbound; use <kbd class="mauve">&lt;leader&gt;dt</kbd> / <kbd class="mauve">&lt;leader&gt;dO</kbd> / <kbd class="mauve">&lt;leader&gt;dR</kbd> for those.</td></tr>
     <tr class="divider"><td colspan="2">Inside the dap-ui Breakpoints panel</td></tr>
     <tr><td><kbd class="mauve">o</kbd></td><td>Open the breakpoint location</td></tr>
     <tr><td><kbd class="mauve">t</kbd></td><td>Toggle the breakpoint for this session</td></tr>

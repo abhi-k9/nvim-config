@@ -1,0 +1,28 @@
+/* Shared layout for the eight locally viewable reference sheets. */
+:root { --muted: #989db4; }
+a { color: var(--blue); }
+a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+header, footer { flex-wrap: wrap; gap: .5em 1em; }
+.card { min-width: 0; overflow-wrap: anywhere; }
+.grid td, .grid table td:first-child, .grid th, .grid kbd { white-space: normal; }
+.grid td:first-child { width: auto; }
+.grid pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media screen and (max-width: 1000px) {
+  .grid { grid-template-columns: 1fr; }
+  .grid > .card { grid-column: 1; }
+}
+@media screen and (max-width: 560px) {
+  body { padding: 12px; }
+  .grid td, .grid th { padding-inline: 5px; }
+  .grid .wide tr:has(> td:nth-child(6)) { display: grid; grid-template-columns: 1fr 2fr; }
+  .grid .wide:has(tr > td:nth-child(6)), .grid .wide:has(tr > td:nth-child(6)) tbody { display: block; }
+}
+@media print {
+  body { background: white; color: black; padding: 0; font-size: 10pt; }
+  .grid { display: block; }
+  .grid > .card { margin-block: 8pt; background: white; overflow: visible; break-inside: auto; }
+  .card-header { break-after: avoid; }
+  tr { break-inside: avoid; }
+  header *, footer *, .card * { color: #222 !important; }
+  .card kbd, .card pre, .card-header, .card .divider td { background: #f4f4f4; }
+}
