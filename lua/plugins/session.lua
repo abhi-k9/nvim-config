@@ -75,6 +75,11 @@ end
 
 -- Only layouts that a mid-session save actually closed are reopened.
 local reopen_dapui_after_save
+local function active_debug_session()
+  local dap = package.loaded.dap
+  if type(dap) == "table" and type(dap.session) == "function" then return dap.session() end
+end
+
 local scope_restore_failed = false
 
 -- Filetypes the post-restore rescue pass never re-lists (see post_restore).
@@ -206,9 +211,7 @@ return {
         -- An unused debugger must stay unloaded during save/quit.
         local dapui, dap = package.loaded.dapui, package.loaded.dap
         local ok_ui = type(dapui) == "table" and type(dapui.close) == "function"
-        local debugging = type(dap) == "table"
-          and type(dap.session) == "function"
-          and dap.session() ~= nil
+        local session = active_debug_session()
         local quitting = vim.v.exiting ~= vim.NIL
         reopen_dapui_after_save = nil
         if ok_ui and not quitting then
@@ -234,7 +237,7 @@ return {
               opened[#opened + 1] = { layout = i, tab = tab }
             end
           end
-          reopen_dapui_after_save = { layouts = opened, debugging = debugging }
+          reopen_dapui_after_save = { layouts = opened, session = session }
         end
         local function is_dap_buf(buf)
           -- A regular file can legitimately contain "[dap-" in its path.
@@ -251,7 +254,7 @@ return {
           -- Quitting: terminate the debuggee (tears down [dap-terminal];
           -- asynchronous, hence the wipe below), then force-wipe every
           -- [dap-*] buffer so the session script can't try to recreate one.
-          if debugging then pcall(dap.terminate) end
+          if session then pcall(dap.terminate) end
           for _, buf in ipairs(vim.api.nvim_list_bufs()) do
             if is_dap_buf(buf) then pcall(vim.api.nvim_buf_delete, buf, { force = true }) end
           end
@@ -284,25 +287,21 @@ return {
         local saved = reopen_dapui_after_save
         reopen_dapui_after_save = nil
         if not saved then return end
-        local dapui, dap = package.loaded.dapui, package.loaded.dap
+        local dapui = package.loaded.dapui
         if type(dapui) ~= "table" or type(dapui.open) ~= "function" then return end
-        -- A debuggee may have exited during save; do not reopen panels that
-        -- its termination handler just closed.
-        if
-          saved.debugging
-          and (type(dap) ~= "table" or type(dap.session) ~= "function" or not dap.session())
-        then
-          return
-        end
         local previous_win = vim.api.nvim_get_current_win()
         -- Opening a higher-index layout makes dapui rebuild lower ones in
         -- the current tab. Restore in reverse order to preserve their tabs.
         for i = #saved.layouts, 1, -1 do
+          if active_debug_session() ~= saved.session then break end
           local entry = saved.layouts[i]
           if vim.api.nvim_tabpage_is_valid(entry.tab) then
             pcall(function()
               vim.api.nvim_set_current_tabpage(entry.tab)
-              dapui.open({ layout = entry.layout })
+              -- TabEnter hooks can also change the focused debug session.
+              if active_debug_session() == saved.session then
+                dapui.open({ layout = entry.layout })
+              end
             end)
           end
         end
