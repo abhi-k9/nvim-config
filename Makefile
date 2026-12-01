@@ -76,9 +76,10 @@ fmt-check:
 
 # Fail if the docs have drifted from the code (README tree, keymaps, user
 # commands, plugin list, version floor, template pairs; see the script
-# header). Pure POSIX shell, no Neovim — the same gate the pre-commit hook runs.
+# header), then exercise the shell guard with disposable Python test fixtures.
 check-docs:
 	sh scripts/check-docs.sh
+	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s tests -p "docs_guard_test.py"
 
 check: lint fmt-check
 	$(MAKE) -C scoper.nvim lint fmt-check
