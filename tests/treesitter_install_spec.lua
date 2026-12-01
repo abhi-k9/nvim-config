@@ -1,9 +1,11 @@
 describe("on-demand parser installation", function()
   local original_ts, original_add, original_executable, original_notify, original_auto_install
   local attempts, notes, installed, result, task_error, fake_time, original_time
-  local buf, previous_cc
+  local buf, second, previous_cc
+  local on_install
 
   before_each(function()
+    second, on_install = nil, nil
     original_auto_install, vim.g.treesitter_auto_install = vim.g.treesitter_auto_install, true
     original_ts = package.loaded["nvim-treesitter"]
     original_add = vim.treesitter.language.add
@@ -34,7 +36,10 @@ describe("on-demand parser installation", function()
       install = function(languages)
         -- The config callback below also schedules its startup-list install;
         -- count only this test's synthetic on-demand parser.
-        if vim.tbl_contains(languages, "audit_parser") then attempts = attempts + 1 end
+        if vim.tbl_contains(languages, "audit_parser") then
+          attempts = attempts + 1
+          if on_install then return on_install() end
+        end
         return {
           await = function(_, callback)
             callback(task_error, result)
@@ -56,6 +61,7 @@ describe("on-demand parser installation", function()
 
   after_each(function()
     vim.g.treesitter_auto_install = original_auto_install
+    if second then vim.api.nvim_buf_delete(second, { force = true }) end
     pcall(vim.api.nvim_buf_delete, buf, { force = true })
     package.loaded["nvim-treesitter"] = original_ts
     vim.treesitter.language.add = original_add
@@ -70,6 +76,102 @@ describe("on-demand parser installation", function()
       return false
     end)
   end
+
+  local function hold_requests()
+    local callbacks = {}
+    on_install = function()
+      return {
+        await = function(_, callback)
+          callbacks[#callbacks + 1] = callback
+        end,
+      }
+    end
+    return callbacks
+  end
+
+  it("requests a missing parser once across restored buffers that missed FileType", function()
+    second = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_buf_call(second, function()
+      vim.cmd("noautocmd setlocal filetype=audit_parser")
+    end)
+    hold_requests()
+    vim.api.nvim_exec_autocmds("SessionLoadPost", { group = "user_treesitter_session" })
+    vim.wait(20)
+    local restored = attempts
+    filetype()
+    assert.equals(1, attempts)
+    assert.equals(1, restored)
+  end)
+
+  for _, stage in ipairs({ "install", "await" }) do
+    it("retries after a synchronous " .. stage .. " exception", function()
+      on_install = function()
+        local function fail()
+          error(stage .. " exception")
+        end
+        if stage == "install" then fail() end
+        return { await = fail }
+      end
+      filetype()
+      fake_time = fake_time + 299
+      filetype()
+      assert.equals(1, attempts)
+      on_install = nil
+      fake_time = fake_time + 2
+      filetype()
+      assert.equals(2, attempts)
+      assert.is_truthy(table.concat(notes, "\n"):find(stage .. " exception", 1, true))
+    end)
+  end
+
+  it("releases startup ownership when the batch throws with a buffer waiting", function()
+    on_install = function()
+      error("startup exception")
+    end
+    dofile(vim.fn.getcwd() .. "/lua/plugins/treesitter.lua")[1].config(
+      nil,
+      { parsers = { "audit_parser" } }
+    )
+    -- Settle the startup batch after a buffer has requested its parser.
+    vim.api.nvim_exec_autocmds("FileType", { buffer = buf, group = "user_treesitter" })
+    vim.wait(20)
+    assert.equals(1, attempts)
+    assert.is_truthy(table.concat(notes, "\n"):find("startup exception", 1, true))
+    on_install = nil
+    filetype()
+    assert.equals(1, attempts)
+    fake_time = fake_time + 301
+    filetype()
+    assert.equals(2, attempts)
+  end)
+
+  it("settles a repeated failure callback once", function()
+    local callbacks = hold_requests()
+    filetype()
+    notes = {}
+    callbacks[1]("first failure", false)
+    callbacks[1]("duplicate failure", false)
+    vim.wait(20)
+    assert.equals(1, #notes)
+    assert.is_truthy(notes[1]:find("first failure", 1, true))
+  end)
+
+  it("ignores an old completion while the new setup owns a pending install", function()
+    local callbacks = hold_requests()
+    filetype()
+    dofile(vim.fn.getcwd() .. "/lua/plugins/treesitter.lua")[1].config(nil, { parsers = { "lua" } })
+    filetype()
+    assert.equals(2, attempts)
+    notes = {}
+    callbacks[1]("stale failure", false)
+    filetype()
+    assert.same({}, notes)
+    assert.equals(2, attempts)
+    callbacks[2]("current failure", false)
+    vim.wait(20)
+    assert.equals(1, #notes)
+    assert.is_truthy(notes[1]:find("current failure", 1, true))
+  end)
 
   it("backs off when the installer returns false without throwing", function()
     filetype()
