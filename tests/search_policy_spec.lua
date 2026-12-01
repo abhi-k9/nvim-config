@@ -97,10 +97,54 @@ describe("search and session policies", function()
     assert.matches(" %-e$", opts.rg_opts)
   end)
 
+  it("passes literal exclusions and a dash-leading query through both grep backends", function()
+    vim.fn.mkdir(".git", "p")
+    vim.fn.writefile({ "ignored.txt" }, ".gitignore")
+    for _, dir in ipairs({ "[vendor]", "build cache" }) do
+      vim.fn.mkdir("src/" .. dir, "p")
+      vim.fn.writefile({ "-needle excluded" }, "src/" .. dir .. "/hit.txt")
+      vim.fn.writefile({ "-needle kept" }, dir)
+    end
+    vim.fn.writefile({ "-needle kept" }, "ignored.txt")
+    vim.fn.writefile({ "-needle hidden" }, ".hidden.txt")
+    Settings.configure({
+      search = {
+        hidden = false,
+        respect_gitignore = false,
+        exclude_dirs = { "[vendor]", "build cache" },
+      },
+    })
+
+    local grep = Search.telescope_options("grep")
+    assert.is_function(grep.additional_args)
+    local argv = vim.list_extend({ "rg", "--files-with-matches" }, grep.additional_args())
+    vim.list_extend(argv, { "--", "-needle", "." })
+    local result = vim.system(argv, { text = true }):wait()
+    assert.equals(0, result.code, result.stderr)
+    local files =
+      vim.split(result.stdout:gsub("\\", "/"):gsub("\r", ""), "\n", { trimempty = true })
+    table.sort(files)
+    assert.same({ "./[vendor]", "./build cache", "./ignored.txt" }, files)
+
+    local opts = Search.fzf_options("grep")
+    assert.is_string(opts.rg_opts)
+    assert.matches(" %-e$", opts.rg_opts)
+    local rows = vim.fn.systemlist("rg " .. opts.rg_opts .. " -needle .")
+    assert.equals(0, vim.v.shell_error, vim.inspect(rows))
+    local matches = {}
+    for _, row in ipairs(rows) do
+      local plain = row:gsub("\27%[[0-9;]*m", ""):gsub("\\", "/")
+      matches[#matches + 1] = assert(plain:match("^(.-):1:1:%-needle kept$"), plain)
+    end
+    table.sort(matches)
+    assert.same(files, matches)
+  end)
+
   it("keeps same-named files when fd excludes literal directories", function()
     local actual_executable = vim.fn.executable
-    if actual_executable("fd") ~= 1 then
-      pending("fd is required for this backend check")
+    local finder = actual_executable("fd") == 1 and "fd" or "fdfind"
+    if actual_executable(finder) ~= 1 then
+      pending("fd or fdfind is required for this backend check")
       return
     end
     local project = root .. "/project"
@@ -114,7 +158,7 @@ describe("search and session policies", function()
     local ok, command = pcall(Search.find_command, Search.visibility("telescope", "find"))
     vim.fn.executable = actual_executable
     assert.is_true(ok, command)
-    assert.equals("fd", command[1])
+    assert.equals(finder, command[1])
     local result = vim.system(command, { cwd = project, text = true }):wait()
     assert.equals(0, result.code, result.stderr)
     assert.equals("node_modules", result.stdout:gsub("[\r\n]+$", ""))

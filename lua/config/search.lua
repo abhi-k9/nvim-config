@@ -57,30 +57,33 @@ local function directory_glob(name)
   return "**/" .. name:gsub("([*?%[%]{}\\])", "\\%1") .. "/**"
 end
 
+local function policy_args(policy, executable)
+  local args = {}
+  if policy.hidden then args[#args + 1] = "--hidden" end
+  if not policy.respect_gitignore then args[#args + 1] = "--no-ignore" end
+  if policy.follow_links then args[#args + 1] = "--follow" end
+  for _, name in ipairs(policy.exclude_dirs) do
+    local glob = directory_glob(name)
+    if executable == "rg" then
+      args[#args + 1] = "--glob=!" .. glob
+    else
+      args[#args + 1] = "--exclude"
+      args[#args + 1] = glob
+    end
+  end
+  return args
+end
+
 function M.find_command(policy)
   if vim.fn.executable("rg") == 1 then
-    local command = { "rg", "--files", "--color=never" }
-    if policy.hidden then command[#command + 1] = "--hidden" end
-    if not policy.respect_gitignore then command[#command + 1] = "--no-ignore" end
-    if policy.follow_links then command[#command + 1] = "--follow" end
-    -- Exact directory-component filtering also runs on parsed entries. At
-    -- source use escaped glob metacharacters for names such as [vendor].
-    for _, name in ipairs(policy.exclude_dirs) do
-      command[#command + 1] = "--glob=!" .. directory_glob(name)
-    end
-    return command
+    return vim.list_extend({ "rg", "--files", "--color=never" }, policy_args(policy, "rg"))
   end
   for _, executable in ipairs({ "fd", "fdfind" }) do
     if vim.fn.executable(executable) == 1 then
-      local command = { executable, "--type", "f", "--color", "never" }
-      if policy.hidden then command[#command + 1] = "--hidden" end
-      if not policy.respect_gitignore then command[#command + 1] = "--no-ignore" end
-      if policy.follow_links then command[#command + 1] = "--follow" end
-      for _, name in ipairs(policy.exclude_dirs) do
-        command[#command + 1] = "--exclude"
-        command[#command + 1] = directory_glob(name)
-      end
-      return command
+      return vim.list_extend(
+        { executable, "--type", "f", "--color", "never" },
+        policy_args(policy, executable)
+      )
     end
   end
 end
@@ -95,14 +98,7 @@ function M.telescope_options(kind)
     file_ignore_patterns = M.component_patterns(policy.exclude_dirs),
     find_command = kind == "find" and M.find_command(policy) or nil,
     additional_args = kind == "grep" and function()
-      local args = {}
-      if policy.hidden then args[#args + 1] = "--hidden" end
-      if not policy.respect_gitignore then args[#args + 1] = "--no-ignore" end
-      if policy.follow_links then args[#args + 1] = "--follow" end
-      for _, name in ipairs(policy.exclude_dirs) do
-        args[#args + 1] = "--glob=!" .. directory_glob(name)
-      end
-      return args
+      return policy_args(policy, "rg")
     end or nil,
   }
 end
@@ -124,13 +120,18 @@ function M.fzf_options(kind)
     end
   else
     local escape = require("fzf-lua.libuv").shellescape
-    local args =
-      { "--column --line-number --no-heading --color=always --smart-case --max-columns=4096" }
-    if policy.hidden then args[#args + 1] = "--hidden" end
-    if not policy.respect_gitignore then args[#args + 1] = "--no-ignore" end
-    if policy.follow_links then args[#args + 1] = "--follow" end
-    for _, name in ipairs(policy.exclude_dirs) do
-      args[#args + 1] = escape("--glob=!" .. directory_glob(name))
+    local args = {
+      "--column",
+      "--line-number",
+      "--no-heading",
+      "--color=always",
+      "--smart-case",
+      "--max-columns=4096",
+    }
+    for _, arg in ipairs(policy_args(policy, "rg")) do
+      -- fzf-lua toggles bare flags in this shell string. Quote the glob tokens,
+      -- which contain shell metacharacters and user-supplied directory names.
+      args[#args + 1] = vim.startswith(arg, "--glob=") and escape(arg) or arg
     end
     -- Preserve the backend's required end marker: dash-leading queries remain patterns.
     args[#args + 1] = "-e"
