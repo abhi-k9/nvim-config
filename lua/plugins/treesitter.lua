@@ -143,6 +143,23 @@ return {
       local function current_setup()
         return #vim.api.nvim_get_autocmds({ id = filetype_handler }) > 0
       end
+      -- Both the task and its registration can fail before an async callback.
+      -- Deliver only the first result, and only to the setup that requested it.
+      local function install(languages, done)
+        local settled = false
+        local function finish(err, success)
+          if settled then return end
+          settled = true
+          vim.schedule(function()
+            if current_setup() then done(err, success) end
+          end)
+        end
+        local ok, err = pcall(function()
+          ts.install(languages):await(finish)
+        end)
+        if not ok then finish(err, false) end
+      end
+
       local state = {} -- lang -> { status = "pending" | "failed" | "unavailable", at = os.time() }
       local RETRY_AFTER = 300
       -- The startup batch owns its selected languages until it completes. The
@@ -158,25 +175,28 @@ return {
         end
         vim.defer_fn(function()
           if not current_setup() then return end
-          ts.install(opts.parsers):await(function()
-            vim.schedule(function()
-              if not current_setup() then return end
-              startup = {}
-              for buf, lang in pairs(waiting) do
-                if
-                  vim.api.nvim_buf_is_loaded(buf)
-                  and not vim.b[buf].big_file
-                  and vim.treesitter.language.get_lang(vim.bo[buf].filetype) == lang
-                then
-                  if vim.treesitter.language.add(lang) then
-                    attach(buf)
-                  else
-                    state[lang] = { status = "failed", at = os.time() }
-                  end
+          install(opts.parsers, function(err)
+            if err then
+              vim.notify(
+                "Treesitter: startup parser install failed: " .. tostring(err),
+                vim.log.levels.WARN
+              )
+            end
+            startup = {}
+            for buf, lang in pairs(waiting) do
+              if
+                vim.api.nvim_buf_is_loaded(buf)
+                and not vim.b[buf].big_file
+                and vim.treesitter.language.get_lang(vim.bo[buf].filetype) == lang
+              then
+                if vim.treesitter.language.add(lang) then
+                  attach(buf)
+                else
+                  state[lang] = { status = "failed", at = os.time() }
                 end
               end
-              waiting = {}
-            end)
+            end
+            waiting = {}
           end)
         end, 0)
       end
@@ -204,43 +224,44 @@ return {
         end
         state[lang] = { status = "pending", at = os.time() }
         vim.notify(("Treesitter: installing the %s parser…"):format(lang))
-        ts.install({ lang }):await(function(err, success)
-          vim.schedule(function()
-            if not current_setup() then return end
-            -- Failed downloads/builds return false without throwing, so
-            -- the task's error argument alone does not establish success.
-            if err or not success then
-              state[lang] = { status = "failed", at = os.time() }
-              vim.notify(
-                ("Treesitter: %s parser install failed: %s\nRetried on the next %s buffer after %d minutes, or run :TSInstall %s."):format(
-                  lang,
-                  tostring(err or "parser download or build failed (see :messages)"),
-                  ft,
-                  RETRY_AFTER / 60,
-                  lang
-                ),
-                vim.log.levels.WARN
-              )
-              return
+        install({ lang }, function(err, success)
+          -- Failed downloads/builds return false without throwing, so
+          -- the task's error argument alone does not establish success.
+          if err or not success then
+            state[lang] = { status = "failed", at = os.time() }
+            vim.notify(
+              ("Treesitter: %s parser install failed: %s\nRetried on the next %s buffer after %d minutes, or run :TSInstall %s."):format(
+                lang,
+                tostring(err or "parser download or build failed (see :messages)"),
+                ft,
+                RETRY_AFTER / 60,
+                lang
+              ),
+              vim.log.levels.WARN
+            )
+            return
+          end
+          state[lang] = nil
+          for _, b in ipairs(vim.api.nvim_list_bufs()) do
+            if
+              vim.api.nvim_buf_is_loaded(b)
+              and vim.treesitter.language.get_lang(vim.bo[b].filetype) == lang
+            then
+              attach(b)
             end
-            state[lang] = nil
-            for _, b in ipairs(vim.api.nvim_list_bufs()) do
-              if
-                vim.api.nvim_buf_is_loaded(b)
-                and vim.treesitter.language.get_lang(vim.bo[b].filetype) == lang
-              then
-                attach(b)
-              end
-            end
-          end)
+          end
         end)
+      end
+
+      local function on_filetype(buf)
+        attach(buf)
+        if not vim.b[buf].big_file then maybe_install(buf) end
       end
 
       filetype_handler = vim.api.nvim_create_autocmd("FileType", {
         group = vim.api.nvim_create_augroup("user_treesitter", { clear = true }),
         callback = function(args)
-          attach(args.buf)
-          if not vim.b[args.buf].big_file then maybe_install(args.buf) end
+          on_filetype(args.buf)
         end,
       })
 
@@ -254,7 +275,9 @@ return {
           vim.schedule(function()
             if not current_setup() then return end
             for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-              if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].filetype ~= "" then attach(buf) end
+              if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].filetype ~= "" then
+                on_filetype(buf)
+              end
             end
           end)
         end,
