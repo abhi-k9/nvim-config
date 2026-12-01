@@ -25,6 +25,54 @@ local function save_stamp(path, now)
   return not not ok
 end
 
+-- Concurrent first starts can both need to create the same missing parents.
+local function ensure_dir(path)
+  local ok, _, code = vim.uv.fs_mkdir(path, 448)
+  if code == "ENOENT" then
+    local parent = vim.fs.dirname(path)
+    if parent and parent ~= path and ensure_dir(parent) then
+      ok, _, code = vim.uv.fs_mkdir(path, 448)
+    end
+  end
+  return ok or code == "EEXIST"
+end
+
+-- Publish a *populated* directory. Rename can never replace a nonempty
+-- directory, and rmdir cannot remove one. Only the winner's marker name is
+-- ever unlinked, even if cleanup resumes several acquisitions later.
+local function release(dir, marker)
+  vim.uv.fs_rmdir(dir .. "/" .. marker)
+  vim.uv.fs_rmdir(dir)
+end
+
+local function acquire(dir)
+  local function recover()
+    local entries = vim.uv.fs_scandir(dir)
+    if not entries then return false end
+    local marker = vim.uv.fs_scandir_next(entries)
+    if not marker then
+      vim.uv.fs_rmdir(dir)
+    elseif marker:match("^owner%-%x+$") then
+      local stat = vim.uv.fs_lstat(dir .. "/" .. marker)
+      if stat and math.abs(os.time() - stat.mtime.sec) > 60 then release(dir, marker) end
+    end
+    return true
+  end
+
+  if recover() then return nil, true end
+  local id = vim.uv.random(16)
+  if not id then return end
+  local marker = "owner-" .. vim.text.hexencode(id)
+  local staging = vim.uv.fs_mkdtemp(dir .. "-XXXXXX")
+  if not staging then return end
+  if vim.uv.fs_mkdir(staging .. "/" .. marker, 448) then
+    if vim.uv.fs_rename(staging, dir) then return marker end
+    vim.uv.fs_rmdir(staging .. "/" .. marker)
+  end
+  vim.uv.fs_rmdir(staging)
+  return nil, recover()
+end
+
 function M.check()
   if checking or #vim.api.nvim_list_uis() == 0 then return end
   local days = vim.g.tooling_reminder_days
@@ -40,20 +88,18 @@ function M.check()
     return
   end
 
-  -- Serialize simultaneous editor starts. A stale lease is cleared after a
-  -- minute; the next focus/start retries, including after an interrupted write.
-  local made = pcall(vim.fn.mkdir, dir, "p")
-  local lock = path .. ".lock"
-  local fd = made and vim.uv.fs_open(lock, "wx", 384)
-  if not fd then
-    local stat = vim.uv.fs_lstat(lock)
-    if stat and stat.type == "file" then
-      -- A copied state directory or clock correction can date a lease in
-      -- the future. It must not block review prompts until that date.
-      if math.abs(now - stat.mtime.sec) > 60 then vim.uv.fs_unlink(lock) end
-      return
-    end
+  -- Honor a live legacy file. Expired legacy files can be left in place:
+  -- old editors and new editors never delete each other's claim names.
+  local legacy = vim.uv.fs_lstat(path .. ".lock")
+  if legacy and legacy.type == "file" and math.abs(os.time() - legacy.mtime.sec) <= 60 then
+    return
   end
+  local lease = path .. ".lease"
+  local marker, busy
+  if ensure_dir(dir) then
+    marker, busy = acquire(lease)
+  end
+  if busy then return end
   checking = true
   local ok, err = pcall(function()
     -- Another process may have sent the reminder while we acquired the lease.
@@ -62,7 +108,7 @@ function M.check()
       shown = last
       return
     end
-    local saved = fd and save_stamp(path, now)
+    local saved = marker and save_stamp(path, now)
     shown = now
     local message = "Tooling health review due: run :checkhealth config to review missing tools, "
       .. "skipped integrations, and version warnings."
@@ -71,10 +117,7 @@ function M.check()
     end
     vim.notify(message, vim.log.levels.INFO, { title = "Tooling health reminder" })
   end)
-  if fd then
-    vim.uv.fs_close(fd)
-    vim.uv.fs_unlink(lock)
-  end
+  if marker then release(lease, marker) end
   checking = false
   if not ok then error(err) end
 end

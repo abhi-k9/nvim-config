@@ -13,7 +13,7 @@ describe("periodic tooling health reminder", function()
     stdpath, uis, notify, time, rename =
       vim.fn.stdpath, vim.api.nvim_list_uis, vim.notify, os.time, vim.uv.fs_rename
     interval = vim.g.tooling_reminder_days
-    dir, now, messages = vim.fn.tempname(), 1800000000, {}
+    dir, now, messages = vim.fs.normalize(vim.fn.tempname()), time(), {}
     vim.fn.mkdir(dir, "p")
     vim.fn.stdpath = function(kind)
       return kind == "state" and dir or stdpath(kind)
@@ -100,62 +100,113 @@ describe("periodic tooling health reminder", function()
     assert.equals(1, #messages)
   end)
 
-  it("recovers an interrupted lease on the next check", function()
-    local path = dir .. "/tooling-reminder.lock"
-    vim.fn.writefile({ "" }, path)
-    vim.uv.fs_utime(path, now - 61, now - 61)
-    reminder.check()
-    assert.same({}, messages)
-    assert.is_nil(vim.uv.fs_stat(path))
+  it("recovers abandoned claims after interruption or clock correction", function()
+    local lease = dir .. "/tooling-reminder.lease"
+    for _, offset in ipairs({ -61, 30 * DAY }) do
+      reload()
+      local marker = lease .. "/owner-abcd"
+      vim.fn.mkdir(marker, "p")
+      assert(vim.uv.fs_utime(marker, now + offset, now + offset))
+      reminder.check()
+      assert.is_nil(vim.uv.fs_lstat(lease))
+      reminder.check()
+      assert.equals(tostring(now), vim.fn.readfile(dir .. "/tooling-reminder")[1])
+      now = now + 31 * DAY
+    end
+    assert.equals(2, #messages)
+  end)
+
+  it("ignores an expired legacy lock when the stamp is due", function()
+    local legacy = dir .. "/tooling-reminder.lock"
+    vim.fn.writefile({}, legacy)
+    assert(vim.uv.fs_utime(legacy, now - 61, now - 61))
     reminder.check()
     assert.equals(1, #messages)
   end)
 
-  -- Opt in to assert the ownership guarantee while the lease protocol is under review.
-  local race_it = vim.env.NVIM_TEST_REMINDER_LOCK_RACE == "1" and it or pending
-  race_it("leaves a successor's lock intact when a delayed holder resumes cleanup", function()
-    local lock = dir .. "/tooling-reminder.lock"
-    local open, close = vim.uv.fs_open, vim.uv.fs_close
-    local original_fd
-    vim.uv.fs_open = function(path, ...)
-      local fd, err, code = open(path, ...)
-      if path == lock and fd then original_fd = fd end
-      return fd, err, code
-    end
-    -- Keep the stamp due so a second editor takes the ordinary recovery path.
-    vim.uv.fs_rename = function()
-      return nil, "simulated stamp failure"
-    end
-    vim.uv.fs_close = function(fd)
-      local result = close(fd)
-      if fd == original_fd then
-        original_fd = nil
-        assert(vim.uv.fs_utime(lock, now - 61, now - 61))
-        reload()
-        reminder.check()
-        assert.is_nil(vim.uv.fs_lstat(lock))
-        local successor = assert(open(lock, "wx", 384))
-        assert.equals(9, vim.uv.fs_write(successor, "successor", 0))
-        assert(close(successor))
-        assert.same({ "successor" }, vim.fn.readfile(lock))
+  it("judges the observed claim against the current clock after a delayed check", function()
+    local lease = dir .. "/tooling-reminder.lease"
+    local marker = lease .. "/owner-cafe"
+    local scan = vim.uv.fs_scandir
+    vim.uv.fs_scandir = function(path)
+      if path == lease then
+        now = now + 120
+        vim.fn.mkdir(marker, "p")
+        assert(vim.uv.fs_utime(marker, now, now))
       end
-      return result
+      return scan(path)
     end
     local ok, err = pcall(reminder.check)
-    vim.uv.fs_open, vim.uv.fs_close = open, close
+    vim.uv.fs_scandir = scan
     assert.is_true(ok, tostring(err))
-    assert.equals(1, #messages)
-    assert.is_truthy(vim.uv.fs_lstat(lock), "original cleanup removed the successor's lock")
-    assert.same({ "successor" }, vim.fn.readfile(lock))
+    assert.is_truthy(vim.uv.fs_stat(marker))
+    assert.same({}, messages)
   end)
 
-  it("recovers a future-dated lease after a clock correction", function()
-    local path = dir .. "/tooling-reminder.lock"
-    vim.fn.writefile({ "" }, path)
-    vim.uv.fs_utime(path, now + 30 * DAY, now + 30 * DAY)
-    reminder.check()
-    reminder.check()
-    assert.equals(1, #messages)
+  it("protects the successor from both delayed cleanup and a delayed stale reaper", function()
+    local stamp = dir .. "/tooling-reminder"
+    local lease = stamp .. ".lease"
+    local rmdir = vim.uv.fs_rmdir
+    local original, stale_reader, reaper, successor
+    local function editor()
+      reload()
+      return coroutine.create(reminder.check)
+    end
+    local function resume(thread, expected)
+      local ok, value = coroutine.resume(thread)
+      assert.is_true(ok, tostring(value))
+      assert.equals(expected, value)
+    end
+    vim.uv.fs_rename = function(from, to)
+      if coroutine.running() == original and to == stamp then
+        return nil, "simulated stamp failure"
+      end
+      local ok, err = rename(from, to)
+      if ok and coroutine.running() == successor and to == lease then
+        coroutine.yield("published")
+      end
+      return ok, err
+    end
+    vim.uv.fs_rmdir = function(path)
+      if coroutine.running() == original and vim.fs.dirname(path) == lease then
+        coroutine.yield("cleanup")
+      end
+      if coroutine.running() == stale_reader and vim.fs.dirname(path) == lease then
+        coroutine.yield("stale")
+      end
+      if coroutine.running() == reaper and path == lease then coroutine.yield("empty") end
+      return rmdir(path)
+    end
+    local ok, err = pcall(function()
+      original = editor()
+      resume(original, "cleanup")
+      local first = vim.fn.readdir(lease)[1]
+      assert(vim.uv.fs_utime(lease .. "/" .. first, now - 61, now - 61))
+      stale_reader = editor()
+      resume(stale_reader, "stale")
+      reaper = editor()
+      resume(reaper, "empty")
+      resume(editor()) -- recover the abandoned empty directory
+      successor = editor()
+      resume(successor, "published")
+      local claim = vim.fn.readdir(lease)
+      assert.equals(1, #claim)
+      assert.is_not.equal(first, claim[1])
+      resume(original)
+      resume(stale_reader)
+      resume(reaper)
+      assert.same(claim, vim.fn.readdir(lease))
+      resume(editor()) -- a third starter must defer before the successor saves
+      assert.equals(1, #messages)
+      assert.is_truthy(messages[1].text:find("could not be saved", 1, true))
+      assert.is_nil(vim.uv.fs_stat(stamp))
+      resume(successor)
+      resume(editor())
+      assert.equals(2, #messages)
+      assert.equals(tostring(now), vim.fn.readfile(stamp)[1])
+    end)
+    vim.uv.fs_rmdir = rmdir
+    assert.is_true(ok, tostring(err))
   end)
 
   it("still reminds once when saving fails and cleans up temporary files", function()
