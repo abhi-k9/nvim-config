@@ -105,19 +105,31 @@ function M.redact(v, redact_all, ancestors)
     return v
   end
   ancestors = ancestors or {}
-  if ancestors[v] then return "<cycle>" end
-  ancestors[v] = true
-  local out = {}
-  for k, val in pairs(v) do
-    local hide = redact_all or secret_key(k)
-    if type(val) == "table" then
-      out[k] = M.redact(val, hide or k == "env", ancestors)
-    else
-      out[k] = hide and "<redacted>" or val
+  local public, hidden = {}, {}
+  local function copy(input, hide_all)
+    if ancestors[input] then return "<cycle>", true end
+    local cache = hide_all and hidden or public
+    if cache[input] then return cache[input] end
+
+    ancestors[input] = true
+    local out, has_cycle = {}, false
+    for k, val in pairs(input) do
+      local hide = hide_all or secret_key(k)
+      if type(val) == "table" then
+        local child, cyclic = copy(val, hide or k == "env")
+        out[k] = child
+        if cyclic then has_cycle = true end
+      else
+        out[k] = hide and "<redacted>" or val
+      end
     end
+    ancestors[input] = nil
+    -- A back-edge depends on the entry path. Only acyclic copies can be
+    -- reused under a different parent with the same redaction policy.
+    if not has_cycle then cache[input] = out end
+    return out, has_cycle
   end
-  ancestors[v] = nil
-  return out
+  return (copy(v, redact_all))
 end
 
 -- opts.raw: write the DAP section without redaction.

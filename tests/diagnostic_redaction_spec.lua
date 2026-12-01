@@ -26,3 +26,109 @@ describe("diagnostic redaction of shared tables", function()
     assert.is_true(shared.self == shared and public.public == shared and private.env == shared)
   end)
 end)
+
+local function layered()
+  local t = { label = "shared" }
+  for _ = 1, 15 do
+    t = { a = t, b = t }
+  end
+  return t
+end
+
+local function count_tables(root)
+  local seen = {}
+  local function visit(value)
+    if type(value) ~= "table" or seen[value] then return end
+    seen[value] = true
+    for _, child in pairs(value) do
+      visit(child)
+    end
+  end
+  visit(root)
+  return vim.tbl_count(seen)
+end
+
+describe("bounded diagnostic redaction", function()
+  it("copies each distinct table in a layered configuration once", function()
+    local input = layered()
+    local copy = redact(input)
+    assert.equals(16, count_tables(input))
+    assert.equals(16, count_tables(copy))
+    for _ = 1, 15 do
+      assert.is_true(copy ~= input and copy.a == copy.b)
+      input, copy = input.a, copy.a
+    end
+    copy.label = "changed"
+    assert.equals("shared", input.label)
+  end)
+
+  it("keeps public and env copies separate in either order", function()
+    local shared = { nested = { label = "public", token = "synthetic" } }
+    local public, private = { public = shared }, { env = shared }
+    for _, branches in ipairs({ { public, private }, { private, public } }) do
+      local result = redact(branches)
+      for i, branch in ipairs(branches) do
+        local copy = branch.public and result[i].public or result[i].env
+        assert.equals(branch.public and "public" or "<redacted>", copy.nested.label)
+        assert.equals("<redacted>", copy.nested.token)
+      end
+    end
+    assert.same({ nested = { label = "public", token = "synthetic" } }, shared)
+  end)
+
+  it("cuts only the back-edge when entering a cycle from either root", function()
+    local a, b = { label = "a" }, { label = "b" }
+    a.next, b.next = b, a
+    for _, roots in ipairs({ { a, b }, { b, a } }) do
+      local result = redact(roots)
+      for i, root in ipairs(roots) do
+        assert.same({
+          label = root.label,
+          next = { label = root.next.label, next = "<cycle>" },
+        }, result[i])
+      end
+    end
+    assert.is_true(a.next == b and b.next == a)
+  end)
+end)
+
+describe("diagnostic dump of a shared DAP configuration", function()
+  local dir, stdpath, dap
+  before_each(function()
+    dir, stdpath, dap = vim.fn.tempname(), vim.fn.stdpath, package.loaded.dap
+    vim.fn.stdpath = function(kind)
+      if kind == "log" then return dir end
+      return stdpath(kind)
+    end
+  end)
+
+  after_each(function()
+    vim.fn.stdpath, package.loaded.dap = stdpath, dap
+    vim.fn.delete(dir, "rf")
+  end)
+
+  it("renders shared references compactly and honors the raw command", function()
+    local config = layered()
+    package.loaded.dap = {
+      session = function()
+        return { adapter = { token = "synthetic-raw-token" }, config = config }
+      end,
+    }
+    for _, raw in ipairs({ false, true }) do
+      vim.cmd(raw and "DiagnosticDump!" or "DiagnosticDump")
+      local paths = vim.fn.globpath(dir, "diagnostic_*.txt", false, true)
+      assert.equals(1, #paths)
+      local text = table.concat(vim.fn.readfile(paths[1]), "\n")
+      vim.fn.delete(paths[1])
+      local dap_section = assert(text:match("===== DAP session =====\n(.-)\n\n===== Plugins"))
+      assert.is_truthy(
+        dap_section:find(
+          'token = "' .. (raw and "synthetic-raw-token" or "<redacted>") .. '"',
+          1,
+          true
+        )
+      )
+      assert.is_true(dap_section:match("\nconfig=(.*)$") == vim.inspect(config))
+    end
+  end)
+end)
