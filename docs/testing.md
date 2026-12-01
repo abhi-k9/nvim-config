@@ -1,0 +1,180 @@
+# Testing and development
+
+Run the commands below from the repository root unless a step names another directory.
+
+## Testing
+
+This config has a lightweight test suite to catch the kinds of breakage
+that show up after big refactors — "does my config still load?", "did I
+just add a duplicate `<leader>` keymap?" — plus regression specs for
+behaviour that was once broken.
+
+```bash
+make test         # config smoke test, keymap duplicates, behaviour specs
+make test-scoper  # scoper.nvim's own test suite
+make test-seed    # scripts/offline-seed.py: hostile seeds, install safety (Python, no Neovim)
+make lint         # luacheck init.lua lua/ scripts/ tests/
+make fmt-check    # stylua --check (this tree)
+make format       # stylua, both trees, in place
+make check        # luacheck + stylua --check over this tree AND scoper.nvim/ (lua/ plugin/ tests/)
+make check-docs   # doc-sync guards: repository layout, keymaps, commands, plugins, version floor, templates
+make check-actions # offline CI action pin guard and updater tests (Python)
+make ci           # check + check-docs + check-actions + test + test-scoper + test-seed
+make hooks        # enable the tracked pre-commit hook (one-time per clone)
+```
+
+Manually dispatch **Actions → CI → Run workflow** for the native Windows and
+macOS UI and offline-seed checks. The same dispatch runs a separate Windows
+job for live clangd reloads and CodeLLDB launches with a PDB. The **stress**
+checkbox adds 25 UI lifecycle cycles. See the [native checks guide](ci-troubleshooting.md#manual-native-smoke-and-stress-checks)
+for the job limits and local UI command.
+
+### Enforcement: CI + pre-commit hook
+
+These checks are now *enforced*, not just available:
+
+- **CI** — `.github/workflows/ci.yml` runs `make check` (luacheck + stylua,
+  both trees, scoper.nvim's `plugin/` included)
+  and `make check-docs` (the doc-sync guards) in one fast job, plus the
+  plenary specs: the full-config suite
+  (`make test`) on Ubuntu, and scoper.nvim's own suite on **both Ubuntu and
+  Windows** — the cheapest way to exercise `scoper/path.lua`'s drive-letter /
+  UNC / backslash handling on a real Windows box. `make test-seed` runs on
+  Ubuntu, Windows and macOS with the runner's own Python. Both spec jobs run on
+  Neovim `stable`; to test the `MIN_NVIM` floor in `init.lua` as well, add
+  `v0.12.0` to their `nvim:` matrix. CI runs the same targets as `make ci`
+  but not in the same environment (hosted runners with pinned StyLua and runner-specific
+  luacheck and tree-sitter CLI installations), so a green `make ci`
+  locally is a strong hint, not a guarantee.
+  Jobs have explicit 5–20 minute limits; the full-config test step has a
+  10 minute limit. Failures include bounded output in Actions annotations,
+  alongside the complete streamed job log.
+  The Windows Scoper job also exercises native DAP process spawning. The
+  Windows seed job executes an actual relocated distlib Python launcher using
+  the runner's bundled pip resource; it downloads no test packages.
+- **Pre-commit hook** — `.githooks/pre-commit` runs luacheck and
+  `stylua --check` on the **staged** content of each `*.lua` file (what
+  you're committing, not the working copy), then runs the doc-sync guards on a temporary checkout of the index.
+  The linters also use the staged settings for each tree. It's
+  version-controlled but off until you opt in per clone:
+  ```bash
+  make hooks     # == git config core.hooksPath .githooks
+  ```
+  If luacheck or stylua isn't installed, the hook says so and skips that
+  gate (CI still catches it); any gate *failing* blocks the commit (bypass
+  a one-off with `git commit --no-verify`).
+- **Formatting**: the tree is stylua-formatted and `make check` / CI
+  enforce it. Hand-aligned blocks are fenced with
+  `-- stylua: ignore start` / `-- stylua: ignore end`; put new columnar
+  tables inside such a pair. `make format` formats both trees.
+
+Run `make test` from the repository root (the harness resolves paths
+against the cwd); any checkout location works.
+Both suites exit nonzero if initialization fails. If a child editor fails during
+setup, the runner prints its traceback and stops that child before the spec runs. See the
+[CI troubleshooting guide](ci-troubleshooting.md#automatic-checks-execution-bounds-and-failure-visibility).
+Spec files run sequentially to avoid simultaneous full-config startups contending
+for plugin caches and short asynchronous UI deadlines. The test initializer
+disables automatic parser/tool provisioning in child processes; installer specs
+exercise controlled tasks instead of competing for shared build directories.
+
+CI actions are pinned to full commit SHAs. Their comments record the selected
+update tags; updates happen only when you run the updater with authenticated
+GitHub CLI access:
+
+```sh
+python3 scripts/update-ci-actions.py --dry-run
+python3 scripts/update-ci-actions.py
+# To move one action to a new major explicitly:
+python3 scripts/update-ci-actions.py --ref actions/checkout=v8
+make ci
+git diff -- .github/workflows/ci.yml
+```
+
+Commit and push the reviewed diff when ready. `--check` and `make check-actions`
+work offline. The updater supports block-style `uses` scalars in this workflow;
+it rejects unsupported forms and retains the file if resolution fails or a
+concurrent edit is detected. This pins the action source, while tools downloaded
+by actions, Mason and parser versions keep their existing update policies.
+
+What the suite covers:
+
+- **Smoke** (`tests/config_spec.lua`) — a headless Neovim boots `init.lua`
+  and the config reaches the end (mapleader set, lazy.nvim loaded, more
+  than 10 plugin specs parsed). The runner starts Neovim with
+  `--noplugin`, which would make lazy.nvim skip setup entirely, so
+  `tests/minimal_init.lua` turns `'loadplugins'` back on for it.
+- **Duplicate `<leader>` keymaps** — `tests/minimal_init.lua` wraps
+  `nvim_set_keymap` (the chokepoint every global mapping goes through)
+  during the config load and logs each `(mode, lhs)`; the spec adds every
+  lazy.nvim `keys` entry from lazy's own spec table. Two registrations of
+  one `<leader>` key in one mode fail the test — between keymaps.lua and
+  a plugin, or between two plugins. (lazy's own stub-then-real
+  re-registration of a key is recognised and not counted.) Blind spots:
+  buffer-local maps and maps a plugin sets inside its own `config()`.
+- **Behaviour** (`tests/behavior_spec.lua`) — regression specs for bugs
+  that were fixed, one `describe` block per area: buffer deletion that
+  keeps the window layout (including the pickers' shared delete action
+  and neo-tree's buffers view), the debugger fallback configurations,
+  keymaps and keymap hygiene, snippets, the Windows `tar` shim, startup
+  without plugins, fold persistence, and formatting. The `describe`
+  names in the file are the up-to-date list.
+- **Offline seed** (`tests/offline_seed_test.py`, `make test-seed`) —
+  Python `unittest`, in temporary folders only. Hostile seeds (`..` and
+  absolute paths, links out of the seed or written through, devices,
+  duplicates, size limits) must be refused with nothing written; `--force`
+  must move an existing `lazy/` aside instead of writing through a link;
+  a failed swap must roll back; checksum, lockfile and platform gates; and
+  the completeness check must fail, not pass, when Neovim crashes, hangs or
+  writes no report (a fake `nvim` stands in).
+
+`scoper.nvim/` has its own tests covering the pure-logic modules
+(`state`, `path`, `util`), plus specs for `pickers` (the `:find` path
+builder, ripgrep exclude quoting, grug-far path escaping, the fzf-lua,
+telescope and plain-Vim backends), `lsp` (the `compile_commands.json`
+scope filter, the per-project clangd `cmd`, and the restart logic: only
+this project's clangd, re-attached once it has exited), the `:Scoper*`
+commands and their completion, and `setup()` (options, following `:cd`
+through `DirChanged`). The Windows case-insensitivity rules run on every
+OS. Run them with `make test-scoper` from the repository root, or `make test`
+from inside `scoper.nvim/`. See [the Scoper README](../scoper.nvim/README.md) for what's
+covered.
+
+### Install the test runner
+
+See the [setup reference](setup-reference.md#optional) for luacheck and StyLua. Plenary.nvim — the busted-style runner the tests use —
+is fetched on the first run. The host uses its Lazy-managed fork for both
+plugins and tests. Standalone Scoper caches its pinned fork by revision.
+The runner keeps its own plugin, tool and
+Plenary caches under `stdpath("cache")/config-tests/`. Both suites use
+temporary config and state directories. The host suite copies the current
+checkout’s runtime files and lockfile there, so a cold install can update
+its copy safely. Run the documented test command from the checkout root.
+For a focused run, append a spec path to the Neovim command below, for
+example `tests/config_spec.lua`. An absent target or a directory without
+specs exits with an error. A warm local test cache can still contain the
+previous plugin revisions after a lockfile update. For a fresh run on Unix,
+use `XDG_CACHE_HOME="$(mktemp -d)" make test`. This leaves the old cache
+available and downloads a separate set of test dependencies. Alternatively,
+remove the dedicated `config-tests` directory after all test runs have exited
+and run the suite again.
+
+Without make (e.g. Windows), run the underlying commands from the repo
+root. In a POSIX shell, cmd.exe or PowerShell 7+:
+
+```sh
+nvim --headless --noplugin -u NONE -l scoper.nvim/tests/run.lua
+cd scoper.nvim && nvim --headless --noplugin -u NONE -l tests/run.lua && cd ..
+luacheck init.lua lua scripts tests
+stylua --check init.lua lua scripts tests
+```
+
+Windows PowerShell 5.1 has no `&&`, so the scoper line becomes:
+
+```powershell
+Push-Location scoper.nvim; nvim --headless --noplugin -u NONE -l tests/run.lua; Pop-Location
+```
+
+For the equivalent of `make check-docs`, run `sh scripts/check-docs.sh`
+with a POSIX shell such as Git Bash, then run
+`python -m unittest discover -s tests -p "docs_guard_test.py"` from the repository root.

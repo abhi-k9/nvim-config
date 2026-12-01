@@ -192,7 +192,7 @@ pgrep -l nvim                                    # check local instances
 rm -i -- '/exact/reviewed/swap.swp'
 ```
 
-**Before a "nuclear" reset** (README → Clearing caches, level 3, which
+**Before a "nuclear" reset** ([level 3 reset](../troubleshooting.md#level-3--nuclear-everything-except-config), which
 deletes the whole state folder): run `nvim --clean -r` first and recover
 anything marked "modified: YES". The reset deletes those changes with
 the rest.

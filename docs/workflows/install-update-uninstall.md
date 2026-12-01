@@ -30,7 +30,7 @@ next to your current config"). Inside Neovim, this shows the real paths:
 
 ## Clone directly into Neovim's config folder
 
-Install the [prerequisites](../../README.md#prerequisites), then quit Neovim
+Install the [prerequisites](../setup-reference.md#prerequisites), then quit Neovim
 before replacing an existing config. These commands use the default app name,
 `nvim`. If you set `NVIM_APPNAME` or override Windows `XDG_CONFIG_HOME`, use
 the path shown by `:echo stdpath('config')` instead.
@@ -90,7 +90,7 @@ another `nvim/` subfolder. Start Neovim and check:
 :echo stdpath('config')
 ```
 
-Then continue with the README's [first-time setup checklist](../../README.md#first-time-setup-checklist), step 3.
+Then continue with the [first-time setup checklist](../setup-reference.md#first-time-setup-checklist), step 3.
 
 ## Install from a zip
 
@@ -109,8 +109,7 @@ replace `HEAD` with the tested tag. Git packages the files committed at that
 revision, including its plugin lockfile. Offline dependencies travel separately
 in the seed built against that lockfile.
 
-1. Install the prerequisites (README, Prerequisites; there are per-platform
-   recipes there).
+1. Install the [prerequisites for your platform](../setup-reference.md#per-platform-install-recipes).
 2. If you already have a Neovim config, move it out of the way. If it came
    from another setup (a distribution, packer, vim-plug), move its data,
    state and cache aside too, so old plugins don't mix with these. Check that
@@ -150,7 +149,7 @@ in the seed built against that lockfile.
 
    Check that you have `~/.config/nvim/init.lua` (or
    `%LOCALAPPDATA%\nvim\init.lua`) and not `nvim/nvim/init.lua`.
-4. Start `nvim` and follow the README's First-time setup checklist.
+4. Start `nvim` and follow the [first-time setup checklist](../setup-reference.md#first-time-setup-checklist).
 
 ### Try it next to your current config
 
@@ -262,7 +261,7 @@ reinstall the versions in the current on-disk lockfile; it does not recover the
 previous Git version.
 
 `make ci` needs the development/test tools described in the
-[testing instructions](../../README.md#testing). If your machine cannot run
+[testing instructions](../testing.md#testing). If your machine cannot run
 those checks, record what you verified and create an update branch before
 committing, for example `git switch -c update-plugin-lock`. Follow the review,
 add and commit steps above, then use `git push -u origin HEAD` in place of

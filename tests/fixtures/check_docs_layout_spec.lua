@@ -1,4 +1,4 @@
-describe("README layout guard in a source archive", function()
+describe("repository layout guard in a source archive", function()
   local archive
 
   after_each(function()
@@ -27,6 +27,6 @@ describe("README layout guard in a source archive", function()
     vim.fn.writefile({ "return {}" }, archive .. "/omitted.lua")
     result = check()
     assert.equals(1, result.code)
-    assert.is_truthy(result.stderr:find("README layout tree is missing: omitted.lua", 1, true))
+    assert.is_truthy(result.stderr:find("layout tree is missing: omitted.lua", 1, true))
   end)
 end)

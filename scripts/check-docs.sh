@@ -5,16 +5,16 @@
 # Each guard checks both directions where the docs are a list of things the
 # code defines, so a stale entry fails just like a missing one:
 #
-#   1. README Layout tree <-> files on disk: every file under lua/, tests/,
+#   1. Configuration reference layout tree <-> files on disk: every file under lua/, tests/,
 #      docs/, scripts/, .githooks/, .github/ and the repo root is drawn in
 #      the tree (a directory drawn with no children covers its contents),
 #      and every path the tree draws exists. scoper.nvim/ documents itself.
 #   2. <leader> maps in lua/ <-> docs/cheatsheets/keymaps.html.
 #   3. User commands (nvim_create_user_command, scoper's cmd()) are named in
-#      README.md or a cheatsheet; :Scoper* commands are also listed in
+#      the README, a reference guide or a cheatsheet; :Scoper* commands are also listed in
 #      scoper.nvim/README.md, and every :Scoper… the docs write exists.
 #   4. Plugin specs in lua/plugins <-> lazy-lock.json, and every plugin row
-#      in the README's "Notable extras" table is a spec.
+#      in the configuration reference's "Notable extras" table is a spec.
 #   5. Version floor: MIN_NVIM in init.lua == the README's "Neovim ≥ X" and
 #      `nvim --version` notes == health.lua's fallback, and the CI matrix
 #      tests nothing older.
@@ -24,8 +24,8 @@
 #      the same `clang-format --dump-config` (skipped when clang-format 15+
 #      isn't installed; set CLANG_FORMAT to point at a binary).
 #   7. Every :checkhealth config section (each h.start in health.lua) is
-#      named in the README's health description.
-#   8. No README/cheatsheet text uses an API or command that was retired
+#      named in the configuration reference's health description.
+#   8. No README/reference/cheatsheet text uses an API or command that was retired
 #      (deprecated LSP log calls, auto-session's Session* commands, the npm
 #      tree-sitter-cli).
 #
@@ -59,9 +59,10 @@ report() { printf 'check-docs: %s\n' "$1" >>"$errfile"; }
 # Print each line of FILE1 that is not in FILE2 (both sorted).
 only_in() { comm -23 "$1" "$2"; }
 
-docs_files="README.md docs/cheatsheets/*.html"
+config_ref="docs/config-reference.md"
+docs_files="README.md $config_ref docs/setup-reference.md docs/testing.md docs/troubleshooting.md docs/cheatsheets/*.html"
 
-# ── Guard 1: README Layout tree <-> files on disk ───────────────────────────
+# ── Guard 1: Configuration reference layout tree <-> files on disk ───────────────────────────
 # Rebuild full paths from the box-drawn tree: each "│   " or "    " in front
 # of a "├── "/"└── " marker is one level, and a name ending in "/" is a
 # directory that later, deeper entries sit in.
@@ -82,7 +83,7 @@ awk '
     for (i = 0; i < depth; i++) path = path dir[i]
     if (word[1] ~ /\/$/) dir[depth] = word[1]
     print path word[1]
-  }' README.md >"$tmp1"
+  }' "$config_ref" >"$tmp1"
 
 # Byproducts of running things here (Python bytecode, editor swap files,
 # Finder metadata and Neovim's root log) are not part of the layout.
@@ -113,11 +114,11 @@ awk -v files="$tmp2" '
       if (!covered) print f
     }
   }' "$tmp1" | while IFS= read -r f; do
-  report "README layout tree is missing: $f"
+  report "$config_ref layout tree is missing: $f"
 done
 
 while IFS= read -r p; do
-  [ -e "$p" ] || report "README layout tree lists a path that doesn't exist: $p"
+  [ -e "$p" ] || report "$config_ref layout tree lists a path that doesn't exist: $p"
 done <"$tmp1"
 
 # ── Guard 2: <leader> maps in source <-> keymaps.html ───────────────────────
@@ -146,7 +147,7 @@ find init.lua lua scoper.nvim/plugin -type f -name '*.lua' \
 while IFS= read -r c; do
   # shellcheck disable=SC2086  # docs_files is a glob list on purpose
   grep -qwF -- "$c" $docs_files ||
-    report "user command :$c is not named in README.md or docs/cheatsheets/"
+    report "user command :$c is not named in README, reference guides or cheatsheets"
   case "$c" in
     Scoper*)
       grep -qwF -- "$c" scoper.nvim/README.md ||
@@ -191,10 +192,10 @@ only_in "$tmp2" "$tmp1" | while IFS= read -r p; do
   report "lazy-lock.json pins $p, but no spec in lua/plugins installs it"
 done
 bt=$(printf '\140') # a backtick, kept out of quoted patterns
-grep -oE "^\| ${bt}[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+${bt}" README.md 2>/dev/null \
+grep -oE "^\| ${bt}[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+${bt}" "$config_ref" 2>/dev/null \
   | sed "s/^| ${bt}//; s/${bt}\$//" | while IFS= read -r s; do
     find lua/plugins -type f -name '*.lua' -exec grep -qF -- "\"$s\"" {} + ||
-      report "README plugin table lists $s, but no spec in lua/plugins uses it"
+      report "configuration reference plugin table lists $s, but no spec in lua/plugins uses it"
   done
 
 # ── Guard 5: one Neovim version floor everywhere ────────────────────────────
@@ -204,9 +205,9 @@ if [ -z "$min" ]; then
 else
   grep -qF "Neovim ≥ $min" README.md ||
     report "README.md doesn't state the floor as \"Neovim ≥ $min\" (MIN_NVIM in init.lua)"
-  grep -oE 'Neovim ≥ [0-9]+\.[0-9]+(\.[0-9]+)?|nvim --version[^0-9]*[0-9]+\.[0-9]+(\.[0-9]+)?' README.md \
+  grep -ohE 'Neovim ≥ [0-9]+\.[0-9]+(\.[0-9]+)?|nvim --version[^0-9]*[0-9]+\.[0-9]+(\.[0-9]+)?' README.md docs/setup-reference.md \
     | sed 's/.*[^0-9.]//' | sort -u | while IFS= read -r v; do
-      [ "$v" = "$min" ] || report "README.md gives the Neovim floor as $v; MIN_NVIM in init.lua is $min"
+      [ "$v" = "$min" ] || report "documentation gives the Neovim floor as $v; MIN_NVIM in init.lua is $min"
     done
   grep -oE 'config_min_nvim or "[0-9.]+"' lua/config/health.lua 2>/dev/null \
     | sed 's/.*"\([0-9.]*\)"/\1/' | while IFS= read -r v; do
@@ -298,20 +299,20 @@ else
   skipped="$skipped clang-format-pair(no clang-format)"
 fi
 
-# ── Guard 7: every health.lua section is named in the README health block ───
+# ── Guard 7: every health.lua section is named in the configuration reference health block ───
 # Each `h.start("Title")` in health.lua is a section the user sees when they
-# run :checkhealth config; the README's health description must name it, so a
+# run :checkhealth config; the configuration reference's health description must name it, so a
 # new section can't be added without documenting it. Match the title's stable
-# part (before any " (...)" qualifier) as a fixed substring of the README
+# part (before any " (...)" qualifier) as a fixed substring of the health
 # bullet, collapsed to one line so a title wrapped across lines still matches.
-if [ -f lua/config/health.lua ] && [ -f README.md ]; then
-  block=$(sed -n '/checkhealth config/,/Implemented in/p' README.md | tr '\n' ' ' | tr -s ' ')
+if [ -f lua/config/health.lua ] && [ -f "$config_ref" ]; then
+  block=$(sed -n '/checkhealth config/,/Implemented in/p' "$config_ref" | tr '\n' ' ' | tr -s ' ')
   grep -oE 'h\.start\("[^"]*"\)' lua/config/health.lua \
     | sed -E 's/h\.start\("(.*)"\)/\1/' | while IFS= read -r title; do
       core=${title%% (*} # drop a trailing " (...)" qualifier
       case "$block" in
         *"$core"*) : ;;
-        *) report "health.lua section not named in README health block: $core" ;;
+        *) report "health.lua section not named in configuration reference health block: $core" ;;
       esac
     done
 fi

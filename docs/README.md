@@ -22,3 +22,10 @@ wait to see available shortcuts. Use `:ConfigHelp` to read a guide in the editor
 - [Run with missing development tools](limited-environments.md) or [prepare an offline installation](workflows/offline-install.md)
 - [Recover a swap file](workflows/swap-files.md) or [locate undo history, sessions and logs](workflows/state-files.md)
 - [Recover saved breakpoints or resolve a conflict between editors](breakpoint-persistence.md)
+
+## Reference
+
+- [Prerequisites, platform recipes and first-time setup checklist](setup-reference.md)
+- [Repository layout, plugins, keymaps and health checks](config-reference.md)
+- [Terminal input, caches and troubleshooting hangs](troubleshooting.md)
+- [Running tests and contributing changes](testing.md)

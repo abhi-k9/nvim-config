@@ -34,7 +34,7 @@ or `python`.
 
 ## 1. Build the seed (on a machine with internet)
 
-1. Install the config as usual (README, First-time setup checklist) and let
+1. Install the config as usual using the [first-time setup checklist](../setup-reference.md#first-time-setup-checklist) and let
    the first start finish: plugins, Mason tools and parsers. The `gitcommit`
    parser takes a few minutes to compile; don't quit Neovim before it's done.
 2. Check that nothing is still pending. Run this from the config folder
