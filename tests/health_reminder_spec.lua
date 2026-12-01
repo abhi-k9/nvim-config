@@ -111,6 +111,44 @@ describe("periodic tooling health reminder", function()
     assert.equals(1, #messages)
   end)
 
+  -- Opt in to assert the ownership guarantee while the lease protocol is under review.
+  local race_it = vim.env.NVIM_TEST_REMINDER_LOCK_RACE == "1" and it or pending
+  race_it("leaves a successor's lock intact when a delayed holder resumes cleanup", function()
+    local lock = dir .. "/tooling-reminder.lock"
+    local open, close = vim.uv.fs_open, vim.uv.fs_close
+    local original_fd
+    vim.uv.fs_open = function(path, ...)
+      local fd, err, code = open(path, ...)
+      if path == lock and fd then original_fd = fd end
+      return fd, err, code
+    end
+    -- Keep the stamp due so a second editor takes the ordinary recovery path.
+    vim.uv.fs_rename = function()
+      return nil, "simulated stamp failure"
+    end
+    vim.uv.fs_close = function(fd)
+      local result = close(fd)
+      if fd == original_fd then
+        original_fd = nil
+        assert(vim.uv.fs_utime(lock, now - 61, now - 61))
+        reload()
+        reminder.check()
+        assert.is_nil(vim.uv.fs_lstat(lock))
+        local successor = assert(open(lock, "wx", 384))
+        assert.equals(9, vim.uv.fs_write(successor, "successor", 0))
+        assert(close(successor))
+        assert.same({ "successor" }, vim.fn.readfile(lock))
+      end
+      return result
+    end
+    local ok, err = pcall(reminder.check)
+    vim.uv.fs_open, vim.uv.fs_close = open, close
+    assert.is_true(ok, tostring(err))
+    assert.equals(1, #messages)
+    assert.is_truthy(vim.uv.fs_lstat(lock), "original cleanup removed the successor's lock")
+    assert.same({ "successor" }, vim.fn.readfile(lock))
+  end)
+
   it("recovers a future-dated lease after a clock correction", function()
     local path = dir .. "/tooling-reminder.lock"
     vim.fn.writefile({ "" }, path)
