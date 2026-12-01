@@ -59,8 +59,8 @@ report() { printf 'check-docs: %s\n' "$1" >>"$errfile"; }
 # Print each line of FILE1 that is not in FILE2 (both sorted).
 only_in() { comm -23 "$1" "$2"; }
 
-config_ref="docs/config-reference.md"
-docs_files="README.md $config_ref docs/setup-reference.md docs/testing.md docs/troubleshooting.md docs/cheatsheets/*.html"
+config_ref="docs/configuration/config-reference.md"
+docs_files="README.md $config_ref docs/getting-started/setup-reference.md docs/development/testing.md docs/workflows/troubleshooting.md docs/cheatsheets/*.html"
 
 # ── Guard 1: Configuration reference layout tree <-> files on disk ───────────────────────────
 # Rebuild full paths from the box-drawn tree: each "│   " or "    " in front
@@ -205,7 +205,7 @@ if [ -z "$min" ]; then
 else
   grep -qF "Neovim ≥ $min" README.md ||
     report "README.md doesn't state the floor as \"Neovim ≥ $min\" (MIN_NVIM in init.lua)"
-  grep -ohE 'Neovim ≥ [0-9]+\.[0-9]+(\.[0-9]+)?|nvim --version[^0-9]*[0-9]+\.[0-9]+(\.[0-9]+)?' README.md docs/setup-reference.md \
+  grep -ohE 'Neovim ≥ [0-9]+\.[0-9]+(\.[0-9]+)?|nvim --version[^0-9]*[0-9]+\.[0-9]+(\.[0-9]+)?' README.md docs/getting-started/setup-reference.md \
     | sed 's/.*[^0-9.]//' | sort -u | while IFS= read -r v; do
       [ "$v" = "$min" ] || report "documentation gives the Neovim floor as $v; MIN_NVIM in init.lua is $min"
     done

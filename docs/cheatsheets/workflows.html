@@ -83,7 +83,7 @@
 
 <div class="card col-full">
   <div class="card-header"><h2>Reading these recipes</h2></div>
-  <table><tr><td class="note">Start with the <a href="../quick-start.md">workflow quick start</a> for a first session, or the <a href="../visual-studio-migration.md">Visual Studio migration guide</a> for IDE feature mappings and setup. Keys and automation below describe shipped defaults. Keep machine preferences in the ignored root <code>local.lua</code>; lists replace defaults rather than append. See <a href="../customization.md">customization</a> for loading/overrides and the feature guides for supported settings.</td></tr></table>
+  <table><tr><td class="note">Start with the <a href="../getting-started/quick-start.md">workflow quick start</a> for a first session, or the <a href="../getting-started/visual-studio-migration.md">Visual Studio migration guide</a> for IDE feature mappings and setup. Keys and automation below describe shipped defaults. Keep machine preferences in the ignored root <code>local.lua</code>; lists replace defaults rather than append. See <a href="../configuration/customization.md">customization</a> for loading/overrides and the feature guides for supported settings.</td></tr></table>
 </div>
 
 <!-- ═══════════════════ NAVIGATION ═══════════════════ -->
@@ -105,7 +105,7 @@
     <tr><td><kbd class="blue">S</kbd></td><td>Pick a treesitter node</td></tr>
     <tr class="divider"><td colspan="2">Back &amp; forth</td></tr>
     <tr><td><kbd class="blue">&lt;C-o&gt;</kbd> <kbd class="blue">&lt;C-i&gt;</kbd></td><td>Jump list back / forward</td></tr>
-    <tr><td><code>&lt;leader&gt;fC</code> / <code>&lt;leader&gt;fE</code></td><td>Search edit locations in this file / loaded listed files across all tabs. No Git needed. Current file first, newest first per file; no global time order. Searches current text, not historical versions. Direct navigation: <code>g;</code> / <code>g,</code>. <a href="../search-session-configuration.md#search-edit-locations-without-git">Details</a>.</td></tr>
+    <tr><td><code>&lt;leader&gt;fC</code> / <code>&lt;leader&gt;fE</code></td><td>Search edit locations in this file / loaded listed files across all tabs. No Git needed. Current file first, newest first per file; no global time order. Searches current text, not historical versions. Direct navigation: <code>g;</code> / <code>g,</code>. <a href="../configuration/search-session-configuration.md#search-edit-locations-without-git">Details</a>.</td></tr>
     <tr><td><kbd class="blue">``</kbd></td><td>Back to position before last jump</td></tr>
   </table>
 </div>
@@ -169,7 +169,7 @@
   <table>
     <tr class="divider"><td colspan="2">First time only — per project</td></tr>
     <tr><td><span class="step">1</span><code>:Mason</code></td><td>Confirm the adapter is installed for your language</td></tr>
-    <tr><td colspan="2" class="note">Configured: Python → debugpy · C/C++/Rust → codelldb or cppdbg · Bash → bashdb. For another language, select any Mason package through <code>tools.packages</code> and define <code>debug.adapters</code>/<code>debug.configurations</code> in <code>local.lua</code>, or use its adapter plugin. Installation and adapter configuration are separate; see <a href="../debug-terminal-configuration.md">debugger customization</a>.</td></tr>
+    <tr><td colspan="2" class="note">Configured: Python → debugpy · C/C++/Rust → codelldb or cppdbg · Bash → bashdb. For another language, select any Mason package through <code>tools.packages</code> and define <code>debug.adapters</code>/<code>debug.configurations</code> in <code>local.lua</code>, or use its adapter plugin. Installation and adapter configuration are separate; see <a href="../configuration/debug-terminal-configuration.md">debugger customization</a>.</td></tr>
     <tr><td><span class="step">2</span></td><td>Drop a <code>.vscode/launch.json</code> in your project root. See <code>docs/templates/dap/launch.json.example</code> in this config for a template.</td></tr>
     <tr><td colspan="2" class="note">Set adapter-specific <code>program</code>, <code>args</code>, <code>cwd</code>, and environment (<code>env</code> for codelldb/debugpy, <code>environment</code> for cppdbg). A newly selected launch reads current project configurations; continuing an active session and <kbd class="mauve">&lt;leader&gt;dl</kbd> reuse that session/last configuration. Use <kbd class="mauve">&lt;leader&gt;dL</kbd> to parse and preview the file without launching; successful JSON parsing does not validate adapter semantics.</td></tr>
     <tr class="divider"><td colspan="2">Start a session</td></tr>
@@ -199,7 +199,7 @@
     <tr><td><span class="step">1</span></td><td>Set <code>tools.servers</code> in <code>local.lua</code> using lspconfig server names; include the existing defaults you want to retain</td></tr>
     <tr><td><span class="step">2</span></td><td>Use <code>lsp.servers.NAME</code> for settings/activation overrides. A parser, formatter and debugger remain separate selections.</td></tr>
     <tr><td><span class="step">3</span><code>:restart</code></td><td>Eligible tools install when their prerequisites are present. <code>:MasonInstall &lt;pkg&gt;</code> can request a package manually; <code>:checkhealth config</code> explains missing prerequisites.</td></tr>
-    <tr><td colspan="2" class="note">Parsers use <code>tools.parsers</code>; additional supported languages may install on first use. Use <code>:TSInstall &lt;lang&gt;</code> for a manual build. See <a href="../tooling-configuration.md">tool selection and list rules</a>.</td></tr>
+    <tr><td colspan="2" class="note">Parsers use <code>tools.parsers</code>; additional supported languages may install on first use. Use <code>:TSInstall &lt;lang&gt;</code> for a manual build. See <a href="../configuration/tooling-configuration.md">tool selection and list rules</a>.</td></tr>
     <tr class="divider"><td colspan="2">Daily ops</td></tr>
     <tr><td><kbd class="teal">K</kbd></td><td>Hover docs</td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;lk</kbd></td><td>Function signature</td></tr>
@@ -234,7 +234,7 @@
       By default, saved when Neovim exits. <code>nvim foo.c</code> skips automatic restore and saves only once 2+ listed named file buffers or 2+ tabs exist.
       The exact home, Downloads, temp paths and filesystem root are suppressed by default; descendants are not automatically suppressed.
       Session names follow global cwd, not a search root. Sessions do not back up unsaved contents or running jobs.
-      Browse with <kbd class="rosewater">&lt;leader&gt;wf</kbd>; see <a href="../search-session-configuration.md#sessions-and-global-buffers">manual sessions, suppression and thresholds</a>.</td></tr>
+      Browse with <kbd class="rosewater">&lt;leader&gt;wf</kbd>; see <a href="../configuration/search-session-configuration.md#sessions-and-global-buffers">manual sessions, suppression and thresholds</a>.</td></tr>
     <tr><td><kbd class="rosewater">&lt;leader&gt;wD</kbd></td><td>Delete current session</td></tr>
   </table>
 </div>
@@ -327,7 +327,7 @@
     <tr><td>Start local settings</td><td>Copy <a href="../templates/nvim/local.lua.example"><code>local.lua.example</code></a> to <code>local.lua</code> beside <code>init.lua</code>, then restart. Merge into an existing file instead of overwriting it.</td></tr>
     <tr><td>Data-only settings</td><td>Alternatively copy <a href="../templates/nvim/local.json.example"><code>local.json.example</code></a> to <code>local.json</code>. Lua takes precedence if both exist; files are not merged. JSON requires an object, with no comments/functions. Both personal files are Git-ignored.</td></tr>
     <tr><td>Scope markers</td><td><code>:ScoperMarkersToggle</code> changes this editor's display only. Set <code>explorer.scope_markers.enabled=true</code> for startup. Excluded files/subtrees get <code>-</code> and muted text; folders disjoint from all include roots are also marked; ancestors and uncertain glob folders stay unchanged. Missing plugins are harmless.</td></tr>
-    <tr><td><code>:ScoperFilterToggle</code></td><td>Toggle the included-minus-excluded Neo-tree view; independent of markers. Keeps ancestors/uncertain folders. Off by default; set <code>explorer.scope_filter=true</code> for startup. <a href="../search-session-configuration.md#optional-scoped-only-neo-tree-view">Details</a>.</td></tr>
+    <tr><td><code>:ScoperFilterToggle</code></td><td>Toggle the included-minus-excluded Neo-tree view; independent of markers. Keeps ancestors/uncertain folders. Off by default; set <code>explorer.scope_filter=true</code> for startup. <a href="../configuration/search-session-configuration.md#optional-scoped-only-neo-tree-view">Details</a>.</td></tr>
     <tr>
       <td>Add / change keymap</td><td>Use a normal Lazy <code>keys</code> override for plugin maps; core-map extensions need explicit trusted Lua</td>
       <td>Add / change option</td><td><code>local.lua</code> → <code>options</code></td>
@@ -371,7 +371,7 @@
     <tr><td><span class="step">1</span></td><td>Back up an existing config, then clone directly into Neovim's config folder. A release zip and GitHub's source archive can have different top-level folders: inspect the archive and place <code>init.lua</code> at the config root. See <a href="../workflows/install-update-uninstall.md">platform-specific installation</a>.</td></tr>
     <tr><td><span class="step">2</span></td><td>Launch <code>nvim</code> — Lazy installs plugins online; optional native tools are provisioned only when their prerequisites are available</td></tr>
     <tr><td><span class="step">3</span></td><td>Wait for installs/builds to finish, then restart. Inspect failed installs before retrying them.</td></tr>
-    <tr><td><span class="step">4</span><code>:checkhealth config</code></td><td>Review missing capabilities and install the tools you need. Compiler, Rust/Lua runtimes and Node are not universal startup requirements; see <a href="../limited-environments.md">limited environments</a>. Use <code>ui.icons=false</code> when a Nerd Font is unavailable.</td></tr>
+    <tr><td><span class="step">4</span><code>:checkhealth config</code></td><td>Review missing capabilities and install the tools you need. Compiler, Rust/Lua runtimes and Node are not universal startup requirements; see <a href="../getting-started/limited-environments.md">limited environments</a>. Use <code>ui.icons=false</code> when a Nerd Font is unavailable.</td></tr>
     <tr><td><span class="step">5</span><code>:Mason</code></td><td>Confirm LSPs / formatters / adapters arrived</td></tr>
     <tr><td><span class="step">6</span><code>:TSInstall &lt;lang&gt;</code></td><td>Build a requested parser after fixing compiler/CLI prerequisites. Existing parsers can work without a local build toolchain; <code>:TSUpdate</code> refreshes installed parsers.</td></tr>
     <tr><td colspan="2" class="note">No internet on the machine? Install an offline seed instead of steps 2–6: <code>docs/workflows/offline-install.md</code>.</td></tr>

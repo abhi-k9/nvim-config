@@ -101,7 +101,7 @@
     <tr><td><code>:ImageOpen [path]</code></td><td>Preview a local raster image or use the selected fallback. Omit the path for the current file.</td></tr>
     <tr><td><code>:ImageOpen! [path]</code></td><td>Request the system viewer directly.</td></tr>
     <tr><td><kbd>q</kbd> / <kbd>Esc</kbd> / <kbd>e</kbd></td><td>In the preview: close / close / close and request the system viewer.</td></tr>
-    <tr><td><code>:ConfigHelp images</code></td><td>Setup, platform limits and troubleshooting. See the <a href="../image-previews.md">image guide</a>.</td></tr>
+    <tr><td><code>:ConfigHelp images</code></td><td>Setup, platform limits and troubleshooting. See the <a href="../configuration/image-previews.md">image guide</a>.</td></tr>
     <tr><td colspan="2" class="note">Terminal rendering is off by default; opt in with <code>images.enabled = true</code> in local.lua. Needs ImageMagick and Kitty graphics support. Missing capabilities use the system viewer or notification-only fallback. Automatic inline document images stay disabled.</td></tr>
   </table>
 </div>
@@ -122,7 +122,7 @@
     <tr><td><kbd class="peach">g?</kbd></td><td>Help</td></tr>
     <tr class="divider"><td colspan="2">Companions</td></tr>
     <tr><td colspan="2" class="note">mason-lspconfig (<code>lsp.lua</code>) installs selected LSP servers when their prerequisites are available. Ruff and taplo also serve Conform, so they have one installer owner.</td></tr>
-    <tr><td colspan="2" class="note">mason-tool-installer (<code>formatting.lua</code>) queues selected formatters, linters and debug adapters when supported. Missing prerequisites suppress repeated install attempts; <code>:checkhealth config</code> and the configurable monthly reminder still report gaps. Existing tools on PATH can work without installation. See <a href="../tooling-configuration.md">tool selection</a> and <a href="../limited-environments.md">limited environments</a>.</td></tr>
+    <tr><td colspan="2" class="note">mason-tool-installer (<code>formatting.lua</code>) queues selected formatters, linters and debug adapters when supported. Missing prerequisites suppress repeated install attempts; <code>:checkhealth config</code> and the configurable monthly reminder still report gaps. Existing tools on PATH can work without installation. See <a href="../configuration/tooling-configuration.md">tool selection</a> and <a href="../getting-started/limited-environments.md">limited environments</a>.</td></tr>
   </table>
 </div>
 
@@ -181,7 +181,7 @@
       (after <a href="https://rustup.rs">rustup</a>), else a prebuilt
       <code>tree-sitter-*</code> asset from the
       <a href="https://github.com/tree-sitter/tree-sitter/releases">tree-sitter releases</a>.
-      Full steps: <a href="../setup-reference.md#installing-the-tree-sitter-cli">Installing the tree-sitter CLI</a>.
+      Full steps: <a href="../getting-started/setup-reference.md#installing-the-tree-sitter-cli">Installing the tree-sitter CLI</a>.
       <code>:checkhealth config</code> flags npm, an old version, or a missing CLI. Compiler on
       Windows: MSVC Build Tools are found automatically; set <code>CC=clang</code> for LLVM.</td></tr>
     <tr class="divider"><td colspan="2">Incremental selection <span class="note">built into Neovim 0.12</span></td></tr>
@@ -279,7 +279,7 @@
     <tr><td colspan="2" class="note">Off by default. In <code>local.lua</code>, override the Conform spec with
       <code>event = "BufWritePre"</code> and an <code>opts.format_on_save</code> function that respects
       <code>vim.g.disable_autoformat</code> and <code>vim.b[bufnr].disable_autoformat</code>.
-      Without the event, the first write need not load Conform; without checking the flags, the toggles below do not disable the formatter. See <a href="../tooling-configuration.md#opt-into-format-on-save">the complete example</a>.</td></tr>
+      Without the event, the first write need not load Conform; without checking the flags, the toggles below do not disable the formatter. See <a href="../configuration/tooling-configuration.md#opt-into-format-on-save">the complete example</a>.</td></tr>
     <tr><td><code>:FormatToggle</code></td><td>Toggle format-on-save for the current buffer</td></tr>
     <tr><td><code>:FormatToggle!</code></td><td>Toggle format-on-save globally</td></tr>
   </table>
@@ -298,7 +298,7 @@
       To add one, install its prerequisites and select its Mason package through the tooling policy,
       then supply native <code>debug.adapters</code> and <code>debug.configurations</code> entries in
       <code>local.lua</code>. Installing an adapter alone does not create its launch configuration.
-      See <a href="../debug-terminal-configuration.md">the debugger guide</a>.</td></tr>
+      See <a href="../configuration/debug-terminal-configuration.md">the debugger guide</a>.</td></tr>
     <tr class="divider"><td colspan="2">Workflow</td></tr>
     <tr><td colspan="2" class="note">1. Place breakpoints (<kbd class="mauve">&lt;leader&gt;db</kbd>).<br>
       2. <kbd class="mauve">&lt;leader&gt;dc</kbd> to start — UI opens automatically.<br>
@@ -333,7 +333,7 @@
     <tr><td colspan="2" class="note">Breakpoints survive <code>:qa</code> and re-attach when
       you re-open the file. State lives in <code>stdpath("data")/nvim_checkpoints/</code>,
       one versioned file per canonical working directory; legacy files are retained. See
-      <a href="../breakpoint-persistence.md">storage and recovery</a>. The store
+      <a href="../workflows/breakpoint-persistence.md">storage and recovery</a>. The store
       includes conditions, hit counts, and log-point messages.</td></tr>
     <tr class="divider"><td colspan="2">Wrapped keymaps <span class="note">(saved automatically)</span></td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;db</kbd></td><td>Toggle breakpoint</td></tr>
@@ -493,11 +493,11 @@
     <tr><td><code>:ScoperFind</code></td><td>Find files within active scope</td></tr>
     <tr><td><code>:ScoperGrep</code></td><td>Live grep within active scope</td></tr>
     <tr><td><code>:ScoperReplace</code></td><td>Unrestricted grug-far only; restricted scopes are refused because deferred operations cannot keep a stable project directory</td></tr>
-    <tr><td><code>:ScoperConfigExport[!]</code></td><td>Export <a href="../scoper-project-config.md">.scoper.json</a>; ! replaces an existing file</td></tr>
+    <tr><td><code>:ScoperConfigExport[!]</code></td><td>Export <a href="../scoper/scoper-project-config.md">.scoper.json</a>; ! replaces an existing file</td></tr>
     <tr><td><code>:ScoperConfigReload[!]</code></td><td>Reload project settings; ! also applies configured scopes</td></tr>
     <tr><td><code>:ScoperMarkersToggle</code></td><td>Toggle Neo-tree scope markers for this editor; does not change scope rules or open the tree</td></tr>
-    <tr><td><code>:ScoperFilterToggle</code></td><td>Toggle the included-minus-excluded Neo-tree view; independent of markers. Keeps ancestors/uncertain folders. Off by default; set <code>explorer.scope_filter=true</code> for startup. <a href="../search-session-configuration.md#optional-scoped-only-neo-tree-view">Details</a>.</td></tr>
-    <tr><td colspan="2" class="note">Markers are off by default. Excluded files and definitely excluded directory subtrees show <code>-</code> with muted names; folders disjoint from all include roots are also marked; ancestors and uncertain glob folders stay normal. The tree root shows <code>[scope: NAME]</code>. Nothing is hidden. Set <code>explorer.scope_markers.enabled=true</code> in local settings for the startup default. See <a href="../search-session-configuration.md#optional-scoper-markers-in-neo-tree">marker options</a>.</td></tr>
+    <tr><td><code>:ScoperFilterToggle</code></td><td>Toggle the included-minus-excluded Neo-tree view; independent of markers. Keeps ancestors/uncertain folders. Off by default; set <code>explorer.scope_filter=true</code> for startup. <a href="../configuration/search-session-configuration.md#optional-scoped-only-neo-tree-view">Details</a>.</td></tr>
+    <tr><td colspan="2" class="note">Markers are off by default. Excluded files and definitely excluded directory subtrees show <code>-</code> with muted names; folders disjoint from all include roots are also marked; ancestors and uncertain glob folders stay normal. The tree root shows <code>[scope: NAME]</code>. Nothing is hidden. Set <code>explorer.scope_markers.enabled=true</code> in local settings for the startup default. See <a href="../configuration/search-session-configuration.md#optional-scoper-markers-in-neo-tree">marker options</a>.</td></tr>
     <tr><td><code>:ScoperToggle</code></td><td>Enable / disable scoping <span class="note">off ignores scope excludes; empty includes while enabled still apply them. Find/Grep use the loaded project root; unrestricted Replace opens ordinary grug-far at its normal current directory.</span></td></tr>
     <tr><td><code>:ScoperStatus</code></td><td>Show active scope + sizes</td></tr>
     <tr><td><code>:ScoperNew &lt;name&gt;</code></td><td>Create a new scope</td></tr>
@@ -509,7 +509,7 @@
     <tr><td><code>:ScoperScopes</code></td><td>List all scopes for this project</td></tr>
     <tr><td><code>:ScoperDelete</code></td><td>Delete one or more scopes</td></tr>
     <tr><td><code>:ScoperReload[!]</code></td><td>Reload saved project state; <code>!</code> explicitly discards unsaved local changes</td></tr>
-    <tr><td><code>:ScoperLspReload</code></td><td>Reconfigure clangd for the current scope and restart after confirmed exit. Slow exits recover automatically within the configured wait; retry after a final timeout. <a href="../scoper-integration-notes.md#slow-clangd-shutdown-and-restart-recovery">Shutdown settings</a>.</td></tr>
+    <tr><td><code>:ScoperLspReload</code></td><td>Reconfigure clangd for the current scope and restart after confirmed exit. Slow exits recover automatically within the configured wait; retry after a final timeout. <a href="../scoper/scoper-integration-notes.md#slow-clangd-shutdown-and-restart-recovery">Shutdown settings</a>.</td></tr>
     <tr><td><code>:ScoperTogglePicker</code></td><td>Switch backend: fzf-lua ↔ telescope</td></tr>
     <tr class="divider"><td colspan="2">Picker backend</td></tr>
     <tr><td colspan="2" class="note">Defaults to fzf-lua. Set <code>vim.g.scoper_picker = "telescope"</code>
@@ -523,7 +523,7 @@
       <code>disabled</code> modes provide other policies. Filtering build entries does not sandbox headers or files you open.
       Startup preparation can be immediate or wait-before-start according to policy.
       See the <a href="../../scoper.nvim/README.md">full command/API reference</a> and
-      <a href="../scoper-integration-notes.md">integration guide</a>. In a narrow fzf-lua picker, <kbd>&lt;F4&gt;</kbd> toggles the preview.</td></tr>
+      <a href="../scoper/scoper-integration-notes.md">integration guide</a>. In a narrow fzf-lua picker, <kbd>&lt;F4&gt;</kbd> toggles the preview.</td></tr>
   </table>
 </div>
 
@@ -655,7 +655,7 @@
       Set <code>terminal.shell</code> in <code>local.lua</code> for a custom shell;
       <code>"legacy"</code> restores the previous Windows preference for installed
       PowerShell 7 (<code>pwsh -NoLogo</code>). See the
-      <a href="../debug-terminal-configuration.md">debugger/terminal guide</a>.</td></tr>
+      <a href="../configuration/debug-terminal-configuration.md">debugger/terminal guide</a>.</td></tr>
   </table>
 </div>
 

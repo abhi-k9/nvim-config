@@ -137,12 +137,12 @@ this project's clangd, re-attached once it has exited), the `:Scoper*`
 commands and their completion, and `setup()` (options, following `:cd`
 through `DirChanged`). The Windows case-insensitivity rules run on every
 OS. Run them with `make test-scoper` from the repository root, or `make test`
-from inside `scoper.nvim/`. See [the Scoper README](../scoper.nvim/README.md) for what's
+from inside `scoper.nvim/`. See [the Scoper README](../../scoper.nvim/README.md) for what's
 covered.
 
 ### Install the test runner
 
-See the [setup reference](setup-reference.md#optional) for luacheck and StyLua. Plenary.nvim — the busted-style runner the tests use —
+See the [setup reference](../getting-started/setup-reference.md#optional) for luacheck and StyLua. Plenary.nvim — the busted-style runner the tests use —
 is fetched on the first run. The host uses its Lazy-managed fork for both
 plugins and tests. Standalone Scoper caches its pinned fork by revision.
 The runner keeps its own plugin, tool and

@@ -227,7 +227,7 @@ the old client exits.
 
 Configure `scoper.lsp.shutdown_timeout_ms` and `scoper.lsp.exit_timeout_ms` in
 personal host settings, or `settings.lsp` in `.scoper.json` (integer milliseconds,
-1–600000 each). See [restart recovery](../scoper.nvim/README.md) for details.
+1–600000 each). See [restart recovery](../../scoper.nvim/README.md) for details.
 A Windows forced-stop exit notification alone is not proof of a clangd crash.
 Neovim also logs clangd stderr at ERROR even when the embedded clangd message is
 informational (`I[...]`); investigate actual `E[...]` messages separately.

@@ -130,7 +130,7 @@ filename pattern avoids shell differences when no logs match.
 
 Wipes plugins, Mason, sessions, breakpoints, the lot, **including swap
 files with unsaved work**: run `nvim --clean -r` first and recover
-anything marked "modified: YES" ([docs/workflows/swap-files.md](workflows/swap-files.md)).
+anything marked "modified: YES" ([docs/workflows/swap-files.md](swap-files.md)).
 Next launch needs network access to reinstall enabled plugins and tools, and
 build prerequisites for missing parsers/native extensions. It preserves tracked
 and local configuration, so a configuration logic error can still recur.
@@ -151,9 +151,9 @@ rm -rf ~/.cache/nvim
 Target one subsystem instead of nuking everything:
 
 - **Swap files** — `:SwapClean` deletes the leftovers that hold no
-  unsaved work; see [docs/workflows/swap-files.md](workflows/swap-files.md).
+  unsaved work; see [docs/workflows/swap-files.md](swap-files.md).
   Undo, ShaDa, sessions and logs have different retention and recovery policies:
-  [docs/workflows/state-files.md](workflows/state-files.md).
+  [docs/workflows/state-files.md](state-files.md).
 
 - **Lazy plugin clean / reinstall** — `:Lazy clean` (removes plugins no
   spec uses) or `:Lazy restore` (back to the `lazy-lock.json` commits)
@@ -295,4 +295,4 @@ nvim
 | Hang on `:wq` after long session | session-save iterating thousands of buffers | `:lua print(#vim.api.nvim_list_bufs())` — if >500, something's leaking buffers |
 | Sluggish typing | treesitter on a huge buffer | check `:DiagnosticDump`'s buffer table for big files with `ts=true` and `big_file=false` (the big-file guard isn't catching it) |
 | Hang on git operation in a huge repo | gitsigns / diffview blocking | `:Lazy reload gitsigns.nvim` to confirm |
-| Repeated slow native debugger startup on Windows | Symbol loading or another startup bottleneck | Try the per-project [CodeLLDB symbol-loading settings](debug-terminal-configuration.md#codelldb-symbol-loading-for-slow-launches), then inspect adapter logs; timing alone does not identify antivirus scanning |
+| Repeated slow native debugger startup on Windows | Symbol loading or another startup bottleneck | Try the per-project [CodeLLDB symbol-loading settings](../configuration/debug-terminal-configuration.md#codelldb-symbol-loading-for-slow-launches), then inspect adapter logs; timing alone does not identify antivirus scanning |

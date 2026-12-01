@@ -87,11 +87,11 @@ and git clone https://github.com/abhi-k9/nvim-config.git "$config_dir"
 
 | Task | Where to go |
 | --- | --- |
-| Learn the editing, Git and debug workflows | [Everyday workflows](docs/quick-start.md) · [Coming from Visual Studio](docs/visual-studio-migration.md) |
-| Set up a language or build parsers | [Prerequisites and platform recipes](docs/setup-reference.md) · [Installing the tree-sitter CLI](docs/setup-reference.md#installing-the-tree-sitter-cli) · [Language tools](docs/tooling-configuration.md) |
-| Work in a large C++ project | [Scoper project setup](docs/scoper-project-config.md) · [Build database selection](docs/scoper-integration-notes.md) · [Debugging and terminals](docs/debug-terminal-configuration.md) |
-| Change settings on this machine | [Personal and project settings](docs/customization.md) · [Search roots and sessions](docs/search-session-configuration.md) |
-| Update, roll back or recover work | [Install and update guide](docs/workflows/install-update-uninstall.md) · [Recover unsaved edits](docs/workflows/swap-files.md#recover-unsaved-work) · [Troubleshooting](docs/troubleshooting.md) |
-| Understand or contribute to the config | [Layout, plugins and keymaps](docs/config-reference.md) · [Testing](docs/testing.md) |
+| Learn the editing, Git and debug workflows | [Everyday workflows](docs/getting-started/quick-start.md) · [Coming from Visual Studio](docs/getting-started/visual-studio-migration.md) |
+| Set up a language or build parsers | [Prerequisites and platform recipes](docs/getting-started/setup-reference.md) · [Installing the tree-sitter CLI](docs/getting-started/setup-reference.md#installing-the-tree-sitter-cli) · [Language tools](docs/configuration/tooling-configuration.md) |
+| Work in a large C++ project | [Scoper project setup](docs/scoper/scoper-project-config.md) · [Build database selection](docs/scoper/scoper-integration-notes.md) · [Debugging and terminals](docs/configuration/debug-terminal-configuration.md) |
+| Change settings on this machine | [Personal and project settings](docs/configuration/customization.md) · [Search roots and sessions](docs/configuration/search-session-configuration.md) |
+| Update, roll back or recover work | [Install and update guide](docs/workflows/install-update-uninstall.md) · [Recover unsaved edits](docs/workflows/swap-files.md#recover-unsaved-work) · [Troubleshooting](docs/workflows/troubleshooting.md) |
+| Understand or contribute to the config | [Layout, plugins and keymaps](docs/configuration/config-reference.md) · [Testing](docs/development/testing.md) |
 
 [Browse all guides](docs/README.md)

@@ -16,26 +16,26 @@ the direct commits and merged pull requests. [Full commit and file history](http
 - **Scope and build selection.** Neo-tree can mark excluded files and directories
   or hide them. Both options default off. Project configuration reloads use one
   resolved root, detect concurrent edits and preserve unsaved local scope
-  changes. Scoper completes paths from that root even under `:lcd`. [Explorer settings](docs/search-session-configuration.md#optional-scoper-markers-in-neo-tree) · [Project configuration](docs/scoper-project-config.md)
+  changes. Scoper completes paths from that root even under `:lcd`. [Explorer settings](docs/configuration/search-session-configuration.md#optional-scoper-markers-in-neo-tree) · [Project configuration](docs/scoper/scoper-project-config.md)
 - **clangd.** Scoper bounds database discovery, reuses file checks within each
   lookup and detects changes to the selected build. Prepared database copies
   are isolated from later source changes. Deferred startup, shutdown polling
-  and retries handle slow exits and obsolete filter results. [Build selection and reload behavior](docs/scoper-integration-notes.md)
+  and retries handle slow exits and obsolete filter results. [Build selection and reload behavior](docs/scoper/scoper-integration-notes.md)
 - **Finding and editing.** Telescope can search prior edit locations in the
   current file or across loaded files. The picker keeps each file's history
   numbers and byte columns. Shell commands regain native Tab completion.
   Large-file highlighting and fold restoration respect filetype changes and
-  individual splits. [Change history](docs/search-session-configuration.md#search-edit-locations-without-git) · [Editing and appearance](docs/editing-ui-configuration.md)
+  individual splits. [Change history](docs/configuration/search-session-configuration.md#search-edit-locations-without-git) · [Editing and appearance](docs/configuration/editing-ui-configuration.md)
 - **Sessions and buffers.** Restoring another project preserves modified buffers.
   Visible files missing from saved tab groups regain membership in the tabs
   displaying them. A directory launch reopens the explorer after session
   restoration. Bufferline shows a compact active label at narrow widths and
-  reapplies saved order and pins after hidden buffers are recreated. [Sessions](docs/search-session-configuration.md#sessions-and-global-buffers)
+  reapplies saved order and pins after hidden buffers are recreated. [Sessions](docs/configuration/search-session-configuration.md#sessions-and-global-buffers)
 - **Debugger, terminal and LSP.** Launch selection uses the invoking window's
   directory. Late debugger callbacks no longer reopen panels for a finished
   session. LazyGit uses a separate terminal from numbered shells. LSP cleanup
   releases buffer highlights on final detach and discards obsolete formatting
-  replies. [Debugging and terminals](docs/debug-terminal-configuration.md) · [Tooling](docs/tooling-configuration.md)
+  replies. [Debugging and terminals](docs/configuration/debug-terminal-configuration.md) · [Tooling](docs/configuration/tooling-configuration.md)
 - **Plugins and startup.** Snacks supplies smooth scrolling. The host plugins
   and test suite share the Plenary fork, and standalone Scoper tests check out
   the same revision. Folding, which-key, terminal and debugger integrations
@@ -46,10 +46,10 @@ the direct commits and merged pull requests. [Full commit and file history](http
   promotion and reports incomplete rollback. Native Windows and macOS fixtures
   exercise ZIP update and rollback, seed restoration, a Mason tool and compiled
   parsers. Swap cleanup, log rotation and diagnostic reports also gained file
-  and ownership checks. [Offline installation](docs/workflows/offline-install.md) · [CI coverage](docs/ci-troubleshooting.md)
+  and ownership checks. [Offline installation](docs/workflows/offline-install.md) · [CI coverage](docs/development/ci-troubleshooting.md)
 - **Local settings.** A data-only `local.json` can supply machine preferences.
   An existing `local.lua` takes precedence. Project Lua discovery requires an
-  explicit `exrc` opt-in. [Templates and precedence](docs/customization.md)
+  explicit `exrc` opt-in. [Templates and precedence](docs/configuration/customization.md)
 
 ### Fixed
 
@@ -339,7 +339,7 @@ the native regression check is retained.)*
 
 ### Docs
 
-- Add [image preview setup and platform limits](docs/image-previews.md), available
+- Add [image preview setup and platform limits](docs/configuration/image-previews.md), available
   through `:ConfigHelp images`, and link it from the daily-use/customization/help
   guides and README. Document dependency installation and remaining physical
   terminal/file-association verification.
@@ -385,7 +385,7 @@ the native regression check is retained.)*
 
 ### Docs
 
-- Add a [context-help guide](docs/context-help.md) covering the other feature
+- Add a [context-help guide](docs/getting-started/context-help.md) covering the other feature
   families: LSP/Git, completion, debugger panes/REPL, terminals/lazygit,
   alignment, jump labels, folds, quickfix, selectors and tool inspection.
 - Link it from the README, quick start, debugger guide and cheatsheets. Distinguish
@@ -603,7 +603,7 @@ the native regression check is retained.)*
 
 ### Docs
 
-- The [debugger guide](docs/debug-terminal-configuration.md#fixed-window-widths-during-debugging)
+- The [debugger guide](docs/configuration/debug-terminal-configuration.md#fixed-window-widths-during-debugging)
   explains native option opt-in/opt-out, layout behavior and narrow-screen limits.
 
 ## 2026-10-27 — Keep Neo-tree width stable across debugger sessions
@@ -618,7 +618,7 @@ the native regression check is retained.)*
 
 ### Docs
 
-- The [debugger guide](docs/debug-terminal-configuration.md#fixed-window-widths-during-debugging)
+- The [debugger guide](docs/configuration/debug-terminal-configuration.md#fixed-window-widths-during-debugging)
   explains the cause and how to undo previously accumulated width once.
 
 ## 2026-10-26 — Broader configuration and independent Scoper build selection
@@ -667,7 +667,7 @@ the native regression check is retained.)*
 
 ### Docs
 
-- [Customization](docs/customization.md) explains load order, replacement rules,
+- [Customization](docs/configuration/customization.md) explains load order, replacement rules,
   trust, context, migration and feature-specific guides. Those guides describe
   defaults, supported backend boundaries, inspection and targeted regressions.
 - Scoper's README now reflects file/glob matching, configuration lifecycle,

@@ -2,30 +2,34 @@
 local M = {}
 local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h")
 local topics = {
-  { "quickstart", "Everyday workflows", "quick-start.md" },
+  { "quickstart", "Everyday workflows", "getting-started/quick-start.md" },
   {
     "navigation",
     "Files, buffers and search",
-    "quick-start.md",
+    "getting-started/quick-start.md",
     "## Find files, text and symbols",
   },
   {
     "buffers",
     "Closing buffers and managing layouts",
-    "quick-start.md",
+    "getting-started/quick-start.md",
     "## Keep a useful layout and resume work",
   },
   {
     "workspace",
     "Directories, scopes and sessions",
-    "search-session-configuration.md",
+    "configuration/search-session-configuration.md",
     "## Changing directories",
   },
-  { "debugging", "Launch configurations and debugging", "debug-terminal-configuration.md" },
+  {
+    "debugging",
+    "Launch configurations and debugging",
+    "configuration/debug-terminal-configuration.md",
+  },
   { "keymaps", "Keymaps by mode and context" },
-  { "help", "Help inside each feature", "context-help.md" },
-  { "tools", "Missing tools and limited systems", "limited-environments.md" },
-  { "images", "Optional local-image previews", "image-previews.md" },
+  { "help", "Help inside each feature", "getting-started/context-help.md" },
+  { "tools", "Missing tools and limited systems", "getting-started/limited-environments.md" },
+  { "images", "Optional local-image previews", "configuration/image-previews.md" },
   { "install", "Install, update and roll back", "workflows/install-update-uninstall.md" },
   {
     "offline",
@@ -33,8 +37,8 @@ local topics = {
     "workflows/offline-install.md",
     "## 2. Install (on the offline machine)",
   },
-  { "migration", "Visual Studio migration", "visual-studio-migration.md" },
-  { "customization", "Local settings and project policy", "customization.md" },
+  { "migration", "Visual Studio migration", "getting-started/visual-studio-migration.md" },
+  { "customization", "Local settings and project policy", "configuration/customization.md" },
 }
 
 function M.complete(prefix)

@@ -93,7 +93,7 @@ The first short run exposed repeated `BufWinLeave`/`WinClosed` registration in
 the pinned DAP UI control panel (`DAPUIControls`, 4 to 30 entries over 25 cycles). The
 [registration site](https://github.com/rcarriga/nvim-dap-ui/blob/cc9dd33aade7f20bae414d0cba163bc60d4d4b43/lua/dapui/controls.lua#L46)
 creates new handlers when the panel re-enters its buffer. The config now uses
-[the DAP UI fork](debug-terminal-configuration.md#dap-ui-fork-and-toolbar-lifecycle)
+[the DAP UI fork](../configuration/debug-terminal-configuration.md#dap-ui-fork-and-toolbar-lifecycle)
 with a native fix; the temporary local adapter has been removed. The check
 requires stable `DAPUIControls` handler counts and exercises toolbar presence
 after a control buffer is wiped and recreated. Keep this check when updating

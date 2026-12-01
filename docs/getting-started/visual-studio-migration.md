@@ -3,7 +3,7 @@
 This guide maps a Visual Studio desktop workflow to this configuration, with
 particular attention to C/C++. Start with the quick start, then look up features
 as you need them. It describes shipped defaults; `local.lua` overrides can change
-keys and behavior. The [Visual Studio shortcut cheatsheet](cheatsheets/vs-to-nvim.html)
+keys and behavior. The [Visual Studio shortcut cheatsheet](../cheatsheets/vs-to-nvim.html)
 is the compact side-by-side reference, and the [general quick start](quick-start.md)
 is a shorter introduction for any language.
 
@@ -41,7 +41,7 @@ Jump to: [quick start](#quick-start-your-first-working-session),
 6. **Build with your existing command.** `Space t h` opens a horizontal shell.
    Run the same build/test script you use outside the editor. This config does
    not infer a startup project or build a solution when you press F5.
-7. **Debug a built executable.** Copy the [launch template](templates/dap/launch.json.example)
+7. **Debug a built executable.** Copy the [launch template](../templates/dap/launch.json.example)
    to the project's `.vscode/launch.json`, keep the configuration you need, and
    edit its executable, arguments and cwd. `Space d L` validates/previews it;
    Return to a source file, place the cursor on an executable line and press
@@ -80,7 +80,7 @@ Mason/grug-far also use `g?`; Neo-tree/Trouble use `g?` or `?`. See
 
 Use the portable leader mapping when a function-key chord does not arrive at
 Neovim. Modified keys depend on terminal/multiplexer encoding. See the
-[terminal notes](troubleshooting.md#terminal--multiplexer-notes).
+[terminal notes](../workflows/troubleshooting.md#terminal--multiplexer-notes).
 
 ## The project model you are moving to
 
@@ -108,14 +108,14 @@ After `nvim .`, use `:cd PATH` to switch the global project directory. Neo-tree
 sidebar navigation (`.` to set root, Backspace to go up) uses tab-local cwd by
 default, so it can move file searches without moving Scoper. Existing buffers,
 clients, terminal jobs and debug sessions are not all recreated by `:cd`.
-See [directory-switching behavior](search-session-configuration.md#changing-directories-after-startup)
+See [directory-switching behavior](../configuration/search-session-configuration.md#changing-directories-after-startup)
 for the per-plugin effects and session handling.
 
 Ordinary `Space f f` / `Space f g` searches do not automatically become Scoper
 searches. An LSP root is also not a guarantee that grep, terminals, sessions and
 debugging share that root. Configure the supported root policies when needed;
-see [customization](customization.md#project-context-and-trust) and
-[search/session policy](search-session-configuration.md).
+see [customization](../configuration/customization.md#project-context-and-trust) and
+[search/session policy](../configuration/search-session-configuration.md).
 
 ## Files, buffers and windows
 
@@ -214,14 +214,14 @@ presence of a Code Action menu.
 Visual mode requests a range where supported. `<leader>lf` formats the buffer
 through LSP. A project's `.clang-format` or formatter-specific configuration
 controls style; mismatched formatter versions can produce different output.
-Format-on-save is off. The [opt-in recipe](tooling-configuration.md#opt-into-format-on-save)
+Format-on-save is off. The [opt-in recipe](../configuration/tooling-configuration.md#opt-into-format-on-save)
 adds it and honors `:FormatToggle` / `:FormatToggle!`. Core trailing-whitespace
 cleanup is a separate save policy and can also be affected by EditorConfig.
 
 Use `za` to toggle the fold under the cursor, `zM` to close all folds and `zR`
 to open all. Fold ranges use available providers, while open/closed state is
 persisted separately per file. After edits or a slow provider, restoration need
-not reproduce every earlier fold; see [fold persistence](editing-ui-configuration.md#fold-persistence-and-split-sizing).
+not reproduce every earlier fold; see [fold persistence](../configuration/editing-ui-configuration.md#fold-persistence-and-split-sizing).
 
 ## Search, replacement and large projects
 
@@ -260,8 +260,8 @@ refused by the current backend contract.
 Scoper's default clangd integration can also filter a selected compilation
 database, but that is separate from ordinary file/grep search. Scope membership
 does not prevent you opening a file, and is not a security boundary. See
-[scope/state contracts](scoper-core-notes.md) and
-[compilation-database modes](scoper-integration-notes.md).
+[scope/state contracts](../scoper/scoper-core-notes.md) and
+[compilation-database modes](../scoper/scoper-integration-notes.md).
 
 ## C++ project setup
 
@@ -300,7 +300,7 @@ saved selection. Debug/Release and platform databases are separate build choices
 Selecting one does not rebuild code, change search includes or choose the
 debugger's executable. Use Scoper mode `selected` to keep the complete selected
 database independent of search scope, or `filtered` when scope filtering is
-intended; configuration examples are in the [integration guide](scoper-integration-notes.md).
+intended; configuration examples are in the [integration guide](../scoper/scoper-integration-notes.md).
 
 When clangd reports missing headers or wrong types, check its actual compilation
 command and selected database before adding global flags. Keep compiler/SDK
@@ -324,8 +324,8 @@ Clangd diagnostics are not the authoritative build result. Clangd uses a Clang
 frontend even when the project's compiler is MSVC or GCC; supported diagnostics,
 extensions and refactorings can differ. Its integrated clang-tidy checks and the
 standalone `clang-tidy` command also have different configuration boundaries.
-Use the [C++ template guide](templates/cpp/README.md) and
-[diagnostic reference](cheatsheets/cpp-diagnostics.html) for placement, suppression
+Use the [C++ template guide](../templates/cpp/README.md) and
+[diagnostic reference](../cheatsheets/cpp-diagnostics.html) for placement, suppression
 and version-specific settings.
 
 To dismiss the Error List equivalent, toggle `<leader>xx` again or run
@@ -407,16 +407,16 @@ example output path, not a path the config creates:
 
 Replace the program path and choose the runtime cwd your application needs for
 assets/configuration. CodeLLDB's `env` is an object; cppdbg uses different fields.
-The [annotated launch template](templates/dap/launch.json.example) covers those
+The [annotated launch template](../templates/dap/launch.json.example) covers those
 differences, OS overrides, PID attach, Python and core dumps. For repeated slow
-native launches, its optional [symbol-loading settings](debug-terminal-configuration.md#codelldb-symbol-loading-for-slow-launches)
+native launches, its optional [symbol-loading settings](../configuration/debug-terminal-configuration.md#codelldb-symbol-loading-for-slow-launches)
 can help, with documented breakpoint/type-lookup tradeoffs.
 
 `terminal: "console"` puts output in the debugger console, but that REPL accepts
 debugger commands/expressions, not interactive program stdin. Choose `integrated`
 when a terminal is needed and verify the behavior on your platform. External
 terminal launching needs client configuration; see the
-[input/output guide](debug-terminal-configuration.md#selecting-a-launch-and-choosing-program-inputoutput).
+[input/output guide](../configuration/debug-terminal-configuration.md#selecting-a-launch-and-choosing-program-inputoutput).
 
 ### Day-to-day debugger controls
 
@@ -443,7 +443,7 @@ local help/menus when entering expressions. CodeLLDB's default simple evaluator
 does not treat every expression as native C++: native function calls need its
 `/nat` evaluator where supported. Function evaluation can execute code and alter
 the debuggee; start with ordinary variable inspection. The
-[debugging cheatsheet](cheatsheets/debugging.html) covers evaluators, watches,
+[debugging cheatsheet](../cheatsheets/debugging.html) covers evaluators, watches,
 LLDB commands and watchpoints in detail.
 
 Finish an active session and select a new configuration after editing
@@ -479,13 +479,13 @@ actions discard working-tree changes; review before using `<leader>gr` or
 Default sessions use directory identity. `<leader>wS` saves, `<leader>wr` restores,
 and `<leader>wf` searches saved sessions. Automatic saving/restoring has guards
 for suppressed directories and short file-argument edits; see
-[session policy](search-session-configuration.md). Sessions are executable Vim
+[session policy](../configuration/search-session-configuration.md). Sessions are executable Vim
 scripts describing files/layouts, not backups of every buffer's contents.
 
 Use `u` / `<C-r>` or `<leader>u` for retained undo history. For a crash, read
-[swap recovery](workflows/swap-files.md) before deleting swap files; cleanup,
+[swap recovery](../workflows/swap-files.md) before deleting swap files; cleanup,
 undo history, session deletion and Git reset lose different kinds of data.
-[State-file guidance](workflows/state-files.md) explains paths and retention.
+[State-file guidance](../workflows/state-files.md) explains paths and retention.
 
 ## Customize gradually and recognize the boundaries
 
@@ -501,7 +501,7 @@ return {
 ```
 
 Restart after changing startup policy. Tool lists replace defaults rather than
-append. The [customization guide](customization.md) explains extension, trusted
+append. The [customization guide](../configuration/customization.md) explains extension, trusted
 project overlays and root intents. Project-local Lua discovery (`exrc`) is off
 by default; opt in deliberately and review code before trusting it.
 
@@ -529,5 +529,5 @@ by default; opt in deliberately and review code before trusting it.
 Use `:messages`, the relevant health report, and `:ConformInfo` / `:MasonLog` for
 the failing layer. `:DiagnosticDump` can collect broader state, but inspect its
 paths, messages and log tails before sharing it. The [general quick start](quick-start.md)
-and [feature-guide index](customization.md#feature-guides-and-inspection) provide
+and [feature-guide index](../configuration/customization.md#feature-guides-and-inspection) provide
 the next steps without changing the entire configuration at once.

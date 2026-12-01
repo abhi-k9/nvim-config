@@ -446,7 +446,7 @@ function M.setup()
     -- demonstrates optional symbols.load-on-demand tuning, which can affect
     -- function-name breakpoints and type/global lookups. Keep that choice
     -- explicit per project or through debug.codelldb_init_commands.
-    -- See docs/debug-terminal-configuration.md for tradeoffs and compatibility.
+    -- See docs/configuration/debug-terminal-configuration.md for tradeoffs and compatibility.
     initCommands = Settings.get(
       "debug.codelldb_init_commands",
       { "settings set target.preload-symbols false" }

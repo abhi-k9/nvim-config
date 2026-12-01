@@ -1,31 +1,48 @@
 # Using this Neovim config
 
-Start with [installation](workflows/install-update-uninstall.md), then try the
-[first session](quick-start.md#first-session). Inside Neovim, press Space and
-wait to see available shortcuts. Use `:ConfigHelp` to read a guide in the editor.
+For a new install, [choose your operating system and shell](../README.md#install).
+Once Neovim opens, press Space and pause to see shortcuts. Use `:ConfigHelp` to
+read guides in the editor.
+
+## Getting started
+
+- [First editing session](getting-started/quick-start.md#first-session) and [everyday workflows](getting-started/quick-start.md)
+- [Prerequisites and platform recipes](getting-started/setup-reference.md) and [working with missing tools](getting-started/limited-environments.md)
+- [Coming from Visual Studio](getting-started/visual-studio-migration.md)
+- [Finding help inside a picker, panel or terminal](getting-started/context-help.md)
+
+## Configuration
 
 | I want to… | Guide |
 | --- | --- |
-| Open files, edit, build and debug | [Everyday workflows](quick-start.md) |
-| Find the equivalent of a Visual Studio feature | [Visual Studio migration](visual-studio-migration.md) |
-| Look up a shortcut or discover what a panel can do | [Keymap sheet](cheatsheets/keymaps.html) · [Help inside a feature](context-help.md) |
-| Change defaults on this machine | [Customization and example settings](customization.md) |
-| Change project, search ignored files or restore a session | [Search, directory roots and sessions](search-session-configuration.md) |
-| Limit search or clangd to part of a project | [Scoper project setup](scoper-project-config.md) · [Glob patterns](glob-cheatsheet.md) · [Build database selection](scoper-integration-notes.md) |
-| Set up a debugger or choose a terminal shell | [Debugging and terminals](debug-terminal-configuration.md) |
-| Configure language tools or format on save | [Tooling](tooling-configuration.md) · [C++ project templates](templates/cpp/README.md) |
-| Change fonts, themes, folds or image previews | [Editing and appearance](editing-ui-configuration.md) · [Image previews](image-previews.md) |
+| Set personal defaults or configure a project | [Customization](configuration/customization.md) · [Example settings](templates/nvim/) |
+| Change search roots, explorer settings or session behavior | [Search and sessions](configuration/search-session-configuration.md) |
+| Set up a debugger or choose a terminal shell | [Debugging and terminals](configuration/debug-terminal-configuration.md) · [Launch template](templates/dap/launch.json.example) |
+| Configure language tools or format on save | [Tooling](configuration/tooling-configuration.md) · [C++ project templates](templates/cpp/README.md) |
+| Change fonts, themes, folds or image previews | [Editing and appearance](configuration/editing-ui-configuration.md) · [Image previews](configuration/image-previews.md) |
+
+## Scoper and large projects
+
+Start with [project setup](scoper/scoper-project-config.md) and use the
+[glob examples](scoper/glob-cheatsheet.md) to include or exclude files. For
+clangd, see [build database selection](scoper/scoper-integration-notes.md).
+The [scope and state guide](scoper/scoper-core-notes.md) explains which
+settings belong to each project.
 
 ## Installation and recovery
 
 - [Update plugins, resolve a lockfile conflict, roll back or uninstall](workflows/install-update-uninstall.md)
-- [Run with missing development tools](limited-environments.md) or [prepare an offline installation](workflows/offline-install.md)
+- [Prepare an offline installation](workflows/offline-install.md)
 - [Recover a swap file](workflows/swap-files.md) or [locate undo history, sessions and logs](workflows/state-files.md)
-- [Recover saved breakpoints or resolve a conflict between editors](breakpoint-persistence.md)
+- [Recover saved breakpoints or resolve a conflict between editors](workflows/breakpoint-persistence.md)
+- [Troubleshoot terminal input, caches or editor hangs](workflows/troubleshooting.md)
 
 ## Reference
 
-- [Prerequisites, platform recipes and first-time setup checklist](setup-reference.md)
-- [Repository layout, plugins, keymaps and health checks](config-reference.md)
-- [Terminal input, caches and troubleshooting hangs](troubleshooting.md)
-- [Running tests and contributing changes](testing.md)
+- [Repository layout, plugins, keymap conventions and health checks](configuration/config-reference.md)
+- [Keymap cheatsheet](cheatsheets/keymaps.html) and [all printable cheatsheets](cheatsheets/)
+
+## Development
+
+- [Run tests, lint and formatting checks](development/testing.md)
+- [Diagnose a CI failure or run native smoke checks](development/ci-troubleshooting.md)

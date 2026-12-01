@@ -297,7 +297,7 @@
       // until the relevant module's debug info is enabled. If that happens,
       // or LLDB rejects the setting, remove the second line and start a new
       // session. These are project choices, not injected into every launch.
-      // Details: docs/debug-terminal-configuration.md#codelldb-symbol-loading-for-slow-launches
+      // Details: docs/configuration/debug-terminal-configuration.md#codelldb-symbol-loading-for-slow-launches
       "initCommands": [
         "settings set target.preload-symbols false",
         "settings set symbols.load-on-demand true"
