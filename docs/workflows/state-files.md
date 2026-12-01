@@ -4,7 +4,7 @@ Besides swap files ([swap-files.md](swap-files.md)), Neovim and this
 config keep a few things between runs. Most remain until you remove them;
 the LSP log has startup rotation and fold views have an exit-time janitor.
 This page explains what each one holds and what removing it loses.
-For "something is stale, reset it", see [Clearing caches](../troubleshooting.md#clearing-caches).
+For "something is stale, reset it", see [Clearing caches](troubleshooting.md#clearing-caches).
 
 | What | Windows | Linux, macOS | Losing it costs |
 |---|---|---|---|
@@ -105,7 +105,7 @@ Home, Downloads, configured temp paths and the filesystem root are suppressed
 by default; their subdirectories are not automatically suppressed. File-argument
 launches skip automatic restore and save only after reaching the configured
 file/tab thresholds. Manual names and local policy can change these rules;
-see [session policy](../search-session-configuration.md#sessions-and-global-buffers).
+see [session policy](../configuration/search-session-configuration.md#sessions-and-global-buffers).
 
 Sessions keep file names, window/tab layout and selected local state, not unsaved
 contents or running terminals/debuggees. They are executable Vim scripts, so do
@@ -140,7 +140,7 @@ debugging session, project switching is deferred to preserve adapter state.
 Legacy files are imported without modification; an existing versioned empty store
 prevents old breakpoints from reappearing. Do not delete the versioned file to
 clear breakpoints, since that would expose its legacy source again. See
-[breakpoint persistence](../breakpoint-persistence.md) for failure recovery,
+[breakpoint persistence](breakpoint-persistence.md) for failure recovery,
 concurrent editors, migration and rollback.
 
 ## Other saved state
@@ -150,7 +150,7 @@ concurrent editors, migration and rollback.
   `retention.views_days` changes or disables it. Removing a view loses saved folds.
 - Scoper project scopes and build selections live under `stdpath('data')/scoper/`.
   They are user selections, not disposable parser caches; see
-  [Scoper state](../scoper-core-notes.md) before resetting them.
+  [Scoper state](../scoper/scoper-core-notes.md) before resetting them.
 - Atone marks use `stdpath('data')/atone_marks.json`; Diffview reviewed-file
   selections use `stdpath('data')/diffview_selections.json`. Removing these loses
   the plugin's saved marks/selections, not source files.
@@ -183,7 +183,7 @@ or absent.
 The startup log threshold is configurable through `retention.log_max_bytes` in
 the ignored root `local.lua`; `false` disables rotation. The view janitor's
 default 90-day cutoff is separately configurable through `retention.views_days`.
-See [retention preferences](../editing-ui-configuration.md#retention) for the
+See [retention preferences](../configuration/editing-ui-configuration.md#retention) for the
 ownership safeguards and cross-editor limits.
 
 ```powershell

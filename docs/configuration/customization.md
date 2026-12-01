@@ -1,7 +1,7 @@
 # Customize this configuration
 
-Copy [`local.lua.example`](templates/nvim/local.lua.example) to `local.lua` beside `init.lua` and return your
-settings in one Lua table. For data-only settings, copy [`local.json.example`](templates/nvim/local.json.example) to
+Copy [`local.lua.example`](../templates/nvim/local.lua.example) to `local.lua` beside `init.lua` and return your
+settings in one Lua table. For data-only settings, copy [`local.json.example`](../templates/nvim/local.json.example) to
 `local.json` and edit its JSON object. Both personal files are optional and
 ignored by Git. Startup selects Lua first and tries JSON only when the Lua
 file is absent. If you symlink your settings, a missing link target reports an
@@ -127,13 +127,13 @@ continues to mean the **global** working directory, as described above.
 ## Feature guides and inspection
 
 - [Tool selection, executables, LSP and offline completeness](tooling-configuration.md)
-- [Scoper state, matching and persistence](scoper-core-notes.md)
-- [Scoper compilation databases and clangd modes](scoper-integration-notes.md)
+- [Scoper state, matching and persistence](../scoper/scoper-core-notes.md)
+- [Scoper compilation databases and clangd modes](../scoper/scoper-integration-notes.md)
 - [Search, selector, explorer and sessions](search-session-configuration.md)
 - [Debug adapters, launch files and terminals](debug-terminal-configuration.md)
 - [Editing, UI and retention](editing-ui-configuration.md)
 - [Optional local-image previews and system-viewer fallback](image-previews.md)
-- [Running the configuration tests](testing.md#testing)
+- [Running the configuration tests](../development/testing.md#testing)
 
 Inspect one effective value with
 `:lua vim.print(require("config.settings").get("search.root", "cwd"))`.

@@ -4,8 +4,8 @@
 
 ## Customization
 
-Copy the [Lua template](templates/nvim/local.lua.example) or the
-[data-only JSON template](templates/nvim/local.json.example) to
+Copy the [Lua template](../templates/nvim/local.lua.example) or the
+[data-only JSON template](../templates/nvim/local.json.example) to
 `local.lua` or `local.json` beside `init.lua`. If you already have personal
 settings, merge the entries you want into your existing file. Both files are
 Git-ignored. Restart after editing. Startup reads Lua first and selects JSON
@@ -19,7 +19,7 @@ independently in your [explorer preferences](search-session-configuration.md#opt
 Scoper keeps search scope, selected build database and clangd mode separate.
 The existing automatic filtered behavior remains the default; explicit
 `disabled`, `native`, `selected` and `filtered` modes are documented in
-[docs/scoper-integration-notes.md](scoper-integration-notes.md).
+[docs/scoper/scoper-integration-notes.md](../scoper/scoper-integration-notes.md).
 `:ScoperDatabase` selects a build independently of scope, and `:ScoperReload`
 reloads saved state (`!` explicitly discards unsaved session changes).
 
@@ -33,7 +33,15 @@ nvim/
 │   └── plugins/              Lazy plugin specifications
 ├── tests/                    regression specs and native fixtures
 ├── doc/                      Neovim help for configuration keymaps
-├── docs/                     guides, cheatsheets and configuration templates
+├── docs/
+│   ├── README.md             guide index by task
+│   ├── getting-started/      prerequisites, first session and editor help
+│   ├── configuration/        personal settings, tools and editor behavior
+│   ├── scoper/               project scopes, glob patterns and clangd integration
+│   ├── workflows/            installation, updates, troubleshooting and recovery
+│   ├── development/          tests, CI and native smoke checks
+│   ├── cheatsheets/          printable HTML references
+│   └── templates/            settings to copy into an editor or project
 ├── .editorconfig             portable whitespace/charset baseline (all editors)
 ├── .gitattributes            LF line endings in every checkout (stylua + sh need them)
 ├── .gitignore               machine-local settings stay untracked
@@ -160,9 +168,9 @@ A few standalone motions worth knowing right away:
   `:Lazy restore` uses the lockfile currently on disk; it does not recover an
   older lockfile from Git. To undo an update, restore your desired lockfile from
   Git or a backup first, then run `:Lazy restore`. See the
-  [rollback steps](workflows/install-update-uninstall.md#roll-back).
+  [rollback steps](../workflows/install-update-uninstall.md#roll-back).
   To share deliberate updates, use the
-  [review/test/commit/push recipe and lockfile conflict recovery](workflows/install-update-uninstall.md#update-and-share-plugin-versions-git-checkout).
+  [review/test/commit/push recipe and lockfile conflict recovery](../workflows/install-update-uninstall.md#update-and-share-plugin-versions-git-checkout).
   CI's plugin cache is keyed on the lockfile.
 - **DAP UI source**: uses [`abhi-k9/nvim-dap-ui`](https://github.com/abhi-k9/nvim-dap-ui)
   with its native lifecycle fixes. See the [fork migration and update instructions](debug-terminal-configuration.md#dap-ui-fork-and-toolbar-lifecycle).

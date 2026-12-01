@@ -111,7 +111,7 @@ alone does not define an LSP configuration, formatter mapping or debug adapter.
 | `luacheck` | Lint Lua files (`make lint`).                           |
 | `stylua`   | Lua formatter; `make format` / `make check` (CI pins version 2.6.0). |
 | `procdump` | Windows-only; dumps a frozen nvim process for triage.   |
-| ImageMagick | Optional terminal image previews; `magick`, or Unix `convert` + `identify`. See [image previews](image-previews.md). |
+| ImageMagick | Optional terminal image previews; `magick`, or Unix `convert` + `identify`. See [image previews](../configuration/image-previews.md). |
 
 ### Per-platform install recipes
 
@@ -209,9 +209,9 @@ features you need. A missing language tool is not a reason to abandon setup.
    `:checkhealth config` and the [limited-environment guide](limited-environments.md).
 
 2. **Clone this repository into the config folder**, or extract the zip into
-   its parent folder. See the [install guide](workflows/install-update-uninstall.md) for platform commands and backup steps.
+   its parent folder. See the [install guide](../workflows/install-update-uninstall.md) for platform commands and backup steps.
    Move an existing config aside first. No internet on this machine? Install an offline seed built elsewhere
-   instead of steps 3–7: [docs/workflows/offline-install.md](workflows/offline-install.md).
+   instead of steps 3–7: [docs/workflows/offline-install.md](../workflows/offline-install.md).
 
 3. **Launch `nvim`.** lazy.nvim installs itself and enabled plugins. Wait for
    those operations to complete; network speed and supported native builds
@@ -246,7 +246,7 @@ features you need. A missing language tool is not a reason to abandon setup.
 - Plugin reports an error you don't recognize → inspect task errors in `:Lazy`
   and `:messages`; `<CR>` on a plugin shows its branch, commit and directory.
   `:Lazy log` shows recent Git updates/commits, not a general error log. If a
-  plugin has the wrong revision, see the [rollback guide](workflows/install-update-uninstall.md#roll-back).
+  plugin has the wrong revision, see the [rollback guide](../workflows/install-update-uninstall.md#roll-back).
 - A parser build fails with `Lock file '…tree-sitter…\lock\<lang>-….lock'
   appears stale` → Neovim was closed while that parser compiled (gitcommit
   can be slow). Close other parser installers and confirm the lock's owner is

@@ -65,5 +65,5 @@ precedence. Do not surround Files Filter patterns with shell quotes; spaces
 within a line are part of the pattern. Flags can also contain `--glob` options.
 
 Scoper's active scope is not automatically applied to ordinary Grug-Far searches.
-Inspect the result list before replacing. See [search configuration](search-session-configuration.md)
+Inspect the result list before replacing. See [search configuration](../configuration/search-session-configuration.md)
 for scope and replacement boundaries.

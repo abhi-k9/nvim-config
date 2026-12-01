@@ -5,14 +5,14 @@ No separate Lua, LuaRocks, or Rust installation is required. Plugin cloning stil
 needs network access, or a prepared offline seed. A Nerd Font affects glyphs,
 not whether the editor works.
 Set `ui.icons=false` in the ignored root `local.lua` for ASCII indicators.
-See [customization](customization.md) and [tool selection](tooling-configuration.md)
+See [customization](../configuration/customization.md) and [tool selection](../configuration/tooling-configuration.md)
 to choose languages, explicit executables or deliberate provisioning opt-outs.
 
 Terminal image previews are also off by default. `:ImageOpen path/to/image.png`
 uses the system viewer unless you opt into rendering; missing renderers or
 ImageMagick use the selected fallback. Set `images.fallback = "notify"` on a
 headless/remote system to avoid opening an application. Details and platform
-requirements are in the [image-preview guide](image-previews.md).
+requirements are in the [image-preview guide](../configuration/image-previews.md).
 
 Automatic tool installation remains enabled when prerequisites are available.
 The config checks known prerequisites for the shipped package selections before
@@ -48,7 +48,7 @@ as uninstalled Store shortcuts. Checks pass arguments to Python, which makes
 the shortcut fail without opening the Store. Alias paths follow Windows' case
 rules. Python debugging tries another PATH candidate when an alias is unusable;
 an explicit `debug.python` still takes precedence. See the
-[debugger guide](debug-terminal-configuration.md) for interpreter selection.
+[debugger guide](../configuration/debug-terminal-configuration.md) for interpreter selection.
 
 ## Reporting and recovery
 

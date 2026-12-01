@@ -46,7 +46,7 @@ it does not change breakpoint persistence or require a debug session.
 Inside a terminal, use the running program's help. Esc-Esc enters terminal
 Normal mode, where F1 lists local mappings; lazygit has its own `?` keybinding
 menu. No global terminal-input help binding intercepts program input. See the
-[context-help guide](context-help.md) for the other native references.
+[context-help guide](../getting-started/context-help.md) for the other native references.
 
 ## Debug defaults and extension points
 
@@ -215,7 +215,7 @@ or use a core dump when post-mortem inspection is needed.
 
 For large native programs with substantial debug information, reducing LLDB's
 up-front symbol work can shorten startup, including repeated launches on Windows.
-The [project launch template](templates/dap/launch.json.example) includes this
+The [project launch template](../templates/dap/launch.json.example) includes this
 optional tuning in its CodeLLDB launch example:
 
 ```json
@@ -291,11 +291,11 @@ this source change. Fresh installations use the fork automatically.
 Remove `debug.controls_lifecycle_fix` from an existing `local.lua` if you added
 it; the setting is retired and has no effect. For deliberate future updates,
 use `:Lazy update nvim-dap-ui`; it follows the fork's `master` branch and updates
-the lockfile. See the [review and rollback workflow](workflows/install-update-uninstall.md#update-and-share-plugin-versions-git-checkout).
+the lockfile. See the [review and rollback workflow](../workflows/install-update-uninstall.md#update-and-share-plugin-versions-git-checkout).
 
 Once upstream includes the fixes, change the repository in `lua/plugins/dap.lua`
 back to `rcarriga/nvim-dap-ui`, update the lockfile to a fixed upstream revision,
-and run the [short native lifecycle check](ci-troubleshooting.md#manual-native-smoke-and-stress-checks).
+and run the [short native lifecycle check](../development/ci-troubleshooting.md#manual-native-smoke-and-stress-checks).
 Keep that regression: it checks toolbar presence, buffer recreation and stable
 `DAPUIControls` handler counts without a local controls wrapper.
 
@@ -380,5 +380,5 @@ and [Toggleterm configuration](https://github.com/abhi-k9/toggleterm.nvim#setup)
 ## Saved breakpoints
 
 Breakpoint mappings retain ordinary, conditional, hit-count and logpoint data.
-See [breakpoint persistence](breakpoint-persistence.md) for project ownership,
+See [breakpoint persistence](../workflows/breakpoint-persistence.md) for project ownership,
 legacy import, atomic storage, concurrent-editor conflicts and recovery.

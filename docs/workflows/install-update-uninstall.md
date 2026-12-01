@@ -30,7 +30,7 @@ next to your current config"). Inside Neovim, this shows the real paths:
 
 ## Clone directly into Neovim's config folder
 
-Install the [prerequisites](../setup-reference.md#prerequisites), then quit Neovim
+Install the [prerequisites](../getting-started/setup-reference.md#prerequisites), then quit Neovim
 before replacing an existing config. These commands use the default app name,
 `nvim`. If you set `NVIM_APPNAME` or override Windows `XDG_CONFIG_HOME`, use
 the path shown by `:echo stdpath('config')` instead.
@@ -90,7 +90,7 @@ another `nvim/` subfolder. Start Neovim and check:
 :echo stdpath('config')
 ```
 
-Then continue with the [first-time setup checklist](../setup-reference.md#first-time-setup-checklist), step 3.
+Then continue with the [first-time setup checklist](../getting-started/setup-reference.md#first-time-setup-checklist), step 3.
 
 ## Install from a zip
 
@@ -109,7 +109,7 @@ replace `HEAD` with the tested tag. Git packages the files committed at that
 revision, including its plugin lockfile. Offline dependencies travel separately
 in the seed built against that lockfile.
 
-1. Install the [prerequisites for your platform](../setup-reference.md#per-platform-install-recipes).
+1. Install the [prerequisites for your platform](../getting-started/setup-reference.md#per-platform-install-recipes).
 2. If you already have a Neovim config, move it out of the way. If it came
    from another setup (a distribution, packer, vim-plug), move its data,
    state and cache aside too, so old plugins don't mix with these. Check that
@@ -149,7 +149,7 @@ in the seed built against that lockfile.
 
    Check that you have `~/.config/nvim/init.lua` (or
    `%LOCALAPPDATA%\nvim\init.lua`) and not `nvim/nvim/init.lua`.
-4. Start `nvim` and follow the [first-time setup checklist](../setup-reference.md#first-time-setup-checklist).
+4. Start `nvim` and follow the [first-time setup checklist](../getting-started/setup-reference.md#first-time-setup-checklist).
 
 ### Try it next to your current config
 
@@ -261,7 +261,7 @@ reinstall the versions in the current on-disk lockfile; it does not recover the
 previous Git version.
 
 `make ci` needs the development/test tools described in the
-[testing instructions](../testing.md#testing). If your machine cannot run
+[testing instructions](../development/testing.md#testing). If your machine cannot run
 those checks, record what you verified and create an update branch before
 committing, for example `git switch -c update-plugin-lock`. Follow the review,
 add and commit steps above, then use `git push -u origin HEAD` in place of
@@ -330,12 +330,12 @@ test revision in `scoper.nvim/tests/bootstrap.lua` together. Scoper ships in thi
 
 | Dependency | Contract to verify before switching source or removing a workaround |
 |---|---|
-| Bufferline fork | Check numeric labels against jump targets after pinning, `is_pinned(bufnr)`, diagnostic caching, and compact rendering. Restore a session with hidden buffers, a custom order and a pinned filename containing a comma. [Migration and rollback](../editing-ui-configuration.md#migrating-saved-pins) |
+| Bufferline fork | Check numeric labels against jump targets after pinning, `is_pinned(bufnr)`, diagnostic caching, and compact rendering. Restore a session with hidden buffers, a custom order and a pinned filename containing a comma. [Migration and rollback](../configuration/editing-ui-configuration.md#migrating-saved-pins) |
 | Plenary fork | Run both `make test` and `make test-scoper` to exercise the host and standalone installations. |
 | nvim-ufo and which-key forks | Open a folded buffer, peek a fold with `K`, then press Space and check the configured leader groups. |
-| DAP UI fork | Verify repeated open/close, immediate reopen after a control-buffer wipe and floating-window cleanup. Test the separate fixed-width guard independently. [Lifecycle checks](../debug-terminal-configuration.md#dap-ui-fork-and-toolbar-lifecycle) |
+| DAP UI fork | Verify repeated open/close, immediate reopen after a control-buffer wipe and floating-window cleanup. Test the separate fixed-width guard independently. [Lifecycle checks](../configuration/debug-terminal-configuration.md#dap-ui-fork-and-toolbar-lifecycle) |
 | DAP virtual text fork | Check current-frame inline values and the optional all-frames mode. Deliver a delayed variables response after switching sessions and verify the focused session’s values stay visible. |
-| Persistent breakpoints fork | Before switching, verify that the candidate reads existing project stores, preserves all breakpoint fields, rejects stale writes, exports pending edits with `:PBExport`, and reports failed clears. Back up the stores before a trial. [Storage and recovery](../breakpoint-persistence.md) |
+| Persistent breakpoints fork | Before switching, verify that the candidate reads existing project stores, preserves all breakpoint fields, rejects stale writes, exports pending edits with `:PBExport`, and reports failed clears. Back up the stores before a trial. [Storage and recovery](breakpoint-persistence.md) |
 | Toggleterm fork | Open horizontal and vertical terminals from a focused popup, reopen a numbered shell after changing project, and verify that closing a terminal tab tolerates an already closed window. |
 | Diffview+ | Check working-copy pinning, worktree overview, selected-line history and help in merge layouts before changing providers. |
 | Trouble fork | Run the Trouble lifecycle spec. Check that a single reference stays visible, closing the source window allows reopening the panel, and a late result leaves the reopened list intact. |

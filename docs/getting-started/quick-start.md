@@ -2,7 +2,7 @@
 
 `<leader>` means Space. Press `<leader>ff` as three keys in sequence. Unless a
 step says otherwise, press Esc to enter Normal mode first. Finish `:` commands
-with Enter. [Installation instructions](workflows/install-update-uninstall.md)
+with Enter. [Installation instructions](../workflows/install-update-uninstall.md)
 
 ## First session
 
@@ -38,7 +38,7 @@ open the result and close the list. From the file window, use
 
 To switch projects, use `:cd /path/to/project` (Windows example
 `:cd C:/work/OtherProject`). Use `:WorkspaceInfo` if the tree, picker or clangd
-seems to be using a different root. [Directory scopes](search-session-configuration.md#changing-directories-after-startup)
+seems to be using a different root. [Directory scopes](../configuration/search-session-configuration.md#changing-directories-after-startup)
 
 ## Edit and review
 
@@ -63,14 +63,14 @@ For a configured CMake project, for example, run `cmake --build out/debug`
 using your own build directory. Esc twice enters Terminal-Normal mode; `i`
 resumes shell input.
 
-1. Build with debug information. Adapt the [launch template](templates/dap/launch.json.example)
+1. Build with debug information. Adapt the [launch template](../templates/dap/launch.json.example)
    in your project's `.vscode/launch.json`, including the executable and cwd.
 2. Check the launch file with `<leader>dL`. In a source file, press F9 on an
    executable line and F5 to choose a configuration and start debugging.
 3. F10 steps over, F11 steps into and F5 continues. Use `<leader>dt` to stop.
 
 For adapter setup, program input or slow CodeLLDB launches, see
-[debugging and terminals](debug-terminal-configuration.md).
+[debugging and terminals](../configuration/debug-terminal-configuration.md).
 
 ## Keep a useful layout and resume work
 
@@ -79,7 +79,7 @@ For adapter setup, program input or slow CodeLLDB launches, see
   several, open `<leader>fb`, mark rows with Tab and press Ctrl-d. Unsaved buffers are skipped.
 - **Resume** a project with `nvim .`. To save a session explicitly use
   `<leader>wS`; `<leader>wf` picks a saved session. Save edited files first.
-  Sessions restore layout and file names. [Session settings](search-session-configuration.md#sessions-and-global-buffers)
+  Sessions restore layout and file names. [Session settings](../configuration/search-session-configuration.md#sessions-and-global-buffers)
 - **Find an unnamed draft after a session restore.** If the original editor
   is still running, use `:ls!` and look for `[No Name]` marked `+`
   (modified). Run `:buffer N` with the number at the start of that row.
@@ -87,7 +87,7 @@ For adapter setup, program input or slow CodeLLDB launches, see
 - **Recover edits after a crash.** If the named file has a recoverable swap,
   run `nvim -r "path/to/file"` from the shell. Compare the recovered buffer
   with the file on disk before saving.
-  [Compare recovered text and clean up the swap](workflows/swap-files.md#recover-unsaved-work)
+  [Compare recovered text and clean up the swap](../workflows/swap-files.md#recover-unsaved-work)
 
 ## Scope a large project
 
@@ -95,8 +95,8 @@ Run `:ScoperNew working`, then `:ScoperAdd src include` and
 `:ScoperExclude **/generated/**`, substituting paths from your project.
 Check `:ScoperStatus`; if it is off, use `:ScoperToggle`. Use `:ScoperFind`
 and `:ScoperGrep` for scoped searches. Ordinary finders keep their own search
-rules. [Scoper settings](scoper-project-config.md)
+rules. [Scoper settings](../scoper/scoper-project-config.md)
 
 If a feature is missing, start with `:checkhealth config`. For an unattached
 language server use `:checkhealth vim.lsp`; for a failed debug launch use
-`:DapShowLog`. [Missing tools](limited-environments.md) · [All guides](README.md)
+`:DapShowLog`. [Missing tools](limited-environments.md) · [All guides](../README.md)

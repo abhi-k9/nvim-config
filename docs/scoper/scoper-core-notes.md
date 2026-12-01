@@ -51,7 +51,7 @@ Relative include globs start at the literal project directory. For example,
 
 See the [glob cheatsheet](glob-cheatsheet.md) for patterns and Scoper/Grug-Far examples.
 In Neo-tree, enable markers to see excluded entries, or filtering to hide them.
-Both options use the same scope rules. [Scope markers](search-session-configuration.md#optional-scoper-markers-in-neo-tree) · [Scoped-only view](search-session-configuration.md#optional-scoped-only-neo-tree-view)
+Both options use the same scope rules. [Scope markers](../configuration/search-session-configuration.md#optional-scoper-markers-in-neo-tree) · [Scoped-only view](../configuration/search-session-configuration.md#optional-scoped-only-neo-tree-view)
 
 Includes accept directories, individual files and globs. For example:
 

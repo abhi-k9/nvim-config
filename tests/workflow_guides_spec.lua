@@ -25,7 +25,7 @@ describe("in-editor workflow references", function()
     function()
       local view = require("config.guides").show("quickstart")
       assert.same(
-        vim.fn.readfile("docs/quick-start.md"),
+        vim.fn.readfile("docs/getting-started/quick-start.md"),
         vim.api.nvim_buf_get_lines(view.buf, 0, -1, false)
       )
       assert.is_false(vim.bo[view.buf].modifiable)
@@ -80,7 +80,7 @@ describe("in-editor workflow references", function()
     end
     local view = require("config.guides").show()
     assert.same(
-      vim.fn.readfile("docs/quick-start.md"),
+      vim.fn.readfile("docs/getting-started/quick-start.md"),
       vim.api.nvim_buf_get_lines(view.buf, 0, -1, false)
     )
     assert.is_truthy(warning:find(":ConfigHelp with Tab completion", 1, true))
