@@ -136,7 +136,7 @@ return {
         end, { buffer = ev.buf, desc = "Next file header (grug-far)" })
         vim.keymap.set("n", "[f", function()
           jump_file_header(true)
-        end, { buffer = ev.buf, desc = "Prev file header (grug-far)" })
+        end, { buffer = ev.buf, desc = "Previous file header (grug-far)" })
       end,
     })
   end,

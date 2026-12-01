@@ -57,6 +57,17 @@ describe("nvim config", function()
       end
     end)
 
+    it("provides descriptions for every resolved plugin key binding", function()
+      for name, plugin in pairs(require("lazy.core.config").plugins) do
+        for _, key in pairs((plugin._.handlers or {}).keys or {}) do
+          assert.is_truthy(
+            type(key.desc) == "string" and key.desc:find("%S"),
+            name .. ": " .. key.lhs
+          )
+        end
+      end
+    end)
+
     it("loaded the bundled local plugin from this checkout", function()
       assert.equals(2, vim.fn.exists(":ScoperStatus"), "bundled scoper.nvim did not load")
     end)

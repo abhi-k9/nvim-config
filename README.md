@@ -225,6 +225,7 @@ nvim/
 │   ├── config/               settings, commands and shared editor behavior
 │   └── plugins/              Lazy plugin specifications
 ├── tests/                    regression specs and native fixtures
+├── doc/                      Neovim help for configuration keymaps
 ├── docs/                     guides, cheatsheets and configuration templates
 ├── .editorconfig             portable whitespace/charset baseline (all editors)
 ├── .gitattributes            LF line endings in every checkout (stylua + sh need them)

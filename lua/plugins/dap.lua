@@ -315,7 +315,7 @@ return {
     keys = {
       -- stylua: ignore start
       { "<leader>du", function() ui_action("toggle") end,             desc = "Toggle DAP UI" },
-      { "<leader>de", function() ui_action("eval") end, mode = { "n", "x" }, desc = "Eval expression" },
+      { "<leader>de", function() ui_action("eval") end, mode = { "n", "x" }, desc = "Evaluate expression" },
       -- stylua: ignore end
       -- Toggle whether the UI auto-closes when the debuggee exits (the
       -- vim.g.dap_autoclose_ui option documented in config below). Mirrors the

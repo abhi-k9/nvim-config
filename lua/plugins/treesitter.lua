@@ -364,11 +364,11 @@ return {
       end
       -- stylua: ignore start
       map_move("]f", move.goto_next_start,     "@function.outer",  "Next function start")
-      map_move("[f", move.goto_previous_start, "@function.outer",  "Prev function start")
+      map_move("[f", move.goto_previous_start, "@function.outer",  "Previous function start")
       map_move("]k", move.goto_next_start,     "@class.outer",     "Next class start")
-      map_move("[k", move.goto_previous_start, "@class.outer",     "Prev class start")
+      map_move("[k", move.goto_previous_start, "@class.outer",     "Previous class start")
       map_move("]a", move.goto_next_start,     "@parameter.inner", "Next argument")
-      map_move("[a", move.goto_previous_start, "@parameter.inner", "Prev argument")
+      map_move("[a", move.goto_previous_start, "@parameter.inner", "Previous argument")
       -- stylua: ignore end
 
       -- ---- Swap parameters (<leader>cs / <leader>cS) ----

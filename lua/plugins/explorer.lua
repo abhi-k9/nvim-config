@@ -339,8 +339,8 @@ return {
         -- and never pass it to Neovim, so <C-S-c> usually only fires in GUI
         -- builds (neovide). Y works everywhere.
         -- stylua: ignore start
-        ["<C-S-c>"] = copy_node_path,
-        ["Y"]       = copy_node_path,
+        ["<C-S-c>"] = { copy_node_path, desc = "Copy absolute path to clipboard" },
+        ["Y"]       = { copy_node_path, desc = "Copy absolute path to clipboard" },
         -- stylua: ignore end
       },
     },
@@ -348,8 +348,8 @@ return {
       window = {
         mappings = {
           -- stylua: ignore start
-          ["d"]  = buffer_delete_keep_windows,
-          ["bd"] = buffer_delete_keep_windows,
+          ["d"]  = { buffer_delete_keep_windows, desc = "Close buffer and keep windows" },
+          ["bd"] = { buffer_delete_keep_windows, desc = "Close buffer and keep windows" },
           -- stylua: ignore end
         },
       },

@@ -33,7 +33,7 @@ if vim.fn.filereadable(checkout .. "/lazy-lock.json") == 1 then
   for _, file in ipairs({ "init.lua", "lazy-lock.json", "README.md", "CHANGES.md" }) do
     copy(file)
   end
-  for _, tree in ipairs({ "lua", "docs", "scoper.nvim/lua", "scoper.nvim/plugin" }) do
+  for _, tree in ipairs({ "lua", "doc", "docs", "scoper.nvim/lua", "scoper.nvim/plugin" }) do
     for name, kind in vim.fs.dir(checkout .. "/" .. tree, { depth = math.huge }) do
       if kind == "file" then copy(tree .. "/" .. name) end
     end

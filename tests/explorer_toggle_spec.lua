@@ -172,7 +172,7 @@ describe("explorer buffers/files toggle", function()
           end,
         },
       }) do
-        spec.opts.window.mappings.Y({
+        spec.opts.window.mappings.Y[1]({
           tree = {
             get_node = function()
               return node

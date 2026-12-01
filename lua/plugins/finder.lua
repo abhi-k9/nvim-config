@@ -278,7 +278,7 @@ return {
       -- Vim things
       -- stylua: ignore start
       { "<leader>fh", "<cmd>Telescope help_tags<cr>",                 desc = "Help tags" },
-      { "<leader>fk", function() require("config.keymap_picker").open() end, desc = "Keymaps" },
+      { "<leader>fk", function() require("config.keymap_picker").open() end, desc = "Search keymaps by key or action" },
       { "<leader>fc", "<cmd>Telescope commands<cr>",                  desc = "Commands" },
       { "<leader>fm", "<cmd>Telescope marks<cr>",                     desc = "Marks" },
       { "<leader>fE", all_change_history,            desc = "Change history (loaded files)" },
@@ -357,11 +357,14 @@ return {
           },
           mappings = {
             i = {
-              ["<F1>"] = actions.which_key,
+              ["<F1>"] = telescope_action(actions.which_key, "Show picker shortcuts"),
               -- C-j / C-k for navigation are the dominant convention from
               -- vim/tmux/fzf — easier on the wrist than the default arrows.
-              ["<C-j>"] = actions.move_selection_next,
-              ["<C-k>"] = actions.move_selection_previous,
+              ["<C-j>"] = telescope_action(actions.move_selection_next, "Select next result"),
+              ["<C-k>"] = telescope_action(
+                actions.move_selection_previous,
+                "Select previous result"
+              ),
               -- `false` removes telescope's default <C-u> binding so the
               -- standard "clear prompt to cursor" works as in any other
               -- terminal-like input.
@@ -369,11 +372,14 @@ return {
               -- Single-press exit. Telescope normally requires Esc-Esc
               -- because the first Esc puts you in its normal-mode picker;
               -- override to close immediately, which feels less surprising.
-              ["<Esc>"] = actions.close,
+              ["<Esc>"] = telescope_action(actions.close, "Close picker"),
               -- Send all results to quickfix in one go, then open them
               -- (the list is also available to Trouble). Handy when a grep
               -- returns 100+ hits you want to walk through systematically.
-              ["<C-q>"] = actions.send_to_qflist + actions.open_qflist,
+              ["<C-q>"] = telescope_action(
+                actions.send_to_qflist + actions.open_qflist,
+                "Send results to the quickfix list and open it"
+              ),
 
               -- <C-y> ("yank") copies a file entry's resolved path (or URI)
               -- to both the system clipboard and the unnamed register,
@@ -408,7 +414,10 @@ return {
                 vim.notify(full, vim.log.levels.INFO, { title = "Yanked path" })
               end, "Copy full path"),
             },
-            n = { ["<F1>"] = actions.which_key, ["g?"] = actions.which_key },
+            n = {
+              ["<F1>"] = telescope_action(actions.which_key, "Show picker shortcuts"),
+              ["g?"] = telescope_action(actions.which_key, "Show picker shortcuts"),
+            },
           },
           -- Default exclusions are deliberately minimal and replaceable via
           -- search.exclude_dirs or search.telescope.exclude_dirs. The fd /
@@ -492,14 +501,14 @@ return {
       -- stylua: ignore start
       { "<leader>Ff", fzf_search("files", "find"),          desc = "Files (fzf)" },
       { "<leader>Fg", fzf_search("live_grep", "grep"),      desc = "Live grep (fzf)" },
-      { "<leader>Fw", fzf_search("grep_cword", "grep"),     desc = "Grep cword (fzf)" },
+      { "<leader>Fw", fzf_search("grep_cword", "grep"),     desc = "Grep word under cursor (fzf)" },
       { "<leader>Fb", "<cmd>FzfLua buffers<cr>",        desc = "Buffers (fzf)" },
-      { "<leader>Fr", "<cmd>FzfLua oldfiles<cr>",       desc = "Recent (fzf)" },
+      { "<leader>Fr", "<cmd>FzfLua oldfiles<cr>",       desc = "Recent files (fzf)" },
       { "<leader>Fh", "<cmd>FzfLua help_tags<cr>",      desc = "Help (fzf)" },
       { "<leader>Fk", "<cmd>FzfLua keymaps<cr>",        desc = "Keymaps (fzf)" },
       -- stylua: ignore end
       { "<leader>Fd", "<cmd>FzfLua diagnostics_document<cr>", desc = "Diagnostics (fzf)" },
-      { "<leader>Fs", "<cmd>FzfLua lsp_document_symbols<cr>", desc = "Symbols (fzf)" },
+      { "<leader>Fs", "<cmd>FzfLua lsp_document_symbols<cr>", desc = "Document symbols (fzf)" },
     },
     opts = {
       "default-title", -- preset; sets sane defaults including a title bar

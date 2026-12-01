@@ -42,6 +42,24 @@ describe("keymap search", function()
     )
   end
 
+  it("keeps full descriptions in help and search while which-key shows the compact hint", function()
+    local full = "LSP references, definitions and implementations"
+    vim.cmd.help("config-keymaps")
+    assert.equals("config-keymaps.txt", vim.fn.expand("%:t"))
+    vim.cmd.helpclose()
+    vim.cmd.ConfigHelp("keymaps")
+    local reference = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+    assert.is_truthy(reference:find("[Normal]  <leader>xl  " .. full, 1, true))
+    vim.api.nvim_feedkeys("q", "mx", false)
+    require("lazy").load({ plugins = { "which-key.nvim" } })
+    local desc = vim.fn.maparg("<leader>xl", "n", false, true).desc
+    assert.equals("LSP refs / defs / impl", require("which-key.view").replace("desc", desc))
+    open()
+    find("implementations", function(map)
+      return map.desc == full
+    end)
+  end)
+
   it("finds terminal, operator, select and language mappings in their own modes", function()
     local calls = 0
     vim.keymap.set("n", "zx", function()

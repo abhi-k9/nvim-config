@@ -164,7 +164,7 @@ return {
       -- "cursor to the bottom / top line of the window" motions.
       -- stylua: ignore start
       { "<S-l>",      "<cmd>BufferLineCycleNext<cr>",            desc = "Next buffer (scrolls bufferline)" },
-      { "<S-h>",      "<cmd>BufferLineCyclePrev<cr>",            desc = "Prev buffer (scrolls bufferline)" },
+      { "<S-h>",      "<cmd>BufferLineCyclePrev<cr>",            desc = "Previous buffer (scrolls bufferline)" },
       -- stylua: ignore end
       -- The right-click tab menu for the CURRENT buffer (pin, copy path,
       -- open in split, close, close others); j/k + <CR> or 1-9 to pick,

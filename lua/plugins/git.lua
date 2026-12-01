@@ -145,7 +145,7 @@ return {
           else
             gs.nav_hunk("prev")
           end
-        end, "Prev hunk")
+        end, "Previous hunk")
 
         -- Stage / reset hunks. Works in both normal and visual mode.
         -- `stage_hunk` is itself a toggle on already-staged hunks, which

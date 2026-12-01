@@ -6,6 +6,9 @@ which-key. Empty contexts or missing which-key fall back to Neovim help.
 Press Space and wait to discover leader groups; `<leader>fk` searches mappings,
 `<leader>fc` searches commands and `<leader>fh` searches help topics.
 
+See `:help config-keymaps` for discovery shortcuts. Open `:ConfigHelp keymaps` for the full descriptions in a read-only list. Use `/` to search it.
+Which-key shortens long hints to fit its popup.
+
 In `<leader>fk`, type a chord such as `<leader>lr` or `<Space>lr`, an action
 such as `stage hunk`, or a mode such as `Terminal`. Results include global
 mappings, local bindings from loaded buffers and contextual shortcuts from
@@ -21,7 +24,7 @@ second hand-maintained list in the configuration.
 `<leader>h` / `:ConfigHelp [topic]` reads the existing Markdown guides in a
 read-only floating window. With no topic, choose from a menu; Tab completion
 also supports direct commands. Topics are `quickstart`, `navigation`, `buffers`,
-`workspace`, `debugging`, `help`, `tools`, `images`, `install`, `offline`, `migration` and `customization`.
+`workspace`, `debugging`, `keymaps`, `help`, `tools`, `images`, `install`, `offline`, `migration` and `customization`.
 `/` searches the document, `b` returns to topics, and `q` / Esc closes the reader.
 The source document stays untouched. References skip FileType provisioning, so
 reading a guide does not install parsers or start a language server for it.

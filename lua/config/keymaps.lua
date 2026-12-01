@@ -66,7 +66,7 @@ end
 -- Keep cursor centered on big motions; small thing, huge readability win.
 if settings.get("mappings.navigation", true) then
   map("n", "n", "nzzzv", { desc = "Next search match (centered)" })
-  map("n", "N", "Nzzzv", { desc = "Prev search match (centered)" })
+  map("n", "N", "Nzzzv", { desc = "Previous search match (centered)" })
   map({ "n", "x" }, "<C-d>", "<C-d>zz", { desc = "Half page down (centered)" })
   map({ "n", "x" }, "<C-u>", "<C-u>zz", { desc = "Half page up (centered)" })
 end

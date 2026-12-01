@@ -68,6 +68,8 @@ local function entries_for_buffer()
     local local_alias = leader_alias(lhs, localleader, "<localleader>")
     local keys = alias or local_alias or lhs
     local desc = map.desc or map.rhs or "Lua callback"
+    -- Telescope prefixes native help labels in the actual map metadata.
+    desc = desc:gsub("^telescope|", "")
     local scope = modes(map.mode) .. (other_scope or (map.buffer == 1 and " · buffer" or ""))
     if other_scope then
       local identity = table.concat({ scope, keys, desc }, "\0")
@@ -118,6 +120,17 @@ local function entries_for_buffer()
     end
   end
   return entries
+end
+
+-- Build the reference before opening its window so buffer-local maps describe
+-- the invoking context, just as they do in the picker.
+function M.help_lines()
+  local lines = {}
+  for _, entry in ipairs(entries_for_buffer()) do
+    lines[#lines + 1] = entry.display:gsub("[\r\n]+", " ")
+  end
+  table.sort(lines)
+  return lines
 end
 
 function M.open()

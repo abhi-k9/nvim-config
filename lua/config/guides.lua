@@ -22,6 +22,7 @@ local topics = {
     "## Changing directories",
   },
   { "debugging", "Launch configurations and debugging", "debug-terminal-configuration.md" },
+  { "keymaps", "Keymaps by mode and context" },
   { "help", "Help inside each feature", "context-help.md" },
   { "tools", "Missing tools and limited systems", "limited-environments.md" },
   { "images", "Optional local-image previews", "image-previews.md" },
@@ -45,16 +46,22 @@ function M.complete(prefix)
 end
 
 local function open(topic)
-  local path = vim.fs.joinpath(root, "docs", topic[3])
-  local ok, lines = pcall(vim.fn.readfile, path)
-  if not ok then
-    vim.notify(
-      "Guide unavailable: "
-        .. path
-        .. ". Restore the repository's docs folder; :help remains available.",
-      vim.log.levels.WARN
-    )
-    return
+  local lines
+  if topic[1] == "keymaps" then
+    lines = require("config.keymap_picker").help_lines()
+  else
+    local path = vim.fs.joinpath(root, "docs", topic[3])
+    local ok, contents = pcall(vim.fn.readfile, path)
+    if not ok then
+      vim.notify(
+        "Guide unavailable: "
+          .. path
+          .. ". Restore the repository's docs folder; :help remains available.",
+        vim.log.levels.WARN
+      )
+      return
+    end
+    lines = contents
   end
   local line = 1
   if topic[4] then

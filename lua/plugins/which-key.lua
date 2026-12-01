@@ -57,6 +57,31 @@ return {
   event = "VeryLazy",
   opts = {
     icons = icon_options,
+    layout = { width = { min = 20, max = 36 } },
+    replace = {
+      desc = {
+        -- Retain which-key's cleanup of command RHS fallbacks.
+        { "<Plug>%(?(.*)%)?", "%1" },
+        { "^%+", "" },
+        { "<[cC]md>", "" },
+        { "<[cC][rR]>", "" },
+        { "<[sS]ilent>", "" },
+        { "^lua%s+", "" },
+        { "^call%s+", "" },
+        { "^:%s*", "" },
+        { "^telescope|", "" },
+        { " %(scrolls bufferline%)$", "" },
+        { " %(right%-click menu%)$", "" },
+        { " %(jump exec to cursor%)$", "" },
+        { " %(condition / hit count%)$", "" },
+        { " %(no break, just print%)$", "" },
+        { " %(first thread; no picker%)$", " first thread" },
+        { " %(VS F%d+%)$", "" },
+        { "word under cursor", "cursor word" },
+        { "^Previous ", "Prev " },
+        { "^LSP references, definitions and implementations$", "LSP refs / defs / impl" },
+      },
+    },
     preset = "modern", -- modern | classic | helix
     -- Register the leader-key "namespaces". Each entry below tells
     -- which-key the human-readable name of a prefix. The actual keymaps

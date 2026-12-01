@@ -21,7 +21,7 @@ class DocumentationGuardTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="nvim-doc-drift-")
         self.addCleanup(self.temp.cleanup)
         self.repo = Path(self.temp.name)
-        for name in ("lua", "tests", "docs", "scripts", ".githooks", ".github", "scoper.nvim"):
+        for name in ("lua", "tests", "doc", "docs", "scripts", ".githooks", ".github", "scoper.nvim"):
             shutil.copytree(ROOT / name, self.repo / name)
         for source in ROOT.iterdir():
             if source.is_file() and source.name not in {".git", "local.lua", "local.json"}:

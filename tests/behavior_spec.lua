@@ -204,7 +204,7 @@ describe("neo-tree buffers view `d`", function()
     require("lazy.core.loader").load("neo-tree.nvim", { cmd = "spec" })
     local spec = require("lazy.core.config").plugins["neo-tree.nvim"]
     local opts = require("lazy.core.plugin").values(spec, "opts", false)
-    local del = opts.buffers.window.mappings["d"]
+    local del = opts.buffers.window.mappings["d"][1]
     assert.are.equal("function", type(del))
     local function state_for(b)
       return {
