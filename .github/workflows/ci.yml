@@ -50,15 +50,13 @@ jobs:
       - name: Install luacheck
         run: luarocks install luacheck
 
-      # The latest stylua, like the unpinned Mason package used locally. A
-      # release that formats some lines differently fails this job on
-      # untouched code: update locally (`:MasonToolsUpdate`), run
-      # `make format`, and commit the result.
-      - name: Install stylua (latest)
+      - name: Install StyLua v2.6.0
+        working-directory: ${{ runner.temp }}
         run: |
-          curl -sSL -o /tmp/stylua.zip \
-            https://github.com/JohnnyMorganz/StyLua/releases/latest/download/stylua-linux-x86_64.zip
-          sudo unzip -o -q /tmp/stylua.zip -d /usr/local/bin
+          curl --fail --silent --show-error --location --retry 3 -o stylua.zip \
+            https://github.com/JohnnyMorganz/StyLua/releases/download/v2.6.0/stylua-linux-x86_64.zip
+          echo 'a485f72bbfa22e4642e77a84b5edc2611a5cab7477b34e2e709dd8f78e919895  stylua.zip' | sha256sum --check -
+          sudo unzip -o -q stylua.zip stylua -d /usr/local/bin
           stylua --version
 
       # `make check` = luacheck + stylua --check, in init.lua lua/ scripts/ tests/ AND
