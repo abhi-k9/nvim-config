@@ -1,0 +1,298 @@
+# Troubleshooting and recovery
+
+[Terminal keys and mouse](#terminal--multiplexer-notes) · [Clearing caches](#clearing-caches) · [Troubleshooting hangs](#troubleshooting-hangs)
+
+## Terminal & multiplexer notes
+
+A few behaviours that look like config bugs are really limitations of the
+terminal emulator or multiplexer underneath Neovim. Collected here so they
+don't have to be rediscovered.
+
+### `<C-Space>` and other "modified special key" combos
+
+Neovim can distinguish `<C-CR>`, `<S-CR>`, `<C-Tab>` and similar combinations
+only when the terminal sends distinct encodings. Neovim supports CSI-u/parts of
+the kitty keyboard protocol and xterm's separate `modifyOtherKeys` mechanism;
+these are not interchangeable names for one protocol. Support depends on the
+terminal version and its settings, and a multiplexer can intercept the encoding.
+See `:help tui-input` and `:help tui-csiu` before choosing mappings that rely on it.
+
+`<C-Space>` needs no protocol in most terminals: they send it as a NUL
+byte, which Neovim reads as `<C-Space>`. On the Windows console (and
+zellij/tmux running over it), though, Ctrl+Space can arrive as a bare
+`<Space>` — i.e. it behaves like `<leader>` — so a mapping on `<C-Space>`
+silently does the wrong thing. That's why completion (blink.cmp) is also
+reachable through **`<C-n>` / `<C-p>`** in this config, which every terminal
+can send. See `docs/cheatsheets/keymaps.html` and the completion section of
+`docs/cheatsheets/vs-to-nvim.html`.
+
+To investigate a missing key, compare what Neovim receives with and without your
+multiplexer: enter Insert mode and type `<C-v>` followed by the desired key (or
+use `:lua print(vim.fn.keytrans(vim.fn.getcharstr()))` and press it). If the key
+arrives as another key, changing a Neovim map cannot recover the lost distinction.
+Check terminal/multiplexer protocol settings or use the provided alternative map.
+
+### Mouse drag-select and scroll under zellij
+
+With `mouse = "a"` (the default here) Neovim handles the mouse itself. Under
+**zellij**, versions and terminal combinations have exhibited these behaviors:
+
+- **Drag-select doesn't auto-scroll symmetrically** — dragging past the top
+  or bottom edge scrolls unevenly or not at all.
+- **The scroll wheel restarts/clears an in-progress selection** instead of
+  extending it.
+
+The config's mouse handling uses `mouse = "a"` with no
+wheel or drag remaps, so there's
+no custom drag-selection implementation. Compare a session outside the
+multiplexer to isolate the layer involved, then try these workarounds:
+
+- Hold **Shift** while selecting to bypass the application's mouse capture
+  and use the terminal's own text selection (works in most terminals).
+- Disable zellij's mouse mode (dump its config with `zellij setup
+  --dump-config`, set `mouse_mode false`) so the terminal handles the mouse
+  directly.
+- Prefer keyboard motions for scrolling (such as `<C-d>` and `<C-u>`) and
+  Visual mode for selection.
+
+These are tracked in zellij's own issue tracker; check there for the current
+status before assuming a given version still has them.
+
+## Clearing caches
+
+When something feels stale — a plugin update that didn't take, a
+treesitter parser that refuses to recompile, mysterious post-update
+errors — there are three levels of reset, ordered least to most
+destructive. Start with level 1.
+
+First, run this inside nvim to get the exact paths on your system
+(they differ slightly per OS and installation method):
+
+```vim
+:echo stdpath('cache') . "\n" . stdpath('data') . "\n" . stdpath('state') . "\n" . stdpath('log') . "\n" . stdpath('config')
+```
+
+With no `XDG_*` or `NVIM_APPNAME` overrides they resolve to:
+
+| Path                | Windows                      | Linux and macOS          | Holds                                                 |
+|---------------------|------------------------------|--------------------------|-------------------------------------------------------|
+| `stdpath('config')` | `%LOCALAPPDATA%\nvim`        | `~/.config/nvim`         | Your config. **Never delete this.**                   |
+| `stdpath('data')`   | `%LOCALAPPDATA%\nvim-data`   | `~/.local/share/nvim`    | Plugins (lazy), Mason packages, installed parsers, sessions and breakpoints |
+| `stdpath('state')`  | (same as data)               | `~/.local/state/nvim`    | ShaDa, logs, undo, swap and fold views in this config |
+| `stdpath('cache')`  | `%TEMP%\nvim`                | `~/.cache/nvim`          | luac bytecode cache, parser downloads, scoper's compile_commands copies |
+| `stdpath('log')`    | (same as data)               | `~/.local/state/nvim`    | lsp.log, DiagnosticDump output                        |
+
+The Unix commands below work in bash, zsh and fish. They target the default paths
+in the table: substitute the actual `stdpath()` values if using XDG overrides or
+another `NVIM_APPNAME`. Close all Neovim instances using those paths before any
+reset, including before deleting Scoper caches referenced by running clangd.
+
+### Level 1 — generated caches
+
+This preserves installed plugins, parsers and Mason tools. Generated Lua/cache
+and Scoper files are rebuilt as needed; cached download/build inputs may need
+to be fetched again. It does not select different plugin versions.
+
+```powershell
+# Windows — quit nvim first.
+Remove-Item -Recurse -Force "$env:TEMP\nvim"
+```
+
+```sh
+# Linux / macOS — quit nvim first.
+rm -rf ~/.cache/nvim
+```
+
+### Level 2 — cache, selected logs and ShaDa, keep plugins and recovery data
+
+This additionally loses command/register/mark history and the named logs.
+Preserve diagnostic evidence first. It does not remove undo, swap, views,
+sessions or breakpoints; use the state guide for those individual policies.
+
+```powershell
+Remove-Item -Recurse -Force "$env:TEMP\nvim"
+Remove-Item -Force "$env:LOCALAPPDATA\nvim-data\*.log*" -ErrorAction SilentlyContinue
+Remove-Item -Force "$env:LOCALAPPDATA\nvim-data\shada\*" -ErrorAction SilentlyContinue
+```
+
+```sh
+rm -rf ~/.cache/nvim
+find ~/.local/state/nvim/. ! -name . -prune -type f -name '*.log*' -exec rm -f {} +
+find ~/.local/state/nvim/shada -type f -exec rm -f {} +
+```
+
+The log command prunes child directories, so it only removes direct log files
+and keeps nested undo/swap/view data even when an encoded filename contains
+`.log`. `find` can report a directory that has never been created. The quoted
+filename pattern avoids shell differences when no logs match.
+
+### Level 3 — nuclear: everything except config
+
+Wipes plugins, Mason, sessions, breakpoints, the lot, **including swap
+files with unsaved work**: run `nvim --clean -r` first and recover
+anything marked "modified: YES" ([docs/workflows/swap-files.md](workflows/swap-files.md)).
+Next launch needs network access to reinstall enabled plugins and tools, and
+build prerequisites for missing parsers/native extensions. It preserves tracked
+and local configuration, so a configuration logic error can still recur.
+
+```powershell
+Remove-Item -Recurse -Force "$env:LOCALAPPDATA\nvim-data"
+Remove-Item -Recurse -Force "$env:TEMP\nvim" -ErrorAction SilentlyContinue
+```
+
+```sh
+rm -rf ~/.local/share/nvim
+rm -rf ~/.local/state/nvim
+rm -rf ~/.cache/nvim
+```
+
+### In-editor alternatives (surgical, no shell)
+
+Target one subsystem instead of nuking everything:
+
+- **Swap files** — `:SwapClean` deletes the leftovers that hold no
+  unsaved work; see [docs/workflows/swap-files.md](workflows/swap-files.md).
+  Undo, ShaDa, sessions and logs have different retention and recovery policies:
+  [docs/workflows/state-files.md](workflows/state-files.md).
+
+- **Lazy plugin clean / reinstall** — `:Lazy clean` (removes plugins no
+  spec uses) or `:Lazy restore` (back to the `lazy-lock.json` commits)
+- **Single plugin reinstall** — quit, delete just that plugin's folder
+  (`Remove-Item -Recurse -Force "$env:LOCALAPPDATA\nvim-data\lazy\<plugin>"`,
+  or `rm -rf ~/.local/share/nvim/lazy/<plugin>`), relaunch
+- **Mason packages** — `:Mason` → `X` on a package, or `:MasonUninstallAll`
+- **Treesitter parsers** — `:TSUninstall <lang>` then `:TSInstall <lang>`.
+  Automatic installation can reinstall selected parsers after a restart or a
+  matching file open. To keep one absent, remove it from the startup
+  `tools.parsers` list **and** disable `tools.parsers_on_demand`, or disable all
+  automatic installation as described in the tooling guide.
+- **Sessions** — `:AutoSession delete` for the current project. Behaviours
+  worth knowing:
+  - By default, starting **with file arguments** (`nvim foo.c`) saves only
+    after the work grows to 2+ ordinary file buffers or 2+ tabs. Session policies
+    in `local.lua` can change automatic saving and suppression.
+  - Home, Downloads, temp directories and filesystem roots are suppressed by
+    the shipped policy; see the session guide for pattern/predicate boundaries.
+  - Never-written file buffers are excluded from the saved layout without
+    discarding their in-memory edits. Write important new buffers to disk;
+    session files are not a substitute for saving their contents.
+  - Saving while debugging (`:AutoSession save`, switching sessions)
+    keeps the debug session running; dap-ui closes for the save and
+    reopens. Quitting still terminates the debuggee.
+- **shada** (marks, registers, command history) — delete
+  `main.shada` in the `shada` folder of `stdpath('state')`
+  (`%LOCALAPPDATA%\nvim-data\shada\`, `~/.local/state/nvim/shada/`)
+
+### What clearing does and doesn't fix
+
+- **Stale cache** (level 1) fixes weird highlighting after an update,
+  treesitter parsers that won't recompile, post-update Lua oddities.
+- **Wrong plugin code** — inspect `:Lazy` and use `:Lazy restore` for the
+  committed lockfile or an explicit update for a new revision. A targeted
+  reinstall is for a damaged checkout; deleting all runtime data is unnecessary.
+- **Config logic bugs** can't be cache-cleared away. The problem is in
+  `lua/`.
+
+If `Remove-Item` fails with "file in use" on Windows, make sure every
+nvim instance (including ones in VS Code's terminal or in tmux) is
+closed — Mason binaries and the LSP log are held open while nvim runs.
+
+## Troubleshooting hangs
+
+When nvim becomes unresponsive — frozen for tens of seconds, won't take
+input, no cursor blink — the goal is to capture enough state that
+someone can tell you what hung. There's a one-shot command baked in:
+
+### `:DiagnosticDump`
+
+Writes a timestamped report to `stdpath('log')` containing:
+
+- nvim version + platform + path roots + cwd
+- swap/undo settings, the swap guard and big-file flags, the session file
+- complete `:messages` history (often holds the smoking gun)
+- active LSP clients with their root dirs and attached-buffer counts
+- every loaded buffer with line count + treesitter-active flag +
+  big_file flag (huge buffers with treesitter on are a classic hang)
+- every swap file, classified as `:SwapClean` sees it (own, live,
+  dirty, clean, empty, unreadable)
+- scoper: root, active scope, the clangd cmd last applied, the last
+  compile_commands filter result and how the last background run ended
+- DAP session state (if any), with `env` values and secret-looking keys
+  (token, password, auth, api key, …) redacted; `:DiagnosticDump!`
+  writes them as is
+- plugin list from lazy.nvim
+- last 64 KiB of the LSP log
+
+The dump inspects already loaded debugger/plugin-manager state. It does not
+activate an unused debugger to collect its section. If either inspection fails,
+the report records that failure and continues to the log sections.
+
+Run `:DiagnosticDump`, inspect the file, and share only the parts needed for the
+issue. Redaction is limited: filenames, messages, source fragments and LSP logs
+can contain private information even without `!`. A dump is a snapshot, not a
+stack trace of code that was blocked before the command could execute.
+
+### When nvim is *fully* hung
+
+`:DiagnosticDump` can't run if nvim isn't taking input. The workflow:
+
+1. **Try `<C-c>` first** — interrupts whatever's blocking. If it
+   unhangs, immediately run `:DiagnosticDump` while you can.
+2. **Open Task Manager / Process Explorer** and look at `nvim.exe`:
+   - high CPU → investigate active computation such as parsing or an autocmd loop
+   - low CPU → investigate waits or I/O; this alone does not identify the cause
+3. **Force-kill nvim**, then restart in the same project.
+4. **Run `:DiagnosticDump`** in the fresh nvim. This describes the new process;
+   old LSP messages may remain in `lsp.log` or its rotated `lsp.log.old`, but
+   startup rotation can replace the older generation. Preserve logs before
+   repeated restarts if they matter to the investigation.
+5. Review the report and logs before sharing them with a note about the trigger.
+
+For especially nasty hangs on Windows, [ProcDump](https://learn.microsoft.com/sysinternals/downloads/procdump)
+captures a memory snapshot of the still-frozen process so the call
+stacks of every nvim thread are recoverable: `procdump -ma <pid>`.
+Capture before killing the process if a native stack is needed. Memory dumps can
+contain source code, credentials and other process data; share them privately
+only with the intended debugger/support recipient.
+
+### Preemptive verbose logging
+
+If a hang is reproducible, turn the LSP log level up before triggering
+it. The verbose log captures every JSON-RPC message in and out, which
+makes "what was the server doing when nvim froze?" answerable:
+
+```vim
+:lua vim.lsp.log.set_level("debug")     " or "trace" for even more
+```
+
+Setting persists for the session. The log lives at the path printed by
+`:lua print(vim.lsp.log.get_filename())`. Revert with `"warn"` when done —
+debug/trace generates a *lot* of output on big projects.
+
+Neovim's own low-level log (rare; useful when nvim itself crashes before
+reaching Lua) is `stdpath('log')/nvim.log` — `%LOCALAPPDATA%\nvim-data\nvim.log`
+on Windows. To write it somewhere else, e.g. a fresh file for one run,
+set `NVIM_LOG_FILE` before launching:
+
+```powershell
+# PowerShell
+$env:NVIM_LOG_FILE = "$env:TEMP\nvim-debug.log"; nvim
+```
+
+```cmd
+:: cmd.exe
+set NVIM_LOG_FILE=%TEMP%\nvim-debug.log
+nvim
+```
+
+### Common culprits worth checking yourself first
+
+| Symptom | Likely cause | What to try |
+|---|---|---|
+| Hang when opening a specific file | huge file + treesitter | open the file with `nvim --clean <file>` to confirm |
+| Completion slow or absent | Server/runtime availability, project setup or completion configuration | `:checkhealth vim.lsp`, inspect attached clients and logs; an asynchronous LSP request alone does not establish why the whole UI froze |
+| Windows: Mason install fails with "tar: unrecognized option --no-same-owner" | Another tool's `tar` (Git/MSYS, vendor shells) is first on PATH | Handled automatically: when Mason loads, System32's `tar.exe` is copied to `stdpath("data")/tar-shim` and put first on PATH for Neovim (`vim.g.windows_tar_shim = false` to opt out). `:checkhealth config` shows which tar is used; then `:MasonInstall <pkg>` again |
+| Hang on `:wq` after long session | session-save iterating thousands of buffers | `:lua print(#vim.api.nvim_list_bufs())` — if >500, something's leaking buffers |
+| Sluggish typing | treesitter on a huge buffer | check `:DiagnosticDump`'s buffer table for big files with `ts=true` and `big_file=false` (the big-file guard isn't catching it) |
+| Hang on git operation in a huge repo | gitsigns / diffview blocking | `:Lazy reload gitsigns.nvim` to confirm |
+| Repeated slow native debugger startup on Windows | Symbol loading or another startup bottleneck | Try the per-project [CodeLLDB symbol-loading settings](debug-terminal-configuration.md#codelldb-symbol-loading-for-slow-launches), then inspect adapter logs; timing alone does not identify antivirus scanning |

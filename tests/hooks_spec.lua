@@ -109,7 +109,7 @@ describe("documentation layout guard", function()
         vim.fn.writefile({}, path .. "/unlisted-fixture.txt")
         local drift = guard()
         assert.equals(1, drift.code)
-        assert.matches("README layout tree is missing: unlisted%-fixture.txt", drift.stderr)
+        assert.matches("layout tree is missing: unlisted%-fixture.txt", drift.stderr)
       end
     end)
     vim.fn.delete(root, "rf")

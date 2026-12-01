@@ -4,7 +4,7 @@ Besides swap files ([swap-files.md](swap-files.md)), Neovim and this
 config keep a few things between runs. Most remain until you remove them;
 the LSP log has startup rotation and fold views have an exit-time janitor.
 This page explains what each one holds and what removing it loses.
-For "something is stale, reset it", see README → Clearing caches instead.
+For "something is stale, reset it", see [Clearing caches](../troubleshooting.md#clearing-caches).
 
 | What | Windows | Linux, macOS | Losing it costs |
 |---|---|---|---|

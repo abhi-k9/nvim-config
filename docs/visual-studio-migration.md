@@ -28,7 +28,7 @@ Jump to: [quick start](#quick-start-your-first-working-session),
    not by itself establish the editor's project cwd.
 2. **Check readiness.** Run `:checkhealth config`; inspect `:Mason` if a selected
    server or adapter is missing. Missing optional tools do not prevent basic
-   editing. Installation details are in the [README](../README.md#prerequisites).
+   editing. Installation details are in the [setup reference](setup-reference.md#prerequisites).
 3. **Find a source file.** Press `Space`, `f`, `f`, type part of its name, then
    Enter. `Space f g` searches file contents; `Space e` toggles the file tree.
 4. **Make and save an edit.** Press `i`, type, then Escape to return to Normal
@@ -80,7 +80,7 @@ Mason/grug-far also use `g?`; Neo-tree/Trouble use `g?` or `?`. See
 
 Use the portable leader mapping when a function-key chord does not arrive at
 Neovim. Modified keys depend on terminal/multiplexer encoding. See the
-[terminal notes](../README.md#terminal--multiplexer-notes).
+[terminal notes](troubleshooting.md#terminal--multiplexer-notes).
 
 ## The project model you are moving to
 
