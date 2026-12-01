@@ -99,23 +99,24 @@ end
 -- A copy of `v` with the values of secret-looking keys, and every value
 -- of an `env` table, replaced by "<redacted>". Keys stay, so the shape of
 -- the config is still visible.
-function M.redact(v, redact_all, seen)
+function M.redact(v, redact_all, ancestors)
   if type(v) ~= "table" then
     if redact_all and type(v) ~= "function" then return "<redacted>" end
     return v
   end
-  seen = seen or {}
-  if seen[v] then return "<cycle>" end
-  seen[v] = true
+  ancestors = ancestors or {}
+  if ancestors[v] then return "<cycle>" end
+  ancestors[v] = true
   local out = {}
   for k, val in pairs(v) do
     local hide = redact_all or secret_key(k)
     if type(val) == "table" then
-      out[k] = M.redact(val, hide or k == "env", seen)
+      out[k] = M.redact(val, hide or k == "env", ancestors)
     else
       out[k] = hide and "<redacted>" or val
     end
   end
+  ancestors[v] = nil
   return out
 end
 
