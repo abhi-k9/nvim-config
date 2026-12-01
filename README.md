@@ -117,7 +117,7 @@ alone does not define an LSP configuration, formatter mapping or debug adapter.
 |------------|---------------------------------------------------------|
 | `bat`      | Prettier file previews in fzf-lua. (Default is `builtin` for cross-platform safety; switch in `lua/plugins/finder.lua` if you install bat.) |
 | `luacheck` | Lint Lua files (`make lint`).                           |
-| `stylua`   | Lua formatter; `make format` / `make check` (enforced in CI with the latest release). |
+| `stylua`   | Lua formatter; `make format` / `make check` (CI pins version 2.6.0). |
 | `procdump` | Windows-only; dumps a frozen nvim process for triage.   |
 | ImageMagick | Optional terminal image previews; `magick`, or Unix `convert` + `identify`. See [image previews](docs/image-previews.md). |
 
@@ -161,8 +161,8 @@ brew install bat stylua luacheck
 
 Whatever the OS: run `tree-sitter --version` (must be **0.26.1+**); see
 [Installing the tree-sitter CLI](#installing-the-tree-sitter-cli) if it
-fails. Keep stylua current (`:MasonToolsUpdate`): CI uses the latest
-release, and an older one may format some lines differently.
+fails. For matching Lua formatting, check `stylua --version` against the CI pin
+in `.github/workflows/ci.yml`. Mason and system packages can install a different version.
 
 Xcode Command Line Tools provide the C compiler (`xcode-select --install` if you haven't already).
 
@@ -183,7 +183,7 @@ sudo apt install xclip          # X11; on Wayland: sudo apt install wl-clipboard
 # release binary on Debian/Ubuntu — the apt package is usually too old).
 # Optional extras:
 sudo apt install bat gdb luarocks
-cargo install stylua --locked
+cargo install stylua --version 2.6.0 --locked
 sudo luarocks install luacheck
 
 # Nerd Font: download a release from the GitHub releases page of
@@ -557,7 +557,7 @@ for the job limits and local UI command.
 These checks are now *enforced*, not just available:
 
 - **CI** — `.github/workflows/ci.yml` runs `make check` (luacheck + stylua,
-  both trees, scoper.nvim's `plugin/` included; the latest stylua)
+  both trees, scoper.nvim's `plugin/` included)
   and `make check-docs` (the doc-sync guards) in one fast job, plus the
   plenary specs: the full-config suite
   (`make test`) on Ubuntu, and scoper.nvim's own suite on **both Ubuntu and
@@ -566,8 +566,8 @@ These checks are now *enforced*, not just available:
   Ubuntu, Windows and macOS with the runner's own Python. Both spec jobs run on
   Neovim `stable`; to test the `MIN_NVIM` floor in `init.lua` as well, add
   `v0.12.0` to their `nvim:` matrix. CI runs the same targets as `make ci`
-  but not in the same environment (Ubuntu and Windows runners, the newest
-  stylua, luacheck and tree-sitter CLI), so a green `make ci`
+  but not in the same environment (hosted runners with pinned StyLua and runner-specific
+  luacheck and tree-sitter CLI installations), so a green `make ci`
   locally is a strong hint, not a guarantee.
   Jobs have explicit 5–20 minute limits; the full-config test step has a
   10 minute limit. Failures include bounded output in Actions annotations,
@@ -587,7 +587,7 @@ These checks are now *enforced*, not just available:
   gate (CI still catches it); any gate *failing* blocks the commit (bypass
   a one-off with `git commit --no-verify`).
 - **Formatting**: the tree is stylua-formatted and `make check` / CI
-  enforce it (CI uses the latest stylua). Hand-aligned blocks are fenced with
+  enforce it. Hand-aligned blocks are fenced with
   `-- stylua: ignore start` / `-- stylua: ignore end`; put new columnar
   tables inside such a pair. `make format` formats both trees.
 
@@ -699,7 +699,9 @@ Windows PowerShell 5.1 has no `&&`, so the scoper line becomes:
 Push-Location scoper.nvim; nvim --headless --noplugin -u NONE -l tests/run.lua; Pop-Location
 ```
 
-(`sh scripts/check-docs.sh` needs a POSIX shell such as Git Bash.)
+For the equivalent of `make check-docs`, run `sh scripts/check-docs.sh`
+with a POSIX shell such as Git Bash, then run
+`python -m unittest discover -s tests -p "docs_guard_test.py"` from the repository root.
 
 ## Terminal & multiplexer notes
 

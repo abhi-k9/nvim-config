@@ -155,7 +155,9 @@ concurrent editors, migration and rollback.
   selections use `stdpath('data')/diffview_selections.json`. Removing these loses
   the plugin's saved marks/selections, not source files.
 - `stdpath('state')/tooling-reminder` records the last optional-tool reminder.
-  Removing it makes the next eligible check due again; it does not repair tools.
+  Removing the stamp makes the next eligible check due again. The adjacent
+  `tooling-reminder.lease/` directory coordinates concurrent checks. Leave
+  the lease in place while editors are running.
 
 ## Logs
 

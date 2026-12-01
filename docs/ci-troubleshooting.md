@@ -4,6 +4,10 @@ Open the failing job in Actions and check its annotations for the command and
 error. To reproduce a full-config failure locally, run `make test` from the
 checkout. For lint, formatting, documentation and all suites, run `make ci`.
 
+If **Install StyLua** fails at `curl` with HTTP 618, use **Re-run failed jobs**
+to request the pinned release asset again. A checksum mismatch is a separate
+failure: compare the archive with the published release before changing the pin.
+
 ## Push batches and notifications
 
 The workflow starts for a push to `main`/`master` and for pull-request events.
