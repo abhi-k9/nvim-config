@@ -23,7 +23,53 @@ local function preserves_root(cwd, expanded, backend)
   return false
 end
 
-local function telescope_search(method, kind)
+-- Keep one grep picker independently of Telescope's general picker history.
+local last_grep
+local function grep_context(opts)
+  local scoper = package.loaded.scoper
+  local scope = scoper and scoper.snapshot()
+  return {
+    project = require("config.settings").project_root(),
+    cwd = opts.cwd,
+    scope = scope and {
+      root = scope.root,
+      name = scope.scope,
+      enabled = scope.enabled,
+      revision = scope.revision,
+    },
+    hidden = opts.hidden,
+    no_ignore = opts.no_ignore,
+    follow = opts.follow,
+    ignores = opts.file_ignore_patterns,
+  }
+end
+
+local function resume_grep(context)
+  if not last_grep or not vim.deep_equal(last_grep.context, context) then return false end
+  local picker = last_grep.picker
+  if not picker.cache_picker or not picker.cache_picker.is_cached then return false end
+
+  local state = require("telescope.state")
+  local history = state.get_global_key("cached_pickers") or {}
+  local index
+  for i, item in ipairs(history) do
+    if item == picker then
+      index = i
+      break
+    end
+  end
+  if not index then
+    -- Another picker evicted our grep. Native resume removes this entry
+    -- on close and reapplies the user's cache limit.
+    table.insert(history, picker)
+    state.set_global_key("cached_pickers", history)
+    index = #history
+  end
+  require("telescope.builtin").resume({ cache_index = index })
+  return true
+end
+
+local function telescope_search(method, kind, resume)
   return function()
     local opts = require("config.search").telescope_options(kind)
     if
@@ -36,7 +82,20 @@ local function telescope_search(method, kind)
     then
       return
     end
-    require("telescope.builtin")[method](opts)
+    local builtin = require("telescope.builtin")
+    if kind == "grep" then
+      local context = grep_context(opts)
+      if resume and resume_grep(context) then return end
+      last_grep = nil
+      opts.attach_mappings = function(prompt)
+        last_grep = {
+          context = context,
+          picker = require("telescope.actions.state").get_current_picker(prompt),
+        }
+        return true
+      end
+    end
+    builtin[method](opts)
   end
 end
 
@@ -245,6 +304,7 @@ return {
       -- stylua: ignore start
       { "<leader>ff", telescope_search("find_files", "find"),                desc = "Find files" },
       { "<leader>fg", telescope_search("live_grep", "grep"),                 desc = "Live grep" },
+      { "<leader>fl", telescope_search("live_grep", "grep", true),           desc = "Resume last Telescope grep" },
       { "<leader>fw", telescope_search("grep_string", "grep"),               desc = "Grep word under cursor" },
       { "<leader>fr", "<cmd>Telescope oldfiles<cr>",                  desc = "Recent files" },
       { "<leader>fb", "<cmd>Telescope buffers<cr>",                   desc = "Buffers (this tab)" },
