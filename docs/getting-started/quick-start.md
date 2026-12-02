@@ -25,6 +25,7 @@ F1 shows the keys for that view. In Mason and grug-far, use `g?`. Open
 | Task | Keys |
 | --- | --- |
 | Find files / grep project text | `<leader>ff` / `<leader>fg` (grep needs ripgrep) |
+| Resume the last Telescope grep or word search | `<leader>fl` restores the query and selected row. A new project, scope or grep root opens a fresh live grep. |
 | Recent files / buffers in this tab / buffers in all tabs | `<leader>fr` / `<leader>fb` / `<leader>fB` |
 | Toggle the file tree / reveal the current file | `<leader>e` / `<leader>E` |
 | Switch the tree between open buffers and files | `<leader>be` |
