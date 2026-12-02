@@ -44,5 +44,6 @@ settings belong to each project.
 
 ## Development
 
+- [Find the code behind a feature, fork integration or shortcut](development/testing.md#finding-the-code-behind-a-feature)
 - [Run tests, lint and formatting checks](development/testing.md)
 - [Diagnose a CI failure or run native smoke checks](development/ci-troubleshooting.md)

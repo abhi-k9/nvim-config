@@ -9,16 +9,15 @@
 --   0. version guard – abort early (before any require) if Neovim is too old,
 --                     so a missing 0.12 API surfaces as one clear message
 --                     instead of a confusing mid-load stack trace.
---   1. settings     – capture pre-set options, load optional trusted local.lua
+--   1. settings     – capture pre-set options, load optional machine-local settings
 --                     and apply globals before mappings or plugins exist.
 --   2. options      – apply shipped options, then captured/local overrides
 --                     (e.g. mapleader must be set before Lazy reads specs).
 --   3. keymaps      – global, non-plugin keymaps.
 --   4. autocmds     – autocommands (e.g. highlight on yank).
 --   5. diagnostics  – registers the :DiagnosticDump command. The command
---                     body queries dap/lazy via pcall when invoked, but
---                     registration itself is just nvim_create_user_command
---                     and doesn't need any plugin loaded.
+--                     body inspects already-loaded modules on demand so taking
+--                     a snapshot does not start a debugger or plugin manager.
 --   6. commands     – on-demand workspace, guide and launch commands; plugin
 --                     availability is checked when an integration is used.
 --   7. lazy         – bootstraps lazy.nvim and imports `lua/plugins/*.lua`.

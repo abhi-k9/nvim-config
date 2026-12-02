@@ -2,6 +2,47 @@
 
 Run the commands below from the repository root unless a step names another directory.
 
+## Finding the code behind a feature
+
+Start in [init.lua](../../init.lua) for the load order. Each spec in
+`lua/plugins/` names the dependency, its load triggers, mappings and setup
+options. Follow its `require("config.…")` calls into `lua/config/` for the
+behavior the host supplies. The [repository layout](../configuration/config-reference.md#layout)
+lists the entry points for the host and the bundled Scoper plugin.
+
+### Changing a fork integration
+
+Compare the old and proposed revisions from `lazy-lock.json` in the fork.
+Inspect the implementation behind the API the host calls. A fork may fix how a
+panel closes while the host still decides *when* to close it. Check explicit
+spec and test-bootstrap pins together using the
+[fork update guide](../workflows/install-update-uninstall.md#forks-and-compatibility-checks).
+
+| When changing | Where the behavior belongs | Host regression to run |
+| --- | --- | --- |
+| Bufferline pins and ordering | Bufferline stores and resolves pins and order. The post-restore hooks in `lua/plugins/session.lua` wait for scope to recreate hidden buffers before asking Bufferline to restore them. | `tests/session_scope_spec.lua` |
+| Debugger panels | DAP UI manages its controls. `lua/plugins/dap.lua` decides when sessions share or release the panels. `lua/config/dap_ui_layout.lua` preserves fixed editor-column widths around layout changes. | `tests/dap_ui_lifecycle_spec.lua`, `tests/dap_sidebar_width_spec.lua` |
+| Breakpoint mappings | The host collects the condition, hit count or log message. The persistence fork saves changes and handles conflicts. Exercise cancellation as well as a save and reload. | `tests/breakpoint_lifecycle_spec.lua` |
+
+Run a single host regression from the repository root. This command exercises the width guard.
+
+```sh
+nvim --headless --noplugin -u NONE -l scoper.nvim/tests/run.lua tests/dap_sidebar_width_spec.lua
+```
+
+### Adding a discoverable shortcut
+
+Put the full action name in the mapping's `desc` where the key is registered.
+For a plugin-owned panel, pass it through the plugin's mapping API so the
+panel's own help can read it. Add contextual shortcuts to the keymap cheat
+sheet when users should be able to find them with the panel closed.
+
+`lua/config/keymap_picker.lua` combines live mappings with those guide rows
+for both keymap search and `:ConfigHelp keymaps`. Keep short popup labels in
+`lua/plugins/which-key.lua`. To check a change, open its buffer, search for
+the full action with `<leader>fk`, and inspect the hint in the popup.
+`tests/keymap_picker_spec.lua` exercises all three surfaces.
+
 ## Testing
 
 This config has a lightweight test suite to catch the kinds of breakage

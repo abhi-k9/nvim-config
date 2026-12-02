@@ -79,8 +79,9 @@ return {
     dependencies = { "mason-org/mason.nvim" }, -- resolve its configured root before adapter defaults
     keys = {
       -- ---- Breakpoints ----------------------------------------------------
-      -- These use persistent-breakpoints.nvim's wrappers so the breakpoint
-      -- is saved to disk and reloaded next time you open the file.
+      -- Simple toggles go directly through the persistence fork. The custom
+      -- prompts below accept a hit count and explain log-message interpolation.
+      -- After a direct DAP edit, tell the fork to persist the buffer.
       {
         "<leader>db",
         function()

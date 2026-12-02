@@ -155,6 +155,8 @@ function M.open()
           if not entry then return end
           local map = entry.value
           actions.close(prompt)
+          -- Closing the picker can change focus or trigger a remap. Replay only
+          -- the Normal-mode action that still belongs to the source context.
           if
             not entry.elsewhere
             and map.mode
