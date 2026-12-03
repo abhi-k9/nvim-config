@@ -141,8 +141,9 @@ function M.compile(scope, cwd, already_absolute)
   end
 
   if already_absolute then return match_absolute end
+  local base_cache = {}
   return function(path)
-    return match_absolute(Path.absolute(path, cwd))
+    return match_absolute(Path.absolute(path, cwd, nil, base_cache))
   end
 end
 

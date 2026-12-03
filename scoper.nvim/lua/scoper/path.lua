@@ -375,12 +375,22 @@ local function rel_matcher(pat, anchored)
   local full, part = compiled(pat), compiled(trimmed)
   if full == false or part == false then return nil end
   local slashless = not anchored and not trimmed:find("/", 1, true)
+  if slashless then
+    return function(rel)
+      -- A trailing slash or a globstar can match the whole subject.
+      if full:match(rel) ~= nil then return true end
+      for component in rel:gmatch("[^/]+") do
+        if part:match(component) ~= nil then return true end
+      end
+      return false
+    end
+  end
   return function(rel)
     if full:match(rel) ~= nil then return true end
     local prefix
     for seg in rel:gmatch("[^/]+") do
       prefix = prefix and (prefix .. "/" .. seg) or seg
-      if part:match(slashless and seg or prefix) ~= nil then return true end
+      if part:match(prefix) ~= nil then return true end
     end
     return false
   end
