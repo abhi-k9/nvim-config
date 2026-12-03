@@ -308,9 +308,11 @@ return {
                 restore(hidden[i])
               end
               next_buf = last + 1
-              if next_buf <= #hidden then vim.schedule(restore_batch) end
+              -- A zero-delay timer returns to the event loop even when Neovim
+              -- drains all scheduled callbacks in the current event queue.
+              if next_buf <= #hidden then vim.defer_fn(restore_batch, 0) end
             end
-            if #hidden > 0 then vim.schedule(restore_batch) end
+            if #hidden > 0 then vim.defer_fn(restore_batch, 0) end
           end)
         end,
       })

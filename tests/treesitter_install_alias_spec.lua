@@ -104,10 +104,11 @@ describe("parser installation completion", function()
     local win = vim.api.nvim_get_current_win()
     local previous = vim.api.nvim_win_get_buf(win)
     vim.api.nvim_win_set_buf(win, visible)
-    local scheduled, schedule = {}, vim.schedule
+    local scheduled, schedule, defer = {}, vim.schedule, vim.defer_fn
     vim.schedule = function(callback)
       scheduled[#scheduled + 1] = callback
     end
+    vim.defer_fn = vim.schedule
     local ok, err = pcall(function()
       starts = {}
       vim.api.nvim_exec_autocmds("SessionLoadPost", { group = "user_treesitter_session" })
@@ -128,7 +129,7 @@ describe("parser installation completion", function()
       end
       assert.is_nil(starts[hidden[#hidden]])
     end)
-    vim.schedule = schedule
+    vim.schedule, vim.defer_fn = schedule, defer
     vim.api.nvim_win_set_buf(win, previous)
     assert.is_true(ok, tostring(err))
   end)
