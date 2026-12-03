@@ -3,6 +3,7 @@
 -- never searches for, trusts, or executes configuration in a project.
 local M = {}
 local values, projects, captured = {}, {}, {}
+local matched_cwd, matched_projects
 local source, loaded = nil, false
 
 local function copy(value)
@@ -54,15 +55,17 @@ local function absolute(path, base)
   return vim.fs.normalize(path, { expand_env = false })
 end
 
-local function key(path)
-  path = absolute(path, global_cwd())
+local function key(path, cwd)
+  path = absolute(path, cwd)
   return vim.fn.has("win32") == 1 and path:lower() or path
 end
 
 local function matching_projects()
   -- Most installations have no overlays; ordinary reads need no cwd work.
   if next(projects) == nil then return {} end
-  local cwd, out = key(global_cwd()), {}
+  local raw = global_cwd()
+  if raw == matched_cwd then return matched_projects end
+  local cwd, out = key(raw, raw), {}
   for root, item in pairs(projects) do
     local prefix = root:sub(-1) == "/" and root or root .. "/"
     if cwd == root or cwd:sub(1, #prefix) == prefix then out[#out + 1] = item end
@@ -70,6 +73,7 @@ local function matching_projects()
   table.sort(out, function(a, b)
     return #a.root < #b.root
   end)
+  matched_cwd, matched_projects = raw, out
   return out
 end
 
@@ -102,16 +106,19 @@ end
 function M.for_project(root, opts)
   assert(type(root) == "string" and root ~= "", "project root must be a nonempty path")
   assert(type(opts) == "table", "project configuration must be a table")
-  local identity = key(root)
+  local identity = key(root, global_cwd())
+  matched_cwd, matched_projects = nil, nil
   projects[identity] = { root = identity, values = copy(opts) }
 end
 
 function M.reset()
+  matched_cwd, matched_projects = nil, nil
   values, projects, captured = {}, {}, {}
   source, loaded = nil, false
 end
 
 local function load(path, fallback_root)
+  matched_cwd, matched_projects = nil, nil
   values, projects = {}, {}
   source, loaded = path, true
   if path == false or path == nil then return true end
@@ -146,6 +153,7 @@ local function load(path, fallback_root)
     values = copy(result)
     return true
   end
+  matched_cwd, matched_projects = nil, nil
   values, projects = {}, {}
   local message = ok and "expected a returned table" or tostring(result)
   vim.notify(
