@@ -49,9 +49,10 @@ return {
     "saghen/blink.cmp",
     version = "*", -- select release tags; lazy-lock.json records the exact revision
     event = { "InsertEnter", "CmdlineEnter" },
-    dependencies = {
-      -- LuaSnip is optional but lets you use the rich vscode-snippet
-      -- ecosystem via friendly-snippets.
+    -- Blink loads early to advertise LSP capabilities. Scoped specs let its
+    -- snippet engine load independently, including on Neogen's first require.
+    specs = {
+      -- LuaSnip loads the VS Code snippet collection from friendly-snippets.
       --
       -- We deliberately do NOT add `build = "make install_jsregexp"` here.
       -- jsregexp is optional and needed for LSP-snippet regex transforms.
@@ -62,6 +63,36 @@ return {
       {
         "L3MON4D3/LuaSnip",
         version = "v2.*",
+        event = { "InsertEnter", "FuncUndefined luasnip#*" },
+        cmd = { "LuaSnipListAvailable", "LuaSnipUnlinkCurrent" },
+        -- InsertEnter covers insert mappings. These <Plug> keys can also be
+        -- invoked from other modes before the first insert or snippet.
+        keys = {
+          {
+            "<Plug>luasnip-expand-repeat",
+            mode = { "", "c" },
+            desc = "Repeat the last snippet expansion",
+          },
+          { "<Plug>luasnip-delete-check", mode = { "n", "c" }, desc = "Unlink a deleted snippet" },
+          {
+            "<Plug>luasnip-expand-or-jump",
+            mode = "s",
+            desc = "Expand a snippet or jump to its next placeholder",
+          },
+          { "<Plug>luasnip-expand-snippet", mode = "s", desc = "Expand the current snippet" },
+          { "<Plug>luasnip-next-choice", mode = "s", desc = "Select the next snippet choice" },
+          { "<Plug>luasnip-prev-choice", mode = "s", desc = "Select the previous snippet choice" },
+          { "<Plug>luasnip-jump-next", mode = "s", desc = "Jump to the next snippet placeholder" },
+          {
+            "<Plug>luasnip-jump-prev",
+            mode = "s",
+            desc = "Jump to the previous snippet placeholder",
+          },
+        },
+        ft = "snippets",
+        init = function()
+          vim.filetype.add({ extension = { snippets = "snippets" } })
+        end,
         -- friendly-snippets must be on 'runtimepath' BEFORE the lazy_load()
         -- below runs, so it is LuaSnip's dependency (as a sibling under
         -- blink it was added after this config, and lazy_load found none).
