@@ -70,6 +70,70 @@ describe("parser installation completion", function()
     return buf
   end
 
+  it("skips a restored highlighter only when the language and indentation already match", function()
+    local buf = buffer("c")
+    original_start(buf, "c")
+    vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+    local witness = buffer("javascript")
+    local function restore()
+      starts[buf], starts[witness] = nil, nil
+      vim.api.nvim_exec_autocmds("SessionLoadPost", { group = "user_treesitter_session" })
+      assert.is_true(vim.wait(1000, function()
+        return starts[witness] ~= nil
+      end))
+    end
+    restore()
+    assert.is_nil(starts[buf])
+    vim.bo[buf].indentexpr = ""
+    restore()
+    assert.equals(1, starts[buf])
+    vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+    vim.api.nvim_buf_call(buf, function()
+      vim.cmd("noautocmd setlocal filetype=javascript")
+    end)
+    restore()
+    assert.equals(1, starts[buf])
+  end)
+
+  it("restores visible buffers first and yields between hidden batches", function()
+    local visible = buffer("javascript")
+    local hidden = {}
+    for _ = 1, 18 do
+      hidden[#hidden + 1] = buffer("javascript")
+    end
+    local win = vim.api.nvim_get_current_win()
+    local previous = vim.api.nvim_win_get_buf(win)
+    vim.api.nvim_win_set_buf(win, visible)
+    local scheduled, schedule, defer = {}, vim.schedule, vim.defer_fn
+    vim.schedule = function(callback)
+      scheduled[#scheduled + 1] = callback
+    end
+    vim.defer_fn = vim.schedule
+    local ok, err = pcall(function()
+      starts = {}
+      vim.api.nvim_exec_autocmds("SessionLoadPost", { group = "user_treesitter_session" })
+      table.remove(scheduled, 1)()
+      assert.equals(1, starts[visible])
+      for _, buf in ipairs(hidden) do
+        assert.is_nil(starts[buf])
+      end
+      table.remove(scheduled, 1)()
+      assert.is_nil(starts[hidden[#hidden]])
+      -- A wipe between scheduled batches must not resurrect the buffer.
+      vim.api.nvim_buf_delete(hidden[#hidden], { force = true })
+      while #scheduled > 0 do
+        table.remove(scheduled, 1)()
+      end
+      for i = 1, #hidden - 1 do
+        assert.equals(1, starts[hidden[i]])
+      end
+      assert.is_nil(starts[hidden[#hidden]])
+    end)
+    vim.schedule, vim.defer_fn = schedule, defer
+    vim.api.nvim_win_set_buf(win, previous)
+    assert.is_true(ok, tostring(err))
+  end)
+
   it("attaches all pending filetype aliases after their shared parser finishes", function()
     assert.equals("javascript", vim.treesitter.language.get_lang("javascriptreact"))
     local js, jsx = buffer("javascript"), buffer("javascriptreact")

@@ -256,6 +256,8 @@ function M.mason_download_ready()
   return any(M.mason_downloaders())
 end
 
+local pypi = { ["clang-format"] = true, debugpy = true }
+
 function M.install_supported(package)
   local missing = M.runtime_missing(package)
   local windows = vim.fn.has("win32") == 1
@@ -263,9 +265,7 @@ function M.install_supported(package)
     missing[#missing + 1] = "curl/wget (or PowerShell on Windows)"
   end
   if npm[package] and not have("npm") then missing[#missing + 1] = "npm" end
-  if (package == "clang-format" or package == "debugpy") and not python() then
-    missing[#missing + 1] = "Python 3 with venv/ensurepip"
-  end
+  if pypi[package] and not python() then missing[#missing + 1] = "Python 3 with venv/ensurepip" end
   -- The configured Mason packages use these prebuilt archive formats.
   -- npm and pip extract their own payloads; standalone shfmt/marksman need no extractor.
   local archives = {
@@ -292,6 +292,22 @@ function M.install_supported(package)
     missing[#missing + 1] = "gzip"
   end
   return M.record("Mason install: " .. package, missing)
+end
+
+-- Called by mason-tool-installer with its refreshed registry. Even an
+-- explicit update is a no-op at the requested (or latest) version. Avoid
+-- starting Python just to establish prerequisites for that no-op.
+function M.installer_needs_check(package, pin)
+  if pypi[package] then
+    local ok, current = pcall(function()
+      local pkg = require("mason-registry").get_package(package)
+      if not pkg:is_installed() then return false end
+      local installed = pkg:get_installed_version()
+      return installed ~= nil and installed == (pin or pkg:get_latest_version())
+    end)
+    if ok and current then return false end
+  end
+  return M.install_supported(package)
 end
 
 function M.configure_servers(opts)

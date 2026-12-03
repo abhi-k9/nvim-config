@@ -272,18 +272,30 @@ return {
       require("config.tool_intent").validate_installation("packages", opts)
       opts = vim.deepcopy(opts)
       local supported = false
+      local integrations = opts.integrations or {}
+      local canonical_names = integrations["mason-lspconfig"] == false
+        and integrations["mason-null-ls"] == false
+        and integrations["mason-nvim-dap"] == false
       for i, item in ipairs(opts.ensure_installed) do
         local entry = type(item) == "string" and { item } or item
         local package, pin = require("config.tool_intent").package(entry)
         entry[1], entry.version = package, pin
         local condition = entry.condition
         local enabled = require("config.tool_intent").enabled(entry)
-        supported = enabled and require("config.tooling").install_supported(package) or supported
+        -- Startup needs one eligible package. The installer checks each
+        -- individual condition after refreshing its registry.
+        if opts.run_on_start ~= false and enabled and not supported then
+          supported = require("config.tooling").install_supported(package)
+        end
         entry.condition = function()
           local selected = condition == nil
             or condition == true
             or type(condition) == "function" and condition() == true
-          return selected and require("config.tooling").install_supported(package)
+          if not selected then return false end
+          if canonical_names then
+            return require("config.tooling").installer_needs_check(package, pin)
+          end
+          return require("config.tooling").install_supported(package)
         end
         opts.ensure_installed[i] = entry
       end
