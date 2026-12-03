@@ -400,11 +400,4 @@ function M.dump(opts)
   return dest
 end
 
-vim.api.nvim_create_user_command("DiagnosticDump", function(cmd)
-  M.dump({ raw = cmd.bang })
-end, {
-  bang = true,
-  desc = "Write a diagnostic snapshot to stdpath('log') (! = DAP config unredacted)",
-})
-
 return M

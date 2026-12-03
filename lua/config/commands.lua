@@ -36,3 +36,10 @@ end, { desc = "Toggle explorer scope markers for this editor" })
 vim.api.nvim_create_user_command("ScoperFilterToggle", function()
   require("config.scoper_explorer").toggle_filter()
 end, { desc = "Toggle explorer included-minus-excluded view for this editor" })
+
+vim.api.nvim_create_user_command("DiagnosticDump", function(cmd)
+  require("config.diagnostics").dump({ raw = cmd.bang })
+end, {
+  bang = true,
+  desc = "Write a diagnostic snapshot to stdpath('log') (! = DAP config unredacted)",
+})
