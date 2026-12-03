@@ -283,3 +283,12 @@ During compilation-database filtering, relative file paths reuse the lexical
 normalization of the last build directory. A different directory is resolved
 on demand. Entry order, per-entry path resolution, and database selection are
 preserved across mixed builds.
+
+The scope matcher checks simple directory exclusions such as `**/target/**`
+together in one pass over the relative path. This excludes `src/target/a.c`
+while still admitting a file named `src/target` under the same include rules.
+For large literal include lists, it indexes project-relative roots and checks
+whole path components. For external files it evaluates every admitting root,
+since the same exclusion can have a different relative path under each root.
+Telescope Find reuses normalized paths when checking a row for a `.git`
+component under a known root.

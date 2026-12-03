@@ -120,8 +120,11 @@ local function find_row_visible(ctx)
     local admitted = false
     for _, root in ipairs(roots) do
       if Path.key_under(absolute, root) then
-        if inside_project then return not is_git(absolute, Path.relative(absolute, project)) end
-        local rel = absolute == root and vim.fs.basename(root) or Path.relative(absolute, root)
+        if inside_project then
+          return not is_git(absolute, Path.relative_under(absolute, project))
+        end
+        local rel = absolute == root and vim.fs.basename(root)
+          or Path.relative_under(absolute, root)
         if is_git(absolute, rel) then return false end
         admitted = true
       end

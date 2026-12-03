@@ -224,6 +224,13 @@ function M.key_under(c, p)
   return c:sub(1, #b) == b
 end
 
+-- Both paths are normalized and child is known to be under base. Use the
+-- separator already present on filesystem roots and preserve child spelling.
+function M.relative_under(child, base)
+  if #child == #base then return "." end
+  return child:sub(#boundary(base) + 1)
+end
+
 function M.is_under(child, parent)
   return M.key_under(M.key(child), M.key(parent))
 end
@@ -237,8 +244,7 @@ function M.relative(path, base)
   base = M.normalize(base or M.cwd())
   local c, p = cmp_key(path), cmp_key(base)
   if not M.key_under(c, p) then return path end
-  if c == p then return "." end
-  return path:sub(#boundary(p) + 1)
+  return M.relative_under(path, base)
 end
 
 function M.has_glob_syntax(s)
