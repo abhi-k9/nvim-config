@@ -265,3 +265,21 @@ For Neovim's directory and event behavior, see
 [`getcwd()`](https://neovim.io/doc/user/builtin.html#getcwd()),
 [`DirChanged`](https://neovim.io/doc/user/autocmd.html#DirChanged) and
 [`nvim_exec_autocmds()`](https://neovim.io/doc/user/api.html#nvim_exec_autocmds()).
+
+## Search and database performance
+
+Scoped grep reuses the membership decision for consecutive hits with the same
+parsed filename. The cache lives with the picker’s scope snapshot. Each matching
+line keeps its own text and coordinates.
+
+For nested in-project ripgrep operands such as `src` and `src/detail`, the
+picker skips the child during the parent walk and still passes the child as an
+explicit search root. This avoids duplicate hits and preserves access to an
+explicitly included directory under an ignore rule. External operands, literal
+paths that require fzf to change its working directory, and custom finder
+commands that Scoper cannot safely extend retain their original traversal.
+
+During compilation-database filtering, relative file paths reuse the lexical
+normalization of the last build directory. A different directory is resolved
+on demand. Entry order, per-entry path resolution, and database selection are
+preserved across mixed builds.

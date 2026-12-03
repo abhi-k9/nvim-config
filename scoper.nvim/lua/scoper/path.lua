@@ -168,11 +168,23 @@ end
 -- vim.fs.abspath can't do this alone: it only resolves against the process
 -- cwd, and leaves a root-relative "/src" without a drive.
 -- ---------------------------------------------------------------------------
-function M.absolute(path, base, opts)
+function M.absolute(path, base, opts, base_cache)
   if not path or path == "" then return "" end
   local norm = M.normalize(path, opts)
   if M.is_absolute(norm) then return norm end
-  base = M.normalize(base or M.cwd())
+  -- CDB entries commonly share a working directory. A caller-owned one-entry
+  -- cache saves only its lexical normalization; drive-relative resolution below
+  -- still uses the current entry, and absolute files never touch the cache.
+  base = base or M.cwd()
+  if base_cache and base_cache.raw == base then
+    base = base_cache.normalized
+  else
+    local normalized = M.normalize(base)
+    if base_cache then
+      base_cache.raw, base_cache.normalized = base, normalized
+    end
+    base = normalized
+  end
   if M.is_windows then
     if norm:sub(1, 1) == "/" then return win_root(base) .. norm end
     local drive, rest = norm:match("^(%a:)(.*)$")

@@ -75,11 +75,13 @@ end
 -- values are passed through unchanged.
 -- ---------------------------------------------------------------------------
 function M.filter(entries, in_scope, project_root)
-  local kept = {}
+  local kept, directory_cache = {}, {}
   for _, e in ipairs(entries) do
     local file = e.file
     if type(file) == "string" then
-      if type(e.directory) == "string" then file = Path.absolute(file, e.directory) end
+      if type(e.directory) == "string" then
+        file = Path.absolute(file, e.directory, nil, directory_cache)
+      end
       -- The worker's matcher accepts normalized paths. Resolve relative
       -- build directories against the project as the regular matcher does.
       if project_root and not Path.is_absolute(file) then
