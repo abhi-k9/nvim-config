@@ -119,14 +119,13 @@ return {
       --   * treesitter indent only when the language ships `indents.scm`;
       --     query.get() is pcall'd because it throws when a query file is
       --     on rtp without its parser.
+      local indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
       local function attach(buf)
         if vim.b[buf].big_file then return end
         pcall(vim.treesitter.start, buf)
         local lang = vim.treesitter.language.get_lang(vim.bo[buf].filetype)
         local okq, indents = pcall(vim.treesitter.query.get, lang or "", "indents")
-        if lang and okq and indents then
-          vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
-        end
+        if lang and okq and indents then vim.bo[buf].indentexpr = indentexpr end
       end
 
       -- Install a missing parser on first use: opening a filetype that
@@ -265,20 +264,53 @@ return {
         end,
       })
 
-      -- Session restore: a buffer whose filetype came back through
-      -- sessionoptions' `localoptions` can miss the FileType handler above.
-      -- Scheduled because vim.treesitter.start() parses synchronously and a
-      -- big session would otherwise lengthen the visible restore stall.
+      -- Sessions can restore filetype and indentexpr without firing FileType.
+      -- Prioritize displayed buffers and yield between batches of hidden ones.
+      local function restore(buf)
+        if not vim.api.nvim_buf_is_loaded(buf) or vim.b[buf].big_file then return end
+        local ft = vim.bo[buf].filetype
+        if ft == "" then return end
+        local active = vim.treesitter.highlighter.active[buf]
+        if
+          active
+          and active.tree:lang() == vim.treesitter.language.get_lang(ft)
+          and vim.bo[buf].indentexpr == indentexpr
+        then
+          return
+        end
+        on_filetype(buf)
+      end
+
+      local restore_generation = 0
       vim.api.nvim_create_autocmd("SessionLoadPost", {
         group = vim.api.nvim_create_augroup("user_treesitter_session", { clear = true }),
         callback = function()
+          restore_generation = restore_generation + 1
+          local generation = restore_generation
           vim.schedule(function()
-            if not current_setup() then return end
+            if not current_setup() or generation ~= restore_generation then return end
+            local shown, hidden = {}, {}
+            for _, win in ipairs(vim.api.nvim_list_wins()) do
+              shown[vim.api.nvim_win_get_buf(win)] = true
+            end
             for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-              if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].filetype ~= "" then
-                on_filetype(buf)
+              if shown[buf] then
+                restore(buf)
+              elseif vim.api.nvim_buf_is_loaded(buf) then
+                hidden[#hidden + 1] = buf
               end
             end
+            local next_buf = 1
+            local function restore_batch()
+              if not current_setup() or generation ~= restore_generation then return end
+              local last = math.min(next_buf + 7, #hidden)
+              for i = next_buf, last do
+                restore(hidden[i])
+              end
+              next_buf = last + 1
+              if next_buf <= #hidden then vim.schedule(restore_batch) end
+            end
+            if #hidden > 0 then vim.schedule(restore_batch) end
           end)
         end,
       })
