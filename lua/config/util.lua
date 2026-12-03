@@ -57,22 +57,22 @@ local function pick_replacement(win, excluded, cache)
   -- MRU scan, computed once per operation and cached across windows.
   if not cache.scanned then
     cache.scanned = true
-    local infos = vim.fn.getbufinfo({ buflisted = 1 })
-    table.sort(infos, function(a, b)
-      if a.lastused ~= b.lastused then return a.lastused > b.lastused end
-      return a.bufnr > b.bufnr
-    end)
-    for _, info in ipairs(infos) do
-      if not excluded[info.bufnr] and vim.api.nvim_buf_is_valid(info.bufnr) then
-        if not cache.mru_any then cache.mru_any = info.bufnr end
-        if info.loaded == 1 then
-          cache.mru_loaded = info.bufnr
-          break
+    local best
+    for _, info in ipairs(vim.fn.getbufinfo({ buflisted = 1 })) do
+      if not excluded[info.bufnr] then
+        if
+          not best
+          or info.loaded > best.loaded
+          or info.loaded == best.loaded
+            and (info.lastused > best.lastused or info.lastused == best.lastused and info.bufnr > best.bufnr)
+        then
+          best = info
         end
       end
     end
+    cache.replacement = best and best.bufnr
   end
-  return cache.mru_loaded or cache.mru_any
+  return cache.replacement
 end
 
 -- Re-point every window showing any buffer in `excluded` (a set) at a
