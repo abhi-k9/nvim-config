@@ -4,6 +4,56 @@ Scope searches to selected directories, files or globs. Optionally select a
 compilation database for clangd, with or without filtering it. Built for
 monorepos and large C/C++ codebases.
 
+## Optional Rust backend
+
+Lua is the default. Download the [v0.1.0 archive and SHA-256 checksum](https://github.com/abhi-k9/scoper/releases/tag/v0.1.0)
+for your OS and CPU. Verify the checksum before extracting. Keep the executable
+and library together and put that trusted directory on your PATH. In the host
+config's machine-local `local.lua`, add the backend to your settings:
+
+```lua
+return { scoper = { backend = { mode = "rust" } } }
+```
+
+Standalone users pass `{ backend = { mode = "rust" } }` to
+`require("scoper").setup`. To select another installation, specify an absolute
+`executable` and optionally an absolute `library` in that backend table.
+By default the library is the executable's sibling: `libscoper_nvim.so` on Linux,
+`libscoper_nvim.dylib` on macOS, or `scoper_nvim.dll` on Windows.
+
+Restart Neovim and run `:lua =require("scoper.backend").name`. Discovery tests
+the version envelope, protocol operations, matcher ABI and worker exports.
+Failure selects Lua and records the reason in `:messages`. Startup uses local
+files and processes. A project’s `.scoper.json` cannot select executable code.
+
+**Coexistence and rollback.** The editor passes its existing
+`stdpath("data") .. "/scoper"` as `SCOPER_LEGACY_DIR`. Set the same absolute
+directory for standalone CLI edits and share the same `SCOPER_STATE_DIR` if
+you override it. An ordinary setup starts no migration. A busy write retains
+its local overlay. After releasing the lock, retry with
+`:lua =require("scoper.state").save()`. If a newer writer won, inspect
+`:lua =require("scoper").snapshot()` and `scoper state read --json`, record
+your intended changes, then use `:ScoperReload!` and reapply them. A forced
+reload discards the unsaved overlay.
+
+To return to Lua, resolve any unsaved edits, remove the backend setting or
+set `mode = "legacy"`, and restart. Both paths use the same saved scopes.
+If you separately chose portable migration, close the editors, inspect
+`scoper state plan --json`, and use the portable CLI's guarded rollback.
+After either store has subsequent edits, reconcile those edits first. Keep
+a copy of both stores. [Migration and rollback contract](https://github.com/abhi-k9/scoper/blob/4629fb6a64e11fa8a5e717b239dfeb4599b0231c/docs/stage3b.md)
+
+For include globs, or external includes combined with excludes, the editor
+uses its Lua matcher and database filter to preserve file membership on v0.1.0.
+These decisions do not change the state writer. Run the restart test independently
+from the checkout with `python3 scoper.nvim/tests/fixtures/backend_rollback.py PATH_TO_CLI PATH_TO_LIBRARY`.
+
+**Recovery differences.** A terminated Rust writer can leave an owner-marked
+lock. Stop all writers and follow the [manual lock recovery procedure](https://github.com/abhi-k9/scoper/blob/v0.1.0/docs/stage3b.md).
+Generated Rust databases are addressed by retained row bytes, so equivalent
+JSON with different key ordering can use different cache paths.
+[Cache identity](https://github.com/abhi-k9/scoper/blob/v0.1.0/docs/stage3c.md)
+
 ## Idea
 
 You're working in `repo/services/api/` for the next three days. You don't

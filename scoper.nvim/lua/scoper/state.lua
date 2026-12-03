@@ -532,7 +532,25 @@ end
 -- Stateless matching remains available under the old name for compatibility.
 M.build_matcher = Scope.compile
 
+local cached
+function M.native_matcher(cwd)
+  local capture = require("scoper.backend").capture
+  if not capture then return end
+  cwd = cwd or M.root()
+  if not cached or cached.revision ~= revision or cached.cwd ~= cwd or cached.state ~= M.state then
+    cached = {
+      revision = revision,
+      cwd = cwd,
+      state = M.state,
+      matcher = capture(cwd, { enabled = M.is_enabled(), definition = M.active_scope() }),
+    }
+  end
+  return cached.matcher
+end
+
 function M.matcher(cwd)
+  local native = M.native_matcher(cwd)
+  if native then return native.matches end
   local definition = M.active_scope()
   if not M.is_enabled() or not definition then
     return function()
@@ -547,7 +565,8 @@ function M.is_in_scope(path, cwd)
 end
 
 function M.query()
-  return Scope.query(M.active_scope(), M.root(), M.is_enabled())
+  local native = M.native_matcher()
+  return Scope.query(M.active_scope(), M.root(), M.is_enabled(), native and native.matches)
 end
 
 function M.snapshot()

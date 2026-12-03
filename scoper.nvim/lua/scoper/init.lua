@@ -103,6 +103,7 @@ local function setup(opts, root, document)
   local base = merge(vim.deepcopy(defaults), opts or {})
   local Project = require("scoper.project_config")
   Project.validate({ version = 1, settings = base.project_config.overrides })
+  require("scoper.backend").setup(base.backend)
   State().configure_project(base.project and base.project.root)
   root = root or State().resolve_root()
   base_options = vim.deepcopy(opts or {})
@@ -553,6 +554,8 @@ end
 
 -- Captured conservative directory exclusion predicate for explorer adapters.
 function M.excluded_directory_matcher(cwd)
+  local native = State().native_matcher(cwd)
+  if native then return native.excluded_directory end
   local snapshot = State().snapshot()
   return require("scoper.scope").excluded_directory_matcher(
     snapshot.definition,

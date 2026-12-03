@@ -54,6 +54,14 @@ local function project_include_index(dirs, project)
 end
 
 function M.compile(scope, cwd, already_absolute)
+  local capture = require("scoper.backend").capture
+  if capture then
+    local native = capture(cwd, {
+      enabled = true,
+      definition = { include = scope.include or {}, exclude = scope.exclude or {} },
+    })
+    if native then return native.matches end
+  end
   cwd = Path.normalize(cwd)
   local includes = scope.include or {}
   local aliases = {}
@@ -219,7 +227,7 @@ end
 
 -- Search roots never require scanning a whole filesystem to expand a glob.
 -- The exact matcher is normative; adapters must not broaden these results.
-function M.query(scope, root, enabled)
+function M.query(scope, root, enabled, matches)
   scope = scope or {}
   local includes = scope.include or {}
   if enabled == false or (#includes == 0 and #(scope.exclude or {}) == 0) then
@@ -232,7 +240,7 @@ function M.query(scope, root, enabled)
       missing = {},
     }
   end
-  local matches = M.compile(scope, root)
+  matches = matches or M.compile(scope, root)
   local roots, missing, seen = {}, {}, {}
   -- Empty includes admit every path; searches still start at the project root.
   local search_entries = #includes == 0 and { "." } or includes

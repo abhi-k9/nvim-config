@@ -14,6 +14,10 @@ table.insert(package.loaders, 2, function(module)
   if name then return assert(loadfile(directory .. "/" .. name .. ".lua")) end
 end)
 
-local job = vim.json.decode(table.concat(vim.fn.readfile(arg[1]), "\n"))
+local job = vim.json.decode(table.concat(vim.fn.readfile(arg[#arg - 1]), "\n"))
+if arg[3] then
+  local lib = require("scoper.native").open(arg[1])
+  require("scoper.backend").worker = require("scoper.native_worker")(lib)
+end
 local result = require("scoper.cdb").run(job)
-assert(vim.fn.writefile({ vim.json.encode(result) }, arg[2]) == 0, "can't write " .. arg[2])
+assert(vim.fn.writefile({ vim.json.encode(result) }, arg[#arg]) == 0, "can't write " .. arg[2])

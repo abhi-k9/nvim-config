@@ -199,8 +199,7 @@ function prepare(opts, selection)
   -- too so the skip path can report the same message as a real run.
   -- -------------------------------------------------------------------
   local fingerprint = vim.fn.sha256(vim.json.encode({
-    -- External file exclusions and exact glob membership changed in version 7.
-    7,
+    require("scoper.backend").worker_for(State.root(), scope) and "rust-1" or 7,
     Path.key(State.root()),
     cc,
     mode,
@@ -343,7 +342,12 @@ local worker_script =
 
 -- A function so lsp_spec can make the process fail.
 function M._worker_cmd(job_path, result_path)
-  return { vim.v.progpath, "--clean", "--headless", "-l", worker_script, job_path, result_path }
+  local command = { vim.v.progpath, "--clean", "--headless", "-l", worker_script }
+  local library = require("scoper.backend").library
+  if library then table.insert(command, library) end
+  table.insert(command, job_path)
+  table.insert(command, result_path)
+  return command
 end
 
 M._worker_timeout = 120000

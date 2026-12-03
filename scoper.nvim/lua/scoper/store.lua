@@ -23,6 +23,9 @@ local function back_up(path, contents)
 end
 
 function M.new(root, fresh_state)
+  if require("scoper.backend").api then
+    return require("scoper.native_store").new(root, fresh_state)
+  end
   local data_dir = vim.fn.stdpath("data") .. "/scoper"
   local messages = {}
   local function notify(message, level)
