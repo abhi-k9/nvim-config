@@ -50,8 +50,28 @@ end
 --
 -- Does NOT touch the filesystem (no stat, no realpath). Pure string work.
 -- ---------------------------------------------------------------------------
+-- Generated compilation databases often repeat fully qualified source paths.
+-- Ordinary absolute paths need no component-by-component normalization. Leave
+-- dot-prefixed components, roots, and UNC/device prefixes to vim.fs.normalize.
+local function plain_absolute(path)
+  if M.is_windows then
+    if not path:match("^%a:[/\\]") then return nil end
+    path = path:sub(1, 1):lower() .. path:sub(2):gsub("\\", "/")
+  elseif path:sub(1, 1) ~= "/" then
+    return nil
+  end
+  if path:sub(-1) ~= "/" and not path:find("//", 1, true) and not path:find("/.", 1, true) then
+    return path
+  end
+end
+
 function M.normalize(path, opts)
   if not path or path == "" then return "" end
+
+  if not (opts and opts.expand_env) then
+    local absolute = plain_absolute(path)
+    if absolute then return absolute end
+  end
 
   -- Neovim also expands the tilde in literal names such as "~draft".
   if path:sub(1, 1) == "~" and #path > 1 and path:sub(2, 2) ~= "/" then
