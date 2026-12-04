@@ -23,7 +23,7 @@ return {
   -- -------------------------------------------------------------------------
   {
     "abhi-k9/toggleterm.nvim",
-    cmd = { "ToggleTerm", "TermExec" },
+    cmd = { "ToggleTerm", "TermExec", "TermSelect" },
     -- <C-\> is mapped in NORMAL mode only. toggleterm's own open_mapping
     -- would also map it in terminal mode, but <C-\> is the prefix of the
     -- built-in <C-\><C-n>; a terminal-mode map would make that escape wait
@@ -33,6 +33,7 @@ return {
       -- stylua: ignore start
       { "<C-\\>",     toggle("float"),      desc = "Toggle floating terminal" },
       { "<leader>tt", toggle("float"),      desc = "Float terminal" },
+      { "<leader>ts", "<cmd>TermSelect<cr>", desc = "Select an existing terminal" },
       { "<leader>th", toggle("horizontal"), desc = "Horizontal terminal" },
       { "<leader>tv", toggle("vertical"),   desc = "Vertical terminal" },
       { "<leader>tg", function()                                  -- lazygit in a float

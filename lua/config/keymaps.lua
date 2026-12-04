@@ -399,6 +399,15 @@ vim.diagnostic.config({
     end,
   },
 })
+local function jump_error(direction)
+  vim.diagnostic.jump({ count = direction * vim.v.count1, severity = vim.diagnostic.severity.ERROR })
+end
+map("n", "]e", function()
+  jump_error(1)
+end, { desc = "Next diagnostic error" })
+map("n", "[e", function()
+  jump_error(-1)
+end, { desc = "Previous diagnostic error" })
 map("n", "<leader>ld", vim.diagnostic.open_float, { desc = "Line diagnostics" })
 
 -- Toggle diagnostic display between virtual TEXT (compact, trails off the

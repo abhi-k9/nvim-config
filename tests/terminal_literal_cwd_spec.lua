@@ -15,8 +15,9 @@ describe("literal terminal working directories", function()
   end)
 
   it("passes relative cwd through every configured shell mapping", function()
+    local shell_keys = { "<C-\\>", "<leader>tt", "<leader>th", "<leader>tv" }
     for _, key in ipairs(spec.keys) do
-      if key[1] ~= "<leader>tg" then key[2]() end
+      if vim.tbl_contains(shell_keys, key[1]) then key[2]() end
     end
     assert.equals(4, #calls)
     assert.same(
