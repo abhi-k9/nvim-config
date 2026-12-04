@@ -29,11 +29,13 @@ end
 
 -- Use the same key cells and section headings as the shipped cheat sheet.
 -- Prose, command-only rows and examples in the description are not bindings.
+local previous_sheet, previous_entries
 local function guide_entries()
   local ok, lines = pcall(vim.fn.readfile, root .. "/docs/cheatsheets/keymaps.html")
   local entries = {}
   if not ok then return entries end
   local sheet = table.concat(lines, " ")
+  if sheet == previous_sheet then return previous_entries end
   for title, card in sheet:gmatch("<h2>(.-)</h2>(.-)</table>") do
     local section, group = plain((title:gsub("<span.*", ""))), ""
     for attrs, row in card:gmatch("<tr([^>]*)>(.-)</tr>") do
@@ -51,6 +53,7 @@ local function guide_entries()
       end
     end
   end
+  previous_sheet, previous_entries = sheet, entries
   return entries
 end
 
