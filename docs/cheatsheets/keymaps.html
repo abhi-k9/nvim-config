@@ -247,6 +247,7 @@
   <table>
     <tr class="divider"><td colspan="2">Files / text</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;ff</kbd></td><td>Find files</td></tr>
+    <tr><td><kbd class="blue">&lt;leader&gt;fa</kbd></td><td>Include ignored files in this search. The same root and directory exclusions apply.</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fg</kbd></td><td>Live grep</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fl</kbd></td><td>Resume last Telescope grep (query and selected row); fresh live grep if project, scope or search root changed</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fw</kbd></td><td>Grep word under cursor</td></tr>
@@ -332,6 +333,7 @@
     <tr><td><kbd class="teal">&lt;leader&gt;lt</kbd></td><td>Toggle linked tag editing <span class="note">Neovim 0.12+, servers that support it (e.g. html): editing an opening tag renames its closing tag as you type. On by default; the toggle applies to the whole session</span></td></tr>
     <tr class="divider"><td colspan="2">Diagnostics</td></tr>
     <tr><td><kbd class="teal">]d</kbd> <kbd class="teal">[d</kbd></td><td>Next / prev diagnostic <span class="note">Neovim's built-in maps (<kbd>]D</kbd> / <kbd>[D</kbd> = last / first); the float opens after every jump via <code>vim.diagnostic.config({ jump = { on_jump } })</code>. Its <code>[code]</code> suffix names the clang-tidy check or <code>-W</code> flag</span></td></tr>
+    <tr><td><kbd class="teal">]e</kbd> <kbd class="teal">[e</kbd></td><td>Next / previous error in this buffer. Use <kbd>2]e</kbd> to jump forward two errors.</td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;ld</kbd></td><td>Line diagnostics float <span class="note">wraps — use when a message trails off the right edge</span></td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;lv</kbd></td><td>Toggle virtual text ↔ virtual lines <span class="note">virtual text never wraps; lines render the full message below the code (current line only)</span></td></tr>
   </table>
@@ -493,6 +495,7 @@
   <table>
     <tr><td><kbd class="green">&lt;C-\&gt;</kbd></td><td>Toggle floating terminal</td></tr>
     <tr><td><kbd class="green">&lt;leader&gt;tt</kbd></td><td>Float</td></tr>
+    <tr><td><kbd class="green">&lt;leader&gt;ts</kbd></td><td>Pick an existing terminal by name to reopen or focus it (<code>:TermSelect</code>)</td></tr>
     <tr><td><kbd class="green">&lt;leader&gt;th</kbd></td><td>Horizontal split</td></tr>
     <tr><td><kbd class="green">&lt;leader&gt;tv</kbd></td><td>Vertical split</td></tr>
     <tr><td><kbd class="green">&lt;leader&gt;tg</kbd></td><td>Lazygit float</td></tr>

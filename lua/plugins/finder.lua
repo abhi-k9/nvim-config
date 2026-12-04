@@ -69,9 +69,9 @@ local function resume_grep(context)
   return true
 end
 
-local function telescope_search(method, kind, resume)
+local function telescope_search(method, kind, action)
   return function()
-    local opts = require("config.search").telescope_options(kind)
+    local opts = require("config.search").telescope_options(kind, action == "include_ignored")
     if
       opts.cwd:find("%$[%w_]+")
       and not preserves_root(
@@ -85,7 +85,7 @@ local function telescope_search(method, kind, resume)
     local builtin = require("telescope.builtin")
     if kind == "grep" then
       local context = grep_context(opts)
-      if resume and resume_grep(context) then return end
+      if action == "resume" and resume_grep(context) then return end
       last_grep = nil
       opts.attach_mappings = function(prompt)
         last_grep = {
@@ -303,8 +303,9 @@ return {
       -- Files / text
       -- stylua: ignore start
       { "<leader>ff", telescope_search("find_files", "find"),                desc = "Find files" },
+      { "<leader>fa", telescope_search("find_files", "find", "include_ignored"), desc = "Find files including ignored" },
       { "<leader>fg", telescope_search("live_grep", "grep"),                 desc = "Live grep" },
-      { "<leader>fl", telescope_search("live_grep", "grep", true),           desc = "Resume last Telescope grep" },
+      { "<leader>fl", telescope_search("live_grep", "grep", "resume"),           desc = "Resume last Telescope grep" },
       { "<leader>fw", telescope_search("grep_string", "grep"),               desc = "Grep word under cursor" },
       { "<leader>fr", "<cmd>Telescope oldfiles<cr>",                  desc = "Recent files" },
       { "<leader>fb", "<cmd>Telescope buffers<cr>",                   desc = "Buffers (this tab)" },

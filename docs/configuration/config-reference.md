@@ -133,6 +133,7 @@ A few standalone motions worth knowing right away:
 - `gcc` / `gc{motion}` / `gc` (visual) — toggle comment (Neovim's built-in commenting, `:h commenting`)
 - `]h` / `[h` — next / prev git hunk
 - `]d` / `[d` — next / prev diagnostic (Neovim's built-in maps; the config opens the diagnostic float after each jump)
+- `]e` / `[e` — next / previous error in this buffer. For example, `2]e` jumps forward two errors.
 - `]f` / `[f` — next / prev function (treesitter)
 - `]k` / `[k` — next / prev class (treesitter; `]c`/`[c` are left to Vim's diff-mode)
 - `gd` / `gr` — go to definition (direct jump) / references (opens the Trouble panel)

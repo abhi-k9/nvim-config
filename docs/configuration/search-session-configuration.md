@@ -71,6 +71,10 @@ The shipped backend defaults retain their intended differences:
 | fzf grep | Hidden | Hidden | `.git`, `.jj` |
 | Neo-tree | Shown | Shown | `.DS_Store`, `thumbs.db`, `node_modules` |
 
+To find a generated file, use `<leader>fa`. It includes ignored files for one
+Telescope search using the same root, hidden-file setting, link policy and
+directory exclusions as `<leader>ff`.
+
 Link following defaults off for these config-owned ordinary file/grep commands.
 Neo-tree's filesystem traversal and search/replace retain their own backend
 semantics; the common setting does not promise to change either one. Neo-tree

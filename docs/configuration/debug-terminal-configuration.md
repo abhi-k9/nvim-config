@@ -351,8 +351,11 @@ returning a string selects a shell explicitly. A resolver returning `nil` inheri
 the configured shell. This is Toggleterm's shell interface, so a string with
 shell arguments follows that plugin's parsing rules.
 
-Normal terminal mappings launch in the literal active cwd. Existing terminal
+New shells launch in the literal active cwd. Existing terminal
 jobs retain their directory and environment when reopened after a project switch.
+In Normal mode, use `<leader>ts` or `:TermSelect` to pick an existing shell
+by name. Selecting it reopens its window or focuses it if already visible.
+The picker omits hidden helper terminals such as LazyGit.
 Numbered shell mappings remain available even if LazyGit was opened first.
 The default lazygit policy keeps one process for the session. With
 `terminal.lazygit_per_project = true`, each resolved project root gets a separate

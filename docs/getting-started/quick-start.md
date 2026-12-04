@@ -25,6 +25,7 @@ F1 shows the keys for that view. In Mason and grug-far, use `g?`. Open
 | Task | Keys |
 | --- | --- |
 | Find files / grep project text | `<leader>ff` / `<leader>fg` (grep needs ripgrep) |
+| Find a Git-ignored file such as `build/compile_commands.json` | `<leader>fa` includes ignored files for this search. The configured root, hidden-file setting, and directory exclusions still apply. |
 | Resume the last Telescope grep or word search | `<leader>fl` restores the query and selected row. A new project, scope or grep root opens a fresh live grep. |
 | Recent files / buffers in this tab / buffers in all tabs | `<leader>fr` / `<leader>fb` / `<leader>fB` |
 | Toggle the file tree / reveal the current file | `<leader>e` / `<leader>E` |
@@ -47,7 +48,7 @@ seems to be using a different root. [Directory scopes](../configuration/search-s
   accepts it and Ctrl-e dismisses it.
 - **Code actions** — `<leader>lr` renames a symbol, `<leader>la` lists code
   actions and `<leader>cf` formats the file or selection.
-- **Diagnostics** — `]d` / `[d` visit the next / previous diagnostic. Toggle
+- **Diagnostics** — `]d` / `[d` visit the next / previous diagnostic. Use `]e` / `[e` to jump between errors only. Toggle
   the workspace list with `<leader>xx`; press `q` in the panel to close it.
 - **Replace text** — `<leader>sf` searches the current saved file;
   `<leader>sr` searches the replacement root. Review the paths and preview,
@@ -62,7 +63,7 @@ seems to be using a different root. [Directory scopes](../configuration/search-s
 Open a horizontal terminal with `<leader>th` and run your normal build command.
 For a configured CMake project, for example, run `cmake --build out/debug`
 using your own build directory. Esc twice enters Terminal-Normal mode; `i`
-resumes shell input.
+resumes shell input. Use `<leader>ts` or `:TermSelect` to pick an existing terminal by name. Selecting it reopens its window or focuses it if already visible. Hidden helpers such as LazyGit are omitted.
 
 1. Build with debug information. Adapt the [launch template](../templates/dap/launch.json.example)
    in your project's `.vscode/launch.json`, including the executable and cwd.

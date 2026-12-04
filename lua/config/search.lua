@@ -88,8 +88,9 @@ function M.find_command(policy)
   end
 end
 
-function M.telescope_options(kind)
+function M.telescope_options(kind, include_ignored)
   local policy = M.visibility("telescope", kind)
+  if include_ignored then policy.respect_gitignore = false end
   return {
     cwd = M.root(kind),
     hidden = policy.hidden,
