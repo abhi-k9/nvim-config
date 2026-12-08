@@ -81,7 +81,7 @@ describe("debugger first activation", function()
   end)
 
   it("toggles inline debugger values off and back on with <leader>dv", function()
-    require("lazy").load({ plugins = { "nvim-dap-virtual-text" } })
+    vim.cmd.DapVirtualTextEnable()
     local virtual_text = require("nvim-dap-virtual-text")
     local keys = vim.keycode("<leader>dv")
     assert.is_true(virtual_text.is_enabled())

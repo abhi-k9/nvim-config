@@ -251,6 +251,13 @@ return {
     },
     config = function()
       require("config.dap").setup()
+      -- The initialize response precedes launch/attach and the first stop.
+      -- Loading here also covers sessions started outside our F5 picker.
+      require("dap").listeners.before.initialize.config_debug_views = function(_, err)
+        if err then return end
+        vim.api.nvim_exec_autocmds("User", { pattern = "ConfigDebugStart", modeline = false })
+        return true -- nvim-dap removes a one-shot listener on success
+      end
     end,
   },
 
@@ -260,16 +267,23 @@ return {
   -- inline values (the grey "x = 5" VS paints after each statement). Reads the
   -- current stack frame's scopes and renders them in-buffer.
   --
-  -- Loads on VeryLazy for the same reason as dap-ui: it registers
-  -- dap.listeners during setup(), which must exist before a session starts.
+  -- Loads at adapter initialization so the first stop has its listeners.
   -- It finds variables with Neovim's own treesitter and the parser's
   -- `locals` query (supplied by the runtime or query plugins); a
   -- buffer without a parser or that query just shows no inline values.
   -- -------------------------------------------------------------------------
   {
     "abhi-k9/nvim-dap-virtual-text",
-    event = "VeryLazy",
+    event = "User ConfigDebugStart",
     dependencies = { "mfussenegger/nvim-dap" },
+    cmd = {
+      "DapVirtualTextInspect",
+      "DapVirtualTextShowMember",
+      "DapVirtualTextEnable",
+      "DapVirtualTextDisable",
+      "DapVirtualTextToggle",
+      "DapVirtualTextForceRefresh",
+    },
     -- Toggle the end-of-line inline values on/off for when they get noisy
     -- (deep frames, long values). The :DapVirtualTextToggle command is
     -- registered by THIS plugin's setup(), so hanging the key off this spec
@@ -293,22 +307,14 @@ return {
   -- nvim-dap-ui — the debugger panels (scopes/variables, call stack,
   -- breakpoints, watches, REPL/console).
   --
-  -- Loads on VeryLazy, NOT only on its <leader>du / <leader>de keys. The
-  -- auto-open/close listeners below are registered in this spec's `config`,
-  -- and dap.listeners only fire for listeners that already exist when a
-  -- session starts. If the plugin loaded only on the first <leader>du/<leader>de
-  -- press, those listeners wouldn't exist yet, so the FIRST debug session of
-  -- an nvim instance would come up with NO UI — just the dap REPL / the
-  -- debuggee's console split — until you manually pressed <leader>du.
-  -- VeryLazy registers the listeners at startup so the UI auto-opens on every
-  -- session unless debug.auto_open_ui is false. dapui.setup() opens no
-  -- windows on its own; <leader>du/<leader>de remain available for manual use.
+  -- Adapter initialization installs the panel listeners before the first
+  -- launch or attach reply. The keys can also open the UI before debugging.
   -- -------------------------------------------------------------------------
   {
     -- Fork includes the control lifecycle fix; revision lives in lazy-lock.json.
     "abhi-k9/nvim-dap-ui",
     branch = "master",
-    event = "VeryLazy",
+    event = "User ConfigDebugStart",
     dependencies = {
       "mfussenegger/nvim-dap",
       "nvim-neotest/nvim-nio", -- async IO required by the locked dap-ui

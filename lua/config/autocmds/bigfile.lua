@@ -16,7 +16,7 @@ local augroup = require("config.util").augroup
 -- attached yet — we can't "clear" syntax here, we have to prevent it from
 -- attaching. We do that by setting a buffer-local marker (`b:big_file`)
 -- that the rest of the config reads (treesitter.lua skips the buffer,
--- lsp.lua detaches its clients, folding.lua turns ufo off), and by
+-- LSP skips attachment, folding.lua turns ufo off), and by
 -- applying the per-buffer cheapeners on BufReadPost.
 --
 -- Load-order rule: these handlers are registered before lazy.nvim sources
@@ -30,7 +30,12 @@ vim.api.nvim_create_autocmd("BufReadPre", {
     local ok, stats = pcall(vim.uv.fs_stat, vim.api.nvim_buf_get_name(args.buf))
     local limit = tonumber(vim.g.big_file_size) or 1024 * 1024
     if ok and stats and stats.size > limit then
+      if not vim.b[args.buf].big_file then
+        vim.b[args.buf].big_file_saved_indent = vim.b[args.buf].indent_guide
+      end
       vim.b[args.buf].big_file = true
+      vim.b[args.buf].indent_guide = false -- blink.indent reads this before drawing
+      require("config.bigfile_lsp").detach(args.buf)
       -- Cache the size so the BufReadPost handler doesn't fs_stat again
       -- just to format the notification.
       vim.b[args.buf].big_file_bytes = stats.size
@@ -49,6 +54,10 @@ vim.api.nvim_create_autocmd("BufReadPre", {
       -- protection comes back (unless it was off before big-file mode).
       -- The other cheapeners stay until the buffer is reopened.
       if vim.b[args.buf].big_file_swapfile then vim.bo[args.buf].swapfile = true end
+      if vim.b[args.buf].indent_guide == false then
+        vim.b[args.buf].indent_guide = vim.b[args.buf].big_file_saved_indent
+      end
+      vim.b[args.buf].big_file_saved_indent = nil
       vim.b[args.buf].big_file = nil
       vim.b[args.buf].big_file_bytes = nil
       vim.b[args.buf].big_file_swapfile = nil
@@ -66,8 +75,6 @@ vim.api.nvim_create_autocmd("BufReadPost", {
     -- effective before the file is read.)
     vim.opt_local.foldmethod = "manual"
     vim.opt_local.spell = false
-    -- LSP clients are detached in lsp.lua's LspAttach guard and ufo skips
-    -- the buffer; the notification explains the missing features.
     vim.notify(
       ("big_file mode: %s (%.1f MB)"):format(
         vim.fn.fnamemodify(vim.api.nvim_buf_get_name(args.buf), ":t"),

@@ -208,10 +208,9 @@ return {
           -- real filetype, so vim.lsp.enable attaches servers to them — but
           -- servers only understand file:// URIs. Opening a C++ diff made
           -- clangd reject every request ("clangd only supports 'file' URI
-          -- scheme"), shown as an error per request. Big files
-          -- (autocmds/bigfile.lua) are detached too: every server would
-          -- receive and analyse the whole text. Detach (scheduled: not
-          -- allowed from inside LspAttach) and skip the setup below.
+          -- scheme"), shown as an error per request. The pre-read large-file
+          -- policy normally blocks attachment before didOpen. Keep this
+          -- fallback for integrations that bypass the standard LSP entry points.
           if
             vim.b[buf].big_file
             or vim.bo[buf].buftype ~= ""
