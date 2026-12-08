@@ -170,9 +170,9 @@ Debugger panel width protection has its own
 ## Retention
 
 `retention.views_days` defaults to `90`. Set a finite positive number of days to
-change the cutoff, or `false` to disable the exit-time view janitor. It considers
-only recognized native view files directly inside the configured `viewdir`;
-unrelated files and directories are preserved.
+change the cutoff, or `false` to disable cleanup. The first eligible exit prunes
+expired native view files directly inside the configured `viewdir`. Unrelated
+files and directories are preserved. The next scan is due 24 hours later.
 
 `retention.log_max_bytes` defaults to `20 * 1024 * 1024`. Set a finite positive
 byte count or `false`. Rotation runs once at startup before LSP clients open the

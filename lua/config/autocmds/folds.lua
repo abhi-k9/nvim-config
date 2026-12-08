@@ -165,13 +165,43 @@ vim.api.nvim_create_autocmd("CursorHold", {
 -- View-file janitor. mkview above creates one file per edited buffer and
 -- Neovim never deletes them, so 'viewdir' would grow without bound (a few
 -- KB per file, but thousands of files after a year — and stale views for
--- long-gone projects). On exit, prune recognized entries older than
+-- long-gone projects). On the first eligible exit each day, prune views older than
 -- retention.views_days (90 by default; false disables cleanup):
 -- loadview refreshes a file's mtime implicitly via the following mkview
 -- on leave, so anything 90 days cold belongs to files you no longer
 -- open. Failed removals are ignored; the scan is flat and excludes unrelated
 -- filenames and directories.
 -- ---------------------------------------------------------------------------
+local DAY = 86400
+
+-- Use an exclusive, dated marker so editors exiting together share one scan.
+-- Yesterday's timestamp also covers the part of a 24-hour interval that
+-- crosses midnight. Keep markers outside the user's configurable viewdir.
+local function claim_view_scan(dir, now)
+  local real = vim.uv.fs_realpath(dir)
+  if not real then return end
+  local state = vim.fs.joinpath(vim.fn.stdpath("state"), "fold-view-cleanup", vim.fn.sha256(real))
+  local today = os.date("!%Y-%m-%d", now)
+  local marker = state .. "/" .. today
+  if vim.uv.fs_lstat(marker) then return end
+  local yesterday = vim.uv.fs_lstat(state .. "/" .. os.date("!%Y-%m-%d", now - DAY))
+  if yesterday and now - yesterday.mtime.sec < DAY then return end
+
+  -- mkdir("p") can race with another editor creating the same parents.
+  -- The exclusive open decides which editor owns today's cleanup.
+  pcall(vim.fn.mkdir, state, "p", 448)
+  local fd = vim.uv.fs_open(marker, "wx", 384)
+  if not fd then return end
+  vim.uv.fs_close(fd)
+  -- An exit suspended across midnight can win yesterday's marker after
+  -- another editor has already checked it and started today's scan.
+  if os.date("!%Y-%m-%d", os.time()) ~= today then
+    vim.uv.fs_unlink(marker)
+    return
+  end
+  return marker, state, today
+end
+
 vim.api.nvim_create_autocmd("VimLeavePre", {
   group = augroup("view_janitor"),
   callback = function()
@@ -184,9 +214,15 @@ vim.api.nvim_create_autocmd("VimLeavePre", {
     -- 'viewdir' defaults to ".../view//"; strip the trailing separators so
     -- the joined paths below are clean.
     local dir = (vim.o.viewdir:gsub("[/\\]+$", ""))
+    local now = os.time()
+    local marker, state, today = claim_view_scan(dir, now)
+    if not marker then return end
     local handle = vim.uv.fs_scandir(dir)
-    if not handle then return end
-    local cutoff = os.time() - days * 86400
+    if not handle then
+      vim.uv.fs_unlink(marker) -- let the next exit retry
+      return
+    end
+    local cutoff = now - days * DAY
     while true do
       local name, t = vim.uv.fs_scandir_next(handle)
       if not name then break end
@@ -201,6 +237,13 @@ vim.api.nvim_create_autocmd("VimLeavePre", {
         local path = dir .. "/" .. name
         local st = vim.uv.fs_stat(path)
         if st and st.mtime and st.mtime.sec < cutoff then pcall(vim.uv.fs_unlink, path) end
+      end
+    end
+    -- Retire older markers after a successful scan, even if Neovim was
+    -- closed for several days. A newer editor may already own a later date.
+    for name, kind in vim.fs.dir(state) do
+      if kind == "file" and name < today and name:match("^%d%d%d%d%-%d%d%-%d%d$") then
+        vim.uv.fs_unlink(state .. "/" .. name)
       end
     end
   end,
