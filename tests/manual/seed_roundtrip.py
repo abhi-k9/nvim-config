@@ -110,7 +110,6 @@ def main():
         cfg = unpack_config(root)
         verify_offline_help(root, cfg)
         prefs = runpy.run_path(str(REPO / "scripts/portable-smoke.py"))["PREFERENCES"]
-        # A portable seed includes every lockfile entry, including smear-cursor.
         prefs = ("local prefs = (function()\n" + prefs + "end)()\n"
                  "prefs.ui.reduced_motion = false\n"
                  "prefs.tools.packages = { 'stylua' }\n"

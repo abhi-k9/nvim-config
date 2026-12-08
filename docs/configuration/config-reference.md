@@ -185,7 +185,7 @@ A few standalone motions worth knowing right away:
   lists replace the defaults, and `{}` disables config-owned provisioning.
   See [tool selection](tooling-configuration.md) for extension, pins,
   auto-enable policy and prerequisite handling. `:TSInstall <lang>` remains manual.
-- **Disable smear-cursor / Snacks scrolling**: set `ui.reduced_motion = true` in
+- **Reduce motion** by setting `ui.reduced_motion = true` in
   `local.lua`. To disable just scrolling, override `snacks.nvim` with
   `opts = { scroll = { enabled = false } }`.
 - **Re-enable implicit system clipboard**: by default this config keeps

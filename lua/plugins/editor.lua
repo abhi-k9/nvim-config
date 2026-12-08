@@ -150,26 +150,6 @@ return {
   },
 
   -- -------------------------------------------------------------------------
-  -- smear-cursor — animated cursor "smear" effect between positions.
-  -- Pure eye candy. Disable if you find motion distracting.
-  -- -------------------------------------------------------------------------
-  {
-    "sphamba/smear-cursor.nvim",
-    cond = function()
-      return not settings.get("ui.reduced_motion", false)
-    end,
-    event = "VeryLazy",
-    opts = {
-      -- Prompt typing should use the real cursor, without animated overlays.
-      filetypes_disabled = { "TelescopePrompt" },
-      stiffness = 0.8, -- 0..1, higher = snappier
-      trailing_stiffness = 0.5,
-      distance_stop_animating = 0.5,
-      hide_target_hack = false, -- set true if you see two cursors briefly
-    },
-  },
-
-  -- -------------------------------------------------------------------------
   -- blink.indent — indent guides from the blink.cmp author family.
   -- Draws static guides and highlights the current scope.
   -- Its default `[i` / `]i` (top / bottom of the current scope) replace
