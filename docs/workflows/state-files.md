@@ -146,8 +146,10 @@ concurrent editors, migration and rollback.
 ## Other saved state
 
 - Fold views live under `viewdir` and contain folds only in this config.
-  The exit-time janitor removes recognized views older than 90 days by default;
-  `retention.views_days` changes or disables it. Removing a view loses saved folds.
+  At most once every 24 hours, an exit prunes recognized views older than
+  90 days by default. Editors sharing a view directory and Neovim state directory
+  share the cleanup marker under `stdpath('state')/fold-view-cleanup/`.
+  `retention.views_days` changes the cutoff or disables cleanup. Removing a view loses saved folds.
 - Scoper project scopes and build selections live under `stdpath('data')/scoper/`.
   They are user selections, not disposable parser caches; see
   [Scoper state](../scoper/scoper-core-notes.md) before resetting them.
