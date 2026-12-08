@@ -178,10 +178,8 @@ Truncation changes only the label: matching, opening and `<C-y>` path copying
 still use the original complete path. Normal Lazy `opts.defaults.path_display`
 overrides remain available, but enabling `smart` restores that cost.
 
-Cursor animation is disabled in Telescope's prompt so typing uses the real
-cursor instead of additional animated overlays. A native insertion caret after
-the final character is expected; it is not an extra space in the query. Literal
-spaces that you type retain their normal matching semantics.
+In Telescope's prompt, the native insertion caret appears after the final
+character. Spaces you type retain their normal matching semantics.
 
 For a very large repository, `<leader>Ff` offers the existing external fzf file
 picker when `fzf` is installed. Or use `:ScoperFind` for a deliberately bounded

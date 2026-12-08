@@ -34,9 +34,7 @@ local settings = require("config.settings")
 -- Only popups that tag their window are closed: LSP hover, signature help
 -- and diagnostic floats (vim.lsp.util.open_floating_preview sets
 -- w:lsp_floating_bufnr) and gitsigns hunk previews (w:gitsigns_preview).
--- UI chrome floats (treesitter-context, incline, fidget, smear-cursor's
--- hidden pool) carry neither and stay put; closing them would only make them
--- flicker back on the next redraw.
+-- UI floats from treesitter-context, incline and fidget stay open.
 local ESC_CLOSE_WIN_VARS = { "lsp_floating_bufnr", "gitsigns_preview" }
 map("n", "<Esc>", function()
   vim.cmd("nohlsearch")
