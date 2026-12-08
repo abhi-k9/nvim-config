@@ -35,6 +35,7 @@ files["tests/*.lua"] = {
 -- The big-file policy guards both entry points used to start or attach an LSP client.
 files["lua/config/bigfile_lsp.lua"] = {
   globals = { "vim.lsp.start", "vim.lsp.buf_attach_client" },
+  read_globals = { "vim.lsp.get_clients", "vim.lsp.buf_detach_client" },
 }
 
 -- These documented adapters intentionally replace exactly one public API.
