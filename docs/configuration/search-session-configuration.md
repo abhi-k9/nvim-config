@@ -468,14 +468,16 @@ tab-scoped session metadata is ignored rather than applied as a global buffer
 map. Change this setting before startup and restart Neovim. The DAP panel/layout
 save protections and dirty-buffer protections remain in effect in either mode.
 
-The local session bridge saves per-tab buffer names in visual tab order and
-restores hidden buffers through Neovim's literal `bufadd()` API. Spaces, `%`,
-`#`, `$` and Ex separators in filenames remain literal where the OS permits
-those characters. It keeps
-the existing `ScopeState` JSON shape. The per-tab map saves only named file
-buffers and skips terminal URIs from older maps on restore; no session migration is required.
-This adapter is local to the configuration; it does not patch scope.nvim or
-change that plugin's own manually invoked commands.
+After switching from the upstream plugin, run `:Lazy restore scope.nvim` and
+restart Neovim to load the pinned fork.
+
+On save, the config asks `abhi-k9/scope.nvim` to capture the current tab's
+listed buffers with `core.revalidate()`. It then saves ordinary named files
+in visual tab order using the existing `ScopeState` JSON format. On restore,
+the config skips terminal URIs from older maps. The fork's
+`scope.utils.get_buffer_ids()` resolves each tab's filenames with Neovim's
+literal `bufadd()` and coalesces duplicates within that tab. Spaces, `%`,
+`#`, `$` and Ex separators remain literal where the OS permits them.
 
 The bridge validates all saved groups before changing buffer visibility. Invalid
 metadata produces a warning and preserves current visibility; a tab/session
@@ -484,10 +486,8 @@ the restored layout, then use `:AutoSession save` to replace invalid metadata.
 When scope.nvim is unavailable, ordinary sessions still work and the next save
 clears old scope metadata. Global-buffer mode keeps its existing opt-out behavior.
 
-Saving captures listed buffers without temporarily unlisting/relisting them.
-Restore indexes existing buffer names once and reuses that lookup across groups,
-coalescing repeated names within a tab. The file-argument autosave check also
-stops as soon as its configured file-count threshold is met.
+The file-argument autosave check stops as soon as its configured file-count
+threshold is met.
 
 ## Verification
 
@@ -499,11 +499,10 @@ uses real Telescope jobs for file/glob includes. Scoper's
 the existing picker suite covers cwd confinement, quoting and replacement refusal.
 
 `tests/session_scope_spec.lua` covers literal names, invalid metadata, moved tabs,
-reentrant tab changes and missing scope.nvim. Its plugin-free native fixture also
-runs in the existing Windows CI job. The serialized shape and unsafe upstream
-filename path were checked against the pinned
-[scope.nvim implementation](https://github.com/tiagovla/scope.nvim/blob/d7b7e315975dee119248b818ed6785180b27c1f0/lua/scope/utils.lua#L36-L76)
-and Neovim's [`bufadd()` contract](https://neovim.io/doc/user/vimfn.html#bufadd()).
+reentrant tab changes and missing scope.nvim. The native filesystem fixture
+uses the pinned fork to restore real files with literal names and check their
+contents and tab visibility. It also runs in Windows CI.
+[Scope filename lookup](https://github.com/abhi-k9/scope.nvim/blob/e90d4fc354faf82ed4309ea39fb3e56290f14fd4/lua/scope/utils.lua)
 
 Backend contracts were checked against the installed locked sources:
 [Telescope](https://github.com/nvim-telescope/telescope.nvim),

@@ -175,7 +175,7 @@ describe("session scope ordering", function()
     assert.is_true(ok, tostring(err))
   end)
 
-  it("round-trips native literal filenames without optional plugins", function()
+  it("round-trips native literal filenames with the configured Scope checkout", function()
     local result = vim
       .system({
         vim.v.progpath,
@@ -185,6 +185,7 @@ describe("session scope ordering", function()
         "NONE",
         "-l",
         "tests/fixtures/session_scope.lua",
+        require("lazy.core.config").plugins["scope.nvim"].dir,
       }, { text = true })
       :wait(5000)
     assert.equals(0, result.code, result.stderr)
