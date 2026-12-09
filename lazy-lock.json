@@ -9,7 +9,7 @@
   "conform.nvim": { "branch": "master", "commit": "016802de402556da54c36bd7359b441266b01cdd" },
   "diffview-plus.nvim": { "branch": "main", "commit": "5e8ea53418336be4b9a10600318cae8749063fdb" },
   "fidget.nvim": { "branch": "main", "commit": "9e0201673e08e997e7cf52afca5565c70bd117f3" },
-  "flash.nvim": { "branch": "main", "commit": "5f0f270fdc7c5b0c21d903ee85b9cb06f2ac636a" },
+  "flash.nvim": { "branch": "main", "commit": "bfeebd5188195706c1ca2214b01a1e6992acd23d" },
   "friendly-snippets": { "branch": "main", "commit": "7a1c9f7897a4eb078b157a04c7af81e5869215b1" },
   "fzf-lua": { "branch": "main", "commit": "a3b5e6bebcc604d0286fffa1c4eb05b066a2a198" },
   "gitsigns.nvim": { "branch": "main", "commit": "86a49261a2308e0e8e3d6bda1000c47b3b4b42bd" },

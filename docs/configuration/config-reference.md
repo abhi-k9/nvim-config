@@ -125,6 +125,14 @@ one. `:DapEditLaunch` opens the configured launch file in a split. Missing debug
 plugins or commands give recovery hints; command presence alone does not verify a
 working debugger. See [debugging](debug-terminal-configuration.md).
 
+Flash uses the [abhi-k9/flash.nvim fork](https://github.com/abhi-k9/flash.nvim).
+After pulling this change into an existing installation, run
+`:Lazy restore flash.nvim` and restart Neovim to load the pinned fork.
+The `f`, `F`, `t`, `T`, `;` and `,` motions stay native. Flash selects the
+exact Treesitter node range by default. To yank whole C/C++ function definitions
+with `yS`, set `opts.treesitter.linewise.function_definition = true` in your
+local Flash plugin spec and select the enclosing function.
+
 A few standalone motions worth knowing right away:
 
 - `s` / `S`  — flash jump (`s` + one char, then the label; `S` treesitter node picker; surround lives on `gz` so `s` stays delay-free)
