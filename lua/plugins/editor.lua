@@ -95,46 +95,13 @@ return {
   -- (e.g. `ds` starts a Flash jump as the delete motion).
   -- -------------------------------------------------------------------------
   {
-    "folke/flash.nvim",
+    "abhi-k9/flash.nvim",
+    branch = "main",
     event = "VeryLazy",
     opts = {
       modes = {
-        -- Char mode (flash's takeover of f/F/t/T/;/,) is DISABLED, for
-        -- two reasons, both macro-related and both reproduced on 0.12.4:
-        --
-        --   1. It corrupts macros — mechanism traced in flash's source
-        --      and confirmed by instrumenting char.lua during a real @q
-        --      replay of `fCdtsf,xf)xx`:
-        --        * char mode keeps per-search STATE, and its cleanup
-        --          runs via vim.schedule + a CursorMoved check — both
-        --          need the event loop between keystrokes. A macro
-        --          replays in one go, so the state from the earlier
-        --          `f,` is still alive when the later `f` arrives.
-        --        * flash's own macro guard (reg_executing()) then
-        --          correctly skips its clever-f repeat and reads `)`
-        --          as the new target — but the update is gated on
-        --          `if state.pattern:empty()`, and the stale pattern
-        --          `,` is NOT empty. The `)` is consumed from the
-        --          macro stream and silently DISCARDED, and the jump
-        --          re-runs the old `,` search (multi-line!) — landing
-        --          on the next comma two lines down, where the
-        --          following `xx` then deleted text. Logged:
-        --          `getchar=true new_char=) pattern_empty=false
-        --           pattern=[,]` → cursor (3,11).
-        --        * other execution paths (`:normal @q` clears
-        --          reg_executing; recording does too) instead hit the
-        --          clever-f branch: `f` repeats the `,` search and `)`
-        --          isn't consumed at all, executing as the
-        --          sentence-forward motion. Wrong line either way.
-        --   2. Even interactively it changes semantics macros and
-        --      muscle memory are built on: flash's f/t are MULTI-LINE
-        --      by default, so `f)` with no `)` left on the line jumps
-        --      to the next line instead of failing — and a failed f is
-        --      exactly what safely ABORTS a misapplied macro in stock
-        --      Vim.
-        --
-        -- Flash's actual value here — `s` jump, `S` treesitter select,
-        -- `r`/`R` remote and treesitter search — is untouched.
+        -- Keep f/F/t/T and ;/, native: macros rely on single-line character
+        -- searches and on a failed motion stopping replay.
         char = { enabled = false },
       },
     },
