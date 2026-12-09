@@ -67,7 +67,7 @@ describe("portable UI policies", function()
 
   it("allows global buffers without enabling the tab ownership plugin", function()
     settings.configure({ sessions = { global_buffers = true } })
-    assert.is_false(plugin(dofile("lua/plugins/ui.lua"), "tiagovla/scope.nvim").cond())
+    assert.is_false(plugin(dofile("lua/plugins/ui.lua"), "abhi-k9/scope.nvim").cond())
   end)
 
   it("starts the full config with the portable UI profile before deferred events", function()

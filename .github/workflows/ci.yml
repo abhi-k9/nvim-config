@@ -192,7 +192,12 @@ jobs:
           "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -l tests/fixtures/windows_dap_spawn.lua
           "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -l tests/fixtures/image_open.lua
           "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -l tests/fixtures/window_context.lua
-          "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -l tests/fixtures/session_scope.lua
+          scope="$RUNNER_TEMP/scope.nvim"
+          pin=$("$py" -c 'import json; print(json.load(open("lazy-lock.json"))["scope.nvim"]["commit"])')
+          git init -q "$scope"
+          git -C "$scope" fetch -q --depth=1 https://github.com/abhi-k9/scope.nvim.git "$pin"
+          git -C "$scope" checkout -q --detach FETCH_HEAD
+          "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -l tests/fixtures/session_scope.lua "$scope"
 
   test-seed:
     if: github.event_name != 'workflow_dispatch'

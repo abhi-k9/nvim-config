@@ -42,34 +42,25 @@ local function scope_core()
   if
     type(core) == "table"
     and type(core.cache) == "table"
+    and type(core.revalidate) == "function"
     and type(core.on_tab_enter) == "function"
   then
     return core
   end
 end
 
--- Own the serialization boundary: the pinned upstream loader concatenates
--- filenames into :badd and scans all buffers again for each saved filename.
--- Keep its JSON shape while using literal APIs and visual tab order locally.
+-- Persist ordinary files only. Scope refreshes the live tab without firing tab hooks.
 function M.save_scopes()
   vim.g.ScopeState = nil
   local core = scope_core()
   if not core then return end
-  local current = {}
-  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.bo[buf].buflisted then current[#current + 1] = buf end
-  end
-  core.cache[vim.api.nvim_get_current_tabpage()] = current
+  core.revalidate()
   local cache = {}
+  local utils = require("scope.utils")
   for _, tab in ipairs(vim.api.nvim_list_tabpages()) do
-    local names = {}
-    for _, buf in ipairs(type(core.cache[tab]) == "table" and core.cache[tab] or {}) do
-      -- Only ordinary files can be recreated by name in another editor.
-      if require("config.util").is_file_buffer(buf) then
-        names[#names + 1] = vim.api.nvim_buf_get_name(buf)
-      end
-    end
-    cache[#cache + 1] = names
+    local buffers = type(core.cache[tab]) == "table" and core.cache[tab] or {}
+    local files = vim.tbl_filter(require("config.util").is_file_buffer, buffers)
+    cache[#cache + 1] = utils.get_buffer_names(files)
   end
   -- last_tab is a runtime handle, not a portable session identifier.
   vim.g.ScopeState = vim.json.encode({ cache = cache, last_tab = 0 })
@@ -97,23 +88,14 @@ function M.restore_scopes()
         )
       end
     end
-    local by_name, restored = {}, {}
-    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-      by_name[vim.api.nvim_buf_get_name(buf)] = buf
-    end
+    local restored = {}
+    local utils = require("scope.utils")
     for index, tab in ipairs(tabs) do
-      local buffers, seen = {}, {}
-      for _, name in ipairs(saved.cache[index] or {}) do
-        if name ~= "" and not name:match("^term://") then
-          local buf = by_name[name] or vim.fn.bufadd(name)
-          assert(buf > 0 and vim.api.nvim_buf_is_valid(buf), "could not add saved buffer")
-          by_name[name] = buf
-          if not seen[buf] then
-            buffers[#buffers + 1], seen[buf] = buf, true
-          end
-        end
-      end
-      restored[tab] = buffers
+      -- Older maps may contain terminal buffers, which cannot be recreated by name.
+      local files = vim.tbl_filter(function(name)
+        return not name:match("^term://")
+      end, saved.cache[index] or {})
+      restored[tab] = utils.get_buffer_ids(files)
     end
     return restored
   end)

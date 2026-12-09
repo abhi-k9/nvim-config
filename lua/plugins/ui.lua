@@ -56,7 +56,7 @@ return {
   -- them with <leader>fB (all tabs), or move one with :ScopeMoveBuf <tab_nr>.
   -- -------------------------------------------------------------------------
   {
-    "tiagovla/scope.nvim",
+    "abhi-k9/scope.nvim",
     cond = function()
       return not settings.get("sessions.global_buffers", false)
     end,

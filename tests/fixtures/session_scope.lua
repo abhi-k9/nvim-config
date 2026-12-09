@@ -1,5 +1,6 @@
--- Plugin-free native filesystem coverage for the local session bridge.
+-- Native filesystem coverage with the configured Scope fork.
 vim.opt.rtp:prepend(vim.fn.getcwd())
+vim.opt.rtp:prepend(assert(arg[1], "pass the Scope checkout path"))
 local function normal(path)
   return vim.fs.normalize(path, { expand_env = false })
 end
@@ -19,18 +20,13 @@ local ok, err = xpcall(function()
     assert(vim.fn.writefile({ name }, name) == 0)
   end
 
-  -- The existing buffer uses the name index; the others require literal bufadd.
+  -- Scope must reuse the existing buffer and create the others by literal name.
   local existing = vim.fn.bufadd(names[1])
   vim.cmd("tabnew")
   local tabs = vim.api.nvim_list_tabpages()
   local current = vim.api.nvim_get_current_tabpage()
-  local core = { cache = {}, last_tab = 99999 }
-  core.on_tab_enter = function()
-    for _, buf in ipairs(core.cache[vim.api.nvim_get_current_tabpage()] or {}) do
-      vim.bo[buf].buflisted = true
-    end
-  end
-  package.loaded["scope.core"] = core
+  local core = require("scope.core")
+  core.last_tab = 99999
   local first = { names[1], names[1] }
   if names[3] then first[#first + 1] = names[3] end
   vim.g.ScopeState = vim.json.encode({ cache = { first, { names[2] } }, last_tab = 99999 })

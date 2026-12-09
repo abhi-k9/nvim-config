@@ -76,7 +76,7 @@ Each is documented in its file and easy to remove if you don't want it.
 | `saghen/blink.cmp`                | Completion engine. LSP without one is half-useful.           | `completion.lua`  |
 | `mason-org/mason-lspconfig.nvim`  | Standard glue between Mason and lspconfig.                   | `lsp.lua`         |
 | `j-hui/fidget.nvim`               | LSP progress spinner ("indexing…"); invisible-and-essential. | `ui.lua`          |
-| `tiagovla/scope.nvim`             | Per-tab buffer scoping — each tab shows only its own buffers (VS-Code-style). Composes with bufferline. | `ui.lua`          |
+| `abhi-k9/scope.nvim`              | Per-tab buffer groups for Bufferline and session restore. | `ui.lua`          |
 | `nvim-mini/mini.surround`         | `gzaiw"`, `gzrb)`, etc. — surround verbs on the `gz` prefix (moved off `s`, which flash owns — keeps flash jumps delay-free). | `editor.lua`      |
 | `nvim-mini/mini.align`            | `ga=` column-aligns selected lines on a delimiter.           | `editor.lua`      |
 | `folke/todo-comments.nvim`        | Highlight + jump between `TODO` / `FIXME` / `NOTE`.          | `editor.lua`      |
