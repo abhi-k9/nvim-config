@@ -257,49 +257,49 @@ function M.bootstrap(config_root)
   M.apply_globals()
 end
 
-local function context()
-  return {
-    cwd = global_cwd(),
-    filename = vim.api.nvim_buf_get_name(0),
-    bufnr = vim.api.nvim_get_current_buf(),
-  }
-end
-
-local function evaluate(value, ctx, fallback)
-  if type(value) == "function" then value = value(ctx) end
+local function evaluate(value, base, fallback)
+  -- Only a user resolver consumes the buffer context. Literal roots use global cwd.
+  if type(value) == "function" then
+    local ctx = {
+      cwd = base,
+      filename = vim.api.nvim_buf_get_name(0),
+      bufnr = vim.api.nvim_get_current_buf(),
+    }
+    value = value(ctx)
+    base = ctx.cwd
+  end
   if value == nil or value == false then return fallback end
   assert(type(value) == "string" and value ~= "", "root resolver must return a path or nil")
-  return absolute(value, ctx.cwd)
+  return absolute(value, base)
 end
 
 function M.project_root()
-  local ctx = context()
+  local cwd = global_cwd()
   local selected = M.get("project.root")
   if selected == nil then
     selected = M.get("scoper.project.root")
     -- Scoper's standalone API accepts global_cwd, not this module's context.
-    if type(selected) == "function" then selected = selected(ctx.cwd) end
-    if selected == "" then return ctx.cwd end -- Scoper treats an empty path as its default root.
+    if type(selected) == "function" then selected = selected(cwd) end
+    if selected == "" then return cwd end -- Scoper treats an empty path as its default root.
   end
-  return evaluate(selected, ctx, ctx.cwd)
+  return evaluate(selected, cwd, cwd)
 end
 
 function M.resolve(intent)
-  local ctx = context()
-  -- An explicit window scope also works inside nvim_win_call, which changes
-  -- the current window without changing the process working directory.
-  local cwd = vim.fn.getcwd(0, 0)
-  if intent == nil or intent == "cwd" then return cwd end
   if intent == "project" then return M.project_root() end
   if intent == "scope" then
     local state = package.loaded["scoper.state"]
     return state and state.root() or M.project_root()
   end
   if intent == "file" then
-    if ctx.filename == "" or ctx.filename:match("^%a[%w+.-]*://") then return cwd end
-    return vim.fs.dirname(ctx.filename)
+    local name = vim.api.nvim_buf_get_name(0)
+    if name ~= "" and not name:match("^%a[%w+.-]*://") then return vim.fs.dirname(name) end
   end
-  return evaluate(intent, ctx, cwd)
+  -- An explicit window scope also works inside nvim_win_call, which changes
+  -- the current window without changing the process working directory.
+  local cwd = vim.fn.getcwd(0, 0)
+  if intent == nil or intent == "cwd" or intent == "file" then return cwd end
+  return evaluate(intent, global_cwd(), cwd)
 end
 
 function M.plugin_specs()

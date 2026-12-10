@@ -212,6 +212,20 @@ describe("local customization lifecycle", function()
     assert.equals(root .. "/literal $HOME % #", settings.project_root())
   end)
 
+  it("gives custom resolvers the source buffer and falls back to its window-local cwd", function()
+    vim.cmd.cd(root .. "/project")
+    vim.cmd.lcd(root .. "/other")
+    local buf = vim.api.nvim_get_current_buf()
+    local filename = vim.api.nvim_buf_get_name(buf)
+    assert.equals(
+      root .. "/other",
+      settings.resolve(function(ctx)
+        assert.same({ cwd = root .. "/project", bufnr = buf, filename = filename }, ctx)
+        return nil
+      end)
+    )
+  end)
+
   it("resolves platform-specific separators from the project base", function()
     vim.cmd.cd(root)
     if vim.fn.has("win32") == 1 then
