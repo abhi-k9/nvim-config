@@ -144,6 +144,8 @@ jobs:
     name: scoper specs (${{ matrix.os }}, nvim ${{ matrix.nvim }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
+    env:
+      NVIM_RELEASE: ${{ matrix.nvim }}
     strategy:
       fail-fast: false
       matrix:
@@ -155,14 +157,30 @@ jobs:
           persist-credentials: false
 
       # Keep Linux extraction on the install destination's filesystem.
-      # Windows Node uses TEMP/TMP instead of TMPDIR, retaining its policy.
       - name: Locate Neovim staging filesystem
         if: runner.os == 'Linux'
         id: nvim-temp
         shell: bash
         run: printf 'directory=%s\n' "$HOME" >> "$GITHUB_OUTPUT"
 
+      # The Windows runner image can lack the unzip executable required by the
+      # setup action. Extract the same official release with native PowerShell.
+      - &setup-windows-neovim
+        name: Set up Neovim on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $release = $env:NVIM_RELEASE ?? 'stable'
+          $zip = Join-Path $env:RUNNER_TEMP 'nvim-win64.zip'
+          $url = "https://github.com/neovim/neovim/releases/download/$release/nvim-win64.zip"
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          Expand-Archive -LiteralPath $zip -DestinationPath $env:RUNNER_TEMP
+          $bin = Join-Path $env:RUNNER_TEMP 'nvim-win64/bin'
+          & (Join-Path $bin 'nvim.exe') --version
+          $bin >> $env:GITHUB_PATH
+
       - name: Set up Neovim
+        if: runner.os != 'Windows'
         uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7 # v1
         env:
           TMPDIR: ${{ steps.nvim-temp.outputs.directory }}
@@ -249,7 +267,10 @@ jobs:
         shell: bash
         run: printf 'directory=%s\n' "$HOME" >> "$GITHUB_OUTPUT"
 
+      - *setup-windows-neovim
+
       - name: Set up Neovim
+        if: runner.os != 'Windows'
         uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7 # v1
         env:
           TMPDIR: ${{ steps.nvim-temp.outputs.directory }}
@@ -306,10 +327,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7 # v1
-        with:
-          neovim: true
-          version: stable
+      - *setup-windows-neovim
       - name: Prepare native tools and exercise repeated launches
         shell: bash
         run: python scripts/ci-run.py pwsh -NoProfile -File tests/fixtures/windows_debug_setup.ps1
