@@ -11,19 +11,24 @@ describe("LSP buffer and capability lifecycle", function()
     return buf
   end
 
-  local function client(id, caps)
-    local result = setmetatable({
-      id = id,
-      name = "audit-client-" .. id,
-      server_capabilities = caps or {},
-      capabilities = vim.lsp.protocol.make_client_capabilities(),
-      registrations = {},
-      attached_buffers = {},
-      _get_language_id = function(_, buf)
-        return vim.bo[buf].filetype
+  local function client(caps)
+    -- Let Neovim initialize its own dynamic capability registration and matching.
+    -- These attach events need a client object, but no server process or messages.
+    local result = assert(require("vim.lsp.client").create({
+      name = "fixture-client",
+      cmd = function()
+        return {
+          request = error,
+          notify = error,
+          is_closing = function()
+            return false
+          end,
+          terminate = function() end,
+        }
       end,
-    }, { __index = require("vim.lsp.client") })
-    clients[id] = result
+    }))
+    result.server_capabilities = caps or {}
+    clients[result.id] = result
     return result
   end
 
@@ -85,20 +90,22 @@ describe("LSP buffer and capability lifecycle", function()
 
   it("detaches servers from named virtual nofile buffers before enabling features", function()
     local buf = buffer("fugitive:///audit/example.cpp", "cpp", "nofile")
-    attach(buf, client(9101, { inlayHintProvider = true }))
-    assert.are.same({ { buf, 9101 } }, detached)
+    local c = client({ inlayHintProvider = true })
+    attach(buf, c)
+    assert.are.same({ { buf, c.id } }, detached)
     assert.are.same({}, hints)
   end)
 
   it("also excludes named special buffers whose names resemble regular file paths", function()
     local buf = buffer(vim.fn.tempname() .. ".lua", "lua", "prompt")
-    attach(buf, client(9102))
-    assert.are.same({ { buf, 9102 } }, detached)
+    local c = client()
+    attach(buf, c)
+    assert.are.same({ { buf, c.id } }, detached)
   end)
 
   it("keeps unnamed ordinary editing buffers eligible for language servers", function()
     local buf = buffer(nil, "lua")
-    attach(buf, client(9103, { inlayHintProvider = true }))
+    attach(buf, client({ inlayHintProvider = true }))
     assert.are.same({}, detached)
     assert.are.same({ { true, buf } }, hints)
   end)
@@ -107,7 +114,7 @@ describe("LSP buffer and capability lifecycle", function()
     local target = buffer(vim.fn.tempname() .. ".lua", "lua")
     local other = buffer(vim.fn.tempname() .. ".txt", "text")
     vim.api.nvim_set_current_buf(other)
-    local c = client(9104)
+    local c = client()
     c:_register_dynamic({
       {
         id = "lua-hints",
@@ -126,9 +133,9 @@ describe("LSP buffer and capability lifecycle", function()
     function()
       local target = buffer(vim.fn.tempname() .. ".lua", "lua")
       local other = buffer(vim.fn.tempname() .. ".txt", "text")
-      local leaving = client(9105, { documentHighlightProvider = true })
+      local leaving = client({ documentHighlightProvider = true })
       attach(target, leaving)
-      local remaining = client(9106)
+      local remaining = client()
       remaining.capabilities.textDocument.documentHighlight.dynamicRegistration = true
       remaining:_register_dynamic({
         {
@@ -155,7 +162,7 @@ describe("LSP buffer and capability lifecycle", function()
 
   it("removes all highlight listeners only from the final detaching buffer", function()
     local first, second = buffer(nil), buffer(nil)
-    local c = client(9109, { documentHighlightProvider = true })
+    local c = client({ documentHighlightProvider = true })
     attach(first, c)
     attach(second, c)
     vim.api.nvim_set_current_buf(second)
@@ -186,8 +193,8 @@ describe("LSP buffer and capability lifecycle", function()
     assert.equals(0, marks(first))
     assert.equals(1, marks(second))
     assert.equals(0, #vim.api.nvim_get_autocmds({ group = "user_lsp_highlight", buffer = first }))
-    attach(first, client(9113, { documentHighlightProvider = true }))
-    attach(first, client(9114, { documentHighlightProvider = true }))
+    attach(first, client({ documentHighlightProvider = true }))
+    attach(first, client({ documentHighlightProvider = true }))
     for _, buf in ipairs({ first, second }) do
       assert.equals(1, #vim.api.nvim_get_autocmds({
         group = "user_lsp_highlight",
@@ -200,8 +207,8 @@ describe("LSP buffer and capability lifecycle", function()
   it("releases only unsupported mappings in the detaching buffer", function()
     local first, second = buffer(nil), buffer(nil)
     vim.keymap.set("n", "gD", "gx", { buffer = first, desc = "Filetype mapping" })
-    local leaving = client(9111, { inlayHintProvider = true })
-    local serving = client(9112)
+    local leaving = client({ inlayHintProvider = true })
+    local serving = client()
     attach(first, leaving)
     attach(second, leaving)
     attach(second, serving)
@@ -227,9 +234,9 @@ describe("LSP buffer and capability lifecycle", function()
   it("applies linked-editing toggles to clients supported in their other buffers", function()
     local first = buffer(vim.fn.tempname() .. ".html", "html")
     local second = buffer(vim.fn.tempname() .. ".html", "html")
-    local one = client(9107, { linkedEditingRangeProvider = true })
+    local one = client({ linkedEditingRangeProvider = true })
     attach(first, one)
-    local two = client(9108)
+    local two = client()
     two.capabilities.textDocument.linkedEditingRange.dynamicRegistration = true
     two:_register_dynamic({
       {

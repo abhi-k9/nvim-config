@@ -88,16 +88,24 @@ describe("scoper commands", function()
     assert.same({ "**/*.cpp" }, State.active_scope().include)
   end)
 
+  -- Ask native completion how it spells a directory, including its trailing
+  -- separator. Windows builds can return "/" even with 'noshellslash'.
+  local function directory_separator()
+    local matches = vim.fn.getcompletion("sr", "dir")
+    assert.equals(1, #matches)
+    return assert(matches[1]:match("^src([/\\])$"))
+  end
+
   it("retains literal path completion including escaped spaces", function()
-    local separator = vim.fn.has("win32") == 1 and not vim.o.shellslash and "\\" or "/"
+    local separator = directory_separator()
     assert.same({ "src" .. separator }, vim.fn.getcompletion("ScoperAdd sr", "cmdline"))
     assert.same({ "my\\ dir" .. separator }, vim.fn.getcompletion("ScoperAdd my", "cmdline"))
     assert.same({ "my\\ dir" .. separator }, vim.fn.getcompletion([[ScoperAdd my\ d]], "cmdline"))
   end)
 
   it("completes project files and prompt directories after a window-local cd", function()
+    local separator = directory_separator()
     vim.cmd.lcd(vim.fn.fnameescape(root .. "/src"))
-    local separator = Path.is_windows and not vim.o.shellslash and "\\" or "/"
     assert.same({ "src" .. separator }, vim.fn.getcompletion("ScoperAdd sr", "cmdline"))
     local completion = "customlist,v:lua.require'scoper.ui'.complete_dirs"
     assert.same({ "src" .. separator }, vim.fn.getcompletion("sr", completion))

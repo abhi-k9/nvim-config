@@ -367,7 +367,11 @@ width(side, 32)
     scenario([=[
 vim.api.nvim_win_close(side, true)
 vim.cmd.edit(files .. "/one.txt")
-require("neo-tree").setup(require("plugins.explorer").opts)
+-- The directory is static. A live filesystem watcher can outlast this
+-- short-lived editor even after all width assertions have passed.
+local opts = require("plugins.explorer").opts
+opts.filesystem.use_libuv_file_watcher = false
+require("neo-tree").setup(opts)
 require("neo-tree.command").execute({
   action = "show", source = "filesystem", position = "left", dir = files,
 })

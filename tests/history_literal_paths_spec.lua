@@ -11,8 +11,8 @@ describe("exact current-file history mappings", function()
     vim.api.nvim_buf_set_lines(buffer, 0, -1, false, { "one", "two", "three" })
     calls, notices = {}, {}
     command, notify = vim.api.nvim_cmd, vim.notify
-    vim.api.nvim_cmd = function(cmd, opts)
-      if cmd.cmd ~= "DiffviewFileHistory" then return command(cmd, opts) end
+    vim.api.nvim_cmd = function(cmd, ...)
+      if cmd.cmd ~= "DiffviewFileHistory" then return command(cmd, ...) end
       calls[#calls + 1] = cmd
     end
     vim.notify = function(message)

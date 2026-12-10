@@ -43,7 +43,7 @@ describe("explorer directory startup", function()
     assert.is_true(vim.wait(1000, function()
       return opened ~= nil
     end))
-    assert.equals(directory, opened.dir)
+    assert.equals(vim.api.nvim_buf_get_name(buf), opened.dir)
     assert.same({}, vim.api.nvim_get_autocmds({ group = "user_neotree_dir" }))
   end)
 
@@ -157,7 +157,7 @@ describe("explorer directory startup", function()
     assert.is_true(vim.wait(1000, function()
       return opened ~= nil
     end))
-    assert.equals(directory, opened.dir)
+    assert.equals(vim.api.nvim_buf_get_name(buf), opened.dir)
     assert.equals("filesystem", opened.source)
   end)
 
