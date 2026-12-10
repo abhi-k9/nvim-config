@@ -1,9 +1,6 @@
 -- lua/plugins/editor.lua
 --
--- Small quality-of-life plugins that affect everyday editing: brackets,
--- commenting, motions, smooth scroll, indent guides, TODO highlighting.
--- None of these are huge by themselves; together they make Neovim feel
--- modern without being intrusive.
+-- Editing plugins for pairing, commenting, motions, indent guides and Markdown.
 
 local settings = require("config.settings")
 
