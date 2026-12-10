@@ -26,6 +26,8 @@ read-only floating window. With no topic, choose from a menu; Tab completion
 also supports direct commands. Topics are `quickstart`, `navigation`, `buffers`,
 `workspace`, `debugging`, `keymaps`, `help`, `tools`, `images`, `install`, `offline`, `migration` and `customization`.
 `/` searches the document, `b` returns to topics, and `q` / Esc closes the reader.
+Short reports expand to fit wrapped lines. Use `Ctrl-d` / `Ctrl-u` to scroll
+when the text exceeds the window height.
 The source document stays untouched. References skip FileType provisioning, so
 reading a guide does not install parsers or start a language server for it.
 
@@ -48,6 +50,8 @@ has a separate guard: a failed selector never chooses a launch automatically and
 Buffer-menu actions return to their source window before choosing a suitable
 file pane. If the buffer disappears, its window closes/moves, or you switch tabs
 before the queued action runs, the action is cancelled with a short message.
+The copy actions use the buffer's current filename, including a rename made
+while the menu was open. An unnamed buffer shows a message and leaves the clipboard alone.
 Open the menu again from the intended tab; an old selection cannot split a new
 tab or attempt to open a deleted buffer.
 
