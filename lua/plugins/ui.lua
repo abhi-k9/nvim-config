@@ -396,13 +396,15 @@ return {
         local name = vim.api.nvim_buf_get_name(bufnum)
         local short = name ~= "" and vim.fn.fnamemodify(name, ":t") or "[No Name]"
 
-        -- Build a "copy this transformation of the path" action. Pass the
-        -- vim.fn.fnamemodify modifier (":p" / ":." / ":t" / etc.) and we
-        -- yank the result + notify. No-op on unnamed buffers.
+        -- Copy when the queued action runs. A rename can make the menu title stale.
         local function copy_path(modifier)
           return function()
-            if name == "" then return end
-            local p = vim.fn.fnamemodify(name, modifier)
+            local current_name = vim.api.nvim_buf_get_name(bufnum)
+            if current_name == "" then
+              vim.notify("This buffer has no filename to copy", vim.log.levels.INFO)
+              return
+            end
+            local p = vim.fn.fnamemodify(current_name, modifier)
             vim.fn.setreg("+", p)
             vim.notify("Copied: " .. p, vim.log.levels.INFO)
           end

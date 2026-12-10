@@ -46,8 +46,8 @@ private `local.lua`, isolates config/state/cache and reads the copied lockfile.
 CI reuses a dedicated plugin data cache. Language servers, Mason package/parser
 installation and native-sorter builds are disabled for this check. Optional
 tool installation has separate existing regression coverage.
-Reduced motion avoids counting transient cursor-animation windows as lifecycle
-leaks; this check does not measure animation quality.
+The fixture enables reduced motion, so Neovim handles scrolling and
+Fidget displays a static progress marker during the lifecycle checks.
 
 A small MessagePack client [attaches a Neovim UI over RPC](https://github.com/neovim/neovim/blob/v0.12.6/runtime/doc/api.txt#L3692), consuming redraw
 events without a physical terminal. Checks exercise startup, a literal filename,

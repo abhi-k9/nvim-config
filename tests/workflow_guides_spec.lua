@@ -70,6 +70,16 @@ describe("in-editor workflow references", function()
     assert.is_true(vim.api.nvim_win_is_valid(view.win))
     vim.api.nvim_win_close(view.win, true)
   end)
+  it("sizes short reports by wrapped screen rows up to the reader's height limit", function()
+    local reader = require("config.readonly")
+    local limit = math.max(1, math.floor((vim.o.lines - vim.o.cmdheight) * 0.8))
+    for _, content in ipairs({ "Short", string.rep("界 ", 80), string.rep("wide ", 1000) }) do
+      local view = reader.open({ content })
+      local rows = vim.api.nvim_win_text_height(view.win, {}).all
+      assert.equals(math.min(rows, limit), vim.api.nvim_win_get_height(view.win))
+      view.close()
+    end
+  end)
   it("opens a direct guide if a selector integration fails", function()
     local warning
     vim.ui.select = function()

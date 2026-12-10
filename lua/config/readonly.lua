@@ -17,13 +17,18 @@ function M.open(lines, opts)
   end)
   vim.bo[buf].modifiable = false
   local width = math.max(1, math.min(100, math.floor(vim.o.columns * 0.9)))
-  local height = math.max(1, math.min(#lines, math.floor((vim.o.lines - vim.o.cmdheight) * 0.8)))
+  local max_height = math.max(1, math.floor((vim.o.lines - vim.o.cmdheight) * 0.8))
+  local height = math.min(#lines, max_height)
+  local function centered_row(rows)
+    return math.max(0, math.floor((vim.o.lines - rows - 2) / 2))
+  end
+  local col = math.max(0, math.floor((vim.o.columns - width - 2) / 2))
   local win = vim.api.nvim_open_win(buf, true, {
     relative = "editor",
     width = width,
     height = height,
-    row = math.max(0, math.floor((vim.o.lines - height - 2) / 2)),
-    col = math.max(0, math.floor((vim.o.columns - width - 2) / 2)),
+    row = centered_row(height),
+    col = col,
     style = "minimal",
     border = "rounded",
     title = " " .. (opts.title or "Configuration") .. " ",
@@ -32,6 +37,18 @@ function M.open(lines, opts)
     footer_pos = "right",
   })
   vim.wo[win].wrap = true
+  -- Measure at the final width, with the window's actual wrapping options.
+  -- A full-height guide already uses all available rows.
+  if height < max_height then
+    local rows =
+      math.min(max_height, vim.api.nvim_win_text_height(win, { max_height = max_height }).all)
+    if rows > height then
+      vim.api.nvim_win_set_config(
+        win,
+        { relative = "editor", row = centered_row(rows), col = col, height = rows }
+      )
+    end
+  end
   local function close()
     if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == buf then
       vim.api.nvim_win_close(win, true)

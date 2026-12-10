@@ -85,9 +85,9 @@ describe("buffer menu split placement", function()
     assert.is_true(intact)
   end)
 
-  local function queued_action()
+  local function queued_action(key)
     options.right_mouse_command(file, "cursor")
-    local action = vim.fn.maparg("1", "n", false, true).callback
+    local action = vim.fn.maparg(key or "1", "n", false, true).callback
     local schedule, pending = vim.schedule
     vim.schedule = function(callback)
       pending = callback
@@ -98,6 +98,33 @@ describe("buffer menu split placement", function()
     assert.is_function(pending)
     return pending
   end
+
+  it("copies the target's current filename if it was renamed while the menu was open", function()
+    vim.api.nvim_buf_set_name(file, vim.fn.tempname() .. "/old.c")
+    local pending = queued_action("5")
+    vim.api.nvim_buf_set_name(file, vim.fn.tempname() .. "/new.c")
+    local setreg, copied = vim.fn.setreg, nil
+    vim.fn.setreg = function(reg, value)
+      copied = { reg, value }
+      return 0
+    end
+    local ok, err = pcall(pending)
+    vim.fn.setreg = setreg
+    assert.is_true(ok, tostring(err))
+    assert.same({ "+", "new.c" }, copied)
+  end)
+
+  it("explains a copy request for an unnamed buffer", function()
+    local pending = queued_action("3")
+    local notify, message = vim.notify, nil
+    vim.notify = function(text)
+      message = text
+    end
+    local ok, err = pcall(pending)
+    vim.notify = notify
+    assert.is_true(ok, tostring(err))
+    assert.matches("no filename", message or "")
+  end)
 
   it("handles a buffer disappearing before a selected action runs", function()
     local pending = queued_action()

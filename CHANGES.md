@@ -6,6 +6,21 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-10 — Buffer menu, report windows and root lookups
+
+### Fixed
+
+- Buffer-menu copy actions use the current filename after a rename. An
+  unnamed buffer explains why there is no path to copy.
+- Short reports grow to fit wrapped text, including wide characters, up to
+  the reader's usual height limit. [In-editor guides and reports](docs/getting-started/context-help.md#read-a-guide-or-inspect-the-workspace)
+
+### Changed
+
+- Search and debugger commands using the default root now read only the
+  active window's working directory. Custom root functions still receive the
+  global working directory, filename and buffer number.
+
 ## 2026-11-29 — November 16–29 configuration changes
 
 This covers 146 commits on `main` across 184 files. The comparison includes
