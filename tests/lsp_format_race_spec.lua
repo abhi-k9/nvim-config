@@ -25,7 +25,7 @@ describe("asynchronous LSP formatting", function()
       end,
       request = function(_, method, params, callback, target)
         assert.are.equal("textDocument/formatting", method)
-        assert.are.equal(vim.uri_from_bufnr(buf), params.textDocument.uri)
+        assert.are.equal(vim.uri.from_buf(buf), params.textDocument.uri)
         assert.are.equal(buf, target)
         response = function(err, edits)
           callback(
@@ -74,7 +74,7 @@ describe("asynchronous LSP formatting", function()
     dofile(vim.fn.getcwd() .. "/lua/plugins/lsp.lua")[3].config()
     vim.api.nvim_exec_autocmds("LspAttach", {
       group = "user_lsp_attach",
-      buffer = buf,
+      buf = buf,
       data = { client_id = client.id },
     })
     for _, key in ipairs(vim.api.nvim_buf_get_keymap(buf, "n")) do
@@ -246,7 +246,7 @@ describe("asynchronous LSP formatting", function()
   end)
 
   it("cancels a request when its server detaches", function()
-    vim.api.nvim_exec_autocmds("LspDetach", { buffer = buf, data = { client_id = client.id } })
+    vim.api.nvim_exec_autocmds("LspDetach", { buf = buf, data = { client_id = client.id } })
     assert.are.same({ 1 }, cancelled)
     response()
     assert.are.equal(
@@ -301,7 +301,7 @@ describe("asynchronous LSP formatting", function()
     end
     require("config.lsp_format").format(buf)
     assert.are.equal("[LSP] delayed-formatter: format request failed", messages[#messages])
-    assert.are.same({}, vim.api.nvim_get_autocmds({ event = "BufFilePost", buffer = buf }))
+    assert.are.same({}, vim.api.nvim_get_autocmds({ event = "BufFilePost", buf = buf }))
   end)
 
   local function native_request_client()
@@ -324,7 +324,7 @@ describe("asynchronous LSP formatting", function()
         native_request_client()
         local before = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
         vim.api.nvim_create_autocmd("LspRequest", {
-          buffer = buf,
+          buf = buf,
           once = true,
           nested = nested,
           callback = function()
@@ -333,7 +333,7 @@ describe("asynchronous LSP formatting", function()
         })
         require("config.lsp_format").format(buf)
         assert.are.same({ 1, 2 }, cancelled)
-        assert.are.same({}, vim.api.nvim_get_autocmds({ event = "BufFilePost", buffer = buf }))
+        assert.are.same({}, vim.api.nvim_get_autocmds({ event = "BufFilePost", buf = buf }))
         response(nil, {
           {
             range = { start = { line = 0, character = 0 }, ["end"] = { line = 0, character = 1 } },
@@ -350,7 +350,7 @@ describe("asynchronous LSP formatting", function()
     function()
       native_request_client()
       vim.api.nvim_create_autocmd("LspRequest", {
-        buffer = buf,
+        buf = buf,
         once = true,
         callback = function()
           require("config.lsp_format").format(buf)
@@ -371,7 +371,7 @@ describe("asynchronous LSP formatting", function()
       id = 9202,
       request = function(_, _, params, callback, target)
         assert.are.equal(buf, target)
-        assert.are.equal(vim.uri_from_bufnr(buf), params.textDocument.uri)
+        assert.are.equal(vim.uri.from_buf(buf), params.textDocument.uri)
         assert.are.equal(6, params.options.tabSize)
         assert.is_true(params.options.insertSpaces)
         reply = callback

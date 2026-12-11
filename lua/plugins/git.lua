@@ -69,7 +69,7 @@ local function clear_hunk_maps(buf)
     for _, mapping in ipairs(vim.api.nvim_buf_get_keymap(buf, mode)) do
       local rhs = owned[mapping.lhsraw]
       if rhs and rhs == (mapping.callback or mapping.rhs) then
-        vim.keymap.del(mode, mapping.lhs, { buffer = buf })
+        vim.keymap.del(mode, mapping.lhs, { buf = buf, lhs = true })
       end
     end
   end
@@ -122,7 +122,7 @@ return {
         local maps = {}
         attached_maps[buffer] = maps
         local function map(mode, lhs, rhs, desc)
-          vim.keymap.set(mode, lhs, rhs, { buffer = buffer, desc = "Git: " .. desc })
+          vim.keymap.set(mode, lhs, rhs, { buf = buffer, desc = "Git: " .. desc })
           for _, m in ipairs(type(mode) == "table" and mode or { mode }) do
             maps[m] = maps[m] or {}
             maps[m][vim.keycode(lhs)] = rhs

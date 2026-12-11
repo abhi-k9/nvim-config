@@ -29,7 +29,7 @@ scopes and build selection remain independent.
 
 ## Install (lazy.nvim)
 
-Requires Neovim 0.12 or later.
+Requires Neovim 0.13 or later.
 
 Local plugin:
 

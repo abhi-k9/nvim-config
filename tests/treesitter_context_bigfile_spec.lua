@@ -61,7 +61,7 @@ describe("Treesitter context large-file policy", function()
     vim.b[buf].big_file = true
     requests = 0
     vim.api.nvim_exec_autocmds("BufReadPost", {
-      buffer = buf,
+      buf = buf,
       group = "treesitter_context_update",
     })
     vim.api.nvim_exec_autocmds("CursorMoved", { group = "treesitter_context_update" })
@@ -72,7 +72,7 @@ describe("Treesitter context large-file policy", function()
 
     vim.b[buf].big_file = nil
     vim.api.nvim_exec_autocmds("BufReadPost", {
-      buffer = buf,
+      buf = buf,
       group = "treesitter_context_update",
     })
     vim.api.nvim_exec_autocmds("CursorMoved", { group = "treesitter_context_update" })

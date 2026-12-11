@@ -137,7 +137,7 @@ return {
       for _, mode in ipairs({ "n", "x" }) do
         for _, m in ipairs(vim.api.nvim_get_keymap(mode)) do
           if m.lhs:match("^gr.") and (m.desc or ""):match("^vim%.lsp%.") then
-            pcall(vim.keymap.del, mode, m.lhs)
+            pcall(vim.keymap.del, mode, m.lhs, { lhs = true })
           end
         end
       end
@@ -186,7 +186,7 @@ return {
                   return not binding.method or c:supports_method(binding.method, ev.buf)
                 end)
                 if not keep then
-                  vim.keymap.del(mode, map.lhs, { buffer = ev.buf })
+                  vim.keymap.del(mode, map.lhs, { buf = ev.buf, lhs = true })
                   if binding.previous then
                     vim.api.nvim_buf_call(ev.buf, function()
                       vim.fn.mapset(binding.previous)
@@ -239,7 +239,7 @@ return {
                     previous[m][map.lhsraw] = map
                   end
                 end
-                vim.keymap.set(m, lhs, rhs, { buffer = buf, desc = "LSP: " .. desc })
+                vim.keymap.set(m, lhs, rhs, { buf = buf, desc = "LSP: " .. desc })
                 owned[m][key] = { rhs = rhs, method = method, previous = previous[m][key] }
               end
             end
@@ -383,19 +383,19 @@ return {
             and client:supports_method("textDocument/documentHighlight", buf)
             and #vim.api.nvim_get_autocmds({
                 group = hl_group,
-                buffer = buf,
+                buf = buf,
                 event = "CursorHold",
               })
               == 0
           then
             vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
               group = hl_group,
-              buffer = buf,
+              buf = buf,
               callback = vim.lsp.buf.document_highlight,
             })
             vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
               group = hl_group,
-              buffer = buf,
+              buf = buf,
               callback = vim.lsp.buf.clear_references,
             })
             -- Tear the autocmds down when the server detaches (:LspStop,
@@ -405,7 +405,7 @@ return {
             -- "method not supported" notification on every hold.
             vim.api.nvim_create_autocmd("LspDetach", {
               group = hl_group,
-              buffer = buf,
+              buf = buf,
               callback = function(dev)
                 -- If ANOTHER attached client still supports the method
                 -- (e.g. two servers on one buffer), keep the autocmds.
@@ -423,7 +423,7 @@ return {
                 -- for a background buffer (e.g. scoper restarting clangd
                 -- with many C++ buffers attached).
                 vim.lsp.util.buf_clear_references(dev.buf)
-                vim.api.nvim_clear_autocmds({ group = hl_group, buffer = dev.buf })
+                vim.api.nvim_clear_autocmds({ group = hl_group, buf = dev.buf })
               end,
             })
           end

@@ -48,7 +48,7 @@ nvim/
 ├── .luacheckrc               luacheck config
 ├── stylua.toml               stylua config
 ├── .githooks/                tracked git hooks (pre-commit → luacheck + stylua + doc-sync)
-├── .github/workflows/ci.yml  CI: luacheck, stylua, doc-sync, specs (nvim stable; scoper also on Windows)
+├── .github/workflows/ci.yml  CI: luacheck, stylua, doc-sync, specs (nvim 0.13.0; scoper also on Windows)
 ├── Makefile                  test / lint / fmt-check / check / check-docs / format / all / ci / hooks
 ├── scripts/
 │   ├── check-docs.sh             doc-sync guards: tree, keymaps, commands, plugins, version floor, templates, health

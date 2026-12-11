@@ -71,7 +71,7 @@ describe("on-demand parser installation", function()
   end)
 
   local function filetype()
-    vim.api.nvim_exec_autocmds("FileType", { buffer = buf, group = "user_treesitter" })
+    vim.api.nvim_exec_autocmds("FileType", { buf = buf, group = "user_treesitter" })
     vim.wait(20, function()
       return false
     end)
@@ -133,7 +133,7 @@ describe("on-demand parser installation", function()
       { parsers = { "audit_parser" } }
     )
     -- Settle the startup batch after a buffer has requested its parser.
-    vim.api.nvim_exec_autocmds("FileType", { buffer = buf, group = "user_treesitter" })
+    vim.api.nvim_exec_autocmds("FileType", { buf = buf, group = "user_treesitter" })
     vim.wait(20)
     assert.equals(1, attempts)
     assert.is_truthy(table.concat(notes, "\n"):find("startup exception", 1, true))

@@ -12,8 +12,7 @@ local settings = require("config.settings")
 vim.api.nvim_create_autocmd("TextYankPost", {
   group = augroup("highlight_yank"),
   callback = function()
-    -- vim.hl is the 0.11+ name; vim.highlight is deprecated and shims to it.
-    vim.hl.on_yank({ timeout = 150 })
+    vim.hl.hl_op({ timeout = 150 })
   end,
 })
 
@@ -156,7 +155,7 @@ vim.api.nvim_create_autocmd("FileType", {
     vim.bo[event.buf].buflisted = false
     vim.keymap.set("n", "q", function()
       pcall(vim.cmd.close)
-    end, { buffer = event.buf, silent = true, desc = "Close window" })
+    end, { buf = event.buf, silent = true, desc = "Close window" })
   end,
 })
 

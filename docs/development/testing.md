@@ -82,8 +82,7 @@ These checks are now *enforced*, not just available:
   Windows** — the cheapest way to exercise `scoper/path.lua`'s drive-letter /
   UNC / backslash handling on a real Windows box. `make test-seed` runs on
   Ubuntu, Windows and macOS with the runner's own Python. Both spec jobs run on
-  Neovim `stable`; to test the `MIN_NVIM` floor in `init.lua` as well, add
-  `v0.12.0` to their `nvim:` matrix. CI runs the same targets as `make ci`
+  Neovim `v0.13.0`, the minimum version accepted by `init.lua`. CI runs the same targets as `make ci`
   but not in the same environment (hosted runners with pinned StyLua and runner-specific
   luacheck and tree-sitter CLI installations), so a green `make ci`
   locally is a strong hint, not a guarantee.

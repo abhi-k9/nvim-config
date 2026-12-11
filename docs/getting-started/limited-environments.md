@@ -1,6 +1,6 @@
 # Using the config without a full development environment
 
-Neovim 0.12+ and Git are enough to obtain and run the plugin configuration.
+Neovim 0.13+ and Git are enough to obtain and run the plugin configuration.
 No separate Lua, LuaRocks, or Rust installation is required. Plugin cloning still
 needs network access, or a prepared offline seed. A Nerd Font affects glyphs,
 not whether the editor works.

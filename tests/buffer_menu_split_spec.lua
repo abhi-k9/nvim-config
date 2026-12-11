@@ -15,7 +15,7 @@ describe("buffer menu split placement", function()
     scratch = vim.api.nvim_create_buf(false, true)
     vim.api.nvim_win_set_buf(panel, scratch)
     vim.bo[scratch].filetype = "neo-tree"
-    vim.api.nvim_win_set_width(panel, 20)
+    vim.api.nvim_win_resize(panel, 20, -1)
     for _, spec in ipairs(dofile(vim.fn.getcwd() .. "/lua/plugins/ui.lua")) do
       if spec[1] == "abhi-k9/bufferline.nvim" then options = spec.opts().options end
     end

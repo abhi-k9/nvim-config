@@ -131,7 +131,7 @@ local current = { on_close = {} }
 roots[2] = current
 dap.listeners.before.launch.dapui_config(current)
 ui.close({ layout = 1 })
-vim.api.nvim_win_set_width(side, 38)
+vim.api.nvim_win_resize(side, 38, -1)
 local windows = vim.api.nvim_tabpage_list_wins(0)
 local refresh = assert(dap.listeners.after.event_stopped.dapui_controls)
 local close = assert(current.on_close.dapui_config)
@@ -151,7 +151,7 @@ roots[2] = nil
   it("keeps a manual resize made while debugger panels are open", function()
     scenario([=[
 ui.open()
-vim.api.nvim_win_set_width(side, 57)
+vim.api.nvim_win_resize(side, 57, -1)
 ui.close()
 width(side, 57)
 for _ = 1, 3 do
@@ -277,14 +277,14 @@ for _, win in ipairs(grid) do vim.wo[win].winfixwidth = true end
 vim.api.nvim_set_current_win(editor)
 -- DAP UI sizes its own panels through this API; the guard must not also
 -- resize individual leaves of the coupled grid.
-local set_width = vim.api.nvim_win_set_width
+local resize = vim.api.nvim_win_resize
 local grid_resizes = 0
-vim.api.nvim_win_set_width = function(win, size)
+vim.api.nvim_win_resize = function(win, ...)
   if vim.tbl_contains(grid, win) then grid_resizes = grid_resizes + 1 end
-  return set_width(win, size)
+  return resize(win, ...)
 end
 for _ = 1, 3 do ui.open(); ui.close() end
-vim.api.nvim_win_set_width = set_width
+vim.api.nvim_win_resize = resize
 assert(grid_resizes == 0, "Guard tried to impose incompatible grid widths")
 ]=])
   end)
@@ -348,7 +348,7 @@ end
 ui.open({ layout = 1 })
 local panel = require("dapui.windows").layouts[1].opened_wins[1]
 vim.bo[vim.api.nvim_win_get_buf(panel)].filetype = "unrelated-custom-element"
-vim.api.nvim_win_set_width(panel, 63)
+vim.api.nvim_win_resize(panel, 63, -1)
 ui.open({ reset = true })
 width(panel, 40)
 width(side, 32)
@@ -398,7 +398,7 @@ describe("debugger layout guard public API", function()
     buf = vim.api.nvim_create_buf(false, true)
     vim.api.nvim_win_set_buf(win, buf)
     vim.wo[win].winfixwidth = true
-    vim.api.nvim_win_set_width(win, 32)
+    vim.api.nvim_win_resize(win, 32, -1)
   end)
 
   after_each(function()
@@ -414,7 +414,7 @@ describe("debugger layout guard public API", function()
         assert.equals("kept", first)
         assert.is_nil(middle)
         assert.is_false(last)
-        vim.api.nvim_win_set_width(win, 60)
+        vim.api.nvim_win_resize(win, 60, -1)
         return "returned", nil, false, nil
       end,
     }
@@ -431,7 +431,7 @@ describe("debugger layout guard public API", function()
   it("restores sidebar width without swallowing the upstream failure", function()
     local ui = {
       close = function()
-        vim.api.nvim_win_set_width(win, 60)
+        vim.api.nvim_win_resize(win, 60, -1)
         error("upstream layout failure", 0)
       end,
     }
@@ -462,7 +462,7 @@ describe("debugger layout guard public API", function()
     local ui = {
       close = function()
         vim.wo[win].winfixwidth = false
-        vim.api.nvim_win_set_width(win, 60)
+        vim.api.nvim_win_resize(win, 60, -1)
       end,
     }
     require("config.dap_ui_layout").attach(ui)
@@ -475,7 +475,7 @@ describe("debugger layout guard public API", function()
     local ui = {
       close = function()
         vim.api.nvim_win_set_buf(win, replacement)
-        vim.api.nvim_win_set_width(win, 60)
+        vim.api.nvim_win_resize(win, 60, -1)
       end,
     }
     require("config.dap_ui_layout").attach(ui)
@@ -496,7 +496,7 @@ describe("debugger layout guard public API", function()
     vim.wo[float].winfixwidth = true
     local ui = {
       open = function()
-        vim.api.nvim_win_set_width(float, 40)
+        vim.api.nvim_win_resize(float, 40, -1)
       end,
     }
     require("config.dap_ui_layout").attach(ui)

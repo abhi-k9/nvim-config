@@ -64,9 +64,9 @@ describe("keymap search", function()
     local calls = 0
     vim.keymap.set("n", "zx", function()
       calls = calls + 1
-    end, { buffer = buf })
+    end, { buf = buf })
     for _, mode in ipairs({ "o", "s", "l" }) do
-      vim.keymap.set(mode, "zx", "<Nop>", { buffer = buf, desc = "Fixture " .. mode })
+      vim.keymap.set(mode, "zx", "<Nop>", { buf = buf, desc = "Fixture " .. mode })
     end
     open()
     find("Exit terminal mode", function(map)
@@ -86,7 +86,7 @@ describe("keymap search", function()
     local calls = 0
     vim.keymap.set("n", "<leader>z9", function()
       calls = calls + 1
-    end, { buffer = buf, desc = "Fixture action" })
+    end, { buf = buf, desc = "Fixture action" })
     open()
     for _, chord in ipairs({ "<Space>z9", "<leader>z9" }) do
       find(chord, function(map)
@@ -105,8 +105,8 @@ describe("keymap search", function()
     local function bump()
       calls = calls + 1
     end
-    vim.keymap.set("n", "zx", bump, { buffer = other, desc = "Hidden panel fixture" })
-    vim.keymap.set("n", "zx", bump, { buffer = buf, desc = "Current panel fixture" })
+    vim.keymap.set("n", "zx", bump, { buf = other, desc = "Hidden panel fixture" })
+    vim.keymap.set("n", "zx", bump, { buf = buf, desc = "Current panel fixture" })
     local ok, err = pcall(function()
       open()
       find("Hidden panel fixture", function(map)
@@ -127,7 +127,7 @@ describe("keymap search", function()
       local calls = 0
       vim.keymap.set("n", "<leader>lr", function()
         calls = calls + 1
-      end, { buffer = buf, desc = "Custom action" })
+      end, { buf = buf, desc = "Custom action" })
       open()
       for _, term in ipairs({ "Stage hunk", "Copy absolute path", "Apply replace" }) do
         find(term, function(ref)

@@ -49,7 +49,7 @@ tool installation has separate existing regression coverage.
 The fixture enables reduced motion, so Neovim handles scrolling and
 Fidget displays a static progress marker during the lifecycle checks.
 
-A small MessagePack client [attaches a Neovim UI over RPC](https://github.com/neovim/neovim/blob/v0.12.6/runtime/doc/api.txt#L3692), consuming redraw
+A small MessagePack client [attaches a Neovim UI over RPC](https://github.com/neovim/neovim/blob/v0.13.0/runtime/doc/api.txt#L3788), consuming redraw
 events without a physical terminal. Checks exercise startup, a literal filename,
 Telescope buffer search, Neo-tree source switching, the real scope.nvim session
 bridge, Bufferline diagnostic counts, and DAP panel open/close with sidebar width
@@ -105,6 +105,11 @@ On Neovim 0.12.6 the blocking RPC accumulated 6, 30 and 150 ungrouped
 registers a one-shot callback each time. Closing the panels retained all 150.
 Delivering `SafeState` explicitly at the end consumed them. The runner reports
 event and callback counts at both boundaries so other growth remains visible.
+
+On 0.13.0 the same 25-cycle fixture recorded 150 additional entries in the
+`matchparen` group and no ungrouped growth. DAP UI control handlers stayed at
+four. The bundled Lua implementation registers its one-shot `SafeState`
+callback in that group. [Neovim matchparen](https://github.com/neovim/neovim/blob/v0.13.0/runtime/lua/nvim/matchparen.lua#L54)
 
 ## Automatic checks: execution bounds and failure visibility
 

@@ -148,7 +148,7 @@ Cancellation is advisory: the server may still finish its work.
 Neovim can run an `LspRequest` autocommand before returning the new request ID.
 The wrapper also cancels that ID if the hook already invalidated or superseded
 the operation, preserving any newer request. The behavior is checked against
-[Neovim's client request implementation](https://github.com/neovim/neovim/blob/v0.12.6/runtime/lua/vim/lsp/client.lua#L726).
+[Neovim's client request implementation](https://github.com/neovim/neovim/blob/v0.13.0/runtime/lua/vim/lsp/client.lua#L805).
 
 ## Compiler and runtime discovery
 

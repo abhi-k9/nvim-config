@@ -51,7 +51,7 @@ describe("buffer deletion under window autocmds", function()
     local survivor = vim.api.nvim_create_buf(true, false)
     vim.api.nvim_create_autocmd("BufWinEnter", {
       group = group,
-      buffer = survivor,
+      buf = survivor,
       once = true,
       callback = function()
         local current = vim.api.nvim_get_current_win()
@@ -74,7 +74,7 @@ describe("buffer deletion under window autocmds", function()
     local reopened
     vim.api.nvim_create_autocmd("BufWinEnter", {
       group = group,
-      buffer = survivor,
+      buf = survivor,
       once = true,
       callback = function()
         reopened = vim.api.nvim_open_win(victim, false, { split = "right" })
@@ -107,7 +107,7 @@ describe("buffer deletion under window autocmds", function()
     local survivor = vim.api.nvim_create_buf(true, false)
     vim.api.nvim_create_autocmd("BufWinEnter", {
       group = group,
-      buffer = survivor,
+      buf = survivor,
       once = true,
       callback = function()
         vim.api.nvim_buf_delete(victim, {})
@@ -123,7 +123,7 @@ describe("buffer deletion under window autocmds", function()
     local survivor = vim.api.nvim_create_buf(true, false)
     vim.api.nvim_create_autocmd("BufWinEnter", {
       group = group,
-      buffer = survivor,
+      buf = survivor,
       once = true,
       callback = function()
         vim.api.nvim_buf_delete(second, {})
@@ -141,7 +141,7 @@ describe("buffer deletion under window autocmds", function()
     local survivor = vim.api.nvim_create_buf(true, false)
     vim.api.nvim_create_autocmd("BufWinEnter", {
       group = group,
-      buffer = survivor,
+      buf = survivor,
       once = true,
       callback = function()
         vim.api.nvim_buf_set_lines(victim, 0, -1, false, { "keep me" })

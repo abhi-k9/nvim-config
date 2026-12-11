@@ -180,7 +180,7 @@ function M.check()
   -- The floor comes from init.lua (vim.g.config_min_nvim); the literal is
   -- only a fallback for a health run outside the normal init
   -- (e.g. `nvim -u NONE +checkhealth`).
-  local min = vim.g.config_min_nvim or "0.12.0"
+  local min = vim.g.config_min_nvim or "0.13.0"
   if vim.fn.has("nvim-" .. min) == 1 then
     h.ok(("Neovim %s (meets the %s minimum)"):format(vstr, min))
   else

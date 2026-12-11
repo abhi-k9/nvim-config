@@ -16,7 +16,7 @@ describe("editing policies", function()
   end)
 
   local function trim(bufnr)
-    vim.api.nvim_exec_autocmds("BufWritePre", { group = "user_trim_whitespace", buffer = bufnr })
+    vim.api.nvim_exec_autocmds("BufWritePre", { group = "user_trim_whitespace", buf = bufnr })
   end
 
   it("honors a disabled trim policy", function()
@@ -119,10 +119,10 @@ describe("editing policies", function()
   it("leaves comment continuation to the filetype when requested", function()
     settings.configure({ editing = { continue_comments = true } })
     vim.bo[buf].formatoptions = "croq"
-    vim.api.nvim_exec_autocmds("FileType", { group = "user_formatoptions", buffer = buf })
+    vim.api.nvim_exec_autocmds("FileType", { group = "user_formatoptions", buf = buf })
     assert.are.equal("croq", vim.bo[buf].formatoptions)
     settings.configure({ editing = { continue_comments = false } })
-    vim.api.nvim_exec_autocmds("FileType", { group = "user_formatoptions", buffer = buf })
+    vim.api.nvim_exec_autocmds("FileType", { group = "user_formatoptions", buf = buf })
     assert.are.equal("q", vim.bo[buf].formatoptions)
   end)
 
@@ -131,11 +131,11 @@ describe("editing policies", function()
     settings.configure({
       editing = { prose_undo = { filetypes = { "text" }, chars = { ",", "!" } } },
     })
-    vim.api.nvim_exec_autocmds("FileType", { group = "user_undo_break", buffer = buf })
+    vim.api.nvim_exec_autocmds("FileType", { group = "user_undo_break", buf = buf })
     assert.are.equal("!<c-g>u", vim.fn.maparg("!", "i", false, true).rhs:lower())
-    vim.keymap.set("i", ",", "custom", { buffer = buf, desc = "user punctuation" })
+    vim.keymap.set("i", ",", "custom", { buf = buf, desc = "user punctuation" })
     settings.configure({ editing = { prose_undo = { enabled = false } } })
-    vim.api.nvim_exec_autocmds("FileType", { group = "user_undo_break", buffer = buf })
+    vim.api.nvim_exec_autocmds("FileType", { group = "user_undo_break", buf = buf })
     assert.are.equal("", vim.fn.maparg("!", "i"))
     assert.are.equal("custom", vim.fn.maparg(",", "i"))
   end)

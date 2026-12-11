@@ -49,7 +49,7 @@ describe("context keymap help", function()
         calls[#calls + 1] = opts
       end,
     }
-    vim.keymap.set("n", "zx", function() end, { buffer = bufnr, desc = "Local fixture action" })
+    vim.keymap.set("n", "zx", function() end, { buf = bufnr, desc = "Local fixture action" })
     local f1, leader = mapping("<F1>"), mapping("<leader>?")
     assert.equals("n", f1.mode)
     assert.equals("n", leader.mode)
@@ -59,7 +59,7 @@ describe("context keymap help", function()
   end)
 
   it("opens built-in help if which-key cannot be loaded", function()
-    vim.keymap.set("n", "zx", function() end, { buffer = bufnr, desc = "Local fixture action" })
+    vim.keymap.set("n", "zx", function() end, { buf = bufnr, desc = "Local fixture action" })
     package.loaded["which-key"] = nil
     package.preload["which-key"] = function()
       error("which-key unavailable")
@@ -90,7 +90,7 @@ describe("context keymap help", function()
     }
     vim.keymap.set("n", "<F1>", function()
       native = native + 1
-    end, { buffer = bufnr })
+    end, { buf = bufnr })
     vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<F1>", true, false, true), "xt", false)
     assert.equals(1, native)
     assert.equals(0, fallback)

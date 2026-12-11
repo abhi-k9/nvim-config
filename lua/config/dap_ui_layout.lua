@@ -90,7 +90,7 @@ local function restore(widths)
       -- Neovim clamps requests when the available space cannot fit every column.
       local config = vim.api.nvim_win_get_config(win)
       if config.relative == "" and not config.external then
-        pcall(vim.api.nvim_win_set_width, win, saved.width)
+        pcall(vim.api.nvim_win_resize, win, saved.width, -1)
       end
     end
   end

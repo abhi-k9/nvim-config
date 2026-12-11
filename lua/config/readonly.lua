@@ -59,14 +59,14 @@ function M.open(lines, opts)
       "n",
       key,
       close,
-      { buffer = buf, nowait = true, silent = true, desc = "Close this reference" }
+      { buf = buf, nowait = true, silent = true, desc = "Close this reference" }
     )
   end
   for key, action in pairs(opts.actions or {}) do
     vim.keymap.set("n", key, function()
       close()
       action.run()
-    end, { buffer = buf, desc = action.desc })
+    end, { buf = buf, desc = action.desc })
   end
   if opts.line then vim.api.nvim_win_set_cursor(win, { math.min(opts.line, #lines), 0 }) end
   return { buf = buf, win = win, close = close }

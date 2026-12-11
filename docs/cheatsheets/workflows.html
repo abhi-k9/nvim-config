@@ -368,7 +368,7 @@
 <div class="card">
   <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>Initial setup</h2></div>
   <table>
-    <tr><td><span class="step">0</span></td><td>Have Neovim ≥ 0.12.0 and Git for an online install. Native parser builds additionally need a C compiler and tree-sitter CLI ≥ 0.26.1 (not npm); download/extraction tools and language runtimes depend on the selected packages.</td></tr>
+    <tr><td><span class="step">0</span></td><td>Have Neovim ≥ 0.13.0 and Git for an online install. Native parser builds additionally need a C compiler and tree-sitter CLI ≥ 0.26.1 (not npm); download/extraction tools and language runtimes depend on the selected packages.</td></tr>
     <tr><td><span class="step">1</span></td><td>Back up an existing config, then clone directly into Neovim's config folder. A release zip and GitHub's source archive can have different top-level folders: inspect the archive and place <code>init.lua</code> at the config root. See <a href="../workflows/install-update-uninstall.md">platform-specific installation</a>.</td></tr>
     <tr><td><span class="step">2</span></td><td>Launch <code>nvim</code> — Lazy installs plugins online; optional native tools are provisioned only when their prerequisites are available</td></tr>
     <tr><td><span class="step">3</span></td><td>Wait for installs/builds to finish, then restart. Inspect failed installs before retrying them.</td></tr>

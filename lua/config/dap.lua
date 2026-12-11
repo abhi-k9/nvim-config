@@ -66,7 +66,7 @@ function M.hover()
           vim.api.nvim_win_close(win, true)
         end
       end
-    end, { buffer = buf, desc = "Close debug value preview" })
+    end, { buf = buf, desc = "Close debug value preview" })
   end
   return view
 end

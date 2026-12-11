@@ -13,7 +13,7 @@ or `python`.
 
 ## What the offline machine needs
 
-- Neovim 0.12 or newer, ideally the version the seed was built with (the
+- Neovim 0.13 or newer, ideally the version the seed was built with (the
   manifest records it).
 - The config zip **and** a seed built for the **same OS and CPU**. Mason's
   tools and the compiled parsers and plugin binaries (blink.cmp's matcher,

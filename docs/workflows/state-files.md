@@ -13,7 +13,7 @@ For "something is stale, reset it", see [Clearing caches](troubleshooting.md#cle
 | Sessions | `%LOCALAPPDATA%\nvim-data\sessions\` | `~/.local/share/nvim/sessions/` | the window layout restored per project |
 | Breakpoints | `%LOCALAPPDATA%\nvim-data\nvim_checkpoints\` | `~/.local/share/nvim/nvim_checkpoints/` | saved DAP breakpoints |
 | Fold views | `%LOCALAPPDATA%\nvim-data\view\` | `~/.local/state/nvim/view/` | saved fold state |
-| Logs | `%LOCALAPPDATA%\nvim-data\*.log` | `~/.local/state/nvim/*.log` | troubleshooting evidence |
+| Logs | `%LOCALAPPDATA%\nvim-data\logs\*.log` | `~/.local/state/nvim/logs/*.log` | troubleshooting evidence |
 
 These are default locations. XDG directory overrides and `NVIM_APPNAME` can
 change them, including side-by-side installations. To print the actual folders:
@@ -162,6 +162,9 @@ concurrent editors, migration and rollback.
   the lease in place while editors are running.
 
 ## Logs
+
+Neovim 0.13 writes new logs under `stdpath('state')/logs`. When investigating
+an incident from before the upgrade, look in the parent state directory as well.
 
 - `lsp.log` is Neovim's client log, including server messages according to its
   log level. At startup this config

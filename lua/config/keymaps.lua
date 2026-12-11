@@ -356,7 +356,7 @@ vim.api.nvim_create_autocmd("FileType", {
         mapping.rhs == mapping.lhs .. "<C-G>u"
         and mapping.desc == "Undo break after " .. mapping.lhs
       then
-        vim.keymap.del("i", mapping.lhs, { buffer = ev.buf })
+        vim.keymap.del("i", mapping.lhs, { buf = ev.buf, lhs = true })
       end
     end
     if
@@ -379,7 +379,7 @@ vim.api.nvim_create_autocmd("FileType", {
         end
       end
       if type(ch) == "string" and vim.fn.strchars(ch) == 1 and not mapped then
-        map("i", ch, ch .. "<C-g>u", { buffer = ev.buf, desc = "Undo break after " .. ch })
+        map("i", ch, ch .. "<C-g>u", { buf = ev.buf, desc = "Undo break after " .. ch })
       end
     end
   end,

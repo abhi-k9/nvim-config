@@ -661,7 +661,7 @@ describe("fold persistence", function()
     local buf = vim.api.nvim_create_buf(true, false)
     vim.api.nvim_buf_set_name(buf, "diffview:///tmp/x/.git/:0:/m.cpp")
     vim.api.nvim_set_current_buf(buf)
-    vim.api.nvim_exec_autocmds("BufWinLeave", { buffer = buf })
+    vim.api.nvim_exec_autocmds("BufWinLeave", { buf = buf })
     assert.are.same({}, vim.fn.globpath(vim.o.viewdir, "*", false, true))
   end)
 
@@ -674,7 +674,7 @@ describe("fold persistence", function()
     vim.cmd("1foldclose")
     vim.cmd("tabnew")
     -- What :qa does for every window: BufWinLeave with ANOTHER buffer current.
-    vim.api.nvim_exec_autocmds("BufWinLeave", { buffer = buf })
+    vim.api.nvim_exec_autocmds("BufWinLeave", { buf = buf })
 
     local views = vim.fn.globpath(vim.o.viewdir, "*", false, true)
     assert.are.equal(1, #views)

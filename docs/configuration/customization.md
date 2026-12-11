@@ -59,6 +59,9 @@ To disable a plugin, use a normal spec such as
 
 ## Project context and trust
 
+On Windows, Neovim 0.13 resets existing project trust decisions when upgrading
+from 0.12. Review the project file again before granting trust.
+
 The settings module never searches a project for Lua or executes project files.
 Neovim's `exrc` option controls discovery of project init files such as `.nvim.lua`.
 The shipped `exrc` default is false; explicitly pre-set options are preserved.
@@ -151,7 +154,7 @@ Mason's update commands for selected tools, and the explicit CI action updater
 for immutable action pins.
 
 Upstream contracts checked for this implementation:
-[Neovim project trust](https://github.com/neovim/neovim/blob/v0.12.6/runtime/doc/options.txt),
+[Neovim project trust](https://github.com/neovim/neovim/blob/v0.13.0/runtime/doc/options.txt),
 [Lazy spec merging](https://lazy.folke.io/spec), and
 [clangd database selection/compiler execution flags](https://github.com/llvm/llvm-project/blob/main/clang-tools-extra/clangd/tool/ClangdMain.cpp).
 The feature guides link additional backend contracts and state their limits.

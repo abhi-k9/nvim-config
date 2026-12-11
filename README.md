@@ -8,7 +8,7 @@ config also supports clangd, build databases and debugging with breakpoints.
 
 ## Install
 
-For a first online install, you need **Neovim ≥ 0.12.0**, **Git** and an
+For a first online install, you need **Neovim ≥ 0.13.0**, **Git** and an
 internet connection. Check `nvim --version` and `git --version` in the terminal
 you plan to use. Add ripgrep (`rg`) for project text search. Compilers, language
 servers and debug adapters can wait until you need them.
@@ -47,7 +47,7 @@ git clone https://github.com/abhi-k9/nvim-config.git "%LOCALAPPDATA%\nvim"
 On macOS with Homebrew, run `brew install neovim git ripgrep`. On Linux, use
 your distribution’s packages (for example, `sudo apt install git ripgrep` on
 Debian or Ubuntu). If its Neovim package is
-older than 0.12.0, use a [Neovim release](https://github.com/neovim/neovim/releases).
+older than 0.13.0, use a [Neovim release](https://github.com/neovim/neovim/releases).
 
 ```bash
 git clone https://github.com/abhi-k9/nvim-config.git "${XDG_CONFIG_HOME:-$HOME/.config}/${NVIM_APPNAME:-nvim}"

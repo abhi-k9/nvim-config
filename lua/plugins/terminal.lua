@@ -61,7 +61,7 @@ return {
               -- the float, and <Esc> reaches lazygit at once instead of
               -- after the <Esc><Esc> timeout (keymaps.lua).
               on_create = function(term)
-                vim.keymap.set("t", "<Esc>", "<Esc>", { buffer = term.bufnr, nowait = true, desc = "Pass Escape to Lazygit" })
+                vim.keymap.set("t", "<Esc>", "<Esc>", { buf = term.bufnr, nowait = true, desc = "Pass Escape to Lazygit" })
               end,
               -- Quitting lazygit (q) ends the job; drop the handle so the
               -- next press starts a fresh one rather than toggling a
@@ -113,7 +113,7 @@ return {
       -- ("::toggleterm::" under cmd.exe, "#toggleterm#" elsewhere).
       on_create = function(term)
         local function k(lhs, rhs, desc)
-          vim.keymap.set("t", lhs, rhs, { buffer = term.bufnr, desc = desc })
+          vim.keymap.set("t", lhs, rhs, { buf = term.bufnr, desc = desc })
         end
         k("<C-h>", "<Cmd>wincmd h<CR>", "Go to left window")
         k("<C-j>", "<Cmd>wincmd j<CR>", "Go to lower window")

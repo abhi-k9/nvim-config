@@ -35,7 +35,7 @@ describe("prose undo mappings follow filetype changes", function()
 
   it("preserves a buffer-local mapping installed after the prose mapping", function()
     vim.bo[buf].filetype = "markdown"
-    vim.keymap.set("i", ",", ",custom", { buffer = buf, desc = "custom punctuation" })
+    vim.keymap.set("i", ",", ",custom", { buf = buf, desc = "custom punctuation" })
     vim.bo[buf].filetype = "lua"
     assert.are.equal(",custom", insert_map(buf, ",").rhs)
   end)

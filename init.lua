@@ -3,11 +3,11 @@
 -- Neovim configuration entry point. The hard MINIMUM Neovim version is
 -- enforced by the guard below; :checkhealth config reads it from
 -- vim.g.config_min_nvim. README.md, the health fallback and CI documentation
--- repeat the floor; keep them aligned. CI's matrix currently selects stable.
+-- repeat the floor; keep them aligned. CI runs the spec suites on this version.
 --
 -- Loading order matters:
 --   0. version guard – abort early (before any require) if Neovim is too old,
---                     so a missing 0.12 API surfaces as one clear message
+--                     so a missing API surfaces as one clear message
 --                     instead of a confusing mid-load stack trace.
 --   1. settings     – capture pre-set options, load optional machine-local settings
 --                     and apply globals before mappings or plugins exist.
@@ -29,16 +29,14 @@
 -- ---------------------------------------------------------------------------
 -- Minimum Neovim version.
 --
--- 0.12.0 is the floor because nvim-treesitter's `main` branch requires it,
--- and the config relies on 0.12 APIs (vim.diagnostic `jump.on_jump`,
--- vim.lsp.linked_editing_range / document_color, :restart).
+-- The config uses vim.hl.hl_op, vim.uri.from_buf and nvim_win_resize.
 --
 -- The failure branch deliberately uses only ancient-safe APIs (plain
 -- nvim_echo, no vim.version()) — it runs precisely because the user is on an
 -- old build, so it can't assume any recent function exists — and `return`s
 -- out of init.lua before a single plugin spec is read.
 -- ---------------------------------------------------------------------------
-local MIN_NVIM = "0.12.0"
+local MIN_NVIM = "0.13.0"
 if vim.fn.has("nvim-" .. MIN_NVIM) == 0 then
   vim.api.nvim_echo({
     { ("This Neovim config requires Neovim >= %s.\n"):format(MIN_NVIM), "ErrorMsg" },

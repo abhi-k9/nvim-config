@@ -66,7 +66,7 @@ describe("parser installation completion", function()
     vim.api.nvim_buf_call(buf, function()
       vim.cmd("noautocmd setlocal filetype=" .. ft)
     end)
-    vim.api.nvim_exec_autocmds("FileType", { buffer = buf, group = "user_treesitter" })
+    vim.api.nvim_exec_autocmds("FileType", { buf = buf, group = "user_treesitter" })
     return buf
   end
 

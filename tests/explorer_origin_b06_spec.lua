@@ -22,7 +22,7 @@ describe("deferred directory explorer", function()
       vim.schedule = function(callback)
         pending[#pending + 1] = callback
       end
-      vim.api.nvim_exec_autocmds("BufEnter", { group = "user_neotree_dir", buffer = 0 })
+      vim.api.nvim_exec_autocmds("BufEnter", { group = "user_neotree_dir", buf = 0 })
       vim.schedule = schedule
       assert.equals(1, #pending)
       vim.api.nvim_set_current_win(other)

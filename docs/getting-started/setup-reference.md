@@ -15,7 +15,7 @@ installation to run the config or edit Lua.
 
 | Tool                  | Why                                                                  |
 |-----------------------|----------------------------------------------------------------------|
-| **Neovim ≥ 0.12.0**   | nvim-treesitter's `main` branch requires it. Checked at startup by the guard in `init.lua`; Neovim 0.12.6 is used for local verification. |
+| **Neovim ≥ 0.13.0**   | The startup guard in `init.lua` checks this floor. The config uses 0.13 APIs for yank highlighting, LSP document URIs and window resizing. |
 | **git**               | Online plugin bootstrap and explicit updates. Lazy checks for updates periodically; it does not automatically apply them. A prepared offline seed supports offline startup. |
 
 ### For automatic parser builds
@@ -167,7 +167,7 @@ sudo apt install git build-essential curl ripgrep fd-find nodejs npm
 # A clipboard tool, so "+y / "+p reach the system clipboard:
 sudo apt install xclip          # X11; on Wayland: sudo apt install wl-clipboard
 # Neovim and fzf: the distro packages are too old on Debian/Ubuntu
-# (Neovim below this config's 0.12.0 floor; Ubuntu 24.04's fzf 0.44 can't
+# (Neovim below this config's 0.13.0 floor; Ubuntu 24.04's fzf 0.44 can't
 # run some fzf-lua pickers). Use the upstream releases instead:
 #   https://github.com/neovim/neovim/releases  (tarball or AppImage)
 #   https://github.com/junegunn/fzf/releases   (single binary → ~/.local/bin)
@@ -195,7 +195,7 @@ features you need. A missing language tool is not a reason to abandon setup.
 1. **Check Neovim and Git**, then check optional tools for your workflows in a
    fresh shell. Run these commands separately in your platform's shell:
    ```
-   nvim --version       # ≥ 0.12.0
+   nvim --version       # ≥ 0.13.0
    git --version
    tree-sitter --version   # ≥ 0.26.1, and not the npm package
    tar --version        # optional parser-build prerequisite

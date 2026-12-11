@@ -63,8 +63,8 @@ function M.show_lines(lines, title)
     pcall(vim.api.nvim_win_close, win, true)
   end
   -- stylua: ignore start
-  vim.keymap.set("n", "q",     close, { buffer = buf, nowait = true, silent = true, desc = "Close Scoper panel" })
-  vim.keymap.set("n", "<Esc>", close, { buffer = buf, nowait = true, silent = true, desc = "Close Scoper panel" })
+  vim.keymap.set("n", "q",     close, { buf = buf, nowait = true, silent = true, desc = "Close Scoper panel" })
+  vim.keymap.set("n", "<Esc>", close, { buf = buf, nowait = true, silent = true, desc = "Close Scoper panel" })
   -- stylua: ignore end
 end
 

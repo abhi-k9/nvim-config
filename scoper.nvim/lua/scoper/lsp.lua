@@ -273,7 +273,7 @@ function M._reattach(bufs)
     then
       vim.api.nvim_exec_autocmds("FileType", {
         group = "nvim.lsp.enable",
-        buffer = buf,
+        buf = buf,
         modeline = false,
       })
     end

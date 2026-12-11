@@ -6,6 +6,25 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-11 — Neovim 0.13
+
+### Changed
+
+- The config and bundled Scoper now require Neovim 0.13.0. CI tests this release.
+  Yank highlighting, window resizing, LSP document URIs, buffer-local mappings
+  and autocommands use the 0.13 APIs.
+- Diffview+ now honors the configured diff algorithm, line matching, whitespace
+  flags and split orientation on 0.13. [Diffview+ fix](https://github.com/dlyongemallo/diffview-plus.nvim/commit/5426b98a855c8dd3e983a06ac035d5dc79be938d)
+- Snacks 2.32.0 uses the new URI API. Gitsigns uses the current Tree-sitter
+  capture API for hunk inspection.
+- In Normal mode, `Q` now toggles a native multicursor. In Visual mode it places
+  a cursor on each selected line. Use `@a` to replay a macro recorded in
+  register `a`. See `:help multicursor`.
+- New logs and diagnostic dumps live in the `logs` subdirectory of Neovim's
+  state directory. Earlier logs remain in their original location. [State files](docs/workflows/state-files.md#logs)
+- Windows users upgrading from 0.12 may be asked to trust project files again.
+  [Project trust](docs/configuration/customization.md#project-context-and-trust)
+
 ## 2026-12-10 — Buffer menu, report windows and root lookups
 
 ### Fixed

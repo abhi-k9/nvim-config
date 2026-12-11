@@ -49,7 +49,7 @@ describe("formatting requested from a cancellation hook", function()
           end
           assert.same({ "newest" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
           assert.same({ 1 }, cancellations)
-          assert.same({}, vim.api.nvim_get_autocmds({ event = "BufFilePost", buffer = buf }))
+          assert.same({}, vim.api.nvim_get_autocmds({ event = "BufFilePost", buf = buf }))
         end)
         vim.lsp.get_clients = get_clients
         vim.api.nvim_buf_delete(buf, { force = true })

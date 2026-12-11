@@ -58,6 +58,14 @@ multiplexer to isolate the layer involved, then try these workarounds:
 These are tracked in zellij's own issue tracker; check there for the current
 status before assuming a given version still has them.
 
+## Startup reports E282 for an existing init.lua
+
+When using `nvim -u`, check whether the config path contains a literal
+`$NAME` that matches an environment variable. Neovim can expand it before
+loading the config, even when the shell passed the path as one argument.
+Use a config path without that component. If it occurs in a symlink's name,
+passing the resolved target path works.
+
 ## Clearing caches
 
 When something feels stale — a plugin update that didn't take, a
@@ -80,7 +88,7 @@ With no `XDG_*` or `NVIM_APPNAME` overrides they resolve to:
 | `stdpath('data')`   | `%LOCALAPPDATA%\nvim-data`   | `~/.local/share/nvim`    | Plugins (lazy), Mason packages, installed parsers, sessions and breakpoints |
 | `stdpath('state')`  | (same as data)               | `~/.local/state/nvim`    | ShaDa, logs, undo, swap and fold views in this config |
 | `stdpath('cache')`  | `%TEMP%\nvim`                | `~/.cache/nvim`          | luac bytecode cache, parser downloads, scoper's compile_commands copies |
-| `stdpath('log')`    | (same as data)               | `~/.local/state/nvim`    | lsp.log, DiagnosticDump output                        |
+| `stdpath('log')`    | `%LOCALAPPDATA%\nvim-data\logs` | `~/.local/state/nvim/logs`    | lsp.log, DiagnosticDump output                        |
 
 The Unix commands below work in bash, zsh and fish. They target the default paths
 in the table: substitute the actual `stdpath()` values if using XDG overrides or
@@ -111,13 +119,13 @@ sessions or breakpoints; use the state guide for those individual policies.
 
 ```powershell
 Remove-Item -Recurse -Force "$env:TEMP\nvim"
-Remove-Item -Force "$env:LOCALAPPDATA\nvim-data\*.log*" -ErrorAction SilentlyContinue
+Remove-Item -Force "$env:LOCALAPPDATA\nvim-data\logs\*.log*" -ErrorAction SilentlyContinue
 Remove-Item -Force "$env:LOCALAPPDATA\nvim-data\shada\*" -ErrorAction SilentlyContinue
 ```
 
 ```sh
 rm -rf ~/.cache/nvim
-find ~/.local/state/nvim/. ! -name . -prune -type f -name '*.log*' -exec rm -f {} +
+find ~/.local/state/nvim/logs/. ! -name . -prune -type f -name '*.log*' -exec rm -f {} +
 find ~/.local/state/nvim/shada -type f -exec rm -f {} +
 ```
 
@@ -270,7 +278,7 @@ Setting persists for the session. The log lives at the path printed by
 debug/trace generates a *lot* of output on big projects.
 
 Neovim's own low-level log (rare; useful when nvim itself crashes before
-reaching Lua) is `stdpath('log')/nvim.log` — `%LOCALAPPDATA%\nvim-data\nvim.log`
+reaching Lua) is `stdpath('log')/nvim.log` — `%LOCALAPPDATA%\nvim-data\logs\nvim.log`
 on Windows. To write it somewhere else, e.g. a fresh file for one run,
 set `NVIM_LOG_FILE` before launching:
 

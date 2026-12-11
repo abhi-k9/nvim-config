@@ -157,7 +157,7 @@ describe("live picker help", function()
       end
     end
     vim.api.nvim_create_autocmd("BufDelete", {
-      buffer = buffers[1],
+      buf = buffers[1],
       once = true,
       callback = function()
         require("telescope.actions").close(prompt)

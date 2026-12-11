@@ -45,7 +45,7 @@ describe("parser setup ownership", function()
     vim.api.nvim_buf_call(buf, function()
       vim.cmd("noautocmd setfiletype lua")
     end)
-    vim.api.nvim_exec_autocmds("FileType", { buffer = buf, group = "user_treesitter" })
+    vim.api.nvim_exec_autocmds("FileType", { buf = buf, group = "user_treesitter" })
     assert.is_true(vim.wait(1000, function()
       return complete ~= nil
     end))
@@ -77,7 +77,7 @@ describe("parser setup ownership", function()
       return add(lang, ...)
     end
     local ok, err = pcall(vim.api.nvim_exec_autocmds, "FileType", {
-      buffer = buf,
+      buf = buf,
       group = "user_treesitter",
     })
     vim.treesitter.language.add = add

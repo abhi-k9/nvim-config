@@ -38,11 +38,11 @@ function M.format(buf, opts)
     return finish()
   end
 
-  state.tick, state.uri = vim.api.nvim_buf_get_changedtick(buf), vim.uri_from_bufnr(buf)
+  state.tick, state.uri = vim.api.nvim_buf_get_changedtick(buf), vim.uri.from_buf(buf)
   state.autocmd = vim.api.nvim_create_autocmd(
     { "BufWritePre", "BufUnload", "BufWipeout", "BufFilePost", "LspDetach" },
     {
-      buffer = buf,
+      buf = buf,
       callback = function(ev)
         if ev.event ~= "LspDetach" or (state.client and ev.data.client_id == state.client.id) then
           finish()
@@ -56,7 +56,7 @@ function M.format(buf, opts)
 
   local function unchanged()
     return vim.api.nvim_buf_is_loaded(buf)
-      and vim.uri_from_bufnr(buf) == state.uri
+      and vim.uri.from_buf(buf) == state.uri
       and vim.api.nvim_buf_get_changedtick(buf) == state.tick
   end
   local function next_client(index)

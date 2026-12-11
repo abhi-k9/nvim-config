@@ -36,7 +36,7 @@ describe("LSP buffer and capability lifecycle", function()
     c.attached_buffers[buf] = vim.bo[buf].filetype
     vim.api.nvim_exec_autocmds("LspAttach", {
       group = "user_lsp_attach",
-      buffer = buf,
+      buf = buf,
       data = { client_id = c.id },
     })
     vim.wait(20, function()
@@ -151,12 +151,10 @@ describe("LSP buffer and capability lifecycle", function()
       vim.api.nvim_set_current_buf(other)
       vim.api.nvim_exec_autocmds("LspDetach", {
         group = "user_lsp_highlight",
-        buffer = target,
+        buf = target,
         data = { client_id = leaving.id },
       })
-      assert.is_true(
-        #vim.api.nvim_get_autocmds({ group = "user_lsp_highlight", buffer = target }) > 0
-      )
+      assert.is_true(#vim.api.nvim_get_autocmds({ group = "user_lsp_highlight", buf = target }) > 0)
     end
   )
 
@@ -187,18 +185,18 @@ describe("LSP buffer and capability lifecycle", function()
     end
     vim.api.nvim_exec_autocmds("LspDetach", {
       group = "user_lsp_highlight",
-      buffer = first,
+      buf = first,
       data = { client_id = c.id },
     })
     assert.equals(0, marks(first))
     assert.equals(1, marks(second))
-    assert.equals(0, #vim.api.nvim_get_autocmds({ group = "user_lsp_highlight", buffer = first }))
+    assert.equals(0, #vim.api.nvim_get_autocmds({ group = "user_lsp_highlight", buf = first }))
     attach(first, client({ documentHighlightProvider = true }))
     attach(first, client({ documentHighlightProvider = true }))
     for _, buf in ipairs({ first, second }) do
       assert.equals(1, #vim.api.nvim_get_autocmds({
         group = "user_lsp_highlight",
-        buffer = buf,
+        buf = buf,
         event = "CursorHold",
       }))
     end
@@ -206,7 +204,7 @@ describe("LSP buffer and capability lifecycle", function()
 
   it("releases only unsupported mappings in the detaching buffer", function()
     local first, second = buffer(nil), buffer(nil)
-    vim.keymap.set("n", "gD", "gx", { buffer = first, desc = "Filetype mapping" })
+    vim.keymap.set("n", "gD", "gx", { buf = first, desc = "Filetype mapping" })
     local leaving = client({ inlayHintProvider = true })
     local serving = client()
     attach(first, leaving)
@@ -217,12 +215,12 @@ describe("LSP buffer and capability lifecycle", function()
         return vim.fn.maparg(key, "n", false, true)
       end)
     end
-    vim.keymap.set("n", "gy", "gx", { buffer = first, desc = "Project mapping" })
+    vim.keymap.set("n", "gy", "gx", { buf = first, desc = "Project mapping" })
     vim.lsp.get_clients = function(filter)
       return filter.bufnr == first and { leaving } or { leaving, serving }
     end
     for _, buf in ipairs({ second, first }) do
-      vim.api.nvim_exec_autocmds("LspDetach", { buffer = buf, data = { client_id = leaving.id } })
+      vim.api.nvim_exec_autocmds("LspDetach", { buf = buf, data = { client_id = leaving.id } })
     end
     assert.is_nil(mapping(first, "gd").buffer)
     assert.equals("Filetype mapping", mapping(first, "gD").desc)

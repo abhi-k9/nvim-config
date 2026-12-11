@@ -134,7 +134,7 @@ describe("Git hunk mapping lifetime", function()
         return mapped("]h", "n") and (vim.b.gitsigns_status_dict or {}).added ~= nil
       end))
       assert.is_true(mapped("<leader>gs", "x"))
-      vim.keymap.set("n", "[h", "<Nop>", { buffer = true, desc = "Replacement" })
+      vim.keymap.set("n", "[h", "<Nop>", { buf = 0, desc = "Replacement" })
       vim.cmd.Gitsigns("detach")
       assert.is_false(mapped("]h", "n"))
       assert.is_false(mapped("<leader>gs", "x"))

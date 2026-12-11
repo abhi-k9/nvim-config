@@ -87,7 +87,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        nvim: [stable]
+        nvim: [v0.13.0]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -150,7 +150,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        nvim: [stable]
+        nvim: [v0.13.0]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -170,7 +170,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $release = $env:NVIM_RELEASE ?? 'stable'
+          $release = $env:NVIM_RELEASE ?? 'v0.13.0'
           $zip = Join-Path $env:RUNNER_TEMP 'nvim-win64.zip'
           $url = "https://github.com/neovim/neovim/releases/download/$release/nvim-win64.zip"
           Invoke-WebRequest -Uri $url -OutFile $zip
@@ -276,7 +276,7 @@ jobs:
           TMPDIR: ${{ steps.nvim-temp.outputs.directory }}
         with:
           neovim: true
-          version: stable
+          version: v0.13.0
 
       - name: Cache dedicated smoke-test plugins
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6

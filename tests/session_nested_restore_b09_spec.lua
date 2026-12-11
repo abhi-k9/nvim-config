@@ -14,13 +14,13 @@ describe("nested session scope restore", function()
       end
       vim.g.ScopeState = vim.json.encode({ cache = { { names[1] } } })
       observe = vim.api.nvim_create_autocmd("BufDelete", {
-        buffer = bufs[3],
+        buf = bufs[3],
         callback = function()
           if nested_done then stale_unlists = stale_unlists + 1 end
         end,
       })
       hook = vim.api.nvim_create_autocmd("BufDelete", {
-        buffer = bufs[2],
+        buf = bufs[2],
         once = true,
         callback = function()
           vim.g.ScopeState = vim.json.encode({ cache = { { names[3] } } })

@@ -15,7 +15,7 @@ end
 
 local function opener()
   if vim.fn.has("win32") == 1 then
-    -- vim.ui.open uses cmd.exe /c start on 0.12. Avoid shell interpretation
+    -- vim.ui.open uses cmd.exe /c start. Avoid shell interpretation
     -- of &, %, | and parentheses in Windows file names.
     if vim.fn.executable("rundll32.exe") == 1 then
       return { "rundll32.exe", "url.dll,FileProtocolHandler" }
@@ -148,7 +148,7 @@ local function show(api, path, snapshot)
     },
   })
   vim.api.nvim_create_autocmd("BufWipeout", {
-    buffer = view.buf,
+    buf = view.buf,
     once = true,
     callback = function()
       vim.uv.fs_unlink(snapshot)
