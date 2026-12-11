@@ -54,7 +54,20 @@ describe("real POSIX shell literal cwd", function()
 
   after_each(function()
     for _, term in ipairs(terminals.get_all(true)) do
-      if not original_terms[term] then term:shutdown() end
+      if not original_terms[term] then
+        -- Let each fixture shell exit before wiping its terminal buffer. An
+        -- interactive descendant can otherwise keep headless Neovim alive.
+        if term.exit_code == nil then
+          term:write("exit")
+          assert.is_true(
+            vim.wait(3000, function()
+              return term.exit_code ~= nil
+            end),
+            "fixture shell did not exit"
+          )
+        end
+        term:shutdown()
+      end
     end
     vim.o.shell, vim.env.NVIM_TERM_LITERAL = previous_shell, previous_env
     assert(vim.uv.chdir(previous))
@@ -90,7 +103,6 @@ describe("real POSIX shell literal cwd", function()
       "shell did not exit"
     )
     local actual = vim.fn.readfile(output)[1]
-    term:shutdown()
     assert.equals(vim.uv.fs_realpath(literal), vim.uv.fs_realpath(actual))
   end
 
@@ -148,6 +160,5 @@ describe("real POSIX shell literal cwd", function()
     end))
     assert.equals(vim.uv.fs_realpath(literal), vim.uv.fs_realpath(vim.fn.readfile(output)[1]))
     assert.equals("expanded", vim.fn.readfile(output)[2])
-    term:shutdown()
   end)
 end)
