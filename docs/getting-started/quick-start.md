@@ -48,7 +48,8 @@ seems to be using a different root. [Directory scopes](../configuration/search-s
 - **Completion** — Ctrl-n / Ctrl-p select a candidate in Insert mode. Ctrl-y
   accepts it and Ctrl-e dismisses it.
 - **Code actions** — `<leader>lr` renames a symbol, `<leader>la` lists code
-  actions and `<leader>cf` formats the file or selection.
+  actions. Use `<leader>cf` for the whole file in Normal mode or select text
+  with `v` or lines with `V` first. A Ctrl-v block stays selected and unchanged.
 - **Diagnostics** — `]d` / `[d` visit the next / previous diagnostic. Use `]e` / `[e` to jump between errors only. Toggle
   the workspace list with `<leader>xx`; press `q` in the panel to close it.
 - **Replace text** — `<leader>sf` searches the current saved file;

@@ -59,6 +59,62 @@ describe("editing policies", function()
     assert.is_true(ok, tostring(err))
   end)
 
+  it("keeps the original text on disk for failed and non-boolean trim callbacks", function()
+    local path = vim.fn.tempname()
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_buf_set_name(buf, path)
+    local ok, err = pcall(function()
+      for _, result in ipairs({ "false", 0, vim.NIL, "throw" }) do
+        settings.configure({
+          editing = {
+            trim_whitespace = function()
+              if result == "throw" then error("fixture") end
+              return result
+            end,
+          },
+        })
+        vim.cmd("silent write")
+        assert.same({ "keep trailing space  " }, vim.fn.readfile(path))
+      end
+    end)
+    vim.fn.delete(path)
+    assert.is_true(ok, tostring(err))
+  end)
+
+  it("creates directories for range writes and appends without trimming the source", function()
+    local root = vim.fn.tempname()
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "one  ", "two", "three" })
+    local ok, err = pcall(function()
+      vim.cmd("silent 1,2write " .. vim.fn.fnameescape(root .. "/copy/range.txt"))
+      vim.cmd("silent 2,3write! >> " .. vim.fn.fnameescape(root .. "/append/part.txt"))
+      assert.same({ "one  ", "two" }, vim.fn.readfile(root .. "/copy/range.txt"))
+      assert.same({ "two", "three" }, vim.fn.readfile(root .. "/append/part.txt"))
+      assert.equals("one  ", vim.fn.getline(1))
+    end)
+    vim.fn.delete(root, "rf")
+    assert.is_true(ok, tostring(err))
+  end)
+
+  it("never sends a Visual Block selection to whole-buffer formatting", function()
+    vim.api.nvim_set_current_buf(buf)
+    local conform = require("conform")
+    local format, calls = conform.format, 0
+    conform.format = function()
+      calls = calls + 1
+    end
+    local ok, err = pcall(function()
+      vim.api.nvim_feedkeys(vim.keycode("gg0<C-v>ll<leader>cf"), "mx", false)
+      assert.equals(0, calls)
+      assert.equals(vim.keycode("<C-v>"), vim.fn.mode())
+      vim.api.nvim_feedkeys(vim.keycode("<Esc>V<leader>cf"), "mx", false)
+      assert.equals(1, calls)
+    end)
+    conform.format = format
+    vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "mx", false)
+    assert.is_true(ok, tostring(err))
+  end)
+
   it("honors a disabled trim policy", function()
     settings.configure({ editing = { trim_whitespace = false } })
     trim(buf)

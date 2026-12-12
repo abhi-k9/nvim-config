@@ -27,7 +27,7 @@ return {
 
 | Setting | Shipped default | Behavior |
 | --- | --- | --- |
-| `editing.trim_whitespace` | `true` | Strip trailing whitespace on save. Accepts a boolean or `function(bufnr)` returning whether to trim the written buffer. |
+| `editing.trim_whitespace` | `true` | Strip trailing whitespace on save. Accepts a boolean or `function(bufnr)` returning whether to trim the written buffer. Only `true` allows trimming. An error or a non-boolean result warns and leaves whitespace intact. |
 | `editing.trim_skip_filetypes` | `{ "markdown", "diff" }` | Replace the filetype exception list. An empty list removes these configurable exceptions. |
 | `editing.continue_comments` | `false` | When false, remove `c`, `r` and `o` from the filetype's `formatoptions`. When true, leave the filetype/user's flags alone; this does not force continuation in every filetype. |
 | `editing.equalize_windows` | `true` | Equalize split sizes when Neovim receives `VimResized`. |
@@ -67,7 +67,9 @@ such as `<CR>`.
 
 Saving to a new filesystem path automatically creates its parent directories,
 including when `:write other/path.txt` targets a different name from the current
-buffer. Virtual paths are left to their providers: URI schemes such as `oil://`,
+buffer. Range writes and appends such as `:1,3write exports/part.txt` and
+`:1,3write! >> logs/notes.txt` also create parents without trimming the source.
+Virtual paths are left to their providers: URI schemes such as `oil://`,
 `git+ssh://` and `provider-name://` do not create local directories. Windows drive
 paths continue to use normal directory creation.
 

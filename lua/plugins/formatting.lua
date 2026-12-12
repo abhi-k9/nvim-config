@@ -61,6 +61,15 @@ return {
       {
         "<leader>cf",
         function()
+          -- Conform infers ranges only in v and V. A rectangle would
+          -- silently format the entire buffer. Leave it selected for retry.
+          if vim.fn.mode() == "\22" then
+            vim.notify(
+              "Block formatting unavailable. Use V for lines or v for text.",
+              vim.log.levels.WARN
+            )
+            return
+          end
           -- Finish the explicit operation before returning to editing. The
           -- locked async LSP fallback can outlive its buffer-local listener.
           require("conform").format({ async = false })

@@ -83,7 +83,18 @@ vim.api.nvim_create_autocmd("BufWritePre", {
     if vim.b[buf].big_file then return end
     local policy = settings.get("editing.trim_whitespace", true)
     if type(policy) == "function" then
-      if not policy(buf) then return end
+      -- Only an explicit true authorizes edits. Bad project callbacks
+      -- should neither strip whitespace nor prevent the write itself.
+      local ok, result = pcall(policy, buf)
+      if not ok or type(result) ~= "boolean" then
+        local reason = ok and "expected a boolean" or tostring(result)
+        vim.notify_once(
+          "editing.trim_whitespace: " .. reason .. ". Skipping trim.",
+          vim.log.levels.WARN
+        )
+        return
+      end
+      if not result then return end
     elseif type(policy) ~= "boolean" then
       vim.notify_once(
         "editing.trim_whitespace must be a boolean or function. Skipping trim.",
@@ -180,7 +191,9 @@ vim.api.nvim_create_autocmd("FileType", {
 -- Auto-create parent directories when saving to a new path
 -- (e.g. `:w lua/new/dir/file.lua` works without mkdir).
 -- ---------------------------------------------------------------------------
-vim.api.nvim_create_autocmd("BufWritePre", {
+-- Range writes and appends have separate events. They need a directory
+-- too, but must never trigger the whole-buffer trim above.
+vim.api.nvim_create_autocmd({ "BufWritePre", "FileWritePre", "FileAppendPre" }, {
   group = augroup("auto_mkdir"),
   callback = function(event)
     -- Include legal scheme punctuation, as in git+ssh:// or provider-name://.
