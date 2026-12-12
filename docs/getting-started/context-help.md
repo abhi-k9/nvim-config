@@ -38,6 +38,8 @@ reading a guide does not install parsers or start a language server for it.
 `<leader>wi` / `:WorkspaceInfo` shows the source window’s cwd and the roots used by
 Find, Grep and Replace. It also compares tab and global cwd, visible Neo-tree roots,
 Scoper's scope/build state, attached language-server roots and debugger context.
+When filtering is on, look under Scoper for the rule that includes or excludes
+the source file, or an indication that no include matched.
 Its footer offers `r` to refresh the original source window and `h` for the
 directory guide. `q` / Esc closes only that report. Plugins are queried only
 when loaded; missing/unsupported APIs and resolver failures are reported.

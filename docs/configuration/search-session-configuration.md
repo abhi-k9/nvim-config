@@ -127,6 +127,9 @@ Scoper's actual project/database state.
 source file, window/tab/global cwd, configured project root, visible current-tab
 Neo-tree source/root, Scoper scope ON/OFF, explicit build selection and resolved
 clangd database/preparation status, attached LSP roots, and debugging context.
+With filtering enabled, the Scoper section also explains whether the source
+file is in scope. An exclusion takes precedence over a matching include.
+Use `:ScoperExplain <path>` to check another file without opening it.
 For ordinary Find, Grep and Replace, the report shows the configured root policy
 and resolved path. A search-root callback appears as `computed on invocation`
 and runs when you use the command. If the resolved Replace root differs from
