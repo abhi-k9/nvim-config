@@ -88,9 +88,16 @@ end
 -- (:h usr_11.txt). Match the current user explicitly and use $HOME as
 -- Neovim does when abbreviating. Libuv prefers USERPROFILE on Windows.
 local function expand_home(p)
-  local user = vim.pesc(vim.uv.os_get_passwd().username)
-  local rest = p:match("^~" .. user .. "([/\\].*)$") or p:match("^~([/\\].*)$")
-  return rest and ((vim.env.HOME or vim.uv.os_homedir()) .. rest) or p
+  -- Absolute filenames dominate full scans. Only ~user needs an account lookup.
+  if p:sub(1, 1) ~= "~" then return p end
+  local rest = p:match("^~([/\\].*)$")
+  if not rest then
+    local account = vim.uv.os_get_passwd()
+    if not account or not account.username then return p end
+    rest = p:match("^~" .. vim.pesc(account.username) .. "([/\\].*)$")
+  end
+  local home = rest and (vim.env.HOME or vim.uv.os_homedir())
+  return home and (home .. rest) or p
 end
 
 local function norm(p)
@@ -99,29 +106,32 @@ local function norm(p)
   return p
 end
 
--- Every swap in the 'directory' dirs whose recorded fname is this path.
-function M.swaps_for(path)
-  local want, found = norm(path), {}
-  for _, dir in ipairs(swap_dirs(path)) do
-    local h = vim.uv.fs_scandir(dir)
-    while h do
-      local name, t = vim.uv.fs_scandir_next(h)
+-- Both recovery lookup and inventory must recognize the same filenames.
+-- The caller decides how to handle unreadable headers and relative dirs.
+local function each_swap(dirs, visit)
+  -- A missing or unreadable dir is skipped: there is nothing to list.
+  for _, dir in ipairs(dirs) do
+    local prefix = dir:gsub("/$", "") .. "/"
+    local handle = vim.uv.fs_scandir(dir)
+    while handle do
+      local name, t = vim.uv.fs_scandir_next(handle)
       if not name then break end
       if t == "file" and name:match("%.sw[a-z]$") then
-        local full = dir:gsub("/$", "") .. "/" .. name
-        local ok, info = pcall(vim.fn.swapinfo, full)
-        if
-          ok
-          and type(info) == "table"
-          and not info.error
-          and info.fname
-          and norm(info.fname) == want
-        then
-          found[#found + 1] = full
-        end
+        local swap = prefix .. name
+        local ok, info = pcall(vim.fn.swapinfo, swap)
+        info = ok and type(info) == "table" and info or { error = "unreadable" }
+        visit(swap, info)
       end
     end
   end
+end
+
+-- Every swap in the 'directory' dirs whose recorded fname is this path.
+function M.swaps_for(path)
+  local want, found = norm(path), {}
+  each_swap(swap_dirs(path), function(swap, info)
+    if not info.error and info.fname and norm(info.fname) == want then found[#found + 1] = swap end
+  end)
   return found
 end
 
@@ -134,41 +144,30 @@ end
 function M.inventory()
   local dirs = swap_dirs()
   local mypid, now, list = vim.fn.getpid(), os.time(), {}
-  -- A missing or unreadable dir is skipped: there is nothing to list.
-  for _, dir in ipairs(dirs) do
-    local handle = vim.uv.fs_scandir(dir)
-    while handle do
-      local name, t = vim.uv.fs_scandir_next(handle)
-      if not name then break end
-      if t == "file" and name:match("%.sw[a-z]$") then
-        local swap = dir:gsub("/$", "") .. "/" .. name
-        local ok, info = pcall(vim.fn.swapinfo, swap)
-        info = ok and type(info) == "table" and info or { error = "unreadable" }
-        local pid = type(info.pid) == "number" and info.pid or 0
-        local kind
-        if not info.error and not M.local_swap_host(info) then
-          kind = "remote"
-        elseif pid > 0 and pid == mypid then
-          kind = "own"
-        elseif M.live_owner(info) then
-          kind = "live"
-        elseif info.error then
-          local st = vim.uv.fs_stat(swap)
-          kind = (st and st.size == 0 and now - st.mtime.sec > 60) and "empty" or "unreadable"
-        else
-          kind = info.dirty == 1 and "dirty" or "clean"
-        end
-        list[#list + 1] = {
-          swap = swap,
-          fname = info.fname,
-          pid = pid,
-          host = info.host,
-          kind = kind,
-          error = info.error,
-        }
-      end
+  each_swap(dirs, function(swap, info)
+    local pid = type(info.pid) == "number" and info.pid or 0
+    local kind
+    if not info.error and not M.local_swap_host(info) then
+      kind = "remote"
+    elseif pid > 0 and pid == mypid then
+      kind = "own"
+    elseif M.live_owner(info) then
+      kind = "live"
+    elseif info.error then
+      local st = vim.uv.fs_stat(swap)
+      kind = (st and st.size == 0 and now - st.mtime.sec > 60) and "empty" or "unreadable"
+    else
+      kind = info.dirty == 1 and "dirty" or "clean"
     end
-  end
+    list[#list + 1] = {
+      swap = swap,
+      fname = info.fname,
+      pid = pid,
+      host = info.host,
+      kind = kind,
+      error = info.error,
+    }
+  end)
   return list, dirs
 end
 

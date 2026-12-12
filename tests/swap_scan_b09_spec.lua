@@ -33,6 +33,27 @@ describe("swap directory inventory", function()
     assert.equals(32, #list)
   end)
 
+  it("matches absolute swap paths without looking up the account", function()
+    vim.o.directory = dir .. "//"
+    local filename = dir .. "/document"
+    for i = 1, 100 do
+      vim.fn.writefile({}, dir .. "/" .. i .. ".swp")
+    end
+    vim.fn.swapinfo = function()
+      return { fname = filename }
+    end
+    local read, calls = vim.uv.os_get_passwd, 0
+    vim.uv.os_get_passwd = function()
+      calls = calls + 1
+      return read()
+    end
+    local ok, matches = pcall(require("config.swap").swaps_for, filename)
+    vim.uv.os_get_passwd = read
+    assert.is_true(ok, tostring(matches))
+    assert.equals(100, #matches)
+    assert.equals(0, calls)
+  end)
+
   it("only probes metadata for unreadable swap headers", function()
     vim.o.directory = dir .. "//"
     vim.fn.writefile({ "ok" }, dir .. "/valid.swp")
