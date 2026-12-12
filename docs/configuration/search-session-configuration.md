@@ -502,6 +502,10 @@ the config skips terminal URIs from older maps. The fork's
 literal `bufadd()` and coalesces duplicates within that tab. Spaces, `%`,
 `#`, `$` and Ex separators remain literal where the OS permits them.
 
+If the saved map is incomplete, each tab showing a file regains that file
+in its buffer list. Two splits of the same file share one entry. A file
+already assigned to another tab keeps that membership too.
+
 The bridge validates all saved groups before changing buffer visibility. Invalid
 metadata produces a warning and preserves current visibility; a tab/session
 change during buffer creation cancels application of the old groups. Inspect
