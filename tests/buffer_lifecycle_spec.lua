@@ -14,6 +14,32 @@ describe("buffer deletion under window autocmds", function()
     vim.cmd("silent! %bwipe!")
   end)
 
+  it("suppresses syntax restoration only when deleting a highlighted buffer", function()
+    local plain = vim.api.nvim_create_buf(true, false)
+    local highlighted = vim.api.nvim_create_buf(true, false)
+    vim.treesitter.start(highlighted, "lua")
+    local observed, restores = nil, 0
+    vim.api.nvim_create_autocmd("BufWipeout", {
+      group = group,
+      buf = plain,
+      callback = function()
+        observed = vim.g.syntax_on
+      end,
+    })
+    vim.api.nvim_create_autocmd("FileType", {
+      group = "syntaxset",
+      buf = highlighted,
+      callback = function()
+        restores = restores + 1
+      end,
+    })
+    assert.equals(1, vim.g.syntax_on)
+    assert.equals(2, util.delete_buffers_keep_windows({ plain, highlighted }).deleted)
+    assert.equals(1, observed)
+    assert.equals(0, restores)
+    assert.equals(1, vim.g.syntax_on)
+  end)
+
   it("closes the last empty unnamed buffer while keeping both splits", function()
     local victim = vim.api.nvim_get_current_buf()
     vim.cmd("split")

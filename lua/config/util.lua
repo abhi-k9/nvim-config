@@ -48,7 +48,8 @@ end
 -- delete it's the whole doomed set (choosing a fellow victim is what
 -- made bulk deletes chain; see delete_buffers_keep_windows below).
 --
--- Preference order (rationale in the delete functions' comments):
+-- Prefer loaded replacements to avoid synchronous file reads and plugin
+-- attachment while closing a buffer.
 --   1. the window's own alternate buffer ('#'), if listed + LOADED
 --   2. most-recently-used listed + LOADED buffer (lastused desc,
 --      ties -> higher bufnr)
@@ -134,38 +135,17 @@ local function detach_set_from_windows(excluded)
   end
 end
 
--- Tree-sitter restores regex syntax via the syntaxset FileType autocmd
--- when a highlighter detaches. Skip that work for buffers being deleted,
--- especially during bulk closes from a picker. The flag is global, so keep
--- the override around just the protected delete and restore it on errors.
-local function delete_buf_quietly(b, opts)
+local function delete_hidden_buffer(buf, force)
   -- An autocmd can reopen the target in any tab after the detach snapshot.
   -- Wiping it now would also close the newly opened window.
-  if #vim.fn.win_findbuf(b) > 0 then return false end
-  local saved = vim.g.syntax_on
-  vim.g.syntax_on = nil
-  local ok = pcall(vim.api.nvim_buf_delete, b, opts or {})
-  vim.g.syntax_on = saved
+  if #vim.fn.win_findbuf(buf) > 0 then return false end
+  -- Tree-sitter restores regex syntax via syntaxset on detach. Skip that
+  -- work for a dying highlighter without affecting ordinary buffer deletes.
+  local suppress = vim.b[buf].ts_highlight and vim.g.syntax_on == 1
+  if suppress then vim.g.syntax_on = nil end
+  local ok = pcall(vim.api.nvim_buf_delete, buf, { force = force })
+  if suppress then vim.g.syntax_on = 1 end
   return ok
-end
-
--- For every window currently displaying `bufnr`, switch that window to
--- another listed buffer (or a fresh [No Name] when none exists) so a
--- subsequent buffer delete doesn't take the window with it.
---
--- Why this matters: nvim_buf_delete wipes the buffer like :bwipeout, and
--- like :bdelete/:bwipeout it closes ALL windows showing it ("Any windows
--- for this buffer are closed"). Re-pointing EVERY window that shows it
--- (not just the current one) first makes the delete strictly a buffer
--- operation.
-local function detach_buffer_from_windows(bufnr)
-  -- WHICH buffer each window lands on matters for speed: pick_replacement
-  -- prefers the alternate / most-recent LOADED buffer, because switching a
-  -- window to an unloaded buffer loads it synchronously and fires the whole
-  -- attach cascade (BufRead autocmds, treesitter, LSP didOpen, gitsigns,
-  -- ufo). Measured: 8 consecutive closes ≈ 50 ms this way vs 825 ms when
-  -- cold buffers were picked.
-  detach_set_from_windows({ [bufnr] = true })
 end
 
 function M.delete_buffer_keep_windows(bufnr, force)
@@ -173,9 +153,10 @@ function M.delete_buffer_keep_windows(bufnr, force)
   if not vim.api.nvim_buf_is_valid(bufnr) then return "deleted" end
   force = force or vim.bo[bufnr].buftype == "terminal"
   if not force and vim.bo[bufnr].modified then return "skipped" end
-  detach_buffer_from_windows(bufnr)
+  -- A wipe closes every window still showing this buffer.
+  detach_set_from_windows({ [bufnr] = true })
   if not vim.api.nvim_buf_is_valid(bufnr) then return "deleted" end
-  local ok = delete_buf_quietly(bufnr, { force = force })
+  local ok = delete_hidden_buffer(bufnr, force)
   return ok and "deleted" or "failed"
 end
 
@@ -241,7 +222,7 @@ function M.delete_buffers_keep_windows(bufs)
       -- Terminals need force to end the running job; modified targets have
       -- already been excluded above.
       local force = vim.bo[b].buftype == "terminal"
-      if delete_buf_quietly(b, { force = force }) then
+      if delete_hidden_buffer(b, force) then
         res.deleted = res.deleted + 1
       else
         table.insert(res.failed, names[b])
