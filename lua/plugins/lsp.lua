@@ -122,18 +122,9 @@ return {
       "saghen/blink.cmp", -- so completion capabilities are advertised to servers
     },
     config = function()
-      -- Remove Neovim's default gr-prefix LSP maps. We bind `gr` itself to
-      -- references below, and while a user map doesn't DELETE the
-      -- defaults, any remaining gr<x> turns `gr` into an ambiguous prefix:
-      -- every press waits out timeoutlen (400 ms) before firing. Their
-      -- functionality exists on explicit maps here (<leader>lr rename,
-      -- <leader>la code action, gI implementation, gy type definition).
-      --
-      -- Deleted by DISCOVERY rather than a fixed list: 0.11 shipped
-      -- grr/grn/gra/gri, 0.12 added grt (type definition) and grx (codelens
-      -- run), and a hard-coded list would let the next one bring the delay
-      -- back. Only Neovim's own defaults are touched: gr<x> maps whose
-      -- description names a vim.lsp function.
+      -- We bind gr to references. Discover built-in gr<x> mappings by
+      -- description so new defaults cannot add a timeout to gr and user
+      -- mappings with the same prefix survive.
       for _, mode in ipairs({ "n", "x" }) do
         for _, m in ipairs(vim.api.nvim_get_keymap(mode)) do
           if m.lhs:match("^gr.") and (m.desc or ""):match("^vim%.lsp%.") then
@@ -204,6 +195,10 @@ return {
         group = attach_group,
         callback = function(ev)
           local buf = ev.buf
+          -- A previous attach handler may already have stopped the client.
+          -- In that case there will be no later detach to restore user maps.
+          local client = vim.lsp.get_client_by_id(ev.data.client_id)
+          if not client then return end
           -- Virtual buffers (diffview://, fugitive://, oil://, …) carry a
           -- real filetype, so vim.lsp.enable attaches servers to them — but
           -- servers only understand file:// URIs. Opening a C++ diff made
@@ -224,7 +219,6 @@ return {
             end)
             return
           end
-          local client = vim.lsp.get_client_by_id(ev.data.client_id)
           local owned = bindings[buf] or {}
           bindings[buf] = owned
           local previous = {}
@@ -253,8 +247,7 @@ return {
           -- is the single, authoritative hover source. (Guarded by name so this
           -- only touches ruff; every other server keeps its hover.)
           if
-            client
-            and client.name == "ruff"
+            client.name == "ruff"
             and not require("config.tool_intent").python_policy().ruff_hover
           then
             client.server_capabilities.hoverProvider = false
@@ -306,24 +299,9 @@ return {
             require("config.lsp_format").format(buf)
           end, "Format")
 
-          -- Inlay hints — Neovim 0.10+. Two subtle correctness points:
-          --
-          --  (1) The bufnr argument on is_enabled() and enable() is
-          --      MANDATORY: without it, enable() flips the global state and
-          --      pressing the keymap in buffer A would toggle hints in
-          --      every other buffer too.
-          --
-          --  (2) We track the user's last toggle preference in
-          --      vim.g.user_inlay_hints_enabled. Without this, every new
-          --      buffer of a supporting language would unconditionally turn
-          --      hints back on — so pressing <leader>lh to disable them
-          --      would feel like nothing happened the next time the user
-          --      opened a file. Default is `true` (hints on).
-          --
-          -- Both the keymap and the auto-enable are gated on the client
-          -- actually supporting inlay hints; for non-supporting servers,
-          -- there's no point binding the toggle.
-          if client and client:supports_method(methods.textDocument_inlayHint, buf) then
+          -- Toggle hints only in this buffer. Remember the preference for
+          -- future attachments without changing other open buffers.
+          if client:supports_method(methods.textDocument_inlayHint, buf) then
             if vim.g.user_inlay_hints_enabled == nil then vim.g.user_inlay_hints_enabled = true end
             vim.lsp.inlay_hint.enable(vim.g.user_inlay_hints_enabled, { bufnr = buf })
             k("n", "<leader>lh", function()
@@ -333,14 +311,9 @@ return {
             end, "Toggle inlay hints", methods.textDocument_inlayHint)
           end
 
-          -- Linked editing: while you edit an HTML/XML/JSX opening tag, the
-          -- server keeps the matching closing tag in sync. Only for servers
-          -- that advertise it (html does). On by default; <leader>lt
-          -- toggles it for the whole session (every client that supports
-          -- it, and new ones attach in the chosen state — Neovim has no
-          -- per-buffer switch for this, and no is_enabled(), hence
-          -- vim.g.user_linked_editing).
-          if client and client:supports_method(methods.textDocument_linkedEditingRange, buf) then
+          -- Linked editing keeps matching tags in sync. This toggle applies
+          -- to all supporting clients, including those that attach later.
+          if client:supports_method(methods.textDocument_linkedEditingRange, buf) then
             if vim.g.user_linked_editing == nil then vim.g.user_linked_editing = true end
             vim.lsp.linked_editing_range.enable(
               vim.g.user_linked_editing,
@@ -367,7 +340,7 @@ return {
           -- Document colors: servers such as cssls report color values and
           -- Neovim highlights them (on by default). <leader>lc toggles it
           -- for this buffer.
-          if client and client:supports_method(methods.textDocument_documentColor, buf) then
+          if client:supports_method(methods.textDocument_documentColor, buf) then
             k("n", "<leader>lc", function()
               local on = vim.lsp.document_color.is_enabled({ bufnr = buf })
               vim.lsp.document_color.enable(not on, { bufnr = buf })
@@ -379,8 +352,7 @@ return {
           -- These callbacks serve all capable clients on the buffer. The
           -- final detach removes them so a later attach can install them again.
           if
-            client
-            and client:supports_method("textDocument/documentHighlight", buf)
+            client:supports_method("textDocument/documentHighlight", buf)
             and #vim.api.nvim_get_autocmds({
                 group = hl_group,
                 buf = buf,
@@ -398,7 +370,7 @@ return {
               buf = buf,
               callback = vim.lsp.buf.clear_references,
             })
-            -- Tear the autocmds down when the server detaches (:LspStop,
+            -- Tear the autocmds down when the server detaches (:lsp stop,
             -- server crash, scoper's clangd restart, …). Without this,
             -- CursorHold keeps calling document_highlight into a buffer
             -- with no capable client — at best a no-op, at worst a
@@ -437,39 +409,14 @@ return {
       -- calls vim.lsp.config("*", …) itself (hence the blink dependency).
       -- ---------------------------------------------------------------------
 
-      -- -----------------------------------------------------------------
-      -- Trim compound "dotted" filetypes from three servers' declared
-      -- lists. nvim-lspconfig's stock configs declare filetypes like
-      -- c.doxygen / cpp.doxygen (clangd), markdown.mdx (marksman), and
-      -- yaml.docker-compose / yaml.gitlab / yaml.helm-values (yamlls).
-      -- Those are Vim compound filetypes: valid to :setlocal, but NOTHING
-      -- in stock Neovim's filetype detection (or this config) ever
-      -- produces them — lspconfig lists them only so the server would
-      -- still attach if some other plugin set one. Since nothing here
-      -- does, they're dead entries whose only observable effect is a
-      -- string of warnings in :checkhealth vim.lsp ("Unknown filetype
-      -- 'c.doxygen' (Hint: filename extension != filetype)"), because the
-      -- health check validates every ENABLED config's filetypes against
-      -- vim.filetype's known set.
-      --
-      -- vim.lsp.config() replaces list-valued keys wholesale (verified,
-      -- not merged element-wise), so these overrides are exact. If you
-      -- later add filetype detection that emits one of the compound
-      -- names (e.g. vim.filetype.add mapping docker-compose*.yml →
-      -- "yaml.docker-compose"), re-add it here — and also
-      -- vim.treesitter.language.register the base language for it, or
-      -- the FileType handler in treesitter.lua won't find a parser and
-      -- the file loses highlighting.
+      -- List overrides replace the entire upstream list. Keep filetypes
+      -- detected here so :checkhealth vim.lsp does not flag unused compound
+      -- names such as cpp.doxygen, markdown.mdx and yaml.docker-compose.
       vim.lsp.config("clangd", {
         filetypes = { "c", "cpp", "objc", "objcpp", "cuda" },
       })
       vim.lsp.config("marksman", {
         filetypes = { "markdown" },
-      })
-      -- yamlls also gets its settings tweak below; separate calls merge
-      -- fine (only same-key lists replace).
-      vim.lsp.config("yamlls", {
-        filetypes = { "yaml" },
       })
 
       vim.lsp.config("lua_ls", {
@@ -487,6 +434,7 @@ return {
       })
 
       vim.lsp.config("yamlls", {
+        filetypes = { "yaml" },
         settings = {
           yaml = {
             keyOrdering = false,

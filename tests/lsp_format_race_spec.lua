@@ -18,7 +18,7 @@ describe("asynchronous LSP formatting", function()
       name = "delayed-formatter",
       offset_encoding = "utf-16",
       handlers = {},
-      attached_buffers = { [buf] = true },
+      attached_buffers = { [buf] = vim.bo[buf].filetype },
       server_capabilities = { documentFormattingProvider = true },
       supports_method = function(_, method)
         return method == "textDocument/formatting"

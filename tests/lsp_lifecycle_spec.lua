@@ -88,6 +88,19 @@ describe("LSP buffer and capability lifecycle", function()
     vim.lsp.enable(enabled_configs, true)
   end)
 
+  it("leaves existing mappings alone when the attaching client is already gone", function()
+    local buf = buffer()
+    vim.keymap.set("n", "gd", "<Nop>", { buf = buf, desc = "Project definition" })
+    vim.api.nvim_exec_autocmds("LspAttach", {
+      group = "user_lsp_attach",
+      buf = buf,
+      data = { client_id = 999999 },
+    })
+    vim.api.nvim_buf_call(buf, function()
+      assert.equals("Project definition", vim.fn.maparg("gd", "n", false, true).desc)
+    end)
+  end)
+
   it("detaches servers from named virtual nofile buffers before enabling features", function()
     local buf = buffer("fugitive:///audit/example.cpp", "cpp", "nofile")
     local c = client({ inlayHintProvider = true })

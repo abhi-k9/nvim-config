@@ -21,7 +21,7 @@ describe("formatting requested from a cancellation hook", function()
           id = 7007,
           name = "cancel-hook",
           offset_encoding = "utf-8",
-          attached_buffers = { [buf] = true },
+          attached_buffers = { [buf] = vim.bo[buf].filetype },
           supports_method = function()
             return true
           end,

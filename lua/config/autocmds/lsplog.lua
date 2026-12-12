@@ -20,12 +20,8 @@ do
     vim.notify("retention.log_max_bytes must be a positive number or false", vim.log.levels.WARN)
     return
   end
-  -- vim.lsp.log.get_filename() is the non-deprecated spelling of the
-  -- deprecated vim.lsp.get_log_path() compatibility alias.
-  -- Required as the SUBMODULE: touching `vim.lsp` itself loads the whole
-  -- LSP client at startup — even for `nvim` with no file, or a plain text
-  -- file — just to stat one path. vim.lsp.log pulls in only
-  -- vim.lsp.protocol, not the client.
+  -- Load only the log module so startup can rotate the file without
+  -- initializing the full LSP client.
   local log = require("vim.lsp.log").get_filename()
   local st = vim.uv.fs_lstat(log)
   if st and st.type == "file" and st.size > limit then
