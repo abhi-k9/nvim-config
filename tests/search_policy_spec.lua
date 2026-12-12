@@ -48,6 +48,29 @@ describe("search and session policies", function()
     assert.same({}, Search.visibility("fzf", "find").exclude_dirs)
   end)
 
+  it("resolves visibility from a single fresh project overlay per request", function()
+    Settings.configure({ search = { hidden = true, follow_links = true, exclude_dirs = { "out" } } })
+    Settings.for_project(root, { search = { telescope = { hidden = false, exclude_dirs = {} } } })
+    local get, reads = Settings.get, 0
+    Settings.get = function(...)
+      reads = reads + 1
+      return get(...)
+    end
+    local ok, policy = pcall(Search.visibility, "telescope", "find")
+    Settings.get = get
+    assert.is_true(ok, tostring(policy))
+    assert.same(
+      { hidden = false, respect_gitignore = true, follow_links = true, exclude_dirs = {} },
+      policy
+    )
+    assert.equals(1, reads)
+    Settings.for_project(root, { search = { follow_links = false } })
+    local updated = Search.visibility("telescope", "find")
+    assert.is_true(updated.hidden)
+    assert.is_false(updated.follow_links)
+    assert.same({ "out" }, updated.exclude_dirs)
+  end)
+
   it("resolves command roots on invocation under a window-local cwd", function()
     local project = root .. "/project"
     vim.cmd.edit(vim.fn.fnameescape(project .. "/src/a.c"))

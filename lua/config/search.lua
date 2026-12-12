@@ -15,11 +15,15 @@ function M.root(kind)
 end
 
 function M.visibility(backend, kind)
+  -- Resolve project overlays once per invocation. Explicit false and empty
+  -- lists override the shared policy, just as they do in settings.get.
+  local search = settings().get("search")
+  if type(search) ~= "table" then search = {} end
+  local overrides = search[backend]
   local function policy(name, default)
-    return settings().get(
-      "search." .. backend .. "." .. name,
-      settings().get("search." .. name, default)
-    )
+    if type(overrides) == "table" and overrides[name] ~= nil then return overrides[name] end
+    if search[name] ~= nil then return search[name] end
+    return default
   end
   local excluded = policy("exclude_dirs")
   if excluded == nil then
