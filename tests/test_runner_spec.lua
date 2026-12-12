@@ -11,6 +11,44 @@ describe("headless test runner failures", function()
     vim.fn.delete(dir, "rf")
   end)
 
+  it("distinguishes a fresh cache from an outdated or broken checkout", function()
+    local check = dofile("tests/plugin_revisions.lua")
+    local lock = dir .. "/lock.json"
+    local function pin(sha)
+      vim.fn.writefile({ vim.json.encode({ fixture = { commit = sha } }) }, lock)
+    end
+    pin(string.rep("a", 40))
+    local errors, missing = check(lock, dir)
+    assert.is_true(missing)
+    assert.same({}, errors)
+    local plugin = dir .. "/fixture"
+    vim.fn.mkdir(plugin)
+    assert.matches("invalid checkout", check(lock, dir)[1])
+    local function git(...)
+      local result = vim.system({ "git", "-C", plugin, ... }):wait()
+      assert.equals(0, result.code, result.stderr)
+      return vim.trim(result.stdout)
+    end
+    git("init", "-q")
+    git(
+      "-c",
+      "user.name=Fixture",
+      "-c",
+      "user.email=fixture@example.com",
+      "-c",
+      "commit.gpgsign=false",
+      "commit",
+      "--allow-empty",
+      "-m",
+      "fixture"
+    )
+    assert.matches("fixture: expected", check(lock, dir)[1])
+    pin(git("rev-parse", "HEAD"))
+    errors, missing = check(lock, dir)
+    assert.is_false(missing)
+    assert.same({}, errors)
+  end)
+
   local function run(init, target)
     vim.fn.writefile(init, dir .. "/tests/minimal_init.lua")
     local command = { vim.v.progpath, "--headless", "--noplugin", "-u", "NONE", "-l", runner }

@@ -182,6 +182,17 @@ separate from Lazy's installed plugins. To run one upstream test, pass its
 path relative to the plugin root, for example
 `nvim --headless --noplugin -u NONE -l tests/run_scoper.lua tests/state_contract_spec.lua`.
 
+### Verify test dependencies after a fork update
+
+The host runner compares installed Git revisions against the checkout’s
+`lazy-lock.json` before loading the test cache and checks new installs again
+before running specs. A mismatch stops both single-spec and full runs. Stop
+other test runs, move the **test-only** plugin directory printed by the error
+aside and rerun the command with network access. Leave your editor’s data
+directory alone. The check compares HEADs. It cannot detect uncommitted edits
+in a cached plugin. The portable smoke preparation step can restore its own
+dedicated cache and verifies the result against the same source lock.
+
 ### Install the test runner
 
 See the [setup reference](../getting-started/setup-reference.md#optional) for luacheck and StyLua. Plenary.nvim — the busted-style runner the tests use —

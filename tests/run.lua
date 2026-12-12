@@ -58,7 +58,26 @@ else
   assert(stat.type == "file" and target:match("_spec%.lua$"), "expected a *_spec.lua file")
 end
 
+local function check_plugins()
+  local lock = checkout .. "/lazy-lock.json"
+  if vim.fn.filereadable(lock) == 0 then return end -- Standalone runner fixtures.
+  local plugins = vim.fn.stdpath("data") .. "/lazy"
+  local errors, missing = dofile(checkout .. "/tests/plugin_revisions.lua")(lock, plugins)
+  assert(
+    #errors == 0,
+    ("Stale test cache. Stop test runs, move %s aside and retry.\n%s"):format(
+      plugins,
+      table.concat(errors, "\n")
+    )
+  )
+  return missing
+end
+
+local installing = check_plugins()
 dofile(vim.fn.getcwd() .. "/tests/minimal_init.lua")
+-- Missing plugins are expected on first boot. Check the resulting revisions
+-- before handing any specs to Plenary, including single-file invocations.
+if installing then assert(not check_plugins(), "Test plugin installation incomplete") end
 -- Plenary's Windows directory finder starts PowerShell with the target as
 -- cwd. A single spec is a file, so invoke the same Busted entry point directly.
 if stat.type == "file" then

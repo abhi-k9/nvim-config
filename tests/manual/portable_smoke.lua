@@ -16,14 +16,19 @@ local lazy = require("lazy")
 local config = require("lazy.core.config")
 config.options.checker.enabled = false
 if phase == "prepare" then
-  -- Restore in the disposable checkout; a test cache may have older revisions.
-  local lock = vim.json.decode(table.concat(vim.fn.readfile("lazy-lock.json"), "\n"))
-  for name, plugin in pairs(config.plugins) do
-    local installed = lock[name] and require("lazy.manage.git").info(plugin.dir)
-    if lock[name] and (not installed or installed.commit ~= lock[name].commit) then
-      lazy.restore({ wait = true, show = false })
-      break
-    end
+  -- Only this preparation phase may repair a dedicated disposable cache.
+  -- Look up the original lock beside the fixture, outside Lazy's config copy.
+  local repo = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h")
+  local check = dofile(repo .. "/tests/plugin_revisions.lua")
+  local lock, root = repo .. "/lazy-lock.json", config.options.root
+  local stale, missing = check(lock, root)
+  if missing or #stale > 0 then
+    lazy.restore({ wait = true, show = false })
+    stale, missing = check(lock, root)
+    assert(
+      not missing and #stale == 0,
+      "Restore did not match the source lock\n" .. table.concat(stale, "\n")
+    )
   end
   assert(#errors == 0, table.concat(errors, "\n"))
   print("Locked plugins prepared; language-tool and native-sorter builds disabled")
