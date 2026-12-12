@@ -6,6 +6,34 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-12 — Plugin refresh and editor integrations
+
+### Changed
+
+- Updated 22 locked plugins, including Bufferline, Plenary and Scoper. Run
+  `:Lazy restore` and restart Neovim after pulling. Rebuild offline seeds
+  against the new lockfile if you distribute them.
+- `:WorkspaceInfo` explains why the active scope admits or excludes the source
+  file. Use `:ScoperExplain <path>` for another path.
+- `:TermNext`, `:TermPrev` and `:TermNew` load Toggleterm on demand.
+  Breakpoint recovery commands also work before opening the first file.
+
+### Fixed
+
+- Conditional breakpoints and logpoints respect Run to Cursor and cancel
+  cleanly on Escape or a change of target during a prompt.
+- Session restore keeps shared files reachable in every tab displaying them
+  and skips redundant checks on retained buffers.
+- Numbered terminal commands accept IDs above the current line count on
+  first use. Delayed diagnostic popups skip buffers left after a jump.
+- The buffer menu fits short screens and keeps the end of long filenames
+  visible, including the extension.
+
+### Docs
+
+- Updated the keymap index, cheatsheets and workflow guides with breakpoint
+  recovery, terminal commands, scope rules and picker shortcuts.
+
 ## 2026-12-12 — Manual session saves and settings safeguards
 
 ### Fixed

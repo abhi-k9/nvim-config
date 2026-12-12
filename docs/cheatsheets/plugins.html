@@ -469,6 +469,7 @@
     <tr><td><code>:FzfLua</code></td><td>Pick a picker</td></tr>
     <tr><td><code>:FzfLua resume</code></td><td>Reopen last picker</td></tr>
     <tr><td><code>:FzfLua builtin</code></td><td>List all pickers</td></tr>
+    <tr><td><kbd>&lt;leader&gt;Fr</kbd></td><td>Recent files. Press <kbd>Ctrl-g</kbd> in this picker to toggle between all recent files and just those under the current directory.</td></tr>
     <tr><td colspan="2" class="note">Backed by the <code>fzf</code> binary for interactive filtering.
       Listing and preview speed still depend on the repository and storage. Preview via Neovim's builtin previewer
       (treesitter-highlighted, no external binary). Switch to <code>bat</code> in
@@ -542,6 +543,8 @@
     <tr><td colspan="2" class="note"><strong>Superscripts</strong> (¹ ² ³ …) show the targets of
       <kbd>&lt;leader&gt;1</kbd>…<kbd>&lt;leader&gt;9</kbd>, including after pinning or reordering. Higher positions omit the number to
       avoid clutter; use <kbd>&lt;leader&gt;bj</kbd> (letter picker) or <kbd>&lt;leader&gt;fb</kbd> for the rest.</td></tr>
+    <tr><td><code>:BufferLineSelect</code></td><td>Choose by name in the current tab, including buffers beyond the visible strip.
+      The picker marks pinned and modified buffers and adds directory names to distinguish duplicates.</td></tr>
     <tr><td colspan="2" class="note"><strong>Mouse</strong> — left = focus tab · middle = no-op · right = context
       menu (open in split/vsplit, copy path / filename, toggle pin, close, close others). Open the same menu for the current buffer with <kbd>&lt;leader&gt;bm</kbd>. Press
       <kbd>1</kbd>..<kbd>8</kbd> to jump straight to an action, or <kbd>j</kbd>/<kbd>k</kbd>
