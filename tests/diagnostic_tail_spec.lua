@@ -24,6 +24,26 @@ describe("diagnostic dump log I/O", function()
     vim.fn.delete(dir, "rf")
   end)
 
+  it("trims old messages without losing the latest notice or the log tail", function()
+    local exec = vim.api.nvim_exec2
+    vim.fn.writefile({ "log still present" }, log_path)
+    vim.api.nvim_exec2 = function(cmd, opts)
+      if cmd == "messages" then
+        return { output = "old notice" .. string.rep("a", 200 * 1024) .. "new notice" }
+      end
+      return exec(cmd, opts)
+    end
+    local ok, path = pcall(diagnostics.dump)
+    vim.api.nvim_exec2 = exec
+    assert.is_true(ok, tostring(path))
+    local text = table.concat(vim.fn.readfile(path), "\n")
+    local history = assert(text:match("===== :messages =====\n\n(.-)\n\n===== Active LSP clients"))
+    assert.equals(128 * 1024, #history)
+    assert.is_true(vim.startswith(history, "<truncated>"))
+    assert.is_true(vim.endswith(history, "new notice"))
+    assert.is_truthy(text:find("log still present", 1, true))
+  end)
+
   it("retains a bounded tail when a log line exceeds the tail limit", function()
     vim.fn.writefile({ string.rep("A", 128 * 1024) }, log_path, "b")
     local dump = diagnostics.dump()

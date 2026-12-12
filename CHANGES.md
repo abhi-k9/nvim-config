@@ -6,6 +6,32 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-12 — Session recovery, search and diagnostics
+
+### Fixed
+
+- Session saves replace the previous layout only after the new script is
+  complete. Restoring an empty file leaves the current windows intact.
+  A nested restore takes precedence during tab membership recovery.
+- Swap cleanup and health checks preserve literal environment-like names
+  in stored paths. Overlapping debugger launches discard stale selections.
+- Diagnostic dumps bound shared and cyclic debugger values and individual
+  sections. Large messages keep their newest text.
+- The host test runner refuses cached plugin revisions that differ from
+  the source lockfile. Portable smoke runs verify their restored dependencies.
+
+### Changed
+
+- Telescope gets each visibility and symlink option once. Direct file searches
+  and fzf retain their own complete argument lists.
+- In `:ConfigHelp` guides, `gf` follows local Markdown links and headings.
+  Keymap search and help read a generated index including standalone shortcuts.
+
+### Docs
+
+- Added recovery and maintenance instructions, pinned Scoper guide links
+  to the installed revision and added checks for guide drift.
+
 ## 2026-12-12 — Scoper installation
 
 ### Changed

@@ -126,7 +126,7 @@ local function open(topic, previous, fragment)
     title = topic[2],
     filetype = "markdown",
     line = line,
-    footer = topic[3] and " q: close | b: topics | gf: guide link | /: search "
+    footer = topic[3] and " q / Esc: close | b: topics | gf: guide link | /: search "
       or " q / Esc: close | b: topics | /: search ",
     actions = {
       b = {
