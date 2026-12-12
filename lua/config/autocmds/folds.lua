@@ -212,12 +212,8 @@ end
 vim.api.nvim_create_autocmd("VimLeavePre", {
   group = augroup("view_janitor"),
   callback = function()
-    local days = settings.get("retention.views_days", 90)
+    local days = settings.limit("retention.views_days", 90)
     if days == false then return end
-    if type(days) ~= "number" or days <= 0 or days ~= days or days == math.huge then
-      vim.notify("retention.views_days must be a positive number or false", vim.log.levels.WARN)
-      return
-    end
     -- 'viewdir' defaults to ".../view//"; strip the trailing separators so
     -- the joined paths below are clean.
     local dir = (vim.o.viewdir:gsub("[/\\]+$", ""))

@@ -95,6 +95,51 @@ function M.get(path, fallback)
   return copy(value)
 end
 
+-- Validate at the consumer boundary, after applying project overlays.
+-- Never coerce a JSON null, a string like "false" or a dictionary to a list.
+function M.boolean(path, default)
+  local value = M.get(path, default)
+  if type(value) == "boolean" then return value end
+  vim.notify_once(path .. " must be a boolean. Using the default.", vim.log.levels.WARN)
+  return default
+end
+
+function M.string_list(path, default)
+  local value = M.get(path, default)
+  if type(value) == "table" and vim.islist(value) then
+    local valid = true
+    for _, item in ipairs(value) do
+      if type(item) ~= "string" then
+        valid = false
+        break
+      end
+    end
+    if valid then return value end
+  end
+  vim.notify_once(path .. " must be a list of strings. Using the default.", vim.log.levels.WARN)
+  return copy(default)
+end
+
+-- An invalid retention or autosave threshold must not start destructive work.
+function M.limit(path, default, minimum)
+  local value = M.get(path, default)
+  if value == false then return false end
+  if
+    type(value) == "number"
+    and value > 0
+    and value < math.huge
+    and (not minimum or value >= minimum)
+  then
+    return value
+  end
+  local range = minimum and ("a number >= " .. minimum) or "a positive number"
+  vim.notify_once(
+    path .. " must be " .. range .. " or false. Disabling this limit.",
+    vim.log.levels.WARN
+  )
+  return false
+end
+
 function M.configure(opts)
   assert(type(opts) == "table", "configuration must be a table")
   for name, value in pairs(opts) do

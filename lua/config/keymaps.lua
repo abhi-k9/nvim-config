@@ -24,6 +24,7 @@ local map = vim.keymap.set
 map("n", "<leader>h", "<cmd>ConfigHelp<cr>", { desc = "Workflow guides" })
 map("n", "<leader>wi", "<cmd>WorkspaceInfo<cr>", { desc = "Workspace summary" })
 local settings = require("config.settings")
+local navigation = settings.boolean("mappings.navigation", true)
 
 -- ---------------------------------------------------------------------------
 -- Quality-of-life
@@ -55,14 +56,14 @@ end, { desc = "Clear hlsearch & dismiss floats" })
 -- Better up/down on wrapped lines: j/k respect display lines unless used
 -- with a count (so `5j` still jumps 5 real lines, good for relativenumber).
 -- stylua: ignore start
-if settings.get("mappings.navigation", true) then
+if navigation then
   map({ "n", "x" }, "j", "v:count == 0 ? 'gj' : 'j'", { expr = true, silent = true, desc = "Down (display line)" })
   map({ "n", "x" }, "k", "v:count == 0 ? 'gk' : 'k'", { expr = true, silent = true, desc = "Up (display line)" })
 end
 -- stylua: ignore end
 
 -- Keep cursor centered on big motions; small thing, huge readability win.
-if settings.get("mappings.navigation", true) then
+if navigation then
   map("n", "n", "nzzzv", { desc = "Next search match (centered)" })
   map("n", "N", "Nzzzv", { desc = "Previous search match (centered)" })
   map({ "n", "x" }, "<C-d>", "<C-d>zz", { desc = "Half page down (centered)" })
@@ -81,7 +82,7 @@ end
 -- held, decisive on a tap. Bump it if you want bigger jumps; for a
 -- half-screen leap on a single key use zL/zH directly instead.
 local HSCROLL_STEP = 16
-if settings.get("mappings.navigation", true) then
+if navigation then
   map("n", "<A-l>", HSCROLL_STEP .. "zl", { desc = "Scroll right" })
   map("n", "<A-h>", HSCROLL_STEP .. "zh", { desc = "Scroll left" })
   -- Same in visual mode so you can scroll while keeping a selection.
@@ -364,14 +365,14 @@ vim.api.nvim_create_autocmd("FileType", {
     end
     if
       settings.get("editing.prose_undo", true) == false
-      or settings.get("editing.prose_undo.enabled", true) == false
+      or not settings.boolean("editing.prose_undo.enabled", true)
     then
       return
     end
     local filetypes =
-      settings.get("editing.prose_undo.filetypes", { "markdown", "text", "gitcommit" })
+      settings.string_list("editing.prose_undo.filetypes", { "markdown", "text", "gitcommit" })
     if not vim.tbl_contains(filetypes, vim.bo[ev.buf].filetype) then return end
-    for _, ch in ipairs(settings.get("editing.prose_undo.chars", UNDO_BREAK_CHARS)) do
+    for _, ch in ipairs(settings.string_list("editing.prose_undo.chars", UNDO_BREAK_CHARS)) do
       -- Do not replace an independent buffer-local mapping. FileType hooks
       -- and user remaps may already own this character.
       if type(ch) == "string" and vim.fn.strchars(ch) == 1 then

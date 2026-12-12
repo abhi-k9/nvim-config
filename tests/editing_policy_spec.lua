@@ -29,6 +29,36 @@ describe("editing policies", function()
     )
   end)
 
+  it("writes through malformed JSON trim lists and preserves Markdown hard breaks", function()
+    local dir = vim.fn.tempname()
+    vim.fn.mkdir(dir, "p")
+    local path, prefs = dir .. "/draft.md", dir .. "/local.json"
+    local notify, warnings = vim.notify, 0
+    vim.notify = function(message)
+      if message:find("editing.trim_skip_filetypes", 1, true) then warnings = warnings + 1 end
+    end
+    local ok, err = pcall(function()
+      vim.api.nvim_buf_set_name(buf, path)
+      vim.api.nvim_set_current_buf(buf)
+      vim.bo.filetype = "markdown"
+      for _, value in ipairs({ "null", '"markdown"', "{}", "[1]" }) do
+        vim.fn.writefile({ '{"editing":{"trim_skip_filetypes":' .. value .. "}}" }, prefs)
+        assert.is_true(settings.load(prefs))
+        vim.api.nvim_buf_set_lines(buf, 0, -1, false, { value .. "  " })
+        vim.cmd("silent write")
+        assert.same({ value .. "  " }, vim.fn.readfile(path))
+      end
+      assert.equals(1, warnings)
+      vim.fn.writefile({ '{"editing":{"trim_skip_filetypes":[]}}' }, prefs)
+      assert.is_true(settings.load(prefs))
+      vim.cmd("silent write")
+      assert.same({ "[1]" }, vim.fn.readfile(path))
+    end)
+    vim.notify = notify
+    vim.fn.delete(dir, "rf")
+    assert.is_true(ok, tostring(err))
+  end)
+
   it("honors a disabled trim policy", function()
     settings.configure({ editing = { trim_whitespace = false } })
     trim(buf)

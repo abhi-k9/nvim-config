@@ -14,12 +14,8 @@
 -- not coordination between live writers; later rotations replace .old.
 -- ---------------------------------------------------------------------------
 do
-  local limit = require("config.settings").get("retention.log_max_bytes", 20 * 1024 * 1024)
+  local limit = require("config.settings").limit("retention.log_max_bytes", 20 * 1024 * 1024)
   if limit == false then return end
-  if type(limit) ~= "number" or limit <= 0 or limit ~= limit or limit == math.huge then
-    vim.notify("retention.log_max_bytes must be a positive number or false", vim.log.levels.WARN)
-    return
-  end
   -- Load only the log module so startup can rotate the file without
   -- initializing the full LSP client.
   local log = require("vim.lsp.log").get_filename()

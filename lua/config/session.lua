@@ -52,17 +52,9 @@ end
 -- File-argument launches should not replace a project layout for one quick edit.
 function M.has_work_to_save()
   local settings = require("config.settings")
-  local min_tabs, min_files =
-    settings.get("sessions.min_tabs", 2), settings.get("sessions.min_files", 2)
-  assert(
-    min_tabs == false or type(min_tabs) == "number" and min_tabs >= 1,
-    "sessions.min_tabs must be a positive number or false"
-  )
-  assert(
-    min_files == false or type(min_files) == "number" and min_files >= 1,
-    "sessions.min_files must be a positive number or false"
-  )
-  if min_tabs ~= false and #vim.api.nvim_list_tabpages() >= min_tabs then return true end
+  local min_tabs = settings.limit("sessions.min_tabs", 2, 1)
+  if min_tabs and #vim.api.nvim_list_tabpages() >= min_tabs then return true end
+  local min_files = settings.limit("sessions.min_files", 2, 1)
   if min_files == false then return false end
   local files = 0
   for _, b in ipairs(vim.api.nvim_list_bufs()) do

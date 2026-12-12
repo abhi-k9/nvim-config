@@ -1,5 +1,5 @@
 local settings = require("config.settings")
-local scroll_enabled = settings.get("mappings.navigation", true)
+local scroll_enabled = settings.boolean("mappings.navigation", true)
   and not settings.get("ui.reduced_motion", false)
 
 return {

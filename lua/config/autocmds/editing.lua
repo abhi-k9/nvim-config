@@ -44,7 +44,7 @@ vim.api.nvim_create_autocmd("BufReadPost", {
 vim.api.nvim_create_autocmd("VimResized", {
   group = augroup("resize_splits"),
   callback = function()
-    if settings.get("editing.equalize_windows", true) == false then return end
+    if not settings.boolean("editing.equalize_windows", true) then return end
     for _, tab in ipairs(vim.api.nvim_list_tabpages()) do
       vim.api.nvim_win_call(vim.api.nvim_tabpage_get_win(tab), function()
         vim.cmd("wincmd =")
@@ -57,7 +57,7 @@ vim.api.nvim_create_autocmd("VimResized", {
 -- Trim trailing whitespace on save. Keeps diffs clean.
 --
 -- Skipped for:
---   * binary / diff buffers      — whitespace can be load-bearing
+--   * binary / diff filetype      — whitespace can be load-bearing
 --   * big_file buffers (>1 MB)   — a buffer-wide :s on a 50 MB log is a
 --                                  multi-second save-time stall
 --   * markdown (by default)      — trailing double-spaces are hard line
@@ -81,10 +81,20 @@ vim.api.nvim_create_autocmd("BufWritePre", {
     if vim.bo[buf].binary or vim.bo[buf].filetype == "diff" then return end
     if vim.b[buf].big_file then return end
     local policy = settings.get("editing.trim_whitespace", true)
-    if policy == false or type(policy) == "function" and not policy(buf) then return end
+    if type(policy) == "function" then
+      if not policy(buf) then return end
+    elseif type(policy) ~= "boolean" then
+      vim.notify_once(
+        "editing.trim_whitespace must be a boolean or function. Skipping trim.",
+        vim.log.levels.WARN
+      )
+      return
+    elseif not policy then
+      return
+    end
     if
       vim.tbl_contains(
-        settings.get("editing.trim_skip_filetypes", { "markdown", "diff" }),
+        settings.string_list("editing.trim_skip_filetypes", { "markdown", "diff" }),
         vim.bo[buf].filetype
       )
     then
@@ -121,7 +131,7 @@ vim.api.nvim_create_autocmd("BufWritePre", {
 vim.api.nvim_create_autocmd("FileType", {
   group = augroup("formatoptions"),
   callback = function(args)
-    if settings.get("editing.continue_comments", false) then return end
+    if settings.boolean("editing.continue_comments", false) then return end
     vim.bo[args.buf].formatoptions = vim.bo[args.buf].formatoptions:gsub("[cro]", "")
   end,
 })
