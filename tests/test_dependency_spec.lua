@@ -1,7 +1,7 @@
--- Exercise the standalone bootstrap with real files and controlled Git.
+-- Exercise the standalone Scoper checkout with real files and controlled Git.
 local revision =
-  vim.json.decode(table.concat(vim.fn.readfile("lazy-lock.json"), "\n"))["plenary.nvim"].commit
-local helper = vim.fn.getcwd() .. "/scoper.nvim/tests/bootstrap.lua"
+  vim.json.decode(table.concat(vim.fn.readfile("lazy-lock.json"), "\n"))["scoper-lua"].commit
+local helper = vim.fn.getcwd() .. "/tests/scoper_checkout.lua"
 local dirs = {}
 
 local function bootstrap(options)
@@ -10,21 +10,29 @@ local function bootstrap(options)
   vim.fn.mkdir(dir, "p")
   local script = ([=[
 local options = vim.json.decode(%q)
-local install = vim.fn.stdpath('cache') .. '/test-deps/plenary.nvim-' .. %q
+local install = vim.fn.stdpath('cache') .. '/config-tests/scoper-lua-' .. %q
 vim.fn.writefile({ vim.json.encode(install) }, %q)
 local calls = {}
 local function ready(path, owner)
-  vim.fn.mkdir(path .. '/lua/plenary', 'p')
+  vim.fn.mkdir(path .. '/lua/scoper', 'p')
+  vim.fn.mkdir(path .. '/.git', 'p')
+  vim.fn.writefile({ install:sub(-40) }, path .. '/.git/HEAD')
+  vim.fn.mkdir(path .. '/tests', 'p')
+  vim.fn.writefile({ '-- fixture' }, path .. '/tests/run.lua')
   vim.fn.mkdir(path .. '/plugin', 'p')
-  vim.fn.writefile({ '-- fixture' }, path .. '/lua/plenary/busted.lua')
-  vim.fn.writefile({ '" fixture' }, path .. '/plugin/plenary.vim')
+  vim.fn.writefile({ '-- fixture' }, path .. '/lua/scoper/init.lua')
+  vim.fn.writefile({ '" fixture' }, path .. '/plugin/scoper.lua')
   vim.fn.writefile({ owner }, path .. '/owner')
 end
 if options.existing then ready(install, 'existing') end
+if options.wrong_revision then
+  ready(install, 'existing')
+  vim.fn.writefile({ 'wrong' }, install .. '/.git/HEAD')
+end
 if options.incomplete then vim.fn.mkdir(install, 'p') end
 if options.missing_runtime then
   ready(install, 'existing')
-  vim.fn.delete(install .. '/plugin/plenary.vim')
+  vim.fn.delete(install .. '/plugin/scoper.lua')
 end
 if options.publish_fails then
   vim.uv.fs_rename = function() return nil, 'permission denied' end
@@ -44,7 +52,7 @@ vim.fn.system = function(args)
     vim.v.shell_error = options.checkout_fails and 1 or 0
     return options.checkout_fails and "checkout failed" or ""
   end
-  assert(args[#args - 1] == "https://github.com/abhi-k9/plenary.nvim")
+  assert(args[#args - 1] == "https://github.com/abhi-k9/scoper-lua")
   if options.clone_incomplete then
     vim.fn.mkdir(args[#args], 'p')
   else
@@ -55,7 +63,7 @@ vim.fn.system = function(args)
   vim.v.shell_error = options.clone_fails and 1 or 0
   return options.clone_fails and 'clone failed' or ''
 end
-dofile(%q)()
+dofile(%q)(vim.fn.getcwd())
 ]=]):format(
     vim.json.encode(options or {}),
     revision,
@@ -125,8 +133,16 @@ describe("test dependency publication", function()
   it("exits promptly and preserves an incomplete pre-existing cache", function()
     local result = bootstrap({ incomplete = true })
     assert.equals(1, result.code)
-    assert.matches("incomplete Plenary cache", result.stderr)
+    assert.matches("incomplete Scoper cache", result.stderr)
     assert.is_true(result.exists)
+    assert.equals(0, #result.calls)
+  end)
+
+  it("rejects a cached checkout at a different revision", function()
+    local result = bootstrap({ wrong_revision = true })
+    assert.equals(1, result.code)
+    assert.matches("incomplete Scoper cache", result.stderr)
+    assert.equals("existing", result.owner)
     assert.equals(0, #result.calls)
   end)
 
@@ -140,7 +156,7 @@ describe("test dependency publication", function()
   it("rejects a cache missing the runtime command definition", function()
     local result = bootstrap({ missing_runtime = true })
     assert.equals(1, result.code)
-    assert.matches("incomplete Plenary cache", result.stderr)
+    assert.matches("incomplete Scoper cache", result.stderr)
     assert.equals("existing", result.owner)
     assert.equals(0, #result.calls)
   end)

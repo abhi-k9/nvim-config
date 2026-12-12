@@ -2,7 +2,8 @@
 local root, repo = vim.env.NATIVE_ROOT, vim.env.NATIVE_REPO
 assert(root and repo and vim.fn.has("win32") == 1)
 vim.opt.rtp:prepend(repo)
-vim.opt.rtp:prepend(repo .. "/scoper.nvim")
+vim.env.SCOPER_STATE_DIR = nil
+vim.opt.rtp:prepend(dofile(repo .. "/tests/scoper_checkout.lua")(repo))
 vim.opt.rtp:prepend(root .. "/dap")
 vim.cmd("runtime plugin/scoper.lua")
 vim.cmd("filetype on")
@@ -11,7 +12,7 @@ local source = vim.fs.joinpath(root, "smoke.cpp")
 local database = { { directory = root, file = source, arguments = { "clang++", "-c", source } } }
 assert(vim.fn.writefile({ vim.json.encode(database) }, "compile_commands.json") == 0)
 vim.lsp.config("clangd", { cmd = { "clangd" }, filetypes = { "cpp" }, root_dir = root })
-require("scoper").setup({ lsp = { mode = "filtered", watch = false } })
+require("scoper").setup({ executable = false, lsp = { mode = "filtered", watch = false } })
 vim.cmd.ScoperAdd("smoke.cpp")
 if not require("scoper.state").is_enabled() then vim.cmd.ScoperToggle() end
 vim.lsp.enable("clangd")

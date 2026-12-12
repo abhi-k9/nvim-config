@@ -250,6 +250,14 @@ describe("local customization lifecycle", function()
     assert.equals("//server/share/nested/code", result)
   end)
 
+  it("preserves explicit Scoper worker and clangd settings", function()
+    local executable = root .. "/bin/scoper"
+    settings.configure({ scoper = { executable = executable, lsp = { mode = "selected" } } })
+    local opts = dofile("lua/plugins/scoper.lua")[1].opts()
+    assert.equals(executable, opts.executable)
+    assert.same({ mode = "selected" }, opts.lsp)
+  end)
+
   it("adapts the standalone Scoper root callback to global cwd", function()
     vim.cmd.cd(root)
     settings.configure({

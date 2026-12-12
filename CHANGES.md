@@ -6,6 +6,18 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-12 — Scoper installation
+
+### Changed
+
+- Lazy installs [scoper-lua](https://github.com/abhi-k9/scoper-lua) at the
+  locked revision. Existing commands, mappings, saved scopes and build selections
+  carry over. The default database worker still uses headless Neovim.
+- Run `:Lazy restore` and restart after updating. Rebuild offline seeds to
+  include the plugin. [Update instructions](docs/workflows/install-update-uninstall.md#update-an-installed-git-checkout)
+- The host test runner now lives in `tests/run.lua`. `make test-scoper` runs
+  the standalone suite from the same locked revision.
+
 ## 2026-12-11 — Neovim 0.13
 
 ### Changed

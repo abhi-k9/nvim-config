@@ -3,7 +3,7 @@
 -- Static analysis for init.lua, lua/ and tests/. `vim` is read-only, so a
 -- stray `vim.foo = …` that replaces part of the API is reported (warning
 -- 122); only the option and variable tables below may be written. Busted's
--- globals are read-only too. scoper.nvim/ has its own .luacheckrc.
+-- globals are read-only too.
 
 std = "luajit"
 
@@ -47,8 +47,6 @@ files["lua/config/selector.lua"] = {
   globals = { "vim.ui.select" },
 }
 
--- The `scoper.nvim/` subtree has its own .luacheckrc; don't double-check.
 exclude_files = {
-  "scoper.nvim/",
   ".luarocks/",
 }

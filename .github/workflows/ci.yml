@@ -60,10 +60,7 @@ jobs:
           sudo unzip -o -q stylua.zip stylua -d /usr/local/bin
           stylua --version
 
-      # `make check` = luacheck + stylua --check, in init.lua lua/ scripts/ tests/ AND
-      # in scoper.nvim's lua/ plugin/ tests/, each tree using its own
-      # .luacheckrc / stylua.toml.
-      - name: Lint + format check (both trees)
+      - name: Lint + format check
         timeout-minutes: 3
         run: python3 scripts/ci-run.py make check
 
@@ -188,18 +185,14 @@ jobs:
           neovim: true
           version: ${{ matrix.nvim }}
 
-      # scoper's harness clones only plenary (git is preinstalled on the
-      # runners), so this needs no toolchain and runs the same on both OSes.
-      # Invoke nvim directly rather than `make` (GNU make isn't guaranteed on
-      # the Windows runner); `shell: bash` gives one command that works on
-      # ubuntu and windows alike (Git Bash ships on the Windows image).
+      # Fetch the locked plugin and run its own suite with its Plenary pin.
+      # Run Neovim directly so this also works on Windows without GNU make.
       - name: Run scoper specs
         timeout-minutes: 5
         shell: bash
-        working-directory: scoper.nvim
         run: |
           py=$(command -v python3 || command -v python)
-          "$py" ../scripts/ci-run.py nvim --headless --noplugin -u NONE -l tests/run.lua
+          "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -l tests/run_scoper.lua
 
       - name: Native Windows DAP, image, window-context and session fixtures
         if: runner.os == 'Windows'

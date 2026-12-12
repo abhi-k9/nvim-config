@@ -8,14 +8,15 @@ Start in [init.lua](../../init.lua) for the load order. Each spec in
 `lua/plugins/` names the dependency, its load triggers, mappings and setup
 options. Follow its `require("config.…")` calls into `lua/config/` for the
 behavior the host supplies. The [repository layout](../configuration/config-reference.md#layout)
-lists the entry points for the host and the bundled Scoper plugin.
+lists the host entry points. [Scoper's Lazy spec](../../lua/plugins/scoper.lua)
+configures the external [scoper-lua plugin](https://github.com/abhi-k9/scoper-lua).
 
 ### Changing a fork integration
 
 Compare the old and proposed revisions from `lazy-lock.json` in the fork.
 Inspect the implementation behind the API the host calls. A fork may fix how a
 panel closes while the host still decides *when* to close it. Check explicit
-spec and test-bootstrap pins together using the
+spec pins alongside the lockfile using the
 [fork update guide](../workflows/install-update-uninstall.md#forks-and-compatibility-checks).
 
 | When changing | Where the behavior belongs | Host regression to run |
@@ -27,7 +28,7 @@ spec and test-bootstrap pins together using the
 Run a single host regression from the repository root. This command exercises the width guard.
 
 ```sh
-nvim --headless --noplugin -u NONE -l scoper.nvim/tests/run.lua tests/dap_sidebar_width_spec.lua
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/dap_sidebar_width_spec.lua
 ```
 
 ### Adding a discoverable shortcut
@@ -52,12 +53,12 @@ behaviour that was once broken.
 
 ```bash
 make test         # config smoke test, keymap duplicates, behaviour specs
-make test-scoper  # scoper.nvim's own test suite
+make test-scoper  # standalone suite at the locked scoper-lua revision
 make test-seed    # scripts/offline-seed.py: hostile seeds, install safety (Python, no Neovim)
 make lint         # luacheck init.lua lua/ scripts/ tests/
 make fmt-check    # stylua --check (this tree)
-make format       # stylua, both trees, in place
-make check        # luacheck + stylua --check over this tree AND scoper.nvim/ (lua/ plugin/ tests/)
+make format       # stylua, host sources and tests, in place
+make check        # luacheck + stylua --check on this repository
 make check-docs   # doc-sync guards: repository layout, keymaps, commands, plugins, version floor, templates
 make check-actions # offline CI action pin guard and updater tests (Python)
 make ci           # check + check-docs + check-actions + test + test-scoper + test-seed
@@ -74,11 +75,10 @@ for the job limits and local UI command.
 
 These checks are now *enforced*, not just available:
 
-- **CI** — `.github/workflows/ci.yml` runs `make check` (luacheck + stylua,
-  both trees, scoper.nvim's `plugin/` included)
+- **CI** — `.github/workflows/ci.yml` runs `make check` (luacheck + stylua)
   and `make check-docs` (the doc-sync guards) in one fast job, plus the
   plenary specs: the full-config suite
-  (`make test`) on Ubuntu, and scoper.nvim's own suite on **both Ubuntu and
+  (`make test`) on Ubuntu, and the locked Scoper suite on **both Ubuntu and
   Windows** — the cheapest way to exercise `scoper/path.lua`'s drive-letter /
   UNC / backslash handling on a real Windows box. `make test-seed` runs on
   Ubuntu, Windows and macOS with the runner's own Python. Both spec jobs run on
@@ -106,7 +106,7 @@ These checks are now *enforced*, not just available:
 - **Formatting**: the tree is stylua-formatted and `make check` / CI
   enforce it. Hand-aligned blocks are fenced with
   `-- stylua: ignore start` / `-- stylua: ignore end`; put new columnar
-  tables inside such a pair. `make format` formats both trees.
+  tables inside such a pair. `make format` formats this repository.
 
 Run `make test` from the repository root (the harness resolves paths
 against the cwd); any checkout location works.
@@ -168,7 +168,7 @@ What the suite covers:
   the completeness check must fail, not pass, when Neovim crashes, hangs or
   writes no report (a fake `nvim` stands in).
 
-`scoper.nvim/` has its own tests covering the pure-logic modules
+[scoper-lua](https://github.com/abhi-k9/scoper-lua/blob/main/docs/neovim.md#testing) has its own tests covering the pure-logic modules
 (`state`, `path`, `util`), plus specs for `pickers` (the `:find` path
 builder, ripgrep exclude quoting, grug-far path escaping, the fzf-lua,
 telescope and plain-Vim backends), `lsp` (the `compile_commands.json`
@@ -176,9 +176,11 @@ scope filter, the per-project clangd `cmd`, and the restart logic: only
 this project's clangd, re-attached once it has exited), the `:Scoper*`
 commands and their completion, and `setup()` (options, following `:cd`
 through `DirChanged`). The Windows case-insensitivity rules run on every
-OS. Run them with `make test-scoper` from the repository root, or `make test`
-from inside `scoper.nvim/`. See [the Scoper README](../../scoper.nvim/README.md) for what's
-covered.
+OS. Run them with `make test-scoper` from the repository root. The launcher
+checks out the revision in `lazy-lock.json` under `stdpath("cache")/config-tests/`,
+separate from Lazy's installed plugins. To run one upstream test, pass its
+path relative to the plugin root, for example
+`nvim --headless --noplugin -u NONE -l tests/run_scoper.lua tests/state_contract_spec.lua`.
 
 ### Install the test runner
 
@@ -200,19 +202,13 @@ remove the dedicated `config-tests` directory after all test runs have exited
 and run the suite again.
 
 Without make (e.g. Windows), run the underlying commands from the repo
-root. In a POSIX shell, cmd.exe or PowerShell 7+:
+root in a POSIX shell, cmd.exe or PowerShell.
 
 ```sh
-nvim --headless --noplugin -u NONE -l scoper.nvim/tests/run.lua
-cd scoper.nvim && nvim --headless --noplugin -u NONE -l tests/run.lua && cd ..
+nvim --headless --noplugin -u NONE -l tests/run.lua
+nvim --headless --noplugin -u NONE -l tests/run_scoper.lua
 luacheck init.lua lua scripts tests
 stylua --check init.lua lua scripts tests
-```
-
-Windows PowerShell 5.1 has no `&&`, so the scoper line becomes:
-
-```powershell
-Push-Location scoper.nvim; nvim --headless --noplugin -u NONE -l tests/run.lua; Pop-Location
 ```
 
 For the equivalent of `make check-docs`, run `sh scripts/check-docs.sh`

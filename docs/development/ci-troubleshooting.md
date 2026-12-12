@@ -128,7 +128,7 @@ the spec. To isolate an initialization failure, start in the checkout root and
 rerun the affected file on its own, for example:
 
 ```sh
-nvim --headless --noplugin -u NONE -l scoper.nvim/tests/run.lua tests/config_spec.lua
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/config_spec.lua
 ```
 
 `scripts/ci-run.py` streams the complete command output, preserves its exit code,

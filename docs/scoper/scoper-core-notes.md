@@ -31,8 +31,8 @@ workers receive captured serializable inputs. Scoper reads a declarative
 [.scoper.json](scoper-project-config.md) at the configured root; it never executes
 project-local Lua configuration.
 
-`setup(options)` resolves configuration from shipped defaults, local options,
-project JSON and explicit personal overrides on every call. Dictionary options merge; lists, including `{}`, replace. A second setup
+`setup(options)` resolves [settings in precedence order](scoper-project-config.md#precedence-and-supported-settings)
+on every call. Dictionary options merge; lists, including `{}`, replace. A second setup
 does not inherit a previous call's custom lists. Existing in-memory state for
 the same project is retained; new `default_excludes` apply to future scopes,
 not existing ones. `patch(options)` explicitly layers options over the local base
@@ -254,11 +254,11 @@ modes, source refresh and compiler-execution trust.
 The regression suite covers legacy state I/O and simultaneous native writers,
 snapshot isolation, revisions/events, explicit reload, newer-schema refusal,
 failed-save project switching, setup versus patch semantics, file/glob query
-plans, outside roots and logical symlinks. From `scoper.nvim/`:
+plans, outside roots and logical symlinks. From the config repository root, run the locked plugin's specs.
 
 ```sh
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/state_contract_spec.lua
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/scope_query_spec.lua
+nvim --headless --noplugin -u NONE -l tests/run_scoper.lua tests/state_contract_spec.lua
+nvim --headless --noplugin -u NONE -l tests/run_scoper.lua tests/scope_query_spec.lua
 ```
 
 For Neovim's directory and event behavior, see

@@ -82,7 +82,7 @@ move the entire nested `nvim-config` folder to a temporary location, rename
 the outer `nvim` folder as a backup, then move the clone back as `nvim`.
 Moving the whole clone preserves hidden files such as `.git`.
 
-Verify that `init.lua`, `lua/`, `lazy-lock.json` and `scoper.nvim/` sit
+Verify that `init.lua`, `lua/` and `lazy-lock.json` sit
 directly inside the config folder, rather than inside `nvim-config/` or
 another `nvim/` subfolder. Start Neovim and check:
 
@@ -210,6 +210,13 @@ Start Neovim, run `:Lazy restore`, wait for it to finish, then restart. This
 uses the plugin revisions shipped with the configuration you pulled. The
 following workflow is for deliberately choosing and publishing newer revisions.
 
+When upgrading from bundled Scoper, Lazy installs `abhi-k9/scoper-lua`.
+Keep the same project root and Neovim profile. Existing scopes and build
+selections load from `stdpath('data')/scoper` without conversion. Leave
+`SCOPER_STATE_DIR` unset to keep that default. Check `:ScoperShow` and
+`:ScoperDatabase` after restarting. Offline users need a new
+[seed](offline-install.md) containing the locked plugin.
+
 When upgrading from upstream Plenary, preserve any local plugin edits first.
 Run `:Lazy restore plenary.nvim` and restart Neovim. Lazy replaces the old
 origin in its existing plugin slot. Offline users should rebuild the seed
@@ -324,14 +331,15 @@ GitHub Actions have their own update mechanisms.
 Lazy follows each spec’s branch, version range or explicit commit. Blink selects
 release tags and LuaSnip selects v2 tags. Bufferline has an explicit commit in
 `lua/plugins/ui.lua`: change that SHA as well as the lock entry for an intentional
-update. Plenary also has an explicit commit. Update its dependency in
-`lua/plugins/finder.lua`, its entry in `lazy-lock.json` and the standalone
-test revision in `scoper.nvim/tests/bootstrap.lua` together. Scoper ships in this repository and updates with the configuration.
+update. Likewise, update the explicit Plenary commit in `lua/plugins/finder.lua`
+or Scoper commit in `lua/plugins/scoper.lua` together with its entry in
+`lazy-lock.json`. The standalone Scoper suite manages its own Plenary revision.
 
 | Dependency | Contract to verify before switching source or removing a workaround |
 |---|---|
 | Bufferline fork | Check numeric labels against jump targets after pinning, `is_pinned(bufnr)`, diagnostic caching, and compact rendering. Restore a session with hidden buffers, a custom order and a pinned filename containing a comma. [Migration and rollback](../configuration/editing-ui-configuration.md#migrating-saved-pins) |
-| Plenary fork | Run both `make test` and `make test-scoper` to exercise the host and standalone installations. |
+| Plenary fork | Run `make test` to exercise the host and its runner. |
+| scoper-lua | Run `make test` and `make test-scoper`. Check scoped search, build selection and clangd reloads. |
 | nvim-ufo and which-key forks | Open a folded buffer, peek a fold with `K`, then press Space and check the configured leader groups. |
 | DAP UI fork | Verify repeated open/close, immediate reopen after a control-buffer wipe and floating-window cleanup. Test the separate fixed-width guard independently. [Lifecycle checks](../configuration/debug-terminal-configuration.md#dap-ui-fork-and-toolbar-lifecycle) |
 | DAP virtual text fork | Check current-frame inline values and the optional all-frames mode. Deliver a delayed variables response after switching sessions and verify the focused session’s values stay visible. |

@@ -60,8 +60,6 @@ nvim/
 │   └── offline-seed-check.lua    what this install would still download (used by offline-seed.py)
 ├── CHANGES.md                changelog (recent entries, newest first)
 ├── lazy-lock.json            plugin commit pins (`:Lazy restore` / `:Lazy update`)
-├── scoper.nvim/              Bundled local plugin (loaded via `dir=`)
-│   └── tests/                scoper's own unit tests
 └── README.md
 ```
 
@@ -77,6 +75,7 @@ Each is documented in its file and easy to remove if you don't want it.
 | `mason-org/mason-lspconfig.nvim`  | Standard glue between Mason and lspconfig.                   | `lsp.lua`         |
 | `j-hui/fidget.nvim`               | LSP progress spinner ("indexing…"); invisible-and-essential. | `ui.lua`          |
 | `abhi-k9/scope.nvim`              | Per-tab buffer groups for Bufferline and session restore. | `ui.lua`          |
+| `abhi-k9/scoper-lua`             | Named search scopes and compilation database selection for clangd. | `scoper.lua`      |
 | `nvim-mini/mini.surround`         | `gzaiw"`, `gzrb)`, etc. — surround verbs on the `gz` prefix (moved off `s`, which flash owns — keeps flash jumps delay-free). | `editor.lua`      |
 | `nvim-mini/mini.align`            | `ga=` column-aligns selected lines on a delimiter.           | `editor.lua`      |
 | `folke/todo-comments.nvim`        | Highlight + jump between `TODO` / `FIXME` / `NOTE`.          | `editor.lua`      |

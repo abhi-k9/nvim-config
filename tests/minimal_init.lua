@@ -8,7 +8,7 @@
 
 -- The runner copied the current checkout into a disposable config directory.
 local config = vim.fn.stdpath("config")
-assert(config == vim.env.NVIM_TEST_CONFIG, "use scoper.nvim/tests/run.lua")
+assert(config == vim.env.NVIM_TEST_CONFIG, "use tests/run.lua")
 vim.opt.rtp:prepend(config)
 -- Never import a developer's private machine configuration into the default suite.
 vim.g.config_local_file = false

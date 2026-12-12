@@ -30,7 +30,7 @@ describe("first use of LuaSnip", function()
       "-i",
       "NONE",
       "-u",
-      "scoper.nvim/tests/child_init.lua",
+      "tests/child_init.lua",
     }, { rpc = true })
   end)
 

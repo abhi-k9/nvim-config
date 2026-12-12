@@ -21,8 +21,7 @@
 #   * Gates 1 and 2 read the temporary index checkout, so an edit in the
 #     working tree that you haven't `git add`ed can neither hide
 #     nor cause a failure. Each tool reads the blob on stdin and is told the
-#     real path, so the nearest .luacheckrc / stylua.toml (scoper.nvim/ has
-#     its own) and per-path overrides still apply.
+#     real path, so the staged .luacheckrc / stylua.toml and per-path overrides still apply.
 #   * The tools use the staged configuration files. Gate 3 compares a
 #     temporary checkout of the entire index, including documentation-only edits.
 #   * If luacheck or stylua isn't installed, the hook WARNS and skips that
@@ -46,16 +45,12 @@ git checkout-index --all --prefix="$snapshot/"
 staged_file="$scratch/paths"
 git diff --cached --name-only --diff-filter=ACMR -z -- '*.lua' >"$staged_file"
 
-# check_staged TOOL PATH: run TOOL on the staged content of PATH, from the
-# root of the tree PATH belongs to (the repo, or scoper.nvim/).
+# Run each tool on the staged content using the snapshot's configuration.
 check_staged() {
-  case "$2" in
-    scoper.nvim/*) dir="$snapshot/scoper.nvim" rel=${2#scoper.nvim/} ;;
-    *)             dir="$snapshot" rel=$2 ;;
-  esac
+  local rel=$2
   case "$1" in
-    luacheck) (cd "$dir" && luacheck --filename "$rel" - < "$rel") ;;
-    stylua)   (cd "$dir" && stylua --check --stdin-filepath "$rel" - < "$rel") ;;
+    luacheck) (cd "$snapshot" && luacheck --filename "$rel" - < "$rel") ;;
+    stylua)   (cd "$snapshot" && stylua --check --stdin-filepath "$rel" - < "$rel") ;;
   esac
 }
 

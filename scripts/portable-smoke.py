@@ -138,11 +138,11 @@ def main():
             shutil.copy2(REPO / name, config / name)
         for name in ("lua", "docs"):
             shutil.copytree(REPO / name, config / name)
-        for name in ("lua", "plugin"):
-            shutil.copytree(REPO / "scoper.nvim" / name, config / "scoper.nvim" / name)
         (config / "local.lua").write_text(PREFERENCES, encoding="utf-8")
         env = os.environ.copy()
         env.pop("NVIM", None)
+        env.pop("SCOPER_STATE_DIR", None)
+        env.pop("SCOPER_EXECUTABLE", None)
         env["XDG_CONFIG_DIRS"] = str(root / "system-config")
         env["XDG_DATA_DIRS"] = str(root / "system-data")
         env["NVIM_APPNAME"] = "nvim"

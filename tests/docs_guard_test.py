@@ -21,7 +21,7 @@ class DocumentationGuardTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="nvim-doc-drift-")
         self.addCleanup(self.temp.cleanup)
         self.repo = Path(self.temp.name)
-        for name in ("lua", "tests", "doc", "docs", "scripts", ".githooks", ".github", "scoper.nvim"):
+        for name in ("lua", "tests", "doc", "docs", "scripts", ".githooks", ".github"):
             shutil.copytree(ROOT / name, self.repo / name)
         for source in ROOT.iterdir():
             if source.is_file() and source.name not in {".git", "local.lua", "local.json"}:
@@ -41,6 +41,14 @@ class DocumentationGuardTests(unittest.TestCase):
     def test_pristine_tree_passes(self):
         result = self.check()
         self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_missing_scoper_command_on_plugin_sheet_fails(self):
+        path = self.repo / "docs/cheatsheets/plugins.html"
+        original = path.read_text(encoding="utf-8")
+        path.write_text(original.replace(":ScoperDatabase", ":Removed"), encoding="utf-8")
+        result = self.check()
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("docs name :ScoperDatabase, but it is missing", result.stderr)
 
     def test_missing_middle_numeric_leader_mapping_fails(self):
         path = self.repo / "lua/plugins/ui.lua"

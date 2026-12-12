@@ -257,8 +257,8 @@ return {
   -- stays fully editable — you're never fighting a WYSIWYG view.
   --
   -- Worth it here specifically because this config ships a lot of Markdown
-  -- you actually edit: README.md, CHANGES.md, the scoper.nvim and
-  -- docs/templates READMEs. Purely visual — remove this block and Markdown
+  -- you actually edit: README.md, CHANGES.md, the Scoper guides and
+  -- template READMEs. Purely visual — remove this block and Markdown
   -- just renders as plain text again.
   --
   -- Toggle at runtime with `:RenderMarkdown toggle` (also `:RenderMarkdown

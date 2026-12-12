@@ -68,8 +68,8 @@ describe("nvim config", function()
       end
     end)
 
-    it("loaded the bundled local plugin from this checkout", function()
-      assert.equals(2, vim.fn.exists(":ScoperStatus"), "bundled scoper.nvim did not load")
+    it("registered Scoper commands during startup", function()
+      assert.equals(2, vim.fn.exists(":ScoperStatus"), "scoper-lua did not load")
     end)
   end)
 

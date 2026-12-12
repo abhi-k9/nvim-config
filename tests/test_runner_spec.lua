@@ -1,4 +1,4 @@
-local runner = vim.fn.getcwd() .. "/scoper.nvim/tests/run.lua"
+local runner = vim.fn.getcwd() .. "/tests/run.lua"
 
 describe("headless test runner failures", function()
   local dir

@@ -3,7 +3,7 @@
 -- available at that exact boundary, before any later FileType replay.
 vim.opt.rtp:prepend(vim.fn.getcwd())
 vim.opt.rtp:prepend(vim.fn.stdpath("data") .. "/lazy/lazy.nvim")
-vim.opt.rtp:prepend(vim.fn.getcwd() .. "/scoper.nvim")
+vim.opt.rtp:prepend(vim.fn.stdpath("data") .. "/lazy/scoper-lua")
 local root = vim.fn.tempname()
 vim.fn.mkdir(root, "p")
 vim.fn.writefile({ "[]" }, root .. "/compile_commands.json")

@@ -8,7 +8,12 @@ runs a generator, merges build configurations or modifies the source database.
 
 ## Configure the integration
 
-The bundled configuration keeps its existing automatic filtered integration.
+Lazy loads [scoper-lua](https://github.com/abhi-k9/scoper-lua) at startup.
+This configuration enables automatic filtering and sets `scoper.executable = false`
+by default. A headless Neovim process prepares the database. No CLI is needed.
+To opt into a compatible [companion worker](https://github.com/abhi-k9/scoper-lua/blob/main/docs/neovim.md#standalone-companion-and-shared-state),
+set `scoper.executable` to its absolute path in your personal settings.
+
 Use the ignored checkout-root `local.lua` for machine preferences:
 
 ```lua
@@ -227,7 +232,7 @@ the old client exits.
 
 Configure `scoper.lsp.shutdown_timeout_ms` and `scoper.lsp.exit_timeout_ms` in
 personal host settings, or `settings.lsp` in `.scoper.json` (integer milliseconds,
-1–600000 each). See [restart recovery](../../scoper.nvim/README.md) for details.
+1–600000 each). See [Scoper startup and refresh](https://github.com/abhi-k9/scoper-lua/blob/main/docs/neovim.md#startup-and-refresh) for details.
 A Windows forced-stop exit notification alone is not proof of a clangd crash.
 Neovim also logs clangd stderr at ERROR even when the embedded clangd message is
 informational (`I[...]`); investigate actual `E[...]` messages separately.

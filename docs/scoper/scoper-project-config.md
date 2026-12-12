@@ -67,9 +67,11 @@ current selection, made root-relative when inside the project.
 Settings merge in this order, later values winning:
 
 1. Scoper's built-in defaults.
-2. Host/user `setup()` options (including this configuration's `local.lua`).
-3. `.scoper.json` `settings`.
-4. Trusted `project_config.overrides` supplied through `setup()`/`local.lua`.
+2. Optional `settings` in Scoper's [user config.json](https://github.com/abhi-k9/scoper-lua/blob/main/docs/interface.md#state-migration).
+3. Host `setup()` options, including this configuration's `local.lua` or `local.json`.
+4. Project `.scoper.json` settings.
+5. Optional `overrides` in Scoper's user `config.json`.
+6. Trusted `project_config.overrides` supplied through the host.
 
 Dictionaries merge; arrays replace, including empty arrays. `default_excludes`
 seeds newly created scopes; a scope's explicit `exclude` list replaces it.

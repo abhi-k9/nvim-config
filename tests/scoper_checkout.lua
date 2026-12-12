@@ -1,0 +1,45 @@
+-- The standalone suite and native Windows fixture run without Lazy. Fetch the
+-- same revision into a separate cache so neither can modify a user's plugins.
+return function(repo)
+  local lock = vim.json.decode(table.concat(vim.fn.readfile(repo .. "/lazy-lock.json"), "\n"))
+  local revision = lock["scoper-lua"].commit
+  assert(#revision == 40 and revision:match("^%x+$"), "invalid scoper-lua lock entry")
+  local install = vim.fn.stdpath("cache") .. "/config-tests/scoper-lua-" .. revision
+  local function ready(path)
+    local head = path .. "/.git/HEAD"
+    return vim.fn.filereadable(head) == 1
+      and vim.fn.readfile(head, "", 1)[1] == revision
+      and vim.fn.filereadable(path .. "/tests/run.lua") == 1
+      and vim.fn.filereadable(path .. "/lua/scoper/init.lua") == 1
+      and vim.fn.filereadable(path .. "/plugin/scoper.lua") == 1
+  end
+  if vim.uv.fs_lstat(install) then
+    assert(
+      ready(install),
+      "incomplete Scoper cache: " .. install .. "; remove it when no tests are running"
+    )
+    return install
+  end
+
+  -- Publish a complete checkout atomically. Leave another runner's work alone.
+  local staging = install .. ".tmp-" .. vim.fn.getpid() .. "-" .. vim.uv.hrtime()
+  local out = vim.fn.system({
+    "git",
+    "clone",
+    "--no-checkout",
+    "https://github.com/abhi-k9/scoper-lua",
+    staging,
+  })
+  if vim.v.shell_error == 0 then
+    out = vim.fn.system({ "git", "-C", staging, "checkout", "--detach", revision })
+  end
+  local published, err
+  if vim.v.shell_error == 0 and ready(staging) and not vim.uv.fs_lstat(install) then
+    published, err = vim.uv.fs_rename(staging, install)
+  end
+  vim.fn.delete(staging, "rf")
+  if not published and not ready(install) then
+    error("cannot install Scoper: " .. (err or (out ~= "" and out) or "incomplete checkout"))
+  end
+  return install
+end

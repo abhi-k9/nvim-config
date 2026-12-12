@@ -96,7 +96,7 @@ describe("Scoper with real Telescope and ripgrep", function()
     -- there, so exercise this real backend in a clean child editor. Reuse
     -- the locked plugin sources explicitly: XDG_DATA_HOME is the isolated
     -- state fixture here, not an installed plugin tree to bootstrap again.
-    local fzf_dir = require("lazy.core.config").plugins["fzf-lua"].dir
+    local plugins = require("lazy.core.config").plugins
     local script = base .. "/fzf-probe.lua"
     vim.fn.writefile(
       vim.split(
@@ -119,7 +119,7 @@ assert(files("src/b.c", opts) == nil)
 assert(grep("src/gen/a.c:1:1:NEEDLE", opts) == "src/gen/a.c:1:1:NEEDLE")
 assert(grep("src/b.c:1:1:src/a.c", opts) == nil)
 print("FZF_SCOPE_OK")
-]]):format(previous, previous .. "/scoper.nvim", fzf_dir, base .. "/project"),
+]]):format(previous, plugins["scoper-lua"].dir, plugins["fzf-lua"].dir, base .. "/project"),
         "\n"
       ),
       script

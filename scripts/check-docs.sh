@@ -8,11 +8,11 @@
 #   1. Configuration reference layout tree <-> files on disk: every file under lua/, tests/,
 #      docs/, scripts/, .githooks/, .github/ and the repo root is drawn in
 #      the tree (a directory drawn with no children covers its contents),
-#      and every path the tree draws exists. scoper.nvim/ documents itself.
+#      and every path the tree draws exists.
 #   2. <leader> maps in lua/ <-> docs/cheatsheets/keymaps.html.
-#   3. User commands (nvim_create_user_command, scoper's cmd()) are named in
-#      the README, a reference guide or a cheatsheet; :Scoper* commands are also listed in
-#      scoper.nvim/README.md, and every :Scoper… the docs write exists.
+#   3. Host commands are named in the README, a guide or a cheatsheet.
+#      Scoper commands in the guides appear on the plugin sheet. The host
+#      suite checks that sheet against the commands registered at startup.
 #   4. Plugin specs in lua/plugins <-> lazy-lock.json, and every plugin row
 #      in the configuration reference's "Notable extras" table is a spec.
 #   5. Version floor: MIN_NVIM in init.lua == the README's "Neovim ≥ X" and
@@ -141,24 +141,23 @@ only_in "$tmp3" "$tmp2" | while IFS= read -r m; do
 done
 
 # ── Guard 3: user commands <-> docs ─────────────────────────────────────────
-find init.lua lua scoper.nvim/plugin -type f -name '*.lua' \
-  -exec grep -hoE '(nvim_create_user_command|^cmd)\("[A-Z][A-Za-z0-9]*"' {} + 2>/dev/null \
+find init.lua lua -type f -name '*.lua' \
+  -exec grep -hoE 'nvim_create_user_command\("[A-Z][A-Za-z0-9]*"' {} + 2>/dev/null \
   | sed 's/.*("//; s/"$//' | sort -u >"$tmp1" || :
 while IFS= read -r c; do
   # shellcheck disable=SC2086  # docs_files is a glob list on purpose
   grep -qwF -- "$c" $docs_files ||
     report "user command :$c is not named in README, reference guides or cheatsheets"
-  case "$c" in
-    Scoper*)
-      grep -qwF -- "$c" scoper.nvim/README.md ||
-        report "user command :$c is not listed in scoper.nvim/README.md" ;;
-  esac
 done <"$tmp1"
+# Keep the hook offline. tests/scoper_plugin_spec.lua checks both directions
+# against the real plugin and the host's two explorer commands.
+grep -ohE ':Scoper[A-Z][A-Za-z0-9]*' docs/cheatsheets/plugins.html \
+  | sed 's/^://' | sort -u >"$tmp1"
 # shellcheck disable=SC2086
-grep -ohE ':Scoper[A-Z][A-Za-z]*' $docs_files scoper.nvim/README.md 2>/dev/null \
+grep -ohE ':Scoper[A-Z][A-Za-z0-9]*' $docs_files docs/scoper/*.md 2>/dev/null \
   | sed 's/^://' | sort -u >"$tmp2" || :
 only_in "$tmp2" "$tmp1" | while IFS= read -r c; do
-  report "docs name :$c, but scoper.nvim/plugin defines no such command"
+  report "docs name :$c, but it is missing from the plugin sheet"
 done
 
 # ── Guard 4: plugin specs <-> lazy-lock.json ────────────────────────────────

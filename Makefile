@@ -3,13 +3,12 @@
 # Targets:
 #   make test        — run the config's plenary specs (tests/*_spec.lua)
 #   make lint        — luacheck init.lua lua/ scripts/ tests/
-#   make check       — luacheck + stylua --check, here AND in scoper.nvim/
-#                      (its lua/, plugin/ and tests/)
+#   make check       — luacheck + stylua --check on host sources and tests
 #   make check-docs  — verify the docs still match the code (scripts/check-docs.sh
 #                      lists the guards) — no Neovim needed
-#   make format      — stylua reformat both trees in place
+#   make format      — stylua reformat host sources and tests in place
 #   make all         — check + check-docs + test
-#   make test-scoper — `make test` inside scoper.nvim/
+#   make test-scoper — run the locked scoper-lua suite in isolation
 #   make test-seed   — Python tests for scripts/offline-seed.py
 #   make check-actions — offline immutable CI pin guard and updater tests
 #   make ci          — what CI runs: check + check-docs + check-actions + test + test-scoper
@@ -37,7 +36,7 @@ PYTHON    ?= python3
 all: check check-docs test
 
 # Everything the CI workflow (.github/workflows/ci.yml) gates on, in one
-# local command: static analysis over both trees, doc-sync/action-pin guards,
+# local command: static analysis, doc-sync/action-pin guards,
 # both spec suites and the offline-seed tests. CI also runs native platform
 # jobs (including the Windows adapter fixture) that this command cannot replace.
 ci: check check-docs check-actions test test-scoper test-seed
@@ -55,10 +54,10 @@ hooks:
 	@echo "pre-commit hook enabled (core.hooksPath = .githooks)"
 
 test:
-	$(NVIM) --headless --noplugin -u NONE -l scoper.nvim/tests/run.lua
+	$(NVIM) --headless --noplugin -u NONE -l tests/run.lua
 
 test-scoper:
-	$(MAKE) -C scoper.nvim test
+	$(NVIM) --headless --noplugin -u NONE -l tests/run_scoper.lua
 
 # scripts/offline-seed.py against hostile seeds and a fake nvim; no network.
 test-seed:
@@ -69,7 +68,6 @@ lint:
 
 format:
 	$(STYLUA) init.lua lua/ scripts/ tests/
-	$(MAKE) -C scoper.nvim format
 
 fmt-check:
 	$(STYLUA) --check init.lua lua/ scripts/ tests/
@@ -82,4 +80,3 @@ check-docs:
 	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s tests -p "docs_guard_test.py"
 
 check: lint fmt-check
-	$(MAKE) -C scoper.nvim lint fmt-check

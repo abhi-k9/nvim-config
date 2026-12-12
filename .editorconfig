@@ -50,8 +50,6 @@ indent_size = 4
 
 # ---------------------------------------------------------------------------
 # Makefiles require literal tabs for recipe lines — never expand to spaces.
-# A section name without a `/` matches in every directory, so this also
-# covers scoper.nvim/Makefile.
 # ---------------------------------------------------------------------------
 [Makefile]
 indent_style = tab
