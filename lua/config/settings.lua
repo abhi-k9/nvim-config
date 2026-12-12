@@ -97,26 +97,36 @@ end
 
 -- Validate at the consumer boundary, after applying project overlays.
 -- Never coerce a JSON null, a string like "false" or a dictionary to a list.
-function M.boolean(path, default)
+-- An explicit invalid value can require a safer fallback than an absent key.
+function M.boolean(path, default, invalid)
   local value = M.get(path, default)
   if type(value) == "boolean" then return value end
-  vim.notify_once(path .. " must be a boolean. Using the default.", vim.log.levels.WARN)
-  return default
+  if invalid == nil then invalid = default end
+  vim.notify_once(
+    path .. " must be a boolean. Using " .. tostring(invalid) .. ".",
+    vim.log.levels.WARN
+  )
+  return invalid
 end
 
-function M.string_list(path, default)
+function M.string_list(path, default, nonempty)
   local value = M.get(path, default)
+  if value == nil then return nil end
   if type(value) == "table" and vim.islist(value) then
     local valid = true
     for _, item in ipairs(value) do
-      if type(item) ~= "string" then
+      if type(item) ~= "string" or (nonempty and item == "") then
         valid = false
         break
       end
     end
     if valid then return value end
   end
-  vim.notify_once(path .. " must be a list of strings. Using the default.", vim.log.levels.WARN)
+  local kind = nonempty and "non-empty strings" or "strings"
+  vim.notify_once(
+    path .. " must be a list of " .. kind .. ". Using the default.",
+    vim.log.levels.WARN
+  )
   return copy(default)
 end
 

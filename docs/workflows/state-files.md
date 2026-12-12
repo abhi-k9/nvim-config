@@ -202,6 +202,11 @@ neither your scope definitions nor a backup of your build selection.
   At most once every 24 hours, an exit prunes recognized views older than
   90 days by default. Editors sharing a view directory and Neovim state directory
   share the cleanup marker under `stdpath('state')/fold-view-cleanup/`.
+  Cleanup moves expired views into a private `.view-cleanup-*` directory
+  under `viewdir` and checks them again before deletion. A changed view is
+  restored if its name is free and the filesystem supports hard links.
+  After an interruption or restore conflict, check that directory for saved
+  folds before removing it. Keep any newer view at the original path.
   `retention.views_days` changes the cutoff or disables cleanup. Removing a view loses saved folds.
 - Atone marks use `stdpath('data')/atone_marks.json`; Diffview reviewed-file
   selections use `stdpath('data')/diffview_selections.json`. Removing these loses

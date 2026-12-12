@@ -94,6 +94,21 @@ Then continue with the [first-time setup checklist](../getting-started/setup-ref
 
 ## Install from a zip
 
+Download **nvim-config.zip** and **nvim-config.zip.sha256** from the same
+[release](https://github.com/abhi-k9/nvim-config/releases/latest). Verify the
+download in the folder containing both files before extracting it.
+
+On Linux run `sha256sum -c nvim-config.zip.sha256`. On macOS run
+`shasum -a 256 -c nvim-config.zip.sha256`. Both should report `nvim-config.zip: OK`.
+In PowerShell use the following check.
+
+```powershell
+$expected = ((Get-Content -Raw .\nvim-config.zip.sha256) -split '\s+')[0]
+if ((Get-FileHash .\nvim-config.zip -Algorithm SHA256).Hash -ne $expected) {
+    throw "Checksum mismatch. Stop and download both files again."
+}
+```
+
 The extraction commands below assume an archive whose top-level folder is
 `nvim/`. GitHub's **Code → Download ZIP** and automatic source archives normally
 use `nvim-config-main/` or a tag-derived name instead. Extract those into a

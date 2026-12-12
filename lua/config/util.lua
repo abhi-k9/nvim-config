@@ -42,6 +42,35 @@ function M.expand_home(path)
   return M.join_relative(home, path:sub(3))
 end
 
+-- POSIX resolves a symlink before the following "..". Lexical normalization
+-- alone could select a different file or invent a path through a missing
+-- directory. Resolve only ambiguous parents, leaving the leaf for lstat.
+-- Option directories have no leaf and may end in a doubled separator.
+function M.literal_path(path, directory)
+  if vim.fn.has("win32") == 0 and ("/" .. path .. "/"):find("/../", 1, true) then
+    if directory then return vim.uv.fs_realpath(path) end
+    local parent, leaf = path:match("^(.*)/([^/]+)$")
+    if not parent or leaf == "." or leaf == ".." then return nil end
+    local resolved = vim.uv.fs_realpath(parent)
+    if not resolved then return nil end
+    return M.join_relative(resolved, leaf)
+  end
+  return vim.fs.normalize(path, { plain = true })
+end
+
+-- Recheck both identity and in-place edits before removing recovery data.
+function M.same_file_version(before, after)
+  return before
+    and after
+    and before.type == "file"
+    and after.type == "file"
+    and before.dev == after.dev
+    and before.ino == after.ino
+    and before.size == after.size
+    and before.mtime.sec == after.mtime.sec
+    and before.mtime.nsec == after.mtime.nsec
+end
+
 -- Pick the buffer a window should land on when its current buffer goes
 -- away. `excluded` is a set (bufnr -> true) of buffers that must not be
 -- chosen — for a single delete that's just the dying buffer, for a bulk

@@ -101,7 +101,8 @@ local function path_for(path)
   if path:sub(1, 1) ~= "/" and not windows_path then
     path = util.join_relative(vim.fn.getcwd(0, 0), path)
   end
-  path = vim.fs.normalize(path, { plain = true })
+  path = util.literal_path(path)
+  if not path then return nil, "Cannot resolve the image directory." end
   if not vim.tbl_contains(formats, vim.fn.fnamemodify(path, ":e"):lower()) then
     return nil, "Choose a raster image (PNG, JPEG, GIF, WebP, BMP, TIFF, AVIF, HEIC or ICO)."
   end

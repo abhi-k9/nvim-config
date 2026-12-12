@@ -24,9 +24,10 @@
 -- and realpath-resolved up front: %TEMP% is often an 8.3 short name
 -- (C:\Users\JOHNDO~1\...) and macOS $TMPDIR sits behind the /var ->
 -- /private/var symlink, while getcwd() reports the long / resolved path.
+local settings = require("config.settings")
 local suppressed_dirs = {}
 do
-  local configured = require("config.settings").get("sessions.suppressed_dirs")
+  local configured = settings.string_list("sessions.suppressed_dirs", nil, true)
   local is_win = vim.fn.has("win32") == 1
   local function add(p)
     if not p or p == "" then return end
@@ -36,7 +37,7 @@ do
     if configured == nil then
       p = vim.fn.expand(p)
     else
-      p = require("config.settings").resolve(function()
+      p = settings.resolve(function()
         return p
       end)
     end
@@ -50,7 +51,6 @@ do
     end
   end
   if configured ~= nil then
-    assert(type(configured) == "table", "sessions.suppressed_dirs must be a list")
     for _, path in ipairs(configured) do
       add(path)
     end
@@ -111,8 +111,8 @@ return {
     preserve_buffer_on_restore = function(buf)
       return vim.bo[buf].modified
     end,
-    auto_save = require("config.settings").get("sessions.auto_save", true),
-    auto_restore = require("config.settings").get("sessions.auto_restore", true),
+    auto_save = settings.boolean("sessions.auto_save", true, false),
+    auto_restore = settings.boolean("sessions.auto_restore", true, false),
     args_allow_files_auto_save = session_policy.has_work_to_save,
     -- Don't auto-restore in the home directory or a temp dir; restoring a
     -- random session because you ran `nvim` with no args is annoying. The

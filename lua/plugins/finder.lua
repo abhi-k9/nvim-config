@@ -264,7 +264,7 @@ return {
       {
         "<leader>fB",
         function()
-          if require("config.settings").get("sessions.global_buffers", false) then
+          if require("config.settings").boolean("sessions.global_buffers", false) then
             require("telescope.builtin").buffers()
           else
             local ok, scope = pcall(require("telescope").load_extension, "scope")

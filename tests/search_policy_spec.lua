@@ -295,6 +295,32 @@ describe("search and session policies", function()
     assert.same({}, vim.api.nvim_get_autocmds({ group = "user_neotree_dir" }))
   end)
 
+  it("disables invalid automatic session options and retains default suppression", function()
+    local path = previous .. "/lua/plugins/session.lua"
+    local defaults = dofile(path).opts
+    assert.is_true(defaults.auto_save)
+    assert.is_true(defaults.auto_restore)
+    for _, value in ipairs({ '"false"', "null", "0" }) do
+      local file = root .. "/local.json"
+      vim.fn.writefile({
+        ('{"sessions":{"auto_save":%s,"auto_restore":%s,"suppressed_dirs":%s}}'):format(
+          value,
+          value,
+          value
+        ),
+      }, file)
+      assert.is_true(Settings.load(file))
+      local opts = dofile(path).opts
+      assert.is_false(opts.auto_save)
+      assert.is_false(opts.auto_restore)
+      assert.same(defaults.suppressed_dirs, opts.suppressed_dirs)
+    end
+    for _, bad in ipairs({ { disabled = true }, { "/a", 1 }, { "" } }) do
+      Settings.configure({ sessions = { suppressed_dirs = bad } })
+      assert.same(defaults.suppressed_dirs, dofile(path).opts.suppressed_dirs)
+    end
+  end)
+
   it("supports manual sessions, empty suppression and independent save thresholds", function()
     Settings.configure({
       sessions = {

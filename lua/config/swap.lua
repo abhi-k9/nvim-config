@@ -6,17 +6,7 @@ local M = {}
 -- A confirmation can stay open while another editor creates, replaces or
 -- updates a swap. Compare both identity and contents' metadata afterward;
 -- checking only the inode misses an in-place update of recovery data.
-function M.same_swap_file(before, after)
-  return before
-    and after
-    and before.type == "file"
-    and after.type == "file"
-    and before.dev == after.dev
-    and before.ino == after.ino
-    and before.size == after.size
-    and before.mtime.sec == after.mtime.sec
-    and before.mtime.nsec == after.mtime.nsec
-end
+M.same_swap_file = Util.same_file_version
 
 -- Neovim stores at most 39 hostname bytes in the swap header and compares
 -- them case-insensitively. A PID is meaningful only on that same host;
@@ -55,16 +45,11 @@ local function swap_dirs(file)
       or (vim.fn.has("win32") == 1 and dir:sub(1, 2) == ".\\")
     then
       -- Both option values and resolved filenames are already expanded by Neovim.
-      dir = file
-        and vim.fs.normalize(
-          Util.join_relative(vim.fs.dirname(file), vim.fs.normalize(dir, { plain = true })),
-          { plain = true }
-        )
+      dir = file and Util.join_relative(vim.fs.dirname(file), dir)
     elseif dir == "" then
-      dir = vim.fs.normalize(vim.fn.getcwd(), { plain = true })
-    else
-      dir = vim.fs.normalize(dir, { plain = true })
+      dir = vim.fn.getcwd()
     end
+    if dir then dir = Util.literal_path(dir, true) end
     if dir then
       -- Keep the existing share spelling in inventory output. Unlike a
       -- drive root, a UNC share is still absolute without a final slash.
@@ -101,7 +86,8 @@ local function expand_home(p)
 end
 
 local function norm(p)
-  p = vim.fs.normalize(expand_home(p or ""), { plain = true })
+  p = Util.literal_path(expand_home(p or ""))
+  if not p then return nil end
   if vim.fn.has("win32") == 1 then p = p:lower() end
   return p
 end
@@ -129,6 +115,7 @@ end
 -- Every swap in the 'directory' dirs whose recorded fname is this path.
 function M.swaps_for(path)
   local want, found = norm(path), {}
+  if not want then return found end
   each_swap(swap_dirs(path), function(swap, info)
     if not info.error and info.fname and norm(info.fname) == want then found[#found + 1] = swap end
   end)

@@ -1,0 +1,57 @@
+name: Package draft release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag on the tested main commit
+        type: string
+        required: true
+      draft_id:
+        description: Numeric ID of the empty GitHub release draft
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    if: github.repository == 'abhi-k9/nvim-config' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag }}
+      DRAFT_ID: ${{ inputs.draft_id }}
+    steps:
+      # Fetch the public tag without credentials. Do not run project code in
+      # a job that can upload assets. Compare the extracted tree with Git.
+      - name: Verify the tag and package the exact workflow commit
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$ ]]
+          [[ "$DRAFT_ID" =~ ^[0-9]+$ ]]
+          git init -q
+          git fetch --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$TAG"
+          test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$GITHUB_SHA"
+          git checkout --quiet --detach "$GITHUB_SHA"
+          git archive --format=zip --prefix=nvim/ -o "$RUNNER_TEMP/nvim-config.zip" HEAD
+          unzip -q "$RUNNER_TEMP/nvim-config.zip" -d "$RUNNER_TEMP/verified"
+          diff -qr --exclude=.git . "$RUNNER_TEMP/verified/nvim"
+          cd "$RUNNER_TEMP"
+          sha256sum nvim-config.zip | tee nvim-config.zip.sha256
+      - name: Upload only to the matching empty draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/$DRAFT_ID" |
+            jq -e --arg tag "$TAG" --arg sha "$GITHUB_SHA" \
+              '.draft and .tag_name == $tag and .target_commitish == $sha and (.assets | length) == 0'
+          cd "$RUNNER_TEMP"
+          gh release upload "$TAG" nvim-config.zip nvim-config.zip.sha256 --repo "$GITHUB_REPOSITORY"

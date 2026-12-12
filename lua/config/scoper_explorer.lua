@@ -74,32 +74,41 @@ end
 local function capture()
   local scoper = package.loaded.scoper
   if cached and owner == scoper then return cached end
-  owner, cached = scoper, {}
+  -- A provider can emit ScoperChanged synchronously, even during matcher
+  -- construction. The placeholder prevents recursive probes and identifies
+  -- this attempt. Never publish helpers from an invalidated capture.
+  local pending = {}
+  owner, cached = scoper, pending
+  local function current()
+    return cached == pending and package.loaded.scoper == scoper
+  end
   if
     type(scoper) ~= "table"
     or type(scoper.snapshot) ~= "function"
     or type(scoper.matcher) ~= "function"
   then
-    return cached
+    return pending
   end
   local ok, snapshot = pcall(scoper.snapshot)
   if
     not ok
+    or not current()
     or type(snapshot) ~= "table"
     or not snapshot.enabled
     or type(snapshot.root) ~= "string"
   then
-    return cached
+    return pending
   end
   local matched, matcher = pcall(scoper.matcher, snapshot.root)
-  if matched and type(matcher) == "function" then
-    cached = { root = snapshot.root, scope = snapshot.scope, matches = matcher }
-    if type(scoper.excluded_directory_matcher) == "function" then
-      local ok_dir, excluded = pcall(scoper.excluded_directory_matcher, snapshot.root)
-      if ok_dir and type(excluded) == "function" then cached.excluded_directory = excluded end
-    end
+  if not matched or not current() or type(matcher) ~= "function" then return pending end
+  local result = { root = snapshot.root, scope = snapshot.scope, matches = matcher }
+  if type(scoper.excluded_directory_matcher) == "function" then
+    local ok_dir, excluded = pcall(scoper.excluded_directory_matcher, snapshot.root)
+    if not current() then return pending end
+    if ok_dir and type(excluded) == "function" then result.excluded_directory = excluded end
   end
-  return cached
+  cached = result
+  return result
 end
 
 local function path_key(path)
@@ -117,8 +126,25 @@ local function related_tree_key(scope, tree)
     local path, base = path_key(tree), scope.root_key
     local related = path == base or path:sub(1, #base + 1) == base .. "/"
     scope.tree, scope.tree_key = tree, related and path or nil
+    scope.prefix = tree .. "/"
   end
   return scope.tree_key
+end
+
+-- Most directory rows use the exact tree prefix. A real child component
+-- with no parent steps cannot be the root. Fall back to the full comparison
+-- for alternate separators, case, dot segments or a different spelling.
+local function tree_root(scope, path, tree_path)
+  if path == scope.tree then return true end
+  local offset = #scope.prefix + 1
+  if
+    path:find(scope.prefix, 1, true) == 1
+    and not path:find("..", offset, true)
+    and path:find("[^./\\]", offset)
+  then
+    return false
+  end
+  return path_key(path) == tree_path
 end
 
 -- Only prune proven exclusions. Keep the tree root and uncertain directories so
@@ -132,7 +158,7 @@ local function filter_items(items, scope, tree_path)
       if item.type == "file" then
         keep = scope.matches(path) ~= false
       elseif item.type == "directory" and scope.excluded_directory then
-        keep = path_key(path) == tree_path or not scope.excluded_directory(path)
+        keep = tree_root(scope, path, tree_path) or not scope.excluded_directory(path)
       end
     end
     if keep then

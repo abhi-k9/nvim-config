@@ -108,6 +108,34 @@ job for live clangd reloads and CodeLLDB launches with a PDB. The **stress**
 checkbox adds 25 UI lifecycle cycles. See the [native checks guide](ci-troubleshooting.md#manual-native-smoke-and-stress-checks)
 for the job limits and local UI command.
 
+### Measure Scoper explorer filtering
+
+Use a trusted earlier adapter from this repository. The comparison runs both
+versions with the same pinned Scoper matcher and a disposable project.
+
+```sh
+baseline=$(mktemp)
+git show v2026.12.12:lua/config/scoper_explorer.lua > "$baseline"
+nvim --headless --noplugin -u NONE -i NONE -l tests/manual/scoper_explorer.lua "$baseline"
+rm "$baseline"
+```
+
+The fixture compares all 4,501 retained rows from 5,001 directory entries.
+After six warm-ups, 40 paired runs alternate the order and report median,
+p95, range and normalization calls. Timings exclude plugin installation,
+directory scans and screen drawing.
+
+### Package a release
+
+After CI passes, create and push an annotated version tag on the tested
+`main` commit. Create an empty release draft for that tag with the full
+commit SHA as its target. Run **Package draft release** from `main` with
+the tag and the numeric draft ID. The workflow checks that the tag, draft
+target and workflow commit agree, compares the extracted files with Git,
+and uploads the archive and checksum. It leaves publication to the maintainer.
+Verify both downloads using the [installation guide](../workflows/install-update-uninstall.md#install-from-a-zip)
+before publishing. A partial upload needs inspection before retrying.
+
 ### Enforcement: CI + pre-commit hook
 
 These checks are now *enforced*, not just available:

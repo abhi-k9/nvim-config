@@ -449,13 +449,18 @@ restore hook after a successful write. A failed mid-session save can leave
 the panels closed while the debuggee continues running.
 
 `sessions.auto_save` and `auto_restore` default to `true`. Set both to `false`
-for manual sessions; `:AutoSession save`, `restore`, `search` and `delete` still
-work. Auto-session continues to name sessions by its own cwd contract; ordinary
+for manual sessions. Use JSON booleans without quotes. A string such as
+`"false"` or a JSON `null` warns and disables the affected automatic action.
+Invalid `sessions.global_buffers` values keep tab-local buffers.
+`:AutoSession save`, `restore`, `search` and `delete` still work.
+Auto-session continues to name sessions by its own cwd contract; ordinary
 search and Scoper root policies do not rename sessions.
 
 By default the exact home, Downloads, configured temporary directory paths and
 filesystem root are suppressed. Their subdirectories are not automatically
-suppressed. `sessions.suppressed_dirs` replaces this list; `{}` clears it.
+suppressed. Set `sessions.suppressed_dirs` to a list of non-empty path strings
+to replace these defaults. Use `{}` in Lua or `[]` in JSON to clear them.
+An invalid list warns and retains the defaults.
 The config resolves entries relative to the global working directory, expands a
 leading `~`, and prepares realpath/native-separator variants. Supply absolute
 paths when registering preferences for several projects. The backend then applies

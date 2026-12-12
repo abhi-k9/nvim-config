@@ -13,6 +13,11 @@ internet connection. Check `nvim --version` and `git --version` in the terminal
 you plan to use. Add ripgrep (`rg`) for project text search. Compilers, language
 servers and debug adapters can wait until you need them.
 
+For a packaged install, download [nvim-config.zip](https://github.com/abhi-k9/nvim-config/releases/latest/download/nvim-config.zip)
+and its [SHA-256 checksum](https://github.com/abhi-k9/nvim-config/releases/latest/download/nvim-config.zip.sha256).
+[Verify and extract the archive](docs/workflows/install-update-uninstall.md#install-from-a-zip)
+before starting Neovim. The archive includes the lockfile. Plugins install separately.
+
 **Already use Neovim?** Try this [side by side with your current config](docs/workflows/install-update-uninstall.md#try-it-next-to-your-current-config)
 or [back up your existing installation](docs/workflows/install-update-uninstall.md#if-the-config-folder-already-contains-files).
 The clone commands below expect an empty or unused destination. For a machine
