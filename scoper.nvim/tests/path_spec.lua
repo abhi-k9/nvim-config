@@ -37,6 +37,13 @@ describe("path.normalize", function()
     assert.equals(literal, Path.normalize(literal))
   end)
 
+  it("expands home independently of environment variables and keeps tilde names literal", function()
+    local home = Path.normalize(assert(vim.uv.os_homedir()))
+    assert.equals(home, Path.normalize("~"))
+    assert.equals(Path.absolute("$HOME/a.c", home), Path.normalize("~/$HOME/a.c"))
+    assert.equals("~draft/a.c", Path.normalize("~draft/a.c", { expand_env = true }))
+  end)
+
   it("collapses redundant separators and . segments", function()
     assert.equals("/foo/bar", Path.normalize("/foo//./bar"))
   end)

@@ -38,7 +38,7 @@ end
 
 -- ---------------------------------------------------------------------------
 -- Normalize a single path to canonical form. vim.fs.normalize does the
--- work (~ expansion, backslash → slash, "." / ".." collapse, redundant
+-- work (backslash → slash, "." / ".." collapse, redundant
 -- slashes, device and UNC prefix parsing); on top of it:
 --   * Windows device prefixes are dropped: //?/C:/x → c:/x, //?/UNC/s/x → //s/x
 --   * the drive letter is lower-cased on Windows
@@ -68,19 +68,22 @@ end
 function M.normalize(path, opts)
   if not path or path == "" then return "" end
 
-  if not (opts and opts.expand_env) then
+  local expand = opts and opts.expand_env == true
+  if not expand then
     local absolute = plain_absolute(path)
     if absolute then return absolute end
   end
 
-  -- Neovim also expands the tilde in literal names such as "~draft".
-  if path:sub(1, 1) == "~" and #path > 1 and path:sub(2, 2) ~= "/" then
-    if not M.is_windows or path:sub(2, 2) ~= "\\" then path = "./" .. path end
+  -- Scoper accepts ~/ even in paths where $NAME must stay literal.
+  if path:sub(1, 1) == "~" then
+    local sep = path:sub(2, 2)
+    if sep == "" or sep == "/" or (M.is_windows and sep == "\\") then
+      path = vim.fs.abspath(path)
+    elseif expand then
+      path = "./" .. path -- Shield literal ~draft during environment expansion.
+    end
   end
-  path = vim.fs.normalize(path, {
-    expand_env = (opts and opts.expand_env) == true,
-    win = M.is_windows,
-  })
+  path = vim.fs.normalize(path, { plain = not expand, win = M.is_windows })
 
   if M.is_windows then
     path = path:gsub("^//[?.]/[Uu][Nn][Cc]/", "//"):gsub("^//[?.]/(%a:)", "%1")
