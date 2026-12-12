@@ -46,6 +46,10 @@ describe("session replacement", function()
       assert(layout() == "A|B")
       return
     end
+    if operation == "delete" then
+      vim.cmd("AutoSession delete " .. name)
+      return
+    end
     if operation == "collision" then
       vim.cmd.edit("C")
       assert(not session.save_session(name .. "x"))
@@ -250,6 +254,23 @@ describe("session replacement", function()
     vim.fn.writefile(original, base .. "x.vim")
     finish(spawn("collision"))
     assert.same(original, vim.fn.readfile(base .. ".vim"))
+    assert.same(original, vim.fn.readfile(base .. "x.vim"))
+  end)
+
+  it("protects adjacent sessions with alternate SessionLoad spacing", function()
+    local base = dir .. "/sessions/Example"
+    local legacy = { "let SessionLoad=1", "unlet SessionLoad" }
+    vim.fn.writefile(legacy, base .. "x.vim")
+    finish(spawn("collision"))
+    assert.same(legacy, vim.fn.readfile(base .. "x.vim"))
+  end)
+
+  it("lets the backend delete a legacy layout without deleting a second layout", function()
+    local base = dir .. "/sessions/Example"
+    local original = vim.fn.readfile(base .. ".vim")
+    vim.fn.writefile(original, base .. "x.vim")
+    finish(spawn("delete"))
+    assert.equals(0, vim.fn.filereadable(base .. ".vim"))
     assert.same(original, vim.fn.readfile(base .. "x.vim"))
   end)
 

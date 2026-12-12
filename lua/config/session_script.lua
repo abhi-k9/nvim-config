@@ -19,10 +19,12 @@ local function inspect(path, header_only)
     assert(info.type == "file", "Expected a regular session file: " .. path)
     local header = assert(uv.fs_read(fd, 64, 0))
     if header == "" then return false, false end
-    local generated = header:find("^let SessionLoad = 1\r?\n") ~= nil
-      or header == "let SessionLoad = 1"
+    local first = header:match("^[^\r\n]*")
+    -- Preserve the backend's broader SessionLoad marker when deciding
+    -- whether an adjacent file could be someone else's layout.
+    if header_only then return first:find("SessionLoad", 1, true) ~= nil end
     -- Hand-written sessions may have no native footer.
-    if not generated or header_only then return generated, true end
+    if not first:match("^let%s+SessionLoad%s*=%s*1%s*$") then return false, true end
     local tail = assert(uv.fs_read(fd, 1024, math.max(0, info.size - 1024)))
     return true, tail:find("\nunlet SessionLoad\r?\n") ~= nil
   end)
@@ -86,6 +88,8 @@ function M.check_destination(path)
 end
 
 function M.publish(dir, path)
+  -- A private directory keeps in-flight files out of the picker and gives
+  -- concurrent writers distinct staging paths on the destination filesystem.
   local stage = assert(uv.fs_mkdtemp(dir .. ".save-XXXXXX"))
   local file = vim.fs.joinpath(stage, "session.vim")
   local previous = vim.v.this_session
