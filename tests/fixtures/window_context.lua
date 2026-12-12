@@ -9,7 +9,7 @@ local first, second = root .. "/source", root .. "/other"
 vim.fn.mkdir(first, "p")
 vim.fn.mkdir(second, "p")
 local function normalize(path)
-  return vim.fs.normalize(path, { expand_env = false })
+  return vim.fs.normalize(path, { plain = true })
 end
 local function directory(path)
   vim.api.nvim_cmd({ cmd = "lcd", args = { path }, magic = { file = false, bar = false } }, {})

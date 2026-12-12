@@ -10,7 +10,7 @@ describe("debugger customization lifecycle", function()
     old_dap, old_utils = package.loaded.dap, package.loaded["dap.utils"]
     old_pause = vim.g.dap_pause_pick_thread
     vim.g.dap_pause_pick_thread = nil
-    previous, base = vim.fn.getcwd(), vim.fs.normalize(vim.fn.tempname(), { expand_env = false })
+    previous, base = vim.fn.getcwd(), vim.fs.normalize(vim.fn.tempname(), { plain = true })
     vim.fn.mkdir(base, "p")
     dap = {
       adapters = {},
@@ -182,6 +182,17 @@ describe("debugger customization lifecycle", function()
     end, "debug.launch_file must return a path or false")
   end)
 
+  it("expands a home prefix but keeps tilde names and environment variables literal", function()
+    Settings.configure({ debug = { launch_file = "~draft/$HOME/launch.json" } })
+    assert.equals(base .. "/~draft/$HOME/launch.json", module.launch_file(base))
+    Settings.configure({ debug = { launch_file = "~/$HOME/launch.json" } })
+    local home = assert(vim.uv.os_homedir())
+    assert.equals(
+      vim.fs.normalize(home .. "/$HOME/launch.json", { plain = true }),
+      module.launch_file(base)
+    )
+  end)
+
   it("preserves the double separator when joining a launch file to a share root", function()
     assert.equals("//server/share/.vscode/launch.json", module.launch_file("//server/share/"))
   end)
@@ -193,7 +204,7 @@ describe("debugger customization lifecycle", function()
       [[\\server\share\debug files\launch.json]],
     }) do
       Settings.configure({ debug = { root = base, launch_file = path } })
-      assert.equals(vim.fs.normalize(path, { expand_env = false }), module.launch_file())
+      assert.equals(vim.fs.normalize(path, { plain = true }), module.launch_file())
     end
   end)
 

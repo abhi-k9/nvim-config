@@ -94,16 +94,14 @@ local function path_for(path)
   if windows and path:match("^%a:") and not path:match("^%a:[/\\]") then
     return nil, "Use a fully qualified Windows image path; drive-relative paths are ambiguous."
   end
-  if path:sub(1, 2) == "~/" or windows and path:sub(1, 2) == "~\\" then
-    path = (vim.uv.os_homedir() or "~") .. path:sub(2)
-  end
+  local util = require("config.util")
+  path = util.expand_home(path)
   -- nvim_win_call switches the editor window without changing the process cwd.
   local windows_path = windows and (path:sub(1, 1) == "\\" or path:match("^%a:"))
   if path:sub(1, 1) ~= "/" and not windows_path then
-    local cwd = vim.fs.normalize(vim.fn.getcwd(0, 0), { expand_env = false })
-    path = cwd:gsub("/$", "") .. "/" .. path
+    path = util.join_relative(vim.fn.getcwd(0, 0), path)
   end
-  path = vim.fs.normalize(vim.fs.abspath(path), { expand_env = false })
+  path = vim.fs.normalize(path, { plain = true })
   if not vim.tbl_contains(formats, vim.fn.fnamemodify(path, ":e"):lower()) then
     return nil, "Choose a raster image (PNG, JPEG, GIF, WebP, BMP, TIFF, AVIF, HEIC or ICO)."
   end
@@ -297,7 +295,7 @@ function M.open(path, force_external)
   local detected = guarded("terminal detection failed", function()
     if not api.supports_terminal() then return fail("terminal does not support Kitty graphics") end
     -- Private, fresh names preserve literal paths and invalidate renderer caches.
-    local temp = vim.fs.normalize(vim.fn.tempname(), { expand_env = false })
+    local temp = vim.fs.normalize(vim.fn.tempname(), { plain = true })
     local destination = temp .. "." .. vim.fn.fnamemodify(file, ":e"):lower()
     if vim.fs.normalize(destination) ~= destination then
       return fail("the renderer cannot preserve this temporary directory name")

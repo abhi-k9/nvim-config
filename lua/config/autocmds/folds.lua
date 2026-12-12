@@ -241,7 +241,7 @@ vim.api.nvim_create_autocmd("VimLeavePre", {
     end
     -- Retire older markers after a successful scan, even if Neovim was
     -- closed for several days. A newer editor may already own a later date.
-    for name, kind in vim.fs.dir(state) do
+    for name, kind in vim.fs.dir(state, { plain = true }) do
       if kind == "file" and name < today and name:match("^%d%d%d%d%-%d%d%-%d%d$") then
         vim.uv.fs_unlink(state .. "/" .. name)
       end

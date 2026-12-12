@@ -29,7 +29,7 @@ describe("swap directory option decoding", function()
   end)
 
   local function normalized(path)
-    return (vim.fs.normalize(path, { expand_env = true }):gsub("[/\\]+$", ""))
+    return (vim.fs.normalize(path):gsub("[/\\]+$", ""))
   end
 
   local function directories(value)
@@ -89,7 +89,7 @@ describe("swap directory option decoding", function()
 
   it("keeps the buffer directory literal when looking for file-relative swaps", function()
     vim.env.NVIM_SWAP_LITERAL = "expanded"
-    local parent = vim.fs.normalize(root, { expand_env = false }) .. "/$NVIM_SWAP_LITERAL"
+    local parent = vim.fs.normalize(root, { plain = true }) .. "/$NVIM_SWAP_LITERAL"
     vim.fn.mkdir(parent, "p")
     local buf = vim.api.nvim_create_buf(true, false)
     created[#created + 1] = buf

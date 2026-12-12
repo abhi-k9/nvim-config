@@ -44,7 +44,7 @@ end
 local ok, err = xpcall(function()
   local settings = require("config.settings")
   local normal = function(path)
-    return vim.fs.normalize(path, { expand_env = false })
+    return vim.fs.normalize(path, { plain = true })
   end
   local current_drive = vim.fn.getcwd(-1, -1):match("^%a:")
   assert(current_drive, "Windows fixture needs a drive-qualified working directory")

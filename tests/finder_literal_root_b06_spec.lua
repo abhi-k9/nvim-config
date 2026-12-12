@@ -8,7 +8,7 @@ describe("finder mapping project roots", function()
   }
 
   before_each(function()
-    root = vim.fs.normalize(vim.fn.tempname(), { expand_env = false })
+    root = vim.fs.normalize(vim.fn.tempname(), { plain = true })
     for _, name in ipairs({ "$B06_PROJECT", "other", "price$" }) do
       vim.fn.mkdir(root .. "/" .. name, "p")
     end

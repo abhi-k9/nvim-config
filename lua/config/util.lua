@@ -29,6 +29,19 @@ function M.join_relative(base, path)
   return base .. (separated and "" or "/") .. path
 end
 
+-- Treat only ~ and ~/ as home. Names like ~draft and $HOME are literal.
+function M.expand_home(path)
+  if path:sub(1, 1) ~= "~" then return path end
+  local sep = path:sub(2, 2)
+  if sep ~= "" and sep ~= "/" and not (sep == "\\" and vim.fn.has("win32") == 1) then
+    return path
+  end
+  local home = vim.uv.os_homedir()
+  if not home then return path end
+  if sep == "" then return home end
+  return M.join_relative(home, path:sub(3))
+end
+
 -- Pick the buffer a window should land on when its current buffer goes
 -- away. `excluded` is a set (bufnr -> true) of buffers that must not be
 -- chosen — for a single delete that's just the dying buffer, for a bulk

@@ -2,7 +2,7 @@
 vim.opt.rtp:prepend(vim.fn.getcwd())
 vim.opt.rtp:prepend(assert(arg[1], "pass the Scope checkout path"))
 local function normal(path)
-  return vim.fs.normalize(path, { expand_env = false })
+  return vim.fs.normalize(path, { plain = true })
 end
 local root = normal(vim.fn.tempname() .. " session $NVIM_SCOPE_LITERAL % #")
 vim.fn.mkdir(root, "p")

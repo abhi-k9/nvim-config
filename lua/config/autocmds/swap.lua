@@ -298,10 +298,10 @@ do
         dir = file
           and vim.fs.normalize(
             Util.join_relative(vim.fs.dirname(file), vim.fs.normalize(dir)),
-            { expand_env = false }
+            { plain = true }
           )
       elseif dir == "" then
-        dir = vim.fs.normalize(vim.fn.getcwd(), { expand_env = false })
+        dir = vim.fs.normalize(vim.fn.getcwd(), { plain = true })
       else
         dir = vim.fs.normalize(dir)
       end
@@ -325,10 +325,8 @@ do
   end
 
   -- Swap files record a path under your home folder as `~user/…`
-  -- (:h usr_11.txt), and vim.fs.normalize expands only a bare leading `~`,
-  -- so the `~user` prefix is expanded first. $HOME, not uv.os_homedir():
-  -- Neovim abbreviates with $HOME, while libuv prefers USERPROFILE on
-  -- Windows.
+  -- (:h usr_11.txt). Match the current user explicitly and use $HOME as
+  -- Neovim does when abbreviating. Libuv prefers USERPROFILE on Windows.
   local function expand_home(p)
     local user = vim.pesc(vim.uv.os_get_passwd().username)
     local rest = p:match("^~" .. user .. "([/\\].*)$") or p:match("^~([/\\].*)$")
@@ -336,7 +334,7 @@ do
   end
 
   local function norm(p)
-    p = vim.fs.normalize(expand_home(p or ""), { expand_env = false })
+    p = vim.fs.normalize(expand_home(p or ""), { plain = true })
     if vim.fn.has("win32") == 1 then p = p:lower() end
     return p
   end
@@ -370,10 +368,11 @@ do
   vim.api.nvim_create_user_command("SwapDelete", function(cmd)
     local targets
     if cmd.args ~= "" then
-      -- NOTE: not vim.fn.expand() — a swap path is full of '%' from the
-      -- dir// mangling, and expand() would treat each '%' as "current
-      -- file name". vim.fs.normalize handles '~'; ':p' makes it absolute.
-      targets = { vim.fn.fnamemodify(vim.fs.normalize(cmd.args, { expand_env = false }), ":p") }
+      -- Keep the % separators from dir// mangling and any $NAME literal.
+      local path = vim.fs.normalize(Util.expand_home(cmd.args), { plain = true })
+      -- Prevent :p from interpreting a literal ~name as another user's home.
+      if path:sub(1, 1) == "~" then path = "./" .. path end
+      targets = { vim.fn.fnamemodify(path, ":p") }
     else
       local path = vim.api.nvim_buf_get_name(0)
       if path == "" then

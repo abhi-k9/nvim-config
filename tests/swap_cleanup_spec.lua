@@ -69,6 +69,27 @@ describe("swap cleanup revalidates confirmed targets", function()
     assert.is_not_nil(vim.uv.fs_stat(path))
   end)
 
+  it("keeps a leading tilde in a relative swap filename literal", function()
+    local name = "~draft.swp"
+    local literal = dir .. "/" .. name
+    vim.fn.writefile({ "fixture" }, literal)
+    local cwd, homedir = vim.fn.getcwd(), vim.uv.os_homedir
+    vim.cmd.cd(dir)
+    vim.uv.os_homedir = function()
+      return dir .. "/home"
+    end
+    local ok, err = pcall(
+      vim.api.nvim_cmd,
+      { cmd = "SwapDelete", bang = true, args = { name } },
+      {}
+    )
+    vim.uv.os_homedir = homedir
+    vim.cmd.cd(cwd)
+    assert.is_true(ok, tostring(err))
+    assert.is_nil(vim.uv.fs_stat(literal))
+    assert.is_not_nil(vim.uv.fs_stat(path))
+  end)
+
   it("still removes an unchanged clean leftover", function()
     assert.equals("clean", swap.inventory()[1].kind)
     vim.cmd("SwapClean")

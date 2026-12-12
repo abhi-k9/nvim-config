@@ -96,7 +96,7 @@ end
 
 local function path_key(path)
   local windows = vim.fn.has("win32") == 1
-  local key = vim.fs.normalize(path, { expand_env = false, win = windows }):gsub("/+$", "")
+  local key = vim.fs.normalize(path, { plain = true, win = windows }):gsub("/+$", "")
   return windows and key:lower() or key
 end
 

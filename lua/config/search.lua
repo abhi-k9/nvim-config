@@ -145,8 +145,8 @@ end
 -- even absolute prefills are made relative again by its pinned path parser.
 -- Refuse a non-current root rather than imply durable cwd confinement.
 function M.replace_accepts_root(root, cwd)
-  cwd = vim.fs.normalize(cwd, { expand_env = false })
-  local selected = vim.fs.normalize(root, { expand_env = false })
+  cwd = vim.fs.normalize(cwd, { plain = true })
+  local selected = vim.fs.normalize(root, { plain = true })
   if vim.fn.has("win32") == 1 then
     cwd, selected = cwd:lower(), selected:lower()
   end

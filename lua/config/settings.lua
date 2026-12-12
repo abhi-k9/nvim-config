@@ -38,9 +38,8 @@ local function absolute(path, base)
   -- Do not expand $NAME, %, # or a literal POSIX backslash in real paths.
   local windows = vim.fn.has("win32") == 1
   if windows then path = path:gsub("\\", "/") end
-  if path == "~" or path:sub(1, 2) == "~/" then
-    path = (vim.uv.os_homedir() or "~") .. path:sub(2)
-  end
+  local util = require("config.util")
+  path = util.expand_home(path)
   if windows and path:match("^%a:") and not path:match("^%a:[/\\]") then
     error("Use a fully qualified Windows root; drive-relative paths are ambiguous: " .. path)
   end
@@ -51,8 +50,8 @@ local function absolute(path, base)
   end
   local is_absolute = path:sub(1, 1) == "/"
     or windows and (path:match("^%a:[/\\]") or path:sub(1, 2) == "\\\\")
-  if not is_absolute then path = require("config.util").join_relative(base, path) end
-  return vim.fs.normalize(path, { expand_env = false })
+  if not is_absolute then path = util.join_relative(base, path) end
+  return vim.fs.normalize(path, { plain = true })
 end
 
 local function key(path, cwd)

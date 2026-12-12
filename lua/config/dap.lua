@@ -22,11 +22,12 @@ function M.launch_file(root)
   if type(path) == "function" then path = path(root, vim.api.nvim_get_current_buf()) end
   if path == false then return nil end
   assert(type(path) == "string" and path ~= "", "debug.launch_file must return a path or false")
-  path = vim.fs.normalize(path, { expand_env = false })
-  if path:sub(1, 1) ~= "/" and not path:match("^%a:[/\\]") and path:sub(1, 2) ~= "\\\\" then
-    path = require("config.util").join_relative(root, path)
+  local util = require("config.util")
+  path = vim.fs.normalize(util.expand_home(path), { plain = true })
+  if path:sub(1, 1) == "/" or path:match("^%a:[/\\]") or path:sub(1, 2) == "\\\\" then
+    return path
   end
-  return vim.fs.normalize(path, { expand_env = false })
+  return vim.fs.normalize(util.join_relative(root, path), { plain = true })
 end
 
 function M.hover()

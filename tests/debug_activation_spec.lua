@@ -1,7 +1,7 @@
 describe("debugger first activation", function()
   it("applies local policies before real nvim-dap providers and fallbacks activate", function()
     local Settings = require("config.settings")
-    local root = vim.fs.normalize(vim.fn.tempname(), { expand_env = false })
+    local root = vim.fs.normalize(vim.fn.tempname(), { plain = true })
     local old_pause = vim.g.dap_pause_pick_thread
     vim.fn.mkdir(root, "p")
     vim.fn.writefile({
@@ -53,8 +53,7 @@ describe("debugger first activation", function()
     require("lazy.core.loader").load("nvim-dap", { cmd = "spec" })
     local dap = require("dap")
     require("config.dap").setup()
-    local previous, base =
-      vim.fn.getcwd(), vim.fs.normalize(vim.fn.tempname(), { expand_env = false })
+    local previous, base = vim.fn.getcwd(), vim.fs.normalize(vim.fn.tempname(), { plain = true })
     for _, name in ipairs({ "first", "second" }) do
       vim.fn.mkdir(base .. "/" .. name .. "/.vscode", "p")
       vim.fn.writefile({

@@ -12,7 +12,7 @@
 -- Check the pinned backend's interpretation before giving it a literal root.
 local function preserves_root(cwd, expanded, backend)
   local function key(path)
-    path = vim.fs.normalize(path, { expand_env = false })
+    path = vim.fs.normalize(path, { plain = true })
     return vim.fn.has("win32") == 1 and path:lower() or path
   end
   if expanded and key(cwd) == key(expanded) then return true end
