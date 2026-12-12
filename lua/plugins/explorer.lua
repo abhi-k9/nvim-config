@@ -128,8 +128,7 @@ return {
     { "<leader>be", toggle_buffers_view,                desc = "Explorer: buffers / files" },
     -- stylua: ignore end
   },
-  -- Auto-open neo-tree if Neovim is launched with a directory argument
-  -- (e.g. `nvim .`). Without this, you'd get an empty buffer instead.
+  -- Auto-open neo-tree for directory arguments such as `nvim .`.
   init = function()
     local group = vim.api.nvim_create_augroup("user_neotree_dir", { clear = true })
     if not require("config.settings").get("explorer.auto_open", true) then return end

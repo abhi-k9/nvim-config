@@ -56,8 +56,6 @@ return {
     -- stylua: ignore start
     { "zR", function() require("ufo").openAllFolds() end,  desc = "Open all folds" },
     { "zM", function() require("ufo").closeAllFolds() end, desc = "Close all folds" },
-    -- stylua: ignore end
-    -- stylua: ignore start
     { "zr", function() require("ufo").openFoldsExceptKinds() end, desc = "Open folds except certain kinds" },
     { "K",  function()
         -- Peek the folded text under the cursor. Otherwise LSP hover when a

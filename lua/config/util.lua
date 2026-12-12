@@ -13,7 +13,7 @@
 --   * delete_buffers_from_picker — the whole delete action of BOTH buffer
 --     pickers (telescope <C-d>/<M-d>, fzf-lua <C-x>, lua/plugins/finder.lua);
 --     each picker only turns its entries into bufnrs and refreshes its list.
---   * augroup, is_file_buffer, the buffer_menu hook and windows_tar_shim.
+--   * augroup, is_file_buffer, the buffer_menu hook set by ui.lua and windows_tar_shim.
 --
 -- The configured buffer-close mappings, menus and pickers share these helpers.
 -- Normal closes skip unsaved changes; an explicitly forced single close can
@@ -309,12 +309,6 @@ function M.is_file_buffer(buf)
   if name == "" then return false end
   return not name:match("^%a[%w+.-]+://") or name:match("^file://") ~= nil
 end
-
--- ---------------------------------------------------------------------------
--- Buffer tab menu hook. lua/plugins/ui.lua registers the bufferline context
--- menu here once bufferline is set up; <leader>bm (same file) opens it.
--- ---------------------------------------------------------------------------
-M.buffer_menu = nil
 
 -- ---------------------------------------------------------------------------
 -- Windows: make `tar` mean Windows' own bsdtar for Neovim's child processes.

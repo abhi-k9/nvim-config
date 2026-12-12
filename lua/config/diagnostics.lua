@@ -207,7 +207,7 @@ function M.dump(opts)
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
     if vim.api.nvim_buf_is_loaded(buf) then
       local name = vim.api.nvim_buf_get_name(buf)
-      local ts_active = (vim.treesitter.highlighter.active or {})[buf] ~= nil
+      local ts_active = vim.treesitter.highlighter.active[buf] ~= nil
       table.insert(
         out,
         ("- buf %d: %s (ft=%s, lines=%d, ts=%s, big_file=%s)"):format(
