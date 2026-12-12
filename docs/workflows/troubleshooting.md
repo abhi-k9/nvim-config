@@ -265,17 +265,16 @@ only with the intended debugger/support recipient.
 
 ### Preemptive verbose logging
 
-If a hang is reproducible, turn the LSP log level up before triggering
-it. The verbose log captures every JSON-RPC message in and out, which
-makes "what was the server doing when nvim froze?" answerable:
+If a hang is reproducible, enable verbose LSP logging for this session
+before triggering it.
 
 ```vim
-:lua vim.lsp.log.set_level("debug")     " or "trace" for even more
+:lua vim.lsp.log.set_level("debug")
 ```
 
-Setting persists for the session. The log lives at the path printed by
-`:lua print(vim.lsp.log.get_filename())`. Revert with `"warn"` when done —
-debug/trace generates a *lot* of output on big projects.
+Use `"trace"` for full JSON-RPC messages. Once the server writes to the log,
+open it with `:log lsp`. Run `:lua vim.lsp.log.set_level("warn")` when done.
+Verbose logs can grow quickly and contain source code.
 
 Neovim's own low-level log (rare; useful when nvim itself crashes before
 reaching Lua) is `stdpath('log')/nvim.log` — `%LOCALAPPDATA%\nvim-data\logs\nvim.log`

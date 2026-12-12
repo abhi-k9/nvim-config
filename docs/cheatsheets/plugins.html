@@ -129,13 +129,13 @@
 <div class="card">
   <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2>LSP <span class="note">nvim-lspconfig + fidget</span></h2></div>
   <table>
-    <tr class="divider"><td colspan="2">Ex commands <span class="note">Neovim's built-in <code>:lsp</code>; on 0.12 nvim-lspconfig no longer defines the old <code>:Lsp*</code> commands shown in parentheses</span></td></tr>
-    <tr><td><code>:checkhealth vim.lsp</code></td><td>Show clients attached to buffer <span class="note">(was <code>:LspInfo</code>)</span></td></tr>
-    <tr><td><code>:lsp enable &lt;name&gt;</code></td><td>Enable a server for this and future buffers <span class="note">(was <code>:LspStart</code>)</span></td></tr>
-    <tr><td><code>:lsp stop &lt;name&gt;</code></td><td>Stop the running client; it starts again for the next buffer you open <span class="note">(was <code>:LspStop</code>)</span></td></tr>
-    <tr><td><code>:lsp disable &lt;name&gt;</code></td><td>Stop it <em>and</em> keep it off for future buffers (until <code>:lsp enable</code>)</td></tr>
-    <tr><td><code>:lsp restart &lt;name&gt;</code></td><td>Restart &amp; reattach <span class="note">(was <code>:LspRestart</code>)</span></td></tr>
-    <tr><td><code>:lua vim.cmd.edit(vim.lsp.log.get_filename())</code></td><td>Open LSP log <span class="note">(was <code>:LspLog</code>)</span></td></tr>
+    <tr class="divider"><td colspan="2">Built-in LSP commands</td></tr>
+    <tr><td><code>:checkhealth vim.lsp</code></td><td>Inspect active clients and enabled configurations</td></tr>
+    <tr><td><code>:lsp enable &lt;name&gt;</code></td><td>Enable a server for current and future matching buffers</td></tr>
+    <tr><td><code>:lsp stop &lt;name&gt;</code></td><td>Stop the running client. It can start again on a matching buffer.</td></tr>
+    <tr><td><code>:lsp disable &lt;name&gt;</code></td><td>Stop the client and keep it off until <code>:lsp enable</code></td></tr>
+    <tr><td><code>:lsp restart &lt;name&gt;</code></td><td>Restart and reattach the client</td></tr>
+    <tr><td><code>:log lsp</code></td><td>Open the LSP log once it exists</td></tr>
     <tr class="divider"><td colspan="2">Default requested servers <span class="note">installation depends on platform and prerequisites</span></td></tr>
     <tr><td colspan="2" class="note">lua_ls · bashls · clangd · pyright · ruff · ts_ls · rust_analyzer ·<br>
       jsonls · yamlls · html · cssls · marksman · taplo<br>
@@ -184,7 +184,7 @@
       Full steps: <a href="../getting-started/setup-reference.md#installing-the-tree-sitter-cli">Installing the tree-sitter CLI</a>.
       <code>:checkhealth config</code> flags npm, an old version, or a missing CLI. Compiler on
       Windows: MSVC Build Tools are found automatically; set <code>CC=clang</code> for LLVM.</td></tr>
-    <tr class="divider"><td colspan="2">Incremental selection <span class="note">built into Neovim 0.12</span></td></tr>
+    <tr class="divider"><td colspan="2">Incremental selection <span class="note">built into Neovim</span></td></tr>
     <tr><td colspan="2" class="note">In Visual mode <kbd>an</kbd> grows the selection to the parent node,
       <kbd>in</kbd> shrinks it to a child, and <kbd>]n</kbd> / <kbd>[n</kbd> move it to the next / previous
       node (<code>:h treesitter-incremental-selection</code>). The <code>master</code> branch's
@@ -712,7 +712,7 @@
     </tr>
     <tr>
       <td><code>:lua print(vim.lsp.log.get_filename())</code></td>
-      <td colspan="3">Print the LSP log file path. Open with <code>:lua vim.cmd.edit(vim.lsp.log.get_filename())</code>.</td>
+      <td colspan="3">Print the LSP log file path. Open with <code>:log lsp</code>.</td>
     </tr>
     <tr>
       <td><code>:lua vim.lsp.log.set_level("debug")</code></td>

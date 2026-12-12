@@ -244,26 +244,19 @@ Useful single-plugin variants:
 - `:checkhealth telescope`
 - `:checkhealth vim.lsp`
 
-## Neovim 0.12 features deliberately not enabled
+## Optional built-in features
 
-Recorded here so the decision is easy to revisit:
-
-- **`'autocomplete'`** (0.12): built-in insert-mode completion that pops
-  up as you type, fed by `'complete'` sources including functions. Not
-  used because blink.cmp already provides completion (LSP, snippets,
-  paths, buffer, cmdline, signature help); turning both on would show
-  two menus. To try it instead of blink: disable the blink spec, then
-  `vim.o.autocomplete = true` and set `'complete'` / `'completeopt'`
-  (`:help 'autocomplete'`, `:help ins-autocompletion`).
-- **ui2** (0.12, experimental): a redesigned message and command-line
-  UI (no "Press ENTER" prompts, works well with `cmdheight=0`). Left off
-  because it is marked experimental and changes how every message
-  appears; revisit when it is no longer experimental (`:help ui2`). To
-  try it for a session: `:lua require('vim._core.ui2').enable({})`.
+- Leave **`'autocomplete'`** off while blink.cmp supplies insert-mode
+  completion. Enabling both can show two menus. To try native completion,
+  disable the blink spec, set `vim.o.autocomplete = true` and configure
+  `'complete'` and `'completeopt'` (see `:help ins-autocompletion`).
+- **ui2** changes how Neovim presents messages and the command line.
+  The config leaves this experimental UI off. To try it for one session,
+  run `:lua require('vim._core.ui2').enable({})` (see `:help ui2`).
 
 ### Built-ins that overlap a plugin kept here
 
-| Neovim 0.12 built-in | Plugin kept | Why the plugin stays |
+| Neovim built-in | Plugin kept | Why the plugin stays |
 |----------------------|-------------|----------------------|
 | `:Undotree` (after `:packadd nvim.undotree`) | atone.nvim (`<leader>u`) | Diff preview of each undo state and persistent node marks; the built-in is a plain tree you move through. |
 | `:DiffTool {left} {right}` (after `:packadd nvim.difftool`) | diffview-plus.nvim (`<leader>gd`) | Git-aware: working tree vs index or any revision, file and line-range history, the merge-conflict view. For two plain files or directories `:DiffTool` and `:DiffviewDiffFiles` / `:DiffviewDiffDirs` overlap; either works. |

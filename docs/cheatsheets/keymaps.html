@@ -129,8 +129,8 @@
     <tr><td><kbd class="peach">&lt;</kbd> <kbd class="peach">&gt;</kbd></td><td>Indent, keep selection</td></tr>
     <tr><td><kbd class="peach">&lt;A-j&gt;</kbd> <kbd class="peach">&lt;A-k&gt;</kbd></td><td>Move line / selection down/up (re-indents; a count moves further, e.g. <kbd>3&lt;A-j&gt;</kbd>) <span class="note">normal mode moves the current line; visual mode moves the block; edges no-op. visual <kbd>J</kbd> stays join-lines</span></td></tr>
     <tr><td><kbd class="peach">p</kbd></td><td>Paste without clobbering register</td></tr>
-    <tr><td><kbd class="peach">an</kbd> <kbd class="peach">in</kbd></td><td>Expand / shrink the selection by syntax node <span class="note">Neovim 0.12+ built-in (also after an operator: <kbd>dan</kbd>); treesitter, or LSP selectionRange where no parser is active</span></td></tr>
-    <tr><td><kbd class="peach">]n</kbd> <kbd class="peach">[n</kbd></td><td>Select next / previous sibling node <span class="note">Neovim 0.12+ built-in, Visual mode</span></td></tr>
+    <tr><td><kbd class="peach">an</kbd> <kbd class="peach">in</kbd></td><td>Expand / shrink the selection by syntax node <span class="note">Works after operators too, as in <kbd>dan</kbd>. Uses Tree-sitter or LSP selectionRange when no parser is active.</span></td></tr>
+    <tr><td><kbd class="peach">]n</kbd> <kbd class="peach">[n</kbd></td><td>Select next / previous sibling node <span class="note">Neovim built-in, Visual mode</span></td></tr>
     <tr><td><kbd class="peach">&lt;C-v&gt;</kbd> … <kbd class="peach">I</kbd></td><td>Insert on every selected line <span class="note">needs a BLOCK selection: a mouse drag is characterwise (<kbd>I</kbd> inserts once — standard Vim). Drag then <kbd>&lt;C-v&gt;</kbd>, or <kbd>Alt</kbd>+drag, then <kbd>I</kbd>; or <code>:norm I…</code> on any selection. See vs-to-nvim → Selection.</span></td></tr>
     <tr class="divider"><td colspan="2">Misc</td></tr>
     <tr><td><kbd class="peach">&lt;Esc&gt;</kbd></td><td>Clear hlsearch + close popups <span class="note">LSP hover, signature help, diagnostic floats and gitsigns hunk previews; UI floats (treesitter-context, incline, fidget) stay</span></td></tr>
@@ -200,7 +200,7 @@
     <tr><td><kbd class="yellow">R</kbd></td><td>Treesitter node search (operator-pending / visual)</td></tr>
     <tr><td><kbd class="yellow">&lt;C-s&gt;</kbd></td><td>Toggle flash in <kbd>/</kbd> search</td></tr>
     <tr class="divider"><td colspan="2">nvim-treesitter-textobjects (motion)</td></tr>
-    <tr><td colspan="2" class="note">Incremental selection is built into Neovim 0.12: <kbd>an</kbd> / <kbd>in</kbd> grow / shrink by syntax node, <kbd>]n</kbd> / <kbd>[n</kbd> step to siblings (QoL Editing → Visual).</td></tr>
+    <tr><td colspan="2" class="note">Incremental selection is built into Neovim. <kbd>an</kbd> / <kbd>in</kbd> grow / shrink by syntax node, <kbd>]n</kbd> / <kbd>[n</kbd> step to siblings (QoL Editing → Visual).</td></tr>
     <tr><td><kbd class="yellow">]f</kbd> <kbd class="yellow">[f</kbd></td><td>Next / prev function start</td></tr>
     <tr><td><kbd class="yellow">]k</kbd> <kbd class="yellow">[k</kbd></td><td>Next / prev class start <span class="note">]c/[c left to diff-mode</span></td></tr>
     <tr><td><kbd class="yellow">]a</kbd> <kbd class="yellow">[a</kbd></td><td>Next / prev parameter</td></tr>
@@ -329,8 +329,8 @@
     <tr><td><kbd class="teal">&lt;leader&gt;cd</kbd></td><td>Generate doc comment (neogen) <span class="note">doxygen for C/C++</span></td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;cm</kbd></td><td>Open <code>:Mason</code> <span class="note">install / manage LSP servers, formatters, DAP adapters</span></td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;lh</kbd></td><td>Toggle inlay hints</td></tr>
-    <tr><td><kbd class="teal">&lt;leader&gt;lc</kbd></td><td>Toggle color swatches <span class="note">Neovim 0.12+, servers with document colors (e.g. cssls); on by default</span></td></tr>
-    <tr><td><kbd class="teal">&lt;leader&gt;lt</kbd></td><td>Toggle linked tag editing <span class="note">Neovim 0.12+, servers that support it (e.g. html): editing an opening tag renames its closing tag as you type. On by default; the toggle applies to the whole session</span></td></tr>
+    <tr><td><kbd class="teal">&lt;leader&gt;lc</kbd></td><td>Toggle color swatches <span class="note">On by default for servers with document color support, such as cssls.</span></td></tr>
+    <tr><td><kbd class="teal">&lt;leader&gt;lt</kbd></td><td>Toggle linked tag editing <span class="note">On by default for supporting servers such as html. Editing an opening tag renames its closing tag as you type. The toggle applies to the whole session.</span></td></tr>
     <tr class="divider"><td colspan="2">Diagnostics</td></tr>
     <tr><td><kbd class="teal">]d</kbd> <kbd class="teal">[d</kbd></td><td>Next / prev diagnostic <span class="note">Neovim's built-in maps (<kbd>]D</kbd> / <kbd>[D</kbd> = last / first); the float opens after every jump via <code>vim.diagnostic.config({ jump = { on_jump } })</code>. Its <code>[code]</code> suffix names the clang-tidy check or <code>-W</code> flag</span></td></tr>
     <tr><td><kbd class="teal">]e</kbd> <kbd class="teal">[e</kbd></td><td>Next / previous error in this buffer. Use <kbd>2]e</kbd> to jump forward two errors.</td></tr>

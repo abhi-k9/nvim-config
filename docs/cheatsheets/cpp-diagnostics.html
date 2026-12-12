@@ -244,8 +244,8 @@ Foo* c = <span class="key">new</span> Foo();
         <td class="desc">Code action menu — clang-tidy fix-its (for checks that have one) and clangd's quick fixes. Available actions depend on clangd/check support; if no suitable suppression action is offered, add a targeted <code>// NOLINT(check)</code> comment.</td></tr>
     <tr><td class="code-s"><kbd>&lt;leader&gt;xx</kbd></td>
         <td class="desc">Trouble — full list of diagnostics with sources, jump to any.</td></tr>
-    <tr><td class="code-s"><code>:lua print(vim.lsp.log.get_filename())</code></td>
-        <td class="desc">Path to the LSP log — useful when you need to see what flags clangd received vs what your build emitted.</td></tr>
+    <tr><td class="code-s"><code>:log lsp</code></td>
+        <td class="desc">Open the LSP log to compare the flags clangd received with what the build emitted.</td></tr>
   </table>
 </div>
 

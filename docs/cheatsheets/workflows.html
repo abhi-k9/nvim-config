@@ -199,7 +199,7 @@
     <tr class="divider"><td colspan="2">Add a new language</td></tr>
     <tr><td><span class="step">1</span></td><td>Set <code>tools.servers</code> in <code>local.lua</code> using lspconfig server names; include the existing defaults you want to retain</td></tr>
     <tr><td><span class="step">2</span></td><td>Use <code>lsp.servers.NAME</code> for settings/activation overrides. A parser, formatter and debugger remain separate selections.</td></tr>
-    <tr><td><span class="step">3</span><code>:restart</code></td><td>Eligible tools install when their prerequisites are present. <code>:MasonInstall &lt;pkg&gt;</code> can request a package manually; <code>:checkhealth config</code> explains missing prerequisites.</td></tr>
+    <tr><td><span class="step">3</span><kbd>ZR</kbd></td><td>Eligible tools install when their prerequisites are present. <code>:MasonInstall &lt;pkg&gt;</code> can request a package manually; <code>:checkhealth config</code> explains missing prerequisites.</td></tr>
     <tr><td colspan="2" class="note">Parsers use <code>tools.parsers</code>; additional supported languages may install on first use. Use <code>:TSInstall &lt;lang&gt;</code> for a manual build. See <a href="../configuration/tooling-configuration.md">tool selection and list rules</a>.</td></tr>
     <tr class="divider"><td colspan="2">Daily ops</td></tr>
     <tr><td><kbd class="teal">K</kbd></td><td>Hover docs</td></tr>
@@ -402,7 +402,7 @@
   <table class="wide">
     <tr>
       <td>LSP not attaching</td>
-      <td><code>:checkhealth vim.lsp</code> → check filetype match · open <code>vim.lsp.log.get_filename()</code> · <code>:Mason</code> → is server installed?</td>
+      <td><code>:checkhealth vim.lsp</code> → check filetype match · <code>:log lsp</code> → check server errors · <code>:Mason</code> → is server installed?</td>
       <td>Completion silent</td>
       <td><code>:Lazy</code> → is blink.cmp loaded? · is an LSP attached? · check <code>InsertEnter</code> autocmd fired</td>
     </tr>

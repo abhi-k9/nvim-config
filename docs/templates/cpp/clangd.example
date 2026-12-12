@@ -78,10 +78,7 @@ CompileFlags:
     # (-std=c++20 is pinned for C++ files only, in the last document below.)
   Remove:
     # MSVC-style flags clang doesn't recognise. Trim or extend to match
-    # what your build emits — open the LSP log with
-    # `:lua vim.cmd.edit(vim.lsp.log.get_filename())` to see the actual
-    # rejected flags. (nvim-lspconfig's `:LspLog` is only defined on
-    # Neovim < 0.12, where the built-in `:lsp` command doesn't exist.)
+    # what your build emits. Use `:log lsp` to check which flags clangd rejected.
     - /Zc*
     - /Yu*
     - /Fp*
