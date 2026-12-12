@@ -6,6 +6,28 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-12 — Safer recovery and faster Scoper explorer filtering
+
+### Fixed
+
+- Swap inventory, explicit deletion and image opening follow POSIX symlinks
+  before traversing a parent directory. Deletion shows the recorded source file.
+- Invalid automatic session flags disable the affected action. Malformed
+  directory lists keep the default suppression rules.
+- Fold cleanup respects literal backslashes on POSIX and rechecks views
+  moved aside during a concurrent save.
+- Neo-tree discards a scope capture invalidated during provider callbacks.
+
+### Changed
+
+- Explorer filtering skips redundant path normalization for clear descendants.
+  Workspace reports read search settings once per refresh.
+
+### Docs
+
+- Added release download and checksum instructions, a repeatable Scoper
+  benchmark and a manual workflow for packaging a verified draft.
+
 ## 2026-12-12 — Session recovery, search and test coverage
 
 ### Fixed

@@ -155,6 +155,11 @@ swap from another or unknown host, after confirmation that its owner's
 liveness cannot be checked here. Use it only after verifying that editor
 is closed; `:SwapClean` never forces deletion of these swaps.
 
+Check both the swap path and the original file shown in the confirmation
+when the header is readable. On POSIX, a path containing `..` follows any
+preceding symlinks before moving up a directory. If that parent cannot be
+resolved, deletion stops even with the bang.
+
 ### From a shell, without the config
 
 List swaps with their recorded file name, process ID and whether they
