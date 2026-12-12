@@ -123,6 +123,86 @@ describe("LSP buffer and capability lifecycle", function()
     assert.are.same({ { true, buf } }, hints)
   end)
 
+  it(
+    "tracks late registrations, narrowed selectors and unregistration without reattaching",
+    function()
+      local first = buffer(vim.fn.tempname() .. ".lua", "lua")
+      local second = buffer(vim.fn.tempname() .. ".txt", "text")
+      local c = client()
+      local ctx = { client_id = c.id }
+      local register = vim.lsp.handlers["client/registerCapability"]
+      local unregister = vim.lsp.handlers["client/unregisterCapability"]
+      vim.keymap.set("n", "<leader>lh", "gx", { buf = first, desc = "Previous" })
+      attach(first, c)
+      attach(second, c)
+      local function desc(buf)
+        return vim.api.nvim_buf_call(buf, function()
+          return vim.fn.maparg("<leader>lh", "n", false, true).desc
+        end)
+      end
+      local function change(lang)
+        local reg = {
+          id = "hints",
+          method = "textDocument/inlayHint",
+          registerOptions = { documentSelector = { { language = lang } } },
+        }
+        local result, err = register(nil, { registrations = { reg } }, ctx)
+        assert.equals(vim.NIL, result)
+        assert.is_nil(err)
+      end
+      change("lua")
+      assert.equals("LSP: Toggle inlay hints", desc(first))
+      assert.is_nil(desc(second))
+      require("config.lsp_bindings").setup()
+      assert.equals(register, vim.lsp.handlers["client/registerCapability"])
+      change("text")
+      assert.equals("Previous", desc(first))
+      assert.equals("LSP: Toggle inlay hints", desc(second))
+      unregister(
+        nil,
+        { unregisterations = { { id = "hints", method = "textDocument/inlayHint" } } },
+        ctx
+      )
+      assert.is_nil(desc(second))
+      assert.same({ { true, first }, { true, second } }, hints)
+    end
+  )
+
+  it("keeps dynamic mapping ownership until the last supporting client leaves", function()
+    local buf = buffer(vim.fn.tempname() .. ".lua", "lua")
+    local a, b = client(), client()
+    vim.lsp.get_clients = function()
+      return { a, b }
+    end
+    local reg = {
+      id = "hints",
+      method = "textDocument/inlayHint",
+      registerOptions = { documentSelector = { { language = "lua" } } },
+    }
+    for _, c in ipairs({ a, b }) do
+      attach(buf, c)
+      vim.lsp.handlers["client/registerCapability"](
+        nil,
+        { registrations = { reg } },
+        { client_id = c.id }
+      )
+    end
+    vim.api.nvim_set_current_buf(buf)
+    vim.lsp.handlers["client/unregisterCapability"](
+      nil,
+      { unregisterations = { reg } },
+      { client_id = a.id }
+    )
+    assert.equals("LSP: Toggle inlay hints", vim.fn.maparg("<leader>lh", "n", false, true).desc)
+    vim.keymap.set("n", "<leader>lh", "gx", { buf = buf, desc = "Manual" })
+    vim.lsp.handlers["client/unregisterCapability"](
+      nil,
+      { unregisterations = { reg } },
+      { client_id = b.id }
+    )
+    assert.equals("Manual", vim.fn.maparg("<leader>lh", "n", false, true).desc)
+  end)
+
   it("checks dynamic capabilities against the attaching background buffer", function()
     local target = buffer(vim.fn.tempname() .. ".lua", "lua")
     local other = buffer(vim.fn.tempname() .. ".txt", "text")
