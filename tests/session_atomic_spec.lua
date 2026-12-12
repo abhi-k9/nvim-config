@@ -312,6 +312,21 @@ describe("session replacement", function()
     script_file.check_restore(path)
   end)
 
+  it("keeps both tabs when a write stopped within the native header", function()
+    local path = dir .. "/sessions/Example.vim"
+    local header = "let SessionLoad = 1"
+    local guard = require("config.session_script")
+    for n = 1, #header do
+      vim.fn.writefile({ header:sub(1, n) }, path, "b")
+      assert.has_error(function()
+        guard.check_restore(path)
+      end)
+    end
+    -- A bare :let can succeed after the backend already cleared both tabs.
+    vim.fn.writefile({ "let" }, path, "b")
+    finish(spawn("truncated"))
+  end)
+
   it("rejects a legacy empty session before clearing the current layout", function()
     vim.fn.writefile({}, dir .. "/sessions/Example.vim")
     finish(spawn("empty"))

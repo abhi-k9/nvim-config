@@ -23,6 +23,11 @@ local function inspect(path, header_only)
     -- Preserve the backend's broader SessionLoad marker when deciding
     -- whether an adjacent file could be someone else's layout.
     if header_only then return first:find("SessionLoad", 1, true) ~= nil end
+    -- A torn first line can be valid Vimscript (even a bare :let). Reject
+    -- exact, unterminated prefixes before allowing custom session scripts.
+    if info.size == #first and ("let SessionLoad = 1"):sub(1, #first) == first then
+      return true, false
+    end
     -- Hand-written sessions may have no native footer.
     if not first:match("^let%s+SessionLoad%s*=%s*1%s*$") then return false, true end
     local tail = assert(uv.fs_read(fd, 1024, math.max(0, info.size - 1024)))
