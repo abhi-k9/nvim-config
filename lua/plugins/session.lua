@@ -79,7 +79,7 @@ return {
   config = function(_, opts)
     local session = require("auto-session")
     session.setup(opts)
-    session_policy.attach(session)
+    session_policy.attach(session, require("config.session_store"))
   end,
   keys = {
     -- stylua: ignore start

@@ -114,6 +114,21 @@ not restore a session file from an untrusted source. Save files and keep recover
 data independently of sessions. Restoring a session in a running editor keeps
 modified buffers in memory. You can find hidden edits with `:ls!`.
 
+After a crash, try `:AutoSession restore` (or `:AutoSession restore NAME`
+for a named layout). The last complete `.vim` script survives an interrupted
+overwrite. This protects the layout only. For unsaved text, follow
+[swap recovery](swap-files.md#recover-unsaved-work). A legacy empty session
+is rejected before the current windows close. Rebuild the layout and save it
+again, or restore a trusted backup.
+
+A stopped writer can leave a hidden `.save-*` directory under the sessions
+folder. Close all editors using that folder before removing a leftover directory.
+Do not source staging files. A successful rename replaces only the main script.
+Diffview, ShaDa when enabled per session, and extra commands have separate
+files. A follow-up error can leave them older than the script. Check the error
+and save again after fixing it. A power loss or an interrupted copy on a
+filesystem without atomic replacement still calls for a backup.
+
 - Current project: `<leader>wD` or `:AutoSession delete`.
   Deleting the active session also disables auto-saving for the rest of that
   Neovim instance, so it is not immediately recreated on exit.

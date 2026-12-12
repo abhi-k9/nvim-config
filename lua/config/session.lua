@@ -14,17 +14,25 @@ function M.suppressed(session_name)
     and predicate({ cwd = vim.fn.getcwd(0, 0), session_name = session_name }) == true
 end
 
-function M.attach(session)
+function M.attach(session, store)
   if type(session.save_session) ~= "function" then return false end
   local owned = owners[session]
   if owned and session.save_session == owned.wrapper then return true end
   owned = { original = session.save_session }
   local function wrapper(name, opts, ...)
     if opts and opts.is_autosave and M.suppressed(name) then return false end
+    if store then return store.save(session, name, opts) end
     return owned.original(name, opts, ...)
   end
   owned.wrapper = wrapper
   session.save_session = wrapper
+  if store and type(session.restore_session_file) == "function" then
+    owned.restore = session.restore_session_file
+    owned.guard = function(path, opts)
+      return store.restore(owned.restore, path, opts)
+    end
+    session.restore_session_file = owned.guard
+  end
   owners[session] = owned
   return true
 end
@@ -32,6 +40,9 @@ end
 function M.detach(session)
   local owned = owners[session]
   if owned and session.save_session == owned.wrapper then session.save_session = owned.original end
+  if owned and owned.guard and session.restore_session_file == owned.guard then
+    session.restore_session_file = owned.restore
+  end
   owners[session] = nil
 end
 
@@ -219,12 +230,12 @@ function M.reconcile_scopes()
     -- Git message buffers (commit/rebase/tag) are left alone: they
     -- are deliberately unlisted elsewhere and are one-shot by nature.
     if not accounted[b] and rescuable_buffer(b) then
-      local owners = displayed[b] or { [cur] = true }
-      for tab in pairs(owners) do
+      local tabs = displayed[b] or { [cur] = true }
+      for tab in pairs(tabs) do
         if type(cache[tab]) ~= "table" then cache[tab] = {} end
         table.insert(cache[tab], b)
       end
-      vim.bo[b].buflisted = owners[cur] == true
+      vim.bo[b].buflisted = tabs[cur] == true
 
       -- Listing a rescued draft fires BufAdd. A nested restore can now own
       -- a different cache, even if we are still in the same tab.

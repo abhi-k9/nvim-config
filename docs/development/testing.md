@@ -16,6 +16,15 @@ For swaps, `lua/config/autocmds/swap.lua` handles collisions at open time.
 diagnostics. `lua/config/swap_commands.lua` owns explicit confirmation and
 rechecks identity and ownership immediately before deletion.
 
+Session behavior is split across the Lazy spec in `lua/plugins/session.lua`
+and three host modules. `config.session` applies policy and reconciles tab
+membership. `config.session_panels` remembers only the debugger layouts to
+reopen. `config.session_store` handles replacement because the pinned backend
+opens the final script before the first write event. When changing auto-session,
+compare naming, hook order and companion handling against its `save_session`.
+Run `tests/session_atomic_spec.lua` to exercise interrupted and competing saves
+in child editors. Retire the adapter once the backend passes these cases itself.
+
 ### Updating keymap help
 
 Edit the key and description cells in [the printable guide](../cheatsheets/keymaps.html),
