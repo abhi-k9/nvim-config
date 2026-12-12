@@ -99,6 +99,37 @@ describe("keymap search", function()
     assert.equals(1, calls)
   end)
 
+  it(
+    "formats repeated local bindings once per distinct action and refreshes each search",
+    function()
+      local first = vim.api.nvim_create_buf(true, false)
+      local second = vim.api.nvim_create_buf(true, false)
+      local key, keytrans, calls = "zxfixture", vim.fn.keytrans, 0
+      local ok, err = pcall(function()
+        for _, other in ipairs({ first, second }) do
+          vim.bo[other].filetype = "keymapfixture"
+          vim.keymap.set("n", key, "<Nop>", { buf = other, desc = "Shared fixture" })
+        end
+        vim.fn.keytrans = function(lhs)
+          if lhs == key then calls = calls + 1 end
+          return keytrans(lhs)
+        end
+        local help = require("config.keymap_picker").help_lines
+        local initial = table.concat(help(), "\n")
+        assert.is_truthy(initial:find("Shared fixture", 1, true))
+        assert.equals(1, calls)
+        vim.keymap.set("n", key, "<Nop>", { buf = second, desc = "Different fixture" })
+        local updated = table.concat(help(), "\n")
+        assert.is_truthy(updated:find("Shared fixture", 1, true))
+        assert.is_truthy(updated:find("Different fixture", 1, true))
+      end)
+      vim.fn.keytrans = keytrans
+      vim.api.nvim_buf_delete(first, { force = true })
+      vim.api.nvim_buf_delete(second, { force = true })
+      assert.is_true(ok, tostring(err))
+    end
+  )
+
   it("lists local bindings from another loaded buffer without replaying them", function()
     local calls = 0
     local other = vim.api.nvim_create_buf(true, false)

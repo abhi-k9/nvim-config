@@ -65,12 +65,20 @@ local function entries_for_buffer()
   local entries, live, seen_elsewhere = {}, {}, {}
   local leader = vim.fn.keytrans(vim.g.mapleader or "\\")
   local localleader = vim.fn.keytrans(vim.g.maplocalleader or "\\")
+  local seen_raw = {}
   local function add(map, other_scope)
+    local desc = map.desc or map.rhs or "Lua callback"
+    -- Same-filetype buffers often have identical local mappings. Skip exact
+    -- repeats before formatting, then still collapse equivalent display labels.
+    if other_scope then
+      local raw = other_scope .. "\0" .. map.mode .. "\0" .. map.lhsraw .. "\0" .. desc
+      if seen_raw[raw] then return end
+      seen_raw[raw] = true
+    end
     local lhs = vim.fn.keytrans(map.lhsraw)
     local alias = leader_alias(lhs, leader, "<leader>")
     local local_alias = leader_alias(lhs, localleader, "<localleader>")
     local keys = alias or local_alias or lhs
-    local desc = map.desc or map.rhs or "Lua callback"
     -- Telescope prefixes native help labels in the actual map metadata.
     desc = desc:gsub("^telescope|", "")
     local scope = modes(map.mode) .. (other_scope or (map.buffer == 1 and " · buffer" or ""))
