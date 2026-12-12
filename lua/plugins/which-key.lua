@@ -79,6 +79,12 @@ return {
         { " %(VS F%d+%)$", "" },
         { "word under cursor", "cursor word" },
         { "^Previous ", "Prev " },
+        -- Keep action names intact in help and search. These substitutions
+        -- apply only to the rendered cells, including two-column layouts.
+        { "^Exception breakpoints %(toggle filters%)$", "Exception filters" },
+        { "^Toggle diagnostic virtual text / lines$", "Diagnostic text / lines" },
+        { "^Toggle DAP UI auto%-close on exit$", "Auto-close DAP UI" },
+        { "^Search keymaps by key or action$", "Search keymaps" },
         { "^LSP references, definitions and implementations$", "LSP refs / defs / impl" },
       },
     },

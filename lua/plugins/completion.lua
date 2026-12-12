@@ -39,9 +39,54 @@ local function cmdline_tab(backward)
   end
 end
 
+local next_item, previous_item = cmdline_tab(false), cmdline_tab(true)
+
+-- Blink generates "<Custom Fn>" for Lua actions. Preserve its expression
+-- callbacks and fallback flags, and label only the two actions we supply.
+local function label_tabs(opts)
+  local cmdline = opts.cmdline or {}
+  local keys = cmdline.keymap or {}
+  if cmdline.enabled == false then return end
+  local labels = {}
+  if type(keys["<Tab>"]) == "table" and keys["<Tab>"][1] == next_item then
+    labels[vim.keycode("<Tab>")] = "Complete or select next suggestion"
+  end
+  if type(keys["<S-Tab>"]) == "table" and keys["<S-Tab>"][1] == previous_item then
+    labels[vim.keycode("<S-Tab>")] = "Complete or select previous suggestion"
+  end
+  if not next(labels) then return end
+
+  local function apply()
+    local ready = false
+    for _, map in ipairs(vim.api.nvim_get_keymap("c")) do
+      if map.desc and vim.startswith(map.desc, "blink.cmp: ") then
+        ready = true
+        local label = labels[map.lhsraw]
+        if label and map.desc == "blink.cmp: <Custom Fn>" and map.callback then
+          map.desc = "blink.cmp: " .. label
+          vim.fn.mapset(map)
+        end
+      end
+    end
+    return ready
+  end
+  -- Blink installs mappings asynchronously after checking the matcher.
+  -- Retire this listener at the first idle point or prompt with maps.
+  if not apply() then
+    vim.api.nvim_create_autocmd({ "SafeState", "CmdlineEnter" }, {
+      group = vim.api.nvim_create_augroup("user_blink_labels", { clear = true }),
+      callback = apply,
+    })
+  end
+end
+
 return {
   {
     "saghen/blink.cmp",
+    config = function(_, opts)
+      require("blink.cmp").setup(opts)
+      label_tabs(opts)
+    end,
     version = "*", -- select release tags; lazy-lock.json records the exact revision
     event = { "InsertEnter", "CmdlineEnter" },
     -- Blink loads early to advertise LSP capabilities. Scoped specs let its
@@ -213,8 +258,8 @@ return {
         sources = cmdline_sources,
         keymap = {
           preset = "cmdline",
-          ["<Tab>"] = { cmdline_tab(false), "fallback" },
-          ["<S-Tab>"] = { cmdline_tab(true), "fallback" },
+          ["<Tab>"] = { next_item, "fallback" },
+          ["<S-Tab>"] = { previous_item, "fallback" },
         },
       },
 

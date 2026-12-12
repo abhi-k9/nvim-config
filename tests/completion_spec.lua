@@ -22,6 +22,16 @@ describe("Blink completion mappings", function()
     assert.is_true(vim.wait(2000, function()
       return (vim.fn.maparg("<Tab>", "c", false, true).desc or ""):find("blink", 1, true) ~= nil
     end))
+    -- The headless runner has no interactive idle loop.
+    vim.api.nvim_exec_autocmds("SafeState", { group = "user_blink_labels" })
+    local help = table.concat(require("config.keymap_picker").help_lines(), "\n")
+    for key, direction in pairs({ ["<Tab>"] = "next", ["<S-Tab>"] = "previous" }) do
+      local label = "blink.cmp: Complete or select " .. direction .. " suggestion"
+      local map = vim.fn.maparg(key, "c", false, true)
+      assert.equals(label, map.desc)
+      assert.equals(1, map.expr)
+      assert.is_truthy(help:find(label, 1, true))
+    end
     local dir = vim.fn.tempname()
     vim.fn.mkdir(dir, "p")
     vim.fn.writefile({}, dir .. "/candidate.txt")

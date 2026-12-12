@@ -9,7 +9,7 @@ end, {
   complete = function(prefix)
     return require("config.guides").complete(prefix)
   end,
-  desc = "Read a configuration workflow guide",
+  desc = "Read a workflow guide or open a documented plugin help tag",
 })
 vim.api.nvim_create_user_command("DapLaunch", function()
   require("config.dap_launch").choose()

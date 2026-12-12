@@ -38,6 +38,24 @@ describe("in-editor workflow references", function()
       assert.is_true(vim.api.nvim_win_is_valid(current))
     end
   )
+  it("completes documented plugin tags and opens their native help buffers", function()
+    for tag, file in pairs({
+      ["MiniAlign-modifiers-builtin"] = "mini-align.txt",
+      ["blink-cmp.txt"] = "blink-cmp.txt",
+      ["flash.nvim.txt"] = "flash.nvim.txt",
+      ["ufo.txt"] = "ufo.txt",
+      ["dap-adapter"] = "dap.txt",
+      ["dap-providers"] = "dap.txt",
+      ["dap-terminal"] = "dap.txt",
+      ["dap.repl.open()"] = "dap.txt",
+    }) do
+      assert.is_true(vim.tbl_contains(require("config.guides").complete(tag:sub(1, 3)), tag))
+      vim.cmd.ConfigHelp(tag)
+      assert.equals("help", vim.bo.buftype, tag)
+      assert.equals(file, vim.fn.expand("%:t"))
+      vim.cmd.helpclose()
+    end
+  end)
   it("opens the intended sections and provides native topic selection and completion", function()
     for name, heading in pairs({
       navigation = "## Find files, text and symbols",

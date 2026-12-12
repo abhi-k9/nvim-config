@@ -41,10 +41,47 @@ local topics = {
   { "customization", "Local settings and project policy", "configuration/customization.md" },
 }
 
+-- Use the same tags as native help, but load only the requested provider.
+-- The allowlist keeps documentation text out of executable Ex commands.
+local help_plugins = {
+  ["MiniAlign-modifiers-builtin"] = "mini.align",
+  ["flash.nvim.txt"] = "flash.nvim",
+  ["blink-cmp.txt"] = "blink.cmp",
+  ["ufo.txt"] = "nvim-ufo",
+  ["dap-adapter"] = "nvim-dap",
+  ["dap-providers"] = "nvim-dap",
+  ["dap-terminal"] = "nvim-dap",
+  ["dap.repl.open()"] = "nvim-dap",
+}
+
+local help_tags = vim.tbl_keys(help_plugins)
+table.sort(help_tags)
+
+local function plugin_help(tag)
+  local plugin = help_plugins[tag]
+  local available = package.loaded["lazy.core.config"]
+  if available and available.plugins[plugin] then
+    local ok, err = pcall(require("lazy").load, { plugins = { plugin } })
+    if not ok then
+      vim.notify("Could not load " .. plugin .. ": " .. tostring(err), vim.log.levels.WARN)
+      return
+    end
+  end
+  if not pcall(vim.cmd.help, tag) then
+    vim.notify(
+      "Help unavailable for " .. tag .. ". Check " .. plugin .. " in :Lazy.",
+      vim.log.levels.WARN
+    )
+  end
+end
+
 function M.complete(prefix)
   local result = {}
   for _, topic in ipairs(topics) do
     if topic[1]:sub(1, #prefix) == prefix then result[#result + 1] = topic[1] end
+  end
+  for _, tag in ipairs(help_tags) do
+    if vim.startswith(tag, prefix) then result[#result + 1] = tag end
   end
   return result
 end
@@ -155,6 +192,7 @@ local pending_selection
 function M.show(name)
   pending_selection = nil -- a new command supersedes any outstanding picker
   if name and name ~= "" then
+    if help_plugins[name] then return plugin_help(name) end
     for _, topic in ipairs(topics) do
       if topic[1] == name then return open(topic) end
     end
