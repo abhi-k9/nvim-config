@@ -78,8 +78,10 @@ return {
   lazy = false, -- must hook into VimEnter early
   config = function(_, opts)
     local session = require("auto-session")
-    session.setup(opts)
+    -- Setup captures save_session for :AutoSession save and <leader>wS.
+    -- Install the same atomic writer used by autosave before registration.
     session_policy.attach(session, require("config.session_store"))
+    session.setup(opts)
   end,
   keys = {
     -- stylua: ignore start

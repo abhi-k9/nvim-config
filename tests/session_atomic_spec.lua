@@ -11,7 +11,10 @@ describe("session replacement", function()
     vim.o.sessionoptions = "buffers,curdir,tabpages"
     local session = require("auto-session")
     local posts, events = {}, {}
-    session.setup({
+    -- Exercise the shipped registration order. The command captures the
+    -- function that is installed when setup runs.
+    local spec = dofile(host .. "/lua/plugins/session.lua")
+    spec.config(spec,{
       root_dir = root .. "/sessions/",
       auto_save = false,
       auto_restore = false,
@@ -20,7 +23,6 @@ describe("session replacement", function()
         table.insert(posts,{name, vim.v.this_session})
       end},
     })
-    require("config.session").attach(session,require("config.session_store"))
     local name = "Example"
     local path = session.get_root_dir() .. name .. ".vim"
     local function layout()
@@ -54,7 +56,7 @@ describe("session replacement", function()
     vim.api.nvim_create_autocmd("SessionWritePost",{callback=function()
       events[#events+1] = vim.v.this_session
     end})
-    if operation == "slow" then
+    if operation == "slow" or operation == "command" or operation == "mapping" then
       vim.api.nvim_create_autocmd("SessionWritePre",{once=true,callback=function()
         vim.fn.writefile({"ready"}, "ready")
         assert(vim.wait(20000, function() return vim.fn.filereadable("go") == 1 end))
@@ -74,6 +76,21 @@ describe("session replacement", function()
         if to == path then return nil, "injected rename failure" end
         return rename(from,to)
       end
+    end
+    if operation == "command" then
+      vim.cmd("AutoSession save " .. name)
+      return
+    elseif operation == "mapping" then
+      vim.v.this_session = path
+      session.manually_named_session = true
+      for _, binding in ipairs(spec.keys) do
+        if binding[1] == "<leader>wS" then
+          vim.keymap.set("n",binding[1],binding[2])
+          vim.api.nvim_feedkeys(vim.keycode("<leader>wS"), "mx", false)
+          return
+        end
+      end
+      error("missing session mapping")
     end
     local saved = session.save_session(name)
     if operation == "fail" or operation == "partial" then
@@ -134,8 +151,8 @@ describe("session replacement", function()
     vim.fn.delete(dir, "rf")
   end)
 
-  local function pause_writer()
-    job = spawn("slow")
+  local function pause_writer(action)
+    job = spawn(action or "slow")
     assert.is_true(vim.wait(10000, function()
       return vim.fn.filereadable(dir .. "/ready") == 1
     end))
@@ -150,6 +167,16 @@ describe("session replacement", function()
     finish(spawn("replace"))
     restored("C", "replace")
   end)
+
+  for _, action in ipairs({ "command", "mapping" }) do
+    it("survives an interrupted save through the " .. action, function()
+      pause_writer(action)
+      job:kill(9)
+      job:wait(5000)
+      job = nil
+      restored("A|B", "first")
+    end)
+  end
 
   it("keeps the script and companion and suppresses success hooks on a failed rename", function()
     finish(spawn("fail"))
