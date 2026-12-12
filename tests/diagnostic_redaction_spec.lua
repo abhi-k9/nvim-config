@@ -107,6 +107,29 @@ describe("diagnostic dump of a shared DAP configuration", function()
     vim.fn.delete(dir, "rf")
   end)
 
+  it("redacts cppdbg environment rows and env dictionaries unless explicitly raw", function()
+    local config = {
+      type = "cppdbg",
+      environment = { { name = "API_TOKEN", value = "sample-row-value" } },
+      env = { OTHER = "sample-map-value" },
+    }
+    package.loaded.dap = {
+      session = function()
+        return { config = config }
+      end,
+    }
+    for _, raw in ipairs({ false, true }) do
+      vim.cmd(raw and "DiagnosticDump!" or "DiagnosticDump")
+      local path = assert(vim.fn.globpath(dir, "diagnostic_*.txt", false, true)[1])
+      local text = table.concat(vim.fn.readfile(path), "\n")
+      vim.fn.delete(path)
+      assert.is_truthy(text:find("cppdbg", 1, true))
+      for _, marker in ipairs({ "sample-row-value", "sample-map-value" }) do
+        assert.equals(raw, text:find(marker, 1, true) ~= nil)
+      end
+    end
+  end)
+
   it("renders shared references compactly and honors the raw command", function()
     local config = layered()
     package.loaded.dap = {

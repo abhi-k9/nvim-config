@@ -97,7 +97,7 @@ local function secret_key(k)
 end
 
 -- A copy of `v` with the values of secret-looking keys, and every value
--- of an `env` table, replaced by "<redacted>". Keys stay, so the shape of
+-- in env maps or cppdbg environment arrays, replaced by "<redacted>". Keys stay, so the shape of
 -- the config is still visible.
 function M.redact(v, redact_all, ancestors)
   if type(v) ~= "table" then
@@ -114,9 +114,9 @@ function M.redact(v, redact_all, ancestors)
     ancestors[input] = true
     local out, has_cycle = {}, false
     for k, val in pairs(input) do
-      local hide = hide_all or secret_key(k)
+      local hide = hide_all or k == "env" or k == "environment" or secret_key(k)
       if type(val) == "table" then
-        local child, cyclic = copy(val, hide or k == "env")
+        local child, cyclic = copy(val, hide)
         out[k] = child
         if cyclic then has_cycle = true end
       else
