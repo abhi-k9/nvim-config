@@ -124,7 +124,7 @@ done <"$tmp1"
 # ── Guard 2: <leader> maps in source <-> keymaps.html ───────────────────────
 # Skip comment-only lines so descriptions of missing maps cannot satisfy the guard.
 find lua -type f -name '*.lua' -exec grep -hvE '^[[:space:]]*--' {} + 2>/dev/null \
-  | grep -oE '<leader>([A-Za-z]+|[0-9]+)' | sort -u >"$tmp2" || :
+  | grep -oE '<leader>([A-Za-z]+|[0-9]+|[?])' | sort -u >"$tmp2" || :
 # Read adjacent keycaps as text. Only the actual 1…9 range implies its
 # interior digits; 0 must appear separately on the sheet.
 sed -E 's@</?kbd([[:space:]][^>]*)?>@@g; s/&lt;/</g; s/&gt;/>/g' docs/cheatsheets/keymaps.html \
@@ -132,7 +132,7 @@ sed -E 's@</?kbd([[:space:]][^>]*)?>@@g; s/&lt;/</g; s/&gt;/>/g' docs/cheatsheet
       /<leader>1[[:space:]]*…[[:space:]]*<leader>9([^0-9]|$)/ {
         for (i = 2; i <= 8; i++) print "<leader>" i
       }' \
-  | grep -oE '<leader>([A-Za-z]+|[0-9]+)' | sort -u >"$tmp3" || :
+  | grep -oE '<leader>([A-Za-z]+|[0-9]+|[?])' | sort -u >"$tmp3" || :
 only_in "$tmp2" "$tmp3" | while IFS= read -r m; do
   report "leader map in source but not in keymaps.html: $m"
 done

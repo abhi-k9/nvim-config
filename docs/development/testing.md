@@ -16,6 +16,15 @@ For swaps, `lua/config/autocmds/swap.lua` handles collisions at open time.
 diagnostics. `lua/config/swap_commands.lua` owns explicit confirmation and
 rechecks identity and ownership immediately before deletion.
 
+### Updating keymap help
+
+Edit the key and description cells in [the printable guide](../cheatsheets/keymaps.html),
+then run `python3 scripts/keymap-index.py` and commit the generated
+`docs/cheatsheets/keymaps.json` alongside it. `make check-docs` checks the index.
+The picker and `:ConfigHelp keymaps` read this data without parsing HTML at
+runtime. Live descriptions still come from the mappings themselves. Put
+abbreviations in the which-key display rules only.
+
 ### Changing a fork integration
 
 Compare the old and proposed revisions from `lazy-lock.json` in the fork.
@@ -181,7 +190,7 @@ What the suite covers:
   the completeness check must fail, not pass, when Neovim crashes, hangs or
   writes no report (a fake `nvim` stands in).
 
-[scoper-lua](https://github.com/abhi-k9/scoper-lua/blob/main/docs/neovim.md#testing) has its own tests covering the pure-logic modules
+[scoper-lua](https://github.com/abhi-k9/scoper-lua/blob/9772e1336485e842ef7e86aca56f2cdd8ad9a7f6/docs/neovim.md#testing) has its own tests covering the pure-logic modules
 (`state`, `path`, `util`), plus specs for `pickers` (the `:find` path
 builder, ripgrep exclude quoting, grug-far path escaping, the fzf-lua,
 telescope and plain-Vim backends), `lsp` (the `compile_commands.json`

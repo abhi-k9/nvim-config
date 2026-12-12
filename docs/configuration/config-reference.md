@@ -40,7 +40,7 @@ nvim/
 │   ├── scoper/               project scopes, glob patterns and clangd integration
 │   ├── workflows/            installation, updates, troubleshooting and recovery
 │   ├── development/          tests, CI and native smoke checks
-│   ├── cheatsheets/          printable HTML references
+│   ├── cheatsheets/          printable HTML references and generated keymap index
 │   └── templates/            settings to copy into an editor or project
 ├── .editorconfig             portable whitespace/charset baseline (all editors)
 ├── .gitattributes            LF line endings in every checkout (stylua + sh need them)
@@ -52,6 +52,7 @@ nvim/
 ├── Makefile                  test / lint / fmt-check / check / check-docs / format / all / ci / hooks
 ├── scripts/
 │   ├── check-docs.sh             doc-sync guards: tree, keymaps, commands, plugins, version floor, templates, health
+│   ├── keymap-index.py           regenerate searchable guide rows from keymaps.html
 │   ├── ci-run.py                 stream CI output and annotate bounded failure details
 │   ├── portable-smoke.py         isolated native smoke/stress runner with process deadlines
 │   ├── terminal-parity.py        opt-in terminal comparison using installed test plugins

@@ -4,7 +4,9 @@ Use a disposable copy of the guard inputs; never modify the working checkout.
 The tests invoke the real POSIX shell guard, not a reimplementation.
 """
 
+import json
 import os
+import sys
 from pathlib import Path
 import re
 import shutil
@@ -49,6 +51,36 @@ class DocumentationGuardTests(unittest.TestCase):
         result = self.check()
         self.assertNotEqual(0, result.returncode)
         self.assertIn("docs name :ScoperDatabase, but it is missing", result.stderr)
+
+    def test_punctuation_binding_is_required(self):
+        path = self.repo / "docs/cheatsheets/keymaps.html"
+        original = path.read_text(encoding="utf-8")
+        path.write_text(original.replace("&lt;leader&gt;?", "&lt;leader&gt;!"), encoding="utf-8")
+        result = self.check()
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("leader map in source but not in keymaps.html: <leader>?", result.stderr)
+
+    def test_keymap_index_tracks_guide_content(self):
+        def run():
+            return subprocess.run(
+                [sys.executable, "scripts/keymap-index.py", "--check"],
+                cwd=self.repo, capture_output=True, text=True, timeout=10,
+            )
+
+        result = run()
+        self.assertEqual(0, result.returncode, result.stderr)
+        sheet = self.repo / "docs/cheatsheets/keymaps.html"
+        data = sheet.read_text(encoding="utf-8")
+        sheet.write_text(data.replace("buffer-local keymaps", "changed action"), encoding="utf-8")
+        self.assertIn("Stale keymap index", run().stderr)
+
+    def test_scoper_guide_links_match_the_lockfile(self):
+        pin = json.loads((self.repo / "lazy-lock.json").read_text())["scoper-lua"]["commit"]
+        base = "https://github.com/abhi-k9/scoper-lua/blob/"
+        for path in (self.repo / "docs").rglob("*"):
+            if path.suffix in {".md", ".html"}:
+                for ref in re.findall(re.escape(base) + r"([^/]+)/", path.read_text(encoding="utf-8")):
+                    self.assertEqual(pin, ref, str(path))
 
     def test_missing_middle_numeric_leader_mapping_fails(self):
         path = self.repo / "lua/plugins/ui.lua"

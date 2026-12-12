@@ -60,6 +60,12 @@ describe("keymap search", function()
     end)
   end)
 
+  it("includes standalone punctuation and argument hints in the guide index", function()
+    local lines = table.concat(require("config.keymap_picker").help_lines(), "\n")
+    assert.is_truthy(lines:find("[Guide]  <leader>?  buffer-local keymaps", 1, true))
+    assert.is_truthy(lines:find("gza{obj}{char}", 1, true))
+  end)
+
   it("finds terminal, operator, select and language mappings in their own modes", function()
     local calls = 0
     vim.keymap.set("n", "zx", function()

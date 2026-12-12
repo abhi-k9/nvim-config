@@ -22,38 +22,27 @@ local function modes(mode)
   return table.concat(names, "/")
 end
 
-local function plain(html)
-  local entities = { lt = "<", gt = ">", amp = "&", nbsp = " " }
-  return vim.trim(html:gsub("<[^>]+>", ""):gsub("&(%w+);", entities))
-end
-
--- Use the same key cells and section headings as the shipped cheat sheet.
--- Prose, command-only rows and examples in the description are not bindings.
-local previous_sheet, previous_entries
+-- The printed guide is indexed at development time. Keep live mappings
+-- available even if a partial installation is missing the generated file.
+local indexed
 local function guide_entries()
-  local ok, lines = pcall(vim.fn.readfile, root .. "/docs/cheatsheets/keymaps.html")
-  local entries = {}
-  if not ok then return entries end
-  local sheet = table.concat(lines, " ")
-  if sheet == previous_sheet then return previous_entries end
-  for title, card in sheet:gmatch("<h2>(.-)</h2>(.-)</table>") do
-    local section, group = plain((title:gsub("<span.*", ""))), ""
-    for attrs, row in card:gmatch("<tr([^>]*)>(.-)</tr>") do
-      if attrs:find('class="divider"', 1, true) then
-        group = plain((row:gsub("<span.*", "")))
-      else
-        local keys, description = row:match("^%s*<td>(.-)</td>%s*<td>(.-)</td>%s*$")
-        if keys and keys:find("<kbd") and not description:find("</td>", 1, true) then
-          entries[#entries + 1] = {
-            keys = plain(keys),
-            desc = plain((description:gsub('<span class="note".*', ""))),
-            context = group == "" and section or section .. " / " .. group,
-          }
-        end
-      end
+  if indexed then return indexed end
+  local ok, entries = pcall(function()
+    local rows = vim.fn.readfile(root .. "/docs/cheatsheets/keymaps.json")
+    return vim.json.decode(table.concat(rows, "\n"))
+  end)
+  if not ok or not vim.islist(entries) then return {} end
+  for _, entry in ipairs(entries) do
+    if
+      type(entry) ~= "table"
+      or type(entry.keys) ~= "string"
+      or type(entry.desc) ~= "string"
+      or type(entry.context) ~= "string"
+    then
+      return {}
     end
   end
-  previous_sheet, previous_entries = sheet, entries
+  indexed = entries
   return entries
 end
 
