@@ -139,7 +139,10 @@ configuration's name, adapter/request, program, cwd and adapter command status.
 See `:help dap-providers` and `:help dap-adapter` for the native extension points.
 Even a single configuration is offered for confirmation. `<leader>da` /
 `:DapLaunch` explicitly opens this chooser, including during a live session.
-Canceling it starts nothing. Changing the source buffer, its filename or effective debug filetype, or the working
+Canceling it starts nothing. Starting a new launch or continuing a session
+supersedes earlier launch requests, including providers still looking up
+configurations. Each chooser accepts one answer. After cancellation or a failed
+selection, reopen the chooser to retry. Changing the source buffer, its filename or effective debug filetype, or the working
 directory while discovery or selection is pending cancels that attempt. Retry from
 the intended code window.
 Accepting a choice returns to that source window before checking a relative

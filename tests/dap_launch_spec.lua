@@ -109,6 +109,56 @@ describe("debug launch discovery", function()
     dap.choose(nil)
     assert.is_nil(chosen)
   end)
+  it("accepts only the newest selector once and consumes cancellation", function()
+    local launches = {}
+    dap.run = function(c)
+      launches[#launches + 1] = c.name
+    end
+    module.choose()
+    local old, row = dap.choose, items[1]
+    dap.providers.configs.example = function()
+      return { { name = "New", type = "native", request = "launch" } }
+    end
+    module.choose()
+    dap.choose(items[1])
+    old(row)
+    dap.choose(items[1])
+    module.choose()
+    dap.choose(nil)
+    dap.choose(items[1])
+    assert.same({ "New" }, launches)
+  end)
+
+  it("drops a provider that resumes after a later choice", function()
+    local delayed
+    local provider = dap.providers.configs.example
+    dap.providers.configs.example = function()
+      dap.providers.configs.example = provider
+      delayed = coroutine.running()
+      coroutine.yield()
+      return provider()
+    end
+    assert(coroutine.resume(coroutine.create(module.choose)))
+    assert.is_nil(items)
+    module.choose()
+    local latest = dap.choose
+    assert(coroutine.resume(delayed))
+    assert.equals(latest, dap.choose)
+  end)
+
+  it("ignores a delayed callback from a selector that failed", function()
+    local failed
+    vim.ui.select = function(rows, _, callback)
+      failed = function()
+        callback(rows[1])
+      end
+      error("failed")
+    end
+    module.choose()
+    failed()
+    assert.is_nil(chosen)
+  end)
+
   it("continues existing sessions without enumerating providers", function()
     dap.providers.configs.example = function()
       error("should not enumerate")
@@ -137,6 +187,7 @@ describe("debug launch discovery", function()
     assert.equals("adapter not configured", items[1].adapter)
     dap.choose(items[1])
     assert.is_nil(chosen)
+    module.choose()
     dap.adapters.native = { type = "server", port = 1234 }
     dap.choose(items[1])
     assert.is_not_nil(chosen)
@@ -152,6 +203,7 @@ describe("debug launch discovery", function()
     dap.choose(items[1])
     assert.is_nil(chosen)
     assert.is_truthy(notes[#notes]:find(":checkhealth config", 1, true))
+    module.choose()
     found = 1
     dap.choose(items[1])
     assert.is_not_nil(chosen)

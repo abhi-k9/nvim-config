@@ -77,6 +77,13 @@ function M.label(row)
   )
 end
 
+-- A newer launch supersedes discovery as well as an open picker. Reports
+-- have no request token and must never cancel a launch.
+local active_request
+local function superseded(context)
+  return context and context.request and context.request ~= active_request
+end
+
 local function unchanged(context, check_focus)
   return vim.api.nvim_win_is_valid(context.win)
     and vim.api.nvim_win_get_buf(context.win) == context.buf
@@ -106,6 +113,7 @@ function M.collect(dap, buf, context)
   end, keys)
   table.sort(keys)
   for _, name in ipairs(keys) do
+    if superseded(context) then return nil end
     if context and not unchanged(context, true) then
       vim.notify(
         "Launch discovery cancelled: the source context changed. Choose again from the source window.",
@@ -114,6 +122,7 @@ function M.collect(dap, buf, context)
       return nil
     end
     local ok, configs = pcall(providers[name], buf)
+    if superseded(context) then return nil end
     if context and not unchanged(context, true) then
       vim.notify(
         "Launch discovery cancelled: the source context changed. Choose again from the source window.",
@@ -139,7 +148,7 @@ function M.collect(dap, buf, context)
   return rows
 end
 
-local function with_configs(callback)
+local function with_configs(callback, request)
   local ok, dap = pcall(require, "dap")
   if not ok or type(dap) ~= "table" then
     vim.notify(
@@ -151,6 +160,7 @@ local function with_configs(callback)
   local buf, win = vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_win()
   local filetype = vim.b["dap-srcft"] or vim.bo[buf].filetype
   local context = {
+    request = request,
     filetype = filetype,
     win = win,
     buf = buf,
@@ -168,7 +178,7 @@ local function with_configs(callback)
   end
   async.run(function()
     local rows = M.collect(dap, buf, context)
-    if not rows then return end
+    if not rows or superseded(context) then return end
     if #rows == 0 then
       vim.notify(
         "No debug configurations for "
@@ -182,68 +192,80 @@ local function with_configs(callback)
   end)
 end
 
+local function execute(dap, context, row)
+  if not vim.api.nvim_win_is_valid(context.win) then
+    vim.notify(
+      "Launch cancelled: the original window was closed. Choose a launch again.",
+      vim.log.levels.INFO
+    )
+    return
+  end
+  if not unchanged(context) then
+    vim.notify(
+      "Launch cancelled: the source buffer, filename, filetype or working directory changed. Choose a launch again.",
+      vim.log.levels.INFO
+    )
+    return
+  end
+  local ran, err = pcall(function()
+    -- win_call switches buffer/window context without changing process cwd.
+    -- Accepting a launch returns to its source so relative adapter paths and
+    -- native DAP callbacks run in the same directory as configuration lookup.
+    vim.api.nvim_set_current_win(context.win)
+    if superseded(context) then return end
+    if not unchanged(context, true) then
+      vim.notify(
+        "Launch cancelled: entering the source window changed its context. Choose again.",
+        vim.log.levels.INFO
+      )
+      return
+    end
+    local checked = M.describe(row.config, row.provider, dap)
+    if checked.unavailable then
+      vim.notify(
+        "Cannot launch "
+          .. row.name
+          .. ": "
+          .. checked.adapter
+          .. (checked.command and " (" .. checked.command .. ")" or "")
+          .. ". Use :checkhealth config, :Mason or :DapLoadLaunchJSON. Adapter logs: :DapShowLog.",
+        vim.log.levels.WARN
+      )
+      return
+    end
+    if superseded(context) then return end
+    dap.run(row.config, { filetype = context.filetype })
+  end)
+  if not ran then
+    vim.notify(
+      "Debug launch failed: "
+        .. tostring(err)
+        .. ". Inspect :DapShowLog and :DapLoadLaunchJSON; :ConfigHelp debugging explains setup.",
+      vim.log.levels.ERROR
+    )
+  end
+end
+
 function M.choose()
+  local request = {}
+  active_request = request
   with_configs(function(dap, rows, context)
-    -- Always offer the choice, even for one row, so its setup is visible.
+    -- Consume even a cancellation before entering the source window.
+    -- WinEnter may synchronously start a different launch.
+    local delivered = false
+    local function accept(row)
+      if delivered or superseded(context) then return end
+      delivered = true
+      if row then execute(dap, context, row) end
+    end
     local selected, err = pcall(
       vim.ui.select,
       rows,
       { prompt = "Debug launch (details: :DapLaunchInfo)", format_item = M.label },
-      function(row)
-        if not row then return end
-        -- Another buffer/launch provider may have changed while the picker ran.
-        if not vim.api.nvim_win_is_valid(context.win) then
-          vim.notify(
-            "Launch cancelled: the original window was closed. Choose a launch again.",
-            vim.log.levels.INFO
-          )
-          return
-        end
-        if not unchanged(context) then
-          vim.notify(
-            "Launch cancelled: the source buffer, filename, filetype or working directory changed. Choose a launch again.",
-            vim.log.levels.INFO
-          )
-          return
-        end
-        local ran, err = pcall(function()
-          -- win_call switches buffer/window context without changing process cwd.
-          -- Accepting a launch returns to its source so relative adapter paths and
-          -- native DAP callbacks run in the same directory as configuration lookup.
-          vim.api.nvim_set_current_win(context.win)
-          if not unchanged(context, true) then
-            vim.notify(
-              "Launch cancelled: entering the source window changed its context. Choose again.",
-              vim.log.levels.INFO
-            )
-            return
-          end
-          local checked = M.describe(row.config, row.provider, dap)
-          if checked.unavailable then
-            vim.notify(
-              "Cannot launch "
-                .. row.name
-                .. ": "
-                .. checked.adapter
-                .. (checked.command and " (" .. checked.command .. ")" or "")
-                .. ". Use :checkhealth config, :Mason or :DapLoadLaunchJSON. Adapter logs: :DapShowLog.",
-              vim.log.levels.WARN
-            )
-            return
-          end
-          dap.run(row.config, { filetype = context.filetype })
-        end)
-        if not ran then
-          vim.notify(
-            "Debug launch failed: "
-              .. tostring(err)
-              .. ". Inspect :DapShowLog and :DapLoadLaunchJSON; :ConfigHelp debugging explains setup.",
-            vim.log.levels.ERROR
-          )
-        end
-      end
+      accept
     )
-    if not selected then
+    if not selected and not superseded(context) then
+      delivered = true
       vim.notify(
         "Debug selector unavailable: "
           .. tostring(err)
@@ -251,10 +273,11 @@ function M.choose()
         vim.log.levels.WARN
       )
     end
-  end)
+  end, request)
 end
 
 function M.start()
+  active_request = nil -- Continue also supersedes outstanding choices.
   local ok, dap = pcall(require, "dap")
   if ok and type(dap) == "table" then
     local inspected, active = pcall(function()
