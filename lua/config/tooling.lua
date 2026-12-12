@@ -62,19 +62,13 @@ function M.msvc_install_path()
   return msvc or nil
 end
 
-function M.compiler()
-  M.configure_build_environment()
-  local explicit = setting("tools.executables.compiler", vim.env.CC)
-  if explicit then return type(explicit) == "string" and have(explicit) end
-  return any({ "cc", "clang", "gcc", "cl" }) or M.msvc_install_path() ~= nil
-end
-
 -- tree-sitter and CMake consume CC; the Unix sorter Makefile does too.
 -- Windows' sorter Makefile hard-codes gcc, so an explicit different compiler
 -- selects CMake (or the user's explicit build command) instead.
 function M.configure_build_environment()
   local compiler = setting("tools.executables.compiler")
-  if type(compiler) == "string" and have(compiler) then
+  local available = type(compiler) == "string" and have(compiler)
+  if available then
     if assigned_cc == nil or vim.env.CC ~= assigned_cc then previous_cc = vim.env.CC end
     vim.env.CC, assigned_cc = compiler, compiler
   elseif assigned_cc ~= nil then
@@ -83,10 +77,29 @@ function M.configure_build_environment()
     if vim.env.CC == assigned_cc then vim.env.CC = previous_cc end
     assigned_cc, previous_cc = nil, nil
   end
+  return compiler, available
+end
+
+-- Reuse the probe that reconciled CC for this decision only. Resolve an
+-- inherited CC after restoring the environment from any previous project.
+local function selected_compiler()
+  local compiler, available = M.configure_build_environment()
+  if compiler ~= nil then return compiler, available end
+  local inherited = vim.env.CC
+  return inherited, inherited ~= nil and have(inherited)
+end
+
+local function default_compiler()
+  return any({ "cc", "clang", "gcc", "cl" }) or M.msvc_install_path() ~= nil
+end
+
+function M.compiler()
+  local explicit, available = selected_compiler()
+  if explicit then return available end
+  return default_compiler()
 end
 
 function M.parsers_ready()
-  M.configure_build_environment()
   local missing = {}
   for _, bin in ipairs({ "tree-sitter", "curl", "tar" }) do
     if not have(bin) then missing[#missing + 1] = bin end
@@ -96,7 +109,7 @@ function M.parsers_ready()
 end
 
 function M.native_sorter_build()
-  M.configure_build_environment()
+  local explicit, available = selected_compiler()
   local override = setting("tools.native_sorter_build")
   if override ~= nil then
     assert(
@@ -105,7 +118,6 @@ function M.native_sorter_build()
     )
     return override
   end
-  local explicit = setting("tools.executables.compiler", vim.env.CC)
   -- These build backends generate shell/Make/CMake command text later. An
   -- executable pathname is data; do not let its characters become syntax.
   if type(explicit) == "string" and explicit:find("[;&|<>$`\"'!(){}%[%]*?%%^\r\n]") then
@@ -115,7 +127,7 @@ function M.native_sorter_build()
     )
     return false
   end
-  if explicit and have("cmake") and M.compiler() then
+  if explicit and available and have("cmake") then
     -- CMAKE_C_COMPILER is a single argv element, including spaces. Passing
     -- it through Make's unquoted $(CC) recipe would split a valid path.
     M.record("Telescope native sorter build", {})
@@ -140,13 +152,13 @@ function M.native_sorter_build()
     and (
       vim.fn.has("win32") == 1 and not explicit and have("gcc")
       or vim.fn.has("win32") == 0
-        and (explicit and not explicit:find("%s") and have(explicit) or not explicit and have("cc"))
+        and (explicit and available and not explicit:find("%s") or not explicit and have("cc"))
     )
   then
     M.record("Telescope native sorter build", {})
     return "make"
   end
-  if have("cmake") and M.compiler() then
+  if not explicit and have("cmake") and default_compiler() then
     M.record("Telescope native sorter build", {})
     return "cmake -S. -Bbuild -DCMAKE_BUILD_TYPE=Release && cmake --build build --config Release --target install"
   end

@@ -46,6 +46,25 @@ describe("optional tool prerequisites", function()
     assert.is_nil(next(tools.skipped()))
   end)
 
+  it("probes an explicit compiler once per parser check and notices removal", function()
+    local compiler, probes = "/toolchain/clang", 0
+    vim.env.CC = "/inherited/cc"
+    available = { ["tree-sitter"] = true, curl = true, tar = true, [compiler] = true }
+    require("config.settings").configure({ tools = { executables = { compiler = compiler } } })
+    local lookup = vim.fn.executable
+    vim.fn.executable = function(bin)
+      if bin == compiler then probes = probes + 1 end
+      return lookup(bin)
+    end
+    assert.is_true(tools.parsers_ready())
+    assert.equals(compiler, vim.env.CC)
+    assert.equals(1, probes)
+    available[compiler] = nil
+    assert.is_false(tools.parsers_ready())
+    assert.equals("/inherited/cc", vim.env.CC)
+    assert.equals(2, probes)
+  end)
+
   it("keeps prebuilt Lua tools independent of Lua, LuaRocks, Rust and C", function()
     available = { curl = true, tar = true, unzip = true }
     assert.is_true(tools.install_supported("lua-language-server"))
