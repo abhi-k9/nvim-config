@@ -135,73 +135,45 @@ describe("scoper.lsp._reattach", function()
   end)
 end)
 
-describe("scoper.lsp._filter_entries", function()
-  local orig_matcher
+describe("scoper.cdb.filter", function()
+  local Cdb = require("scoper.cdb")
+  local root = Path.normalize(vim.fn.getcwd())
+  local dir = root .. "/build"
 
-  before_each(function()
-    orig_matcher = State.matcher
-  end)
-
-  after_each(function()
-    State.matcher = orig_matcher
-  end)
-
-  -- Replaces the scope with `accept` (default: everything) and returns the
-  -- list of paths it gets asked about.
-  local function stub_scope(accept)
-    local seen = {}
-    State.matcher = function()
-      return function(file)
-        table.insert(seen, file)
-        return accept == nil or accept(file)
-      end
-    end
-    return seen
-  end
-
-  it("resolves a relative file against the entry's directory, not cwd", function()
-    local seen = stub_scope()
-    lsp._filter_entries({ { file = "main.cpp", directory = "/proj/src" } }, "/somewhere/else")
-    assert.are.same({ "/proj/src/main.cpp" }, seen)
+  it("resolves a relative file against the entry's directory and preserves the entry", function()
+    local entry = { file = "../src/main.cpp", directory = dir }
+    local kept = Cdb.filter({ entry }, function(file)
+      return file == root .. "/src/main.cpp"
+    end, root)
+    assert.same({ entry }, kept)
+    assert.equals("../src/main.cpp", entry.file)
   end)
 
   it("passes an absolute file through unchanged", function()
-    local seen = stub_scope()
-    lsp._filter_entries({ { file = "/abs/x.cpp", directory = "/proj/src" } }, "/cwd")
-    assert.are.same({ "/abs/x.cpp" }, seen)
+    local absolute = root .. "/src/x.cpp"
+    local seen
+    Cdb.filter({ { file = absolute, directory = dir } }, function(file)
+      seen = file
+      return true
+    end, root)
+    assert.equals(absolute, seen)
   end)
 
   it("keeps only the entries the scope accepts", function()
-    stub_scope(function(file)
-      return file == "/keep.cpp"
-    end)
-    local kept = lsp._filter_entries({
-      { file = "/keep.cpp", directory = "/d" },
-      { file = "/drop.cpp", directory = "/d" },
-    }, "/cwd")
-    assert.are.equal(1, #kept)
-    assert.are.equal("/keep.cpp", kept[1].file)
+    local entries =
+      { { file = "keep.cpp", directory = dir }, { file = "drop.cpp", directory = dir } }
+    local kept = Cdb.filter(entries, function(file)
+      return file == dir .. "/keep.cpp"
+    end, root)
+    assert.same({ entries[1] }, kept)
   end)
 
   it("skips entries that have no file field", function()
-    stub_scope()
-    local kept = lsp._filter_entries({
-      { directory = "/d" },
-      { file = "/x.cpp", directory = "/d" },
-    }, "/cwd")
-    assert.are.equal(1, #kept)
-  end)
-
-  it("prepares the scope once per pass, not once per entry", function()
-    local calls = 0
-    State.matcher = function()
-      calls = calls + 1
-      return function()
-        return true
-      end
-    end
-    lsp._filter_entries({ { file = "/a.c" }, { file = "/b.c" }, { file = "/c.c" } }, "/cwd")
-    assert.equals(1, calls)
+    local entry = { file = "x.cpp", directory = dir }
+    local kept = Cdb.filter({ { directory = dir }, entry }, function()
+      return true
+    end, root)
+    assert.same({ entry }, kept)
   end)
 end)
 
@@ -216,6 +188,24 @@ describe("scoper.lsp filtered compile_commands", function()
 
   after_each(function()
     teardown_project(p)
+  end)
+
+  it("compiles one matcher for a cold filter and none for a cache hit", function()
+    local scope = require("scoper.scope")
+    local compile, calls = scope.compile, 0
+    scope.compile = function(...)
+      calls = calls + 1
+      return compile(...)
+    end
+    local ok, err = pcall(function()
+      local dir = assert(lsp.write_filtered_compile_commands())
+      assert.same({ p.entry("src/a.c") }, read_json(dir .. "/compile_commands.json"))
+      assert.equals(1, calls)
+      assert.equals(dir, lsp.write_filtered_compile_commands())
+      assert.equals(1, calls)
+    end)
+    scope.compile = compile
+    assert.is_true(ok, tostring(err))
   end)
 
   it("publishes a stable digest independent of JSON object key order", function()

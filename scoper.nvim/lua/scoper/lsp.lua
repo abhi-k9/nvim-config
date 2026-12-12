@@ -14,9 +14,6 @@ end
 function M._filter_async(cb, opts)
   return Pipeline._filter_async(cb, opts)
 end
-function M._filter_entries(entries, cwd)
-  return Cdb.filter(entries, State.matcher(cwd))
-end
 local function base_clangd_cmd()
   local cfg = require("scoper").config.lsp or {}
   local configured = cfg.cmd or M._base_cmd or { "clangd" }
@@ -465,8 +462,8 @@ function restart(done, opts, context, cmd, info, changed)
     for buf in pairs(client.attached_buffers or {}) do
       if vim.api.nvim_buf_is_valid(buf) then stopped_bufs[buf] = vim.api.nvim_buf_get_name(buf) end
     end
-    -- is_stopped() also means "stopping" on Neovim 0.12. A retry must
-    -- still wait for that client, without restarting its shutdown timer.
+    -- is_stopped() includes clients still shutting down. A retry must
+    -- wait for them without restarting the shutdown timer.
     if not client:is_stopped() then client:stop(t.grace) end
   end
 
