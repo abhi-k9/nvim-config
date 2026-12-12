@@ -122,17 +122,20 @@ while IFS= read -r p; do
 done <"$tmp1"
 
 # ── Guard 2: <leader> maps in source <-> keymaps.html ───────────────────────
-# Skip comment-only lines so descriptions of missing maps cannot satisfy the guard.
+# Match complete quoted chords, including suffixes such as f/ and f:.
+# A group prefix or a mention in a longer help string cannot stand in for a map.
 find lua -type f -name '*.lua' -exec grep -hvE '^[[:space:]]*--' {} + 2>/dev/null \
-  | grep -oE '<leader>([A-Za-z]+|[0-9]+|[?])' | sort -u >"$tmp2" || :
-# Read adjacent keycaps as text. Only the actual 1…9 range implies its
-# interior digits; 0 must appear separately on the sheet.
-sed -E 's@</?kbd([[:space:]][^>]*)?>@@g; s/&lt;/</g; s/&gt;/>/g' docs/cheatsheets/keymaps.html \
+  | grep -oE "\"<leader>[^\"[:space:]]+\"|'<leader>[^'[:space:]]+'" \
+  | sed 's/^.//;s/.$//' | sort -u >"$tmp2" || :
+# A keycap boundary keeps following prose punctuation out of the chord.
+# Only the actual 1…9 range implies its interior digits. Include 0 separately.
+sed -E 's@<kbd([[:space:]][^>]*)?>@<kbd>@g; s/&lt;/</g; s/&gt;/>/g' docs/cheatsheets/keymaps.html \
   | awk '{ print }
-      /<leader>1[[:space:]]*…[[:space:]]*<leader>9([^0-9]|$)/ {
-        for (i = 2; i <= 8; i++) print "<leader>" i
+      /<kbd><leader>1<\/kbd>[[:space:]]*…[[:space:]]*<kbd><leader>9<\/kbd>/ {
+        for (i = 2; i <= 8; i++) print "<kbd><leader>" i "</kbd>"
       }' \
-  | grep -oE '<leader>([A-Za-z]+|[0-9]+|[?])' | sort -u >"$tmp3" || :
+  | grep -oE '<kbd><leader>[^[:space:]<]+</kbd>' \
+  | sed 's@^<kbd>@@; s@</kbd>$@@' | sort -u >"$tmp3" || :
 only_in "$tmp2" "$tmp3" | while IFS= read -r m; do
   report "leader map in source but not in keymaps.html: $m"
 done

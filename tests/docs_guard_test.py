@@ -62,6 +62,18 @@ class DocumentationGuardTests(unittest.TestCase):
         self.assertNotEqual(0, result.returncode)
         self.assertIn("leader map in source but not in keymaps.html: <leader>?", result.stderr)
 
+    def test_punctuation_after_prefix_is_part_of_the_mapping(self):
+        path = self.repo / "lua/plugins/finder.lua"
+        original = path.read_text(encoding="utf-8")
+        for key in ("f/", "f:"):
+            with self.subTest(key=key):
+                chord = f"<leader>{key}"
+                path.write_text(original.replace(f'"{chord}"', '"<leader>f"')
+                                + f'\nlocal hint = "Try {chord} here"\n', encoding="utf-8")
+                result = self.check()
+                self.assertNotEqual(0, result.returncode)
+                self.assertIn(f"leader map in keymaps.html but not in source: {chord}", result.stderr)
+
     def test_keymap_index_tracks_guide_content(self):
         def run():
             return subprocess.run(
