@@ -148,7 +148,7 @@ return {
   -- -------------------------------------------------------------------------
   {
     "abhi-k9/bufferline.nvim",
-    commit = "2544ac0bc02a56d66c3d9715aa16a139818d4dec",
+    commit = "a633ad544b8b01144e2b648cffc227bc8c3c61e4",
     -- At startup, not VeryLazy: setup() registers the SessionLoadPost
     -- handlers that restore pins and buffer order. Auto-session restores the
     -- session in VimEnter, before VeryLazy.
