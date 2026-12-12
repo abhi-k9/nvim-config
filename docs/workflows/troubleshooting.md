@@ -249,19 +249,22 @@ Writes a timestamped report to `stdpath('log')` containing:
 
 - nvim version + platform + path roots + cwd
 - swap/undo settings, the swap guard and big-file flags, the session file
-- complete `:messages` history (often holds the smoking gun)
+- recent `:messages` history
 - active LSP clients with their root dirs and attached-buffer counts
 - every loaded buffer with line count + treesitter-active flag +
   big_file flag (huge buffers with treesitter on are a classic hang)
-- every swap file, classified as `:SwapClean` sees it (own, live,
-  dirty, clean, empty, unreadable)
+- swap totals and up to 20 entries classified by `:SwapClean`
 - scoper: root, active scope, the clangd cmd last applied, the last
   compile_commands filter result and how the last background run ended
-- DAP session state (if any), with `env` values and secret-looking keys
-  (token, password, auth, api key, …) redacted; `:DiagnosticDump!`
-  writes them as is
+- DAP session state with `env`, `environment` and secret-looking fields
+  redacted. `:DiagnosticDump!` skips redaction. Review either report before sharing.
 - plugin list from lazy.nvim
-- last 64 KiB of the LSP log
+- last 64 KiB of the current and previous LSP logs when available
+
+Each section has a 128 KiB output limit. Debugger values also have traversal
+limits of 64 levels, 8,192 fields and 128 KiB of strings per snapshot.
+`<cycle>` marks a back-edge in a redacted value. `<truncated>` marks a limit
+in either mode. Later sections still appear if one section reaches its limit.
 
 The dump inspects already loaded debugger/plugin-manager state. It does not
 activate an unused debugger to collect its section. If either inspection fails,

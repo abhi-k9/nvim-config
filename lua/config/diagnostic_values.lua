@@ -1,0 +1,86 @@
+local SECRET =
+  { "token", "secret", "passw", "pwd", "auth", "credential", "api_?key", "cookie", "private" }
+
+local function secret_key(k)
+  k = tostring(k):lower():gsub("-", "_")
+  for _, pat in ipairs(SECRET) do
+    if k:find(pat) then return true end
+  end
+  return false
+end
+
+-- Cache only subgraphs whose result cannot depend on the entry point.
+-- A self-edge is always a cycle. For longer cycles, propagate the depth of
+-- the earliest ancestor reached. Sharing is safe again above that ancestor.
+-- Budgets cap work even for dense cycles with many distinct simple paths.
+local M = {}
+local function snapshot(value, raw, redact_all, ancestors)
+  ancestors = ancestors or {}
+  local public, hidden = {}, {}
+  local fields, bytes = 8192, 128 * 1024
+
+  local function copy(input, hide_all, depth)
+    if type(input) ~= "table" then
+      if hide_all then return "<redacted>" end
+      if type(input) == "string" then
+        bytes = bytes - #input
+        if bytes < 0 then return "<truncated>" end
+      end
+      return input
+    end
+    local cache = hide_all and hidden or public
+    if ancestors[input] then
+      if raw then return cache[input] end
+      return "<cycle>", tonumber(ancestors[input]) or 0
+    end
+    if cache[input] then return cache[input] end
+    if depth > 64 then return "<truncated>" end
+
+    ancestors[input] = depth
+    local out, earliest = {}, math.huge
+    local siblings = {}
+    -- Raw inspection preserves shared and circular references for vim.inspect.
+    if raw then cache[input] = out end
+    for k, val in pairs(input) do
+      fields = fields - 1
+      if type(k) == "string" then bytes = bytes - #k end
+      if fields < 0 or bytes < 0 then
+        out["<truncated>"] = true
+        break
+      end
+      local hide = not raw and (hide_all or k == "env" or k == "environment" or secret_key(k))
+      -- Siblings with the same visibility have identical ancestors, even
+      -- when entering a cycle. Keep these results local to this parent.
+      local mode = hide and hidden or public
+      local same = siblings[mode]
+      local child, edge
+      if same and same[val] then
+        child = same[val]
+      else
+        child, edge = copy(val, hide, depth + 1)
+        if edge and edge <= depth + 1 and type(child) == "table" then
+          siblings[mode] = same or {}
+          siblings[mode][val] = child
+        end
+      end
+      -- Do not let vim.inspect walk an unbounded graph via a table key.
+      if type(k) == "table" then k = "<table key>" end
+      out[k] = child
+      if edge and not rawequal(input, val) then earliest = math.min(earliest, edge) end
+    end
+    ancestors[input] = nil
+    if earliest > depth then cache[input] = out end
+    return out, earliest
+  end
+  return (copy(value, redact_all, 1))
+end
+
+function M.redact(value, redact_all, ancestors)
+  return snapshot(value, false, redact_all, ancestors)
+end
+
+function M.inspect(value, raw)
+  return vim.inspect(snapshot(value, raw))
+end
+
+return M

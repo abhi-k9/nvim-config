@@ -27,8 +27,9 @@ describe("diagnostic redaction of shared tables", function()
   end)
 end)
 
-local function layered()
+local function layered(cyclic)
   local t = { label = "shared" }
+  if cyclic then t.self = t end
   for _ = 1, 15 do
     t = { a = t, b = t }
   end
@@ -60,6 +61,47 @@ describe("bounded diagnostic redaction", function()
     end
     copy.label = "changed"
     assert.equals("shared", input.label)
+  end)
+
+  it("shares branches above both self-cycles and multi-node cycles", function()
+    for _, self_cycle in ipairs({ true, false }) do
+      local input = layered(true)
+      local leaf = input
+      for _ = 1, 15 do
+        leaf = leaf.a
+      end
+      if not self_cycle then leaf.self = { next = leaf } end
+      local copy = redact(input)
+      assert.equals(count_tables(input), count_tables(copy))
+      assert.is_true(#vim.inspect(copy) < 2048)
+      for _ = 1, 15 do
+        copy = copy.a
+      end
+      assert.equals("<cycle>", self_cycle and copy.self or copy.self.next)
+    end
+  end)
+
+  it("limits dense cyclic graphs and very deep chains", function()
+    local root = {}
+    local leaf = root
+    for _ = 1, 100 do
+      local next_node = {}
+      leaf.left, leaf.right = next_node, next_node
+      leaf = next_node
+    end
+    assert.matches("<truncated>", vim.inspect(redact(root)))
+    local nodes = {}
+    for i = 1, 10 do
+      nodes[i] = {}
+    end
+    for _, node in ipairs(nodes) do
+      for i, target in ipairs(nodes) do
+        node[i] = target
+      end
+    end
+    local copy = redact(nodes[1])
+    assert.is_true(count_tables(copy) <= 8193)
+    assert.matches("<truncated>", vim.inspect(copy))
   end)
 
   it("keeps public and env copies separate in either order", function()
@@ -127,6 +169,22 @@ describe("diagnostic dump of a shared DAP configuration", function()
       for _, marker in ipairs({ "sample-row-value", "sample-map-value" }) do
         assert.equals(raw, text:find(marker, 1, true) ~= nil)
       end
+    end
+  end)
+
+  it("keeps a cyclic DAP section compact and preserves the following section", function()
+    local config = layered(true)
+    package.loaded.dap = {
+      session = function()
+        return { config = config }
+      end,
+    }
+    for _, raw in ipairs({ false, true }) do
+      local path = assert(require("config.diagnostics").dump({ raw = raw }))
+      local text = table.concat(vim.fn.readfile(path), "\n")
+      local section = assert(text:match("===== DAP session =====\n(.-)\n\n===== Plugins"))
+      assert.is_true(#section < 2048)
+      assert.equals(not raw, section:find("<cycle>", 1, true) ~= nil)
     end
   end)
 

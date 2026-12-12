@@ -84,63 +84,32 @@ local function file_tail(path, max_bytes)
   return prefix .. body
 end
 
--- Keys whose values a DAP adapter or launch config shouldn't leak.
-local SECRET =
-  { "token", "secret", "passw", "pwd", "auth", "credential", "api_?key", "cookie", "private" }
+-- Keep the public redaction helper available to callers outside the report.
+local values = require("config.diagnostic_values")
+M.redact = values.redact
 
-local function secret_key(k)
-  k = tostring(k):lower():gsub("-", "_")
-  for _, pat in ipairs(SECRET) do
-    if k:find(pat) then return true end
-  end
-  return false
-end
-
--- A copy of `v` with the values of secret-looking keys, and every value
--- in env maps or cppdbg environment arrays, replaced by "<redacted>". Keys stay, so the shape of
--- the config is still visible.
-function M.redact(v, redact_all, ancestors)
-  if type(v) ~= "table" then
-    if redact_all and type(v) ~= "function" then return "<redacted>" end
-    return v
-  end
-  ancestors = ancestors or {}
-  local public, hidden = {}, {}
-  local function copy(input, hide_all)
-    if ancestors[input] then return "<cycle>", true end
-    local cache = hide_all and hidden or public
-    if cache[input] then return cache[input] end
-
-    ancestors[input] = true
-    local out, has_cycle = {}, false
-    for k, val in pairs(input) do
-      local hide = hide_all or k == "env" or k == "environment" or secret_key(k)
-      if type(val) == "table" then
-        local child, cyclic = copy(val, hide)
-        out[k] = child
-        if cyclic then has_cycle = true end
-      else
-        out[k] = hide and "<redacted>" or val
-      end
-    end
-    ancestors[input] = nil
-    -- A back-edge depends on the entry path. Only acyclic copies can be
-    -- reused under a different parent with the same redaction policy.
-    if not has_cycle then cache[input] = out end
-    return out, has_cycle
-  end
-  return (copy(v, redact_all))
+-- Each section gets its own output budget so a verbose provider cannot
+-- crowd out the log tails. Preserve the newest messages when cutting history.
+local function render(lines, tail)
+  local text = table.concat(lines, "\n")
+  local limit, marker = 128 * 1024, "<truncated>"
+  if #text <= limit then return text end
+  local keep = limit - #marker - 1
+  if tail then return marker .. "\n" .. text:sub(-keep) end
+  return text:sub(1, keep) .. "\n" .. marker
 end
 
 -- opts.raw: write the DAP section without redaction.
-function M.dump(opts)
-  opts = opts or {}
+local function collect(opts)
   local out = {
     "REVIEW BEFORE SHARING: :messages, the LSP log tails and the DAP config"
       .. " below can contain file paths, source text, environment values or tokens.",
   }
+  local sections, tail = {}, false
   local function section(title)
-    table.insert(out, "\n===== " .. title .. " =====\n")
+    sections[#sections + 1] = render(out, tail)
+    sections[#sections + 1] = "\n===== " .. title .. " =====\n"
+    out, tail = {}, title == ":messages"
   end
 
   section("Generated")
@@ -178,7 +147,7 @@ function M.dump(opts)
     table.insert(out, line)
   end
 
-  section(":messages (everything in the message history)")
+  section(":messages")
   table.insert(out, capture("messages"))
 
   section("Active LSP clients")
@@ -283,7 +252,7 @@ function M.dump(opts)
         table.insert(out, "(scoper.lsp not loaded)")
         return
       end
-      table.insert(out, "clangd integration = " .. vim.inspect(lsp.status()))
+      table.insert(out, "clangd integration = " .. values.inspect(lsp.status(), true))
     end)
     if not ok_sc then table.insert(out, "(failed: " .. tostring(err) .. ")") end
   end
@@ -301,7 +270,7 @@ function M.dump(opts)
     -- embed environment blocks, tokens, or credential-bearing command
     -- lines, and this file's whole purpose is to be handed to someone.
     local function show(v)
-      return vim.inspect(opts.raw and v or M.redact(v))
+      return values.inspect(v, opts.raw)
     end
     table.insert(
       out,
@@ -353,6 +322,11 @@ function M.dump(opts)
     table.insert(out, file_tail(old, 64 * 1024))
   end
 
+  sections[#sections + 1] = render(out, tail)
+  return table.concat(sections, "\n") .. "\n"
+end
+
+local function write(body)
   -- The log directory may not exist on a fresh nvim install — stdpath
   -- returns the path, doesn't create it. mkdir -p is a no-op if the
   -- directory already exists.
@@ -383,7 +357,6 @@ function M.dump(opts)
     vim.notify(("Diagnostic dump FAILED to create %s: %s"):format(dest, err), vim.log.levels.ERROR)
     return nil
   end
-  local body = table.concat(out, "\n") .. "\n"
   local written, write_error = vim.uv.fs_write(fd, body, 0)
   local closed, close_error = vim.uv.fs_close(fd)
   if written ~= #body or not closed then
@@ -398,6 +371,10 @@ function M.dump(opts)
   end
   vim.notify(("Diagnostic dump → %s"):format(dest), vim.log.levels.INFO)
   return dest
+end
+
+function M.dump(opts)
+  return write(collect(opts or {}))
 end
 
 return M
