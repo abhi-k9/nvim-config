@@ -205,7 +205,7 @@ What the suite covers:
   the completeness check must fail, not pass, when Neovim crashes, hangs or
   writes no report (a fake `nvim` stands in).
 
-[scoper-lua](https://github.com/abhi-k9/scoper-lua/blob/9772e1336485e842ef7e86aca56f2cdd8ad9a7f6/docs/neovim.md#testing) has its own tests covering the pure-logic modules
+[scoper-lua](https://github.com/abhi-k9/scoper-lua/blob/f680b42a42712de9b59c6aa419418cad97689144/docs/neovim.md#testing) has its own tests covering the pure-logic modules
 (`state`, `path`, `util`), plus specs for `pickers` (the `:find` path
 builder, ripgrep exclude quoting, grug-far path escaping, the fzf-lua,
 telescope and plain-Vim backends), `lsp` (the `compile_commands.json`

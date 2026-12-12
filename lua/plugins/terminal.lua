@@ -23,7 +23,39 @@ return {
   -- -------------------------------------------------------------------------
   {
     "abhi-k9/toggleterm.nvim",
-    cmd = { "ToggleTerm", "TermExec", "TermSelect" },
+    cmd = { "TermSelect", "TermNew", "TermNext", "TermPrev" },
+    init = function()
+      if package.loaded.toggleterm then return end
+      -- Lazy's generic command stubs treat a terminal ID as a line range.
+      -- A cold :3TermFocus must work even in a one-line buffer. Toggleterm
+      -- replaces these count-aware stubs with its own commands on setup.
+      local function counted(name, takes_args)
+        local function load_terminal()
+          vim.api.nvim_del_user_command(name)
+          require("lazy").load({ plugins = { "toggleterm.nvim" } })
+        end
+        vim.api.nvim_create_user_command(name, function(opts)
+          load_terminal()
+          vim.api.nvim_cmd({
+            cmd = name,
+            count = opts.count,
+            args = opts.args ~= "" and { opts.args } or {},
+            mods = opts.smods,
+          }, {})
+        end, {
+          count = true,
+          nargs = takes_args and "*" or 0,
+          complete = takes_args and function(_, line)
+            load_terminal()
+            return vim.fn.getcompletion(line, "cmdline")
+          end or nil,
+        })
+      end
+      counted("ToggleTerm", true)
+      counted("TermExec", true)
+      counted("TermFocus")
+      counted("TermRestart")
+    end,
     -- <C-\> is mapped in NORMAL mode only. toggleterm's own open_mapping
     -- would also map it in terminal mode, but <C-\> is the prefix of the
     -- built-in <C-\><C-n>; a terminal-mode map would make that escape wait

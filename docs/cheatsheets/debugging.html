@@ -164,10 +164,12 @@
     <tr><td><kbd class="green">o</kbd></td><td>Jump to the breakpoint's location (go-to)</td></tr>
     <tr><td><kbd class="green">t</kbd></td><td>Enable / disable the breakpoint</td></tr>
     <tr><td><kbd class="green">d</kbd></td><td>Remove the breakpoint</td></tr>
-    <tr><td colspan="2" class="note"><kbd class="green">t</kbd> and <kbd class="green">d</kbd> last for this session only: they bypass the saved
-      breakpoint file, so the breakpoint is back (enabled) on the next start. To delete one for good:
-      <kbd class="green">o</kbd> then <kbd class="mauve">&lt;leader&gt;db</kbd>; all: <kbd class="mauve">&lt;leader&gt;dX</kbd>.
-      No multi-select in the panel (dap-ui limitation).</td></tr>
+    <tr><td><kbd class="green">e</kbd></td><td>Edit a condition, hit count or log message</td></tr>
+    <tr><td><kbd class="green">g/</kbd></td><td>Filter loaded rows by text. Submit an empty filter to reset.</td></tr>
+    <tr><td colspan="2" class="note">The project store captures active signs in tracked files on write, unload and exit.
+      Re-enable a disabled breakpoint before saving to keep it. Use <kbd class="green">o</kbd> then
+      <kbd class="mauve">&lt;leader&gt;db</kbd> to remove an enabled breakpoint and save immediately.
+      <code>:PBList</code> includes unloaded files. <a href="../workflows/breakpoint-persistence.md">Recovery guide</a></td></tr>
     <tr class="divider"><td colspan="2">Watches — add expressions</td></tr>
     <tr><td colspan="2" class="note">In the Watches panel, enter insert mode and type an expression
       (e.g. <code>vec[i]</code>, <code>obj.field</code>, <code>/nat vec.size()</code>), then Enter. Anything the

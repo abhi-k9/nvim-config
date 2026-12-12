@@ -432,9 +432,11 @@
     <tr><td colspan="2" class="note">Only the <em>unmodified</em> F-keys are bound. The modified ones VS Code uses — Shift+F5 (stop), Shift+F11 (step out), Ctrl+Shift+F5 (restart) — don't reach nvim reliably on the Windows console (or zellij/tmux running over it), so they're left unbound; use <kbd class="mauve">&lt;leader&gt;dt</kbd> / <kbd class="mauve">&lt;leader&gt;dO</kbd> / <kbd class="mauve">&lt;leader&gt;dR</kbd> for those.</td></tr>
     <tr class="divider"><td colspan="2">Inside the dap-ui Breakpoints panel</td></tr>
     <tr><td><kbd class="mauve">o</kbd></td><td>Open the breakpoint location</td></tr>
-    <tr><td><kbd class="mauve">t</kbd></td><td>Toggle the breakpoint for this session</td></tr>
-    <tr><td><kbd class="mauve">d</kbd></td><td>Remove the breakpoint for this session</td></tr>
-    <tr><td colspan="2" class="note">Saved breakpoints return on the next start. To delete one for good: <kbd class="mauve">o</kbd> then <kbd class="mauve">&lt;leader&gt;db</kbd>. No multi-select (dap-ui limitation).</td></tr>
+    <tr><td><kbd class="mauve">e</kbd></td><td>Edit a condition, hit count or log message</td></tr>
+    <tr><td><kbd class="mauve">g/</kbd></td><td>Filter breakpoints by text (empty input resets)</td></tr>
+    <tr><td><kbd class="mauve">t</kbd></td><td>Enable or disable the breakpoint</td></tr>
+    <tr><td><kbd class="mauve">d</kbd></td><td>Remove the breakpoint</td></tr>
+    <tr><td colspan="2" class="note">Saving a tracked file or quitting can remove disabled breakpoints from its saved list. Use <code>:PBList</code> to inspect project entries.</td></tr>
   </table>
 </div>
 

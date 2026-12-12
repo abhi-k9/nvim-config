@@ -67,6 +67,29 @@ local function close_ui_if_idle(dap, ending)
   if package.loaded.dapui and ui_action("close") then panel_generation = panel_generation + 1 end
 end
 
+-- Keep partial answers out of DAP. Input callbacks can also move to a
+-- different buffer or line before the final prompt returns.
+local function prompt_breakpoint(prompts)
+  local buf, line = vim.api.nvim_get_current_buf(), vim.fn.line(".")
+  local cancel, fields = string.char(27), {}
+  for _, question in ipairs(prompts) do
+    local answer = vim.fn.input({ prompt = question[2], cancelreturn = cancel })
+    if answer == cancel then return end
+    if vim.api.nvim_get_current_buf() ~= buf or vim.fn.line(".") ~= line then
+      vim.notify("Breakpoint cancelled because the target changed", vim.log.levels.WARN)
+      return
+    end
+    if answer ~= "" then fields[question[1]] = answer end
+  end
+  if next(fields) == nil then
+    vim.notify("Breakpoint cancelled (no fields entered)")
+    return
+  end
+  -- The persistence plugin checks the file and Run to Cursor state before
+  -- changing signs, then saves the edit through the same path as F9.
+  require("persistent-breakpoints.api").set_breakpoint(fields)
+end
+
 local Settings = require("config.settings")
 
 return {
@@ -81,7 +104,6 @@ return {
       -- ---- Breakpoints ----------------------------------------------------
       -- Simple toggles go directly through the persistence fork. The custom
       -- prompts below accept a hit count and explain log-message interpolation.
-      -- After a direct DAP edit, tell the fork to persist the buffer.
       {
         "<leader>db",
         function()
@@ -92,29 +114,17 @@ return {
       {
         "<leader>dB",
         function()
-          -- Ask for both fields; leaving both empty cancels.
-          local cond = vim.fn.input("Condition (empty = none): ")
-          local hits = vim.fn.input("Hit count, e.g. 5 or >= 5 (empty = none): ")
-          if cond == "" and hits == "" then
-            vim.notify("Conditional breakpoint cancelled (no condition, no hit count)")
-            return
-          end
-          require("dap").set_breakpoint(cond ~= "" and cond or nil, hits ~= "" and hits or nil)
-          require("persistent-breakpoints.api").breakpoints_changed_in_current_buffer()
+          prompt_breakpoint({
+            { "condition", "Condition (empty = none): " },
+            { "hitCondition", "Hit count, e.g. 5 or >= 5 (empty = none): " },
+          })
         end,
         desc = "Conditional breakpoint (condition / hit count)",
       },
       {
         "<leader>dP",
         function()
-          -- Log point — prints a message instead of breaking. {expr} inside
-          -- the string evaluates expressions, just like VS Code log points.
-          -- Example: "i={i}, value={values[i]}"
-          local msg = vim.fn.input("Log message ({expr} for variables): ")
-          if msg == "" then return end
-          -- Use the public DAP setter, then persist the updated buffer.
-          require("dap").set_breakpoint(nil, nil, msg)
-          require("persistent-breakpoints.api").breakpoints_changed_in_current_buffer()
+          prompt_breakpoint({ { "logMessage", "Log message ({expr} for variables): " } })
         end,
         desc = "Log point (no break, just print)",
       },
@@ -399,6 +409,18 @@ return {
   {
     "abhi-k9/persistent-breakpoints.nvim",
     event = "BufReadPost",
+    -- Recovery commands must also work before the first file is opened.
+    cmd = {
+      "PBList",
+      "PBDiff",
+      "PBExport",
+      "PBEdit",
+      "PBRemoveUnresolved",
+      "PBToggleBreakpoint",
+      "PBSetConditionalBreakpoint",
+      "PBSetLogPoint",
+      "PBClearAllBreakpoints",
+    },
     dependencies = { "mfussenegger/nvim-dap" },
     opts = {},
   },

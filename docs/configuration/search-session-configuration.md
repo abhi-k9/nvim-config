@@ -127,6 +127,9 @@ Scoper's actual project/database state.
 source file, window/tab/global cwd, configured project root, visible current-tab
 Neo-tree source/root, Scoper scope ON/OFF, explicit build selection and resolved
 clangd database/preparation status, attached LSP roots, and debugging context.
+With filtering enabled, the Scoper section also explains whether the source
+file is in scope. An exclusion takes precedence over a matching include.
+Use `:ScoperExplain <path>` to check another file without opening it.
 For ordinary Find, Grep and Replace, the report shows the configured root policy
 and resolved path. A search-root callback appears as `computed on invocation`
 and runs when you use the command. If the resolved Replace root differs from
@@ -294,7 +297,7 @@ single callback delivery. If fzf fails after scheduling a callback, only the
 fallback menu can accept or cancel that request. Code-action presentation differs from Telescope's
 client/title columns; previews depend on the caller and fzf-lua support. If the external fzf
 executable fails, set `selector.provider = "native"` to use the native
-selector after restarting. [fzf-lua selection implementation](https://github.com/ibhagwan/fzf-lua/blob/a3b5e6bebcc604d0286fffa1c4eb05b066a2a198/lua/fzf-lua/providers/ui_select.lua)
+selector after restarting. [fzf-lua selection implementation](https://github.com/ibhagwan/fzf-lua/blob/ab9617d6f61075aec53d648416d61aa9c0b1f8cf/lua/fzf-lua/providers/ui_select.lua)
 
 `explorer.auto_open=false` disables the config-owned startup directory hook.
 The startup hook ignores preliminary buffer entries and checks again at VimEnter,
@@ -502,6 +505,10 @@ the config skips terminal URIs from older maps. The fork's
 literal `bufadd()` and coalesces duplicates within that tab. Spaces, `%`,
 `#`, `$` and Ex separators remain literal where the OS permits them.
 
+If the saved map is incomplete, each tab showing a file regains that file
+in its buffer list. Two splits of the same file share one entry. A file
+already assigned to another tab keeps that membership too.
+
 The bridge validates all saved groups before changing buffer visibility. Invalid
 metadata produces a warning and preserves current visibility; a tab/session
 change during buffer creation cancels application of the old groups. Inspect
@@ -525,7 +532,7 @@ the existing picker suite covers cwd confinement, quoting and replacement refusa
 reentrant tab changes and missing scope.nvim. The native filesystem fixture
 uses the pinned fork to restore real files with literal names and check their
 contents and tab visibility. It also runs in Windows CI.
-[Scope filename lookup](https://github.com/abhi-k9/scope.nvim/blob/e90d4fc354faf82ed4309ea39fb3e56290f14fd4/lua/scope/utils.lua)
+[Scope filename lookup](https://github.com/abhi-k9/scope.nvim/blob/0342fc3d6527a14971ee3ce54dbf08bebf352d56/lua/scope/utils.lua)
 
 Backend contracts were checked against the installed locked sources:
 [Telescope](https://github.com/nvim-telescope/telescope.nvim),
@@ -535,5 +542,5 @@ Backend contracts were checked against the installed locked sources:
 [grug-far](https://github.com/MagicDuck/grug-far.nvim).
 The pinned [session path matcher](https://github.com/rmagatti/auto-session/blob/02a5588f677970a9bc784115c62bef9e5855499b/lua/auto-session/lib.lua#L615),
 [native fzf syntax](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/b25b749b9db64d375d782094e2b9dce53ad53a40/README.md), and
-[fzf filename-first formatter](https://github.com/ibhagwan/fzf-lua/blob/a3b5e6bebcc604d0286fffa1c4eb05b066a2a198/lua/fzf-lua/defaults.lua#L403)
+[fzf filename-first formatter](https://github.com/ibhagwan/fzf-lua/blob/ab9617d6f61075aec53d648416d61aa9c0b1f8cf/lua/fzf-lua/defaults.lua#L403)
 explain the matching boundaries described above.

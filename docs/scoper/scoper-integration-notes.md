@@ -12,7 +12,7 @@ Lazy loads [scoper-lua](https://github.com/abhi-k9/scoper-lua) at startup.
 This configuration enables automatic filtering and sets `scoper.executable = false`
 by default. A headless Neovim process prepares the database. No CLI is needed.
 This setting also skips automatic executable discovery through
-`SCOPER_EXECUTABLE` and `PATH`. To opt into a [companion worker](https://github.com/abhi-k9/scoper-lua/blob/9772e1336485e842ef7e86aca56f2cdd8ad9a7f6/docs/neovim.md#standalone-companion-and-shared-state),
+`SCOPER_EXECUTABLE` and `PATH`. To opt into a [companion worker](https://github.com/abhi-k9/scoper-lua/blob/f680b42a42712de9b59c6aa419418cad97689144/docs/neovim.md#standalone-companion-and-shared-state),
 set `scoper.executable` to the absolute path of a trusted, compatible Scoper
 CLI in your personal settings. If the executable is missing or incompatible,
 Scoper falls back to Neovim. Remove the setting and restart to return to the
@@ -246,7 +246,7 @@ the old client exits.
 
 Configure `scoper.lsp.shutdown_timeout_ms` and `scoper.lsp.exit_timeout_ms` in
 personal host settings, or `settings.lsp` in `.scoper.json` (integer milliseconds,
-1–600000 each). See [Scoper startup and refresh](https://github.com/abhi-k9/scoper-lua/blob/9772e1336485e842ef7e86aca56f2cdd8ad9a7f6/docs/neovim.md#startup-and-refresh) for details.
+1–600000 each). See [Scoper startup and refresh](https://github.com/abhi-k9/scoper-lua/blob/f680b42a42712de9b59c6aa419418cad97689144/docs/neovim.md#startup-and-refresh) for details.
 A Windows forced-stop exit notification alone is not proof of a clangd crash.
 Neovim also logs clangd stderr at ERROR even when the embedded clangd message is
 informational (`I[...]`); investigate actual `E[...]` messages separately.

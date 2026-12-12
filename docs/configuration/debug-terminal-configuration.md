@@ -40,7 +40,7 @@ Trouble is disabled or the command fails, it opens Neovim's native quickfix
 list instead; a failed command also reports its error. Enter jumps to a listed
 breakpoint. Close Trouble with `q`, or native quickfix with `:cclose`. An empty
 breakpoint list gives an informational message without opening another pane.
-This uses [nvim-dap's existing quickfix export](https://github.com/mfussenegger/nvim-dap/blob/cfa2d58f4537aca6ca83e2de1a0d9f1491121264/lua/dap.lua#L987);
+This uses [nvim-dap's existing quickfix export](https://github.com/mfussenegger/nvim-dap/blob/844fb68fb8716fb85e68e133668f4f195ac7aa5f/lua/dap.lua#L987);
 it does not change breakpoint persistence or require a debug session.
 
 Inside a terminal, use the running program's help. Esc-Esc enters terminal
@@ -358,7 +358,13 @@ New shells launch in the literal active cwd. Existing terminal
 jobs retain their directory and environment when reopened after a project switch.
 In Normal mode, use `<leader>ts` or `:TermSelect` to pick an existing shell
 by name. Selecting it reopens its window or focuses it if already visible.
-The picker omits hidden helper terminals such as LazyGit.
+The picker omits hidden helper terminals such as LazyGit. Use `:TermSelect!`
+to include them. `:TermNext` and `:TermPrev` cycle through listed terminals
+in ID order. `:3TermFocus` opens or focuses shell 3 even from an empty buffer.
+Unlike `:3ToggleTerm`, it keeps a visible shell open. `:TermNew` starts a
+separate shell. If a custom terminal retains output after its process exits,
+`:TermRestart` replaces that output with a fresh run.
+
 Numbered shell mappings remain available even if LazyGit was opened first.
 The default lazygit policy keeps one process for the session. With
 `terminal.lazygit_per_project = true`, each resolved project root gets a separate

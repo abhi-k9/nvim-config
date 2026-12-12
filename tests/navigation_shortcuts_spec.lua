@@ -3,6 +3,28 @@ local function press(keys)
 end
 
 describe("diagnostic error jumps", function()
+  it("only opens a deferred diagnostic float for the original buffer in focus", function()
+    local on_jump = vim.diagnostic.config().jump.on_jump
+    local original = vim.api.nvim_get_current_buf()
+    local other = vim.api.nvim_create_buf(true, false)
+    local open, calls = vim.diagnostic.open_float, {}
+    vim.diagnostic.open_float = function(opts)
+      calls[#calls + 1] = opts.bufnr
+    end
+    local ok, err = pcall(function()
+      local diagnostic = { bufnr = original, lnum = 0, col = 0, message = "first" }
+      on_jump(diagnostic, original)
+      vim.api.nvim_set_current_buf(other)
+      on_jump(diagnostic, original) -- focus moved to another window
+      on_jump(diagnostic, other) -- the jump window now displays another file
+    end)
+    vim.diagnostic.open_float = open
+    vim.api.nvim_set_current_buf(original)
+    vim.api.nvim_buf_delete(other, { force = true })
+    assert.is_true(ok, tostring(err))
+    assert.same({ original }, calls)
+  end)
+
   it("skips other severities in both directions and respects counts", function()
     local buf = vim.api.nvim_create_buf(true, false)
     vim.api.nvim_set_current_buf(buf)
@@ -41,6 +63,24 @@ describe("terminal selection", function()
     for _, term in ipairs(terms) do
       term:shutdown()
     end
+  end)
+  it("accepts a terminal ID beyond the last line on the first command", function()
+    assert.is_nil(package.loaded.toggleterm)
+    assert.equals(1, vim.api.nvim_buf_line_count(0))
+    vim.cmd([[3ToggleTerm direction=horizontal name="build shell"]])
+    local term = require("toggleterm.terminal").get(3)
+    terms[1] = term
+    assert.equals("build shell", term.display_name)
+    assert.equals("horizontal", term.direction)
+    local job = term.job_id
+    term:close()
+    vim.cmd("3TermFocus")
+    assert.is_true(term:is_focused())
+    assert.equals(job, term.job_id)
+    term:write("exit")
+    assert.is_true(vim.wait(3000, function()
+      return term.exit_code ~= nil
+    end))
   end)
   it("opens on demand, omits hidden helpers and reuses the chosen terminal", function()
     assert.equals(2, vim.fn.exists(":TermSelect"))

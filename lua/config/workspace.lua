@@ -44,6 +44,15 @@ local function search_roots(data)
   return rows
 end
 
+local function scope_membership(scoper, path)
+  if path:match("^file://") then path = vim.uri_to_fname(path) end
+  local decision = scoper.explain(path)
+  local reason = decision.exclude and "exclude " .. decision.exclude
+    or decision.include and "include " .. decision.include
+    or (decision.matched and "no include restriction" or "no matching include")
+  return ("%s (%s)"):format(decision.matched and "in scope" or "out of scope", reason)
+end
+
 function M.snapshot(win, source_buf)
   win = win or vim.api.nvim_get_current_win()
   local data = { global_cwd = vim.fn.getcwd(-1, -1), clients = {}, trees = {} }
@@ -105,6 +114,20 @@ function M.snapshot(win, source_buf)
     end)
     if not data.scope_error and type(data.scope) ~= "table" then
       data.scope, data.scope_error = nil, "status snapshot unavailable"
+    end
+    -- Ask Scoper for the decisive rule only when inspecting a real file.
+    -- Report refresh runs from a different window than the original query.
+    if
+      data.scope
+      and data.scope.enabled
+      and type(scoper.explain) == "function"
+      and require("config.util").is_file_buffer(buf)
+    then
+      data.membership, data.membership_error = attempt(function()
+        return vim.api.nvim_win_call(win, function()
+          return scope_membership(scoper, data.filename)
+        end)
+      end)
     end
   end
   data.scoper = not scoper and "not loaded"
@@ -182,8 +205,11 @@ function M.lines(data)
     vim.list_extend(lines, {
       "  Project: " .. text(scope.root),
       "  Scope: " .. text(scope.scope) .. " (filter " .. (scope.enabled and "ON" or "OFF") .. ")",
-      "  Explicit build: " .. text(scope.database),
     })
+    if data.membership or data.membership_error then
+      lines[#lines + 1] = "  Source file: " .. text(data.membership or data.membership_error)
+    end
+    lines[#lines + 1] = "  Explicit build: " .. text(scope.database)
     local lsp = scope.lsp or {}
     lines[#lines + 1] = "  Resolved database: " .. text((lsp.selection or {}).path or lsp.source)
     lines[#lines + 1] = "  Preparation: " .. text(lsp.freshness or lsp.reason)

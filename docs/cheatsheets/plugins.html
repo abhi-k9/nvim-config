@@ -339,14 +339,13 @@
     <tr><td><kbd class="mauve">&lt;leader&gt;db</kbd></td><td>Toggle breakpoint</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dB</kbd></td><td>Conditional / hit-count <span class="note">prompts for both; both empty cancels</span></td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dP</kbd></td><td>Log point <span class="note">prints, doesn't break — use {expr}</span></td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;dx</kbd></td><td>List all breakpoints in Trouble</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;dX</kbd></td><td>Clear all breakpoints</td></tr>
-    <tr class="divider"><td colspan="2">"Disable" without losing the marker</td></tr>
-    <tr><td colspan="2" class="note">dap-ui's Breakpoints panel has <kbd>t</kbd> (enable/disable) and
-      <kbd>d</kbd> (remove), and changes in an already tracked file are saved on file write or editor exit.
-      To silence one for good, give it hit-count <code>&gt; 999999</code> or convert it to a log
-      point — both keep the marker visible and are saved. To delete one for good: <kbd>o</kbd> in the
-      panel, then <kbd class="mauve">&lt;leader&gt;db</kbd>.</td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dx</kbd></td><td>List live breakpoints in Trouble or quickfix</td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dX</kbd></td><td>Clear all project breakpoints</td></tr>
+    <tr class="divider"><td colspan="2">Inspect and recover</td></tr>
+    <tr><td><code>:PBList</code></td><td>List project entries, including unloaded files and unresolved lines</td></tr>
+    <tr><td><code>:PBEdit [saved-line]</code></td><td>Edit at the cursor or move an unresolved entry here. Esc cancels.</td></tr>
+    <tr><td><code>:PBDiff</code></td><td>Compare this editor’s breakpoints with disk</td></tr>
+    <tr><td><code>:PBExport path</code></td><td>Save a recovery copy to a new file before quitting</td></tr>
   </table>
 </div>
 
@@ -470,6 +469,7 @@
     <tr><td><code>:FzfLua</code></td><td>Pick a picker</td></tr>
     <tr><td><code>:FzfLua resume</code></td><td>Reopen last picker</td></tr>
     <tr><td><code>:FzfLua builtin</code></td><td>List all pickers</td></tr>
+    <tr><td><kbd>&lt;leader&gt;Fr</kbd></td><td>Recent files. Press <kbd>Ctrl-g</kbd> in this picker to toggle between all recent files and just those under the current directory.</td></tr>
     <tr><td colspan="2" class="note">Backed by the <code>fzf</code> binary for interactive filtering.
       Listing and preview speed still depend on the repository and storage. Preview via Neovim's builtin previewer
       (treesitter-highlighted, no external binary). Switch to <code>bat</code> in
@@ -504,7 +504,8 @@
     <tr><td><code>:ScoperUse &lt;name&gt;</code></td><td>Switch active scope</td></tr>
     <tr><td><code>:ScoperAdd</code> / <code>:ScoperRemove</code></td><td>With no arguments, Add prompts for one path at a time (empty input finishes). Remove opens a multi-select list of current includes.</td></tr>
     <tr><td><code>:ScoperExclude</code> / <code>:ScoperRemoveExclude</code></td><td>Add/remove a deny glob (add with no args → prompts for one; remove with no args → multi-select picker) <span class="note">invalid globs are refused with a warning</span></td></tr>
-    <tr><td><code>:ScoperShow</code></td><td>Show the active scope's includes and excludes</td></tr>
+    <tr><td><code>:ScoperShow</code></td><td>Inspect the scope, project, save status and compilation database</td></tr>
+    <tr><td><code>:ScoperExplain [path]</code></td><td>Show why the current file or a project-relative path is in or out of scope</td></tr>
     <tr><td><code>:ScoperClear</code></td><td>Empty the active scope (keeps the excludes)</td></tr>
     <tr><td><code>:ScoperScopes</code></td><td>List all scopes for this project</td></tr>
     <tr><td><code>:ScoperDelete</code></td><td>Delete one or more scopes</td></tr>
@@ -523,7 +524,7 @@
       clangd clients. Build selection is independent of search scope; explicit <code>selected</code>, <code>native</code> and
       <code>disabled</code> modes provide other policies. Filtering build entries does not sandbox headers or files you open.
       Startup preparation can be immediate or wait-before-start according to policy.
-      See the <a href="https://github.com/abhi-k9/scoper-lua/blob/9772e1336485e842ef7e86aca56f2cdd8ad9a7f6/docs/neovim.md">full command/API reference</a> and
+      See the <a href="https://github.com/abhi-k9/scoper-lua/blob/f680b42a42712de9b59c6aa419418cad97689144/docs/neovim.md">full command/API reference</a> and
       <a href="../scoper/scoper-integration-notes.md">integration guide</a>. In a narrow fzf-lua picker, <kbd>&lt;F4&gt;</kbd> toggles the preview.</td></tr>
   </table>
 </div>
@@ -542,6 +543,8 @@
     <tr><td colspan="2" class="note"><strong>Superscripts</strong> (¹ ² ³ …) show the targets of
       <kbd>&lt;leader&gt;1</kbd>…<kbd>&lt;leader&gt;9</kbd>, including after pinning or reordering. Higher positions omit the number to
       avoid clutter; use <kbd>&lt;leader&gt;bj</kbd> (letter picker) or <kbd>&lt;leader&gt;fb</kbd> for the rest.</td></tr>
+    <tr><td><code>:BufferLineSelect</code></td><td>Choose by name in the current tab, including buffers beyond the visible strip.
+      The picker marks pinned and modified buffers and adds directory names to distinguish duplicates.</td></tr>
     <tr><td colspan="2" class="note"><strong>Mouse</strong> — left = focus tab · middle = no-op · right = context
       menu (open in split/vsplit, copy path / filename, toggle pin, close, close others). Open the same menu for the current buffer with <kbd>&lt;leader&gt;bm</kbd>. Press
       <kbd>1</kbd>..<kbd>8</kbd> to jump straight to an action, or <kbd>j</kbd>/<kbd>k</kbd>
@@ -645,7 +648,9 @@
     <tr><td><code>:ToggleTerm</code></td><td>Default direction (float)</td></tr>
     <tr><td><code>:ToggleTerm size=15 direction=horizontal</code></td><td>Custom split</td></tr>
     <tr><td><code>:TermExec cmd=&quot;npm run dev&quot;</code></td><td>Run &amp; show output</td></tr>
-    <tr><td><code>:2ToggleTerm</code></td><td>Open terminal #2 (multiple supported)</td></tr>
+    <tr><td><code>:2ToggleTerm</code> / <code>:2TermFocus</code></td><td>Toggle shell 2 / open or focus it</td></tr>
+    <tr><td><code>:TermNew</code> / <code>:TermSelect</code></td><td>Start another shell / choose one by name. <code>:TermSelect!</code> includes hidden helpers.</td></tr>
+    <tr><td><code>:TermNext</code> / <code>:TermPrev</code></td><td>Cycle listed terminals by ID</td></tr>
     <tr class="divider"><td colspan="2">Built-in shortcuts</td></tr>
     <tr><td colspan="2" class="note">Lazygit float bound to <kbd class="green">&lt;leader&gt;tg</kbd>: there
       <kbd>&lt;Esc&gt;</kbd> goes straight to lazygit and the window keys aren't mapped (leave terminal mode with

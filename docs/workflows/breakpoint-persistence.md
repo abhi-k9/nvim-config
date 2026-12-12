@@ -3,11 +3,29 @@
 The config uses the maintained `abhi-k9/persistent-breakpoints.nvim` fork. F9 / `<leader>db`, conditional and hit-count
 `<leader>dB`, logpoint `<leader>dP`, listing `<leader>dx`, and clearing
 `<leader>dX` keep their meanings. Both conditional prompts empty cancels;
-an empty logpoint prompt cancels.
+an empty logpoint prompt cancels. Esc at either prompt cancels the entire
+edit. During Run to Cursor, wait for the debugger to restore the original
+signs before changing breakpoints.
+
+## Inspect and repair breakpoints
+
+- `<leader>dx` lists live DAP breakpoints. Use `:PBList` for the project
+  snapshot, including files marked `[unloaded]` and lines marked `[unresolved]`.
+- To move an unresolved breakpoint, open its file, put the cursor at the new
+  location and run `:PBEdit 42` if 42 was the saved line. Accept or edit the
+  existing fields. Use `:PBRemoveUnresolved 42` to drop that entry instead.
+- `:PBEdit` edits the breakpoint at the cursor. If a line join combines
+  conflicting signs, export the last good snapshot before choosing the fields
+  to keep.
+- In the DAP UI Breakpoints pane, `e` edits fields and `g/` filters rows.
+  The project store saves active signs. Disabling one with `t` removes its
+  active sign, so re-enable it before writing, unloading or quitting if you
+  want it saved. The separate DAP UI breakpoint store is off by default.
 
 ## Lifecycle and debugger contract
 
-The persistence plugin and DAP load on BufReadPost. Setup reads the cwd store once and restores loaded files. BufReadPost,
+The persistence plugin loads on the first file read, breakpoint command or
+mapped edit. Setup reads the cwd store once and restores loaded files. BufReadPost,
 BufWinEnter and SessionLoadPost reconcile arrivals; auto-session also refreshes
 after scope restores hidden buffers. JSON filenames never cause files to open,
 and JSON is never executed. Repeated events do not reload an unchanged project.
@@ -98,6 +116,7 @@ inspect the old project's snapshot before moving any breakpoints. Its store may
 also contain breakpoints from the directory with the expanded name.
 
 If another editor saved first, keep the editor with the rejected save open.
+Use `:PBDiff` there to compare the on-disk and in-memory entries in quickfix.
 Run `:PBExport <file>` there and choose an unused filename in an existing
 backup directory. Use Tab to complete paths with spaces. Wait for the success
 message before quitting. If the export fails, choose another path and retry.
@@ -108,7 +127,7 @@ editors, back up the winning store and compare its `breakpoints` field with
 the export to reconcile the changes.
 
 Corrupt files are not automatically deleted or replaced by empty maps: back up,
-repair JSON or restore a reviewed backup. If startup warned “store left untouched”
+repair JSON or restore a reviewed backup. If startup warned “Store left untouched”
 and a mapped edit then reports “repair it before saving”, export those pending
 edits with `:PBExport <file>` before quitting. Repair or restore the versioned
 file and reopen the project. A save retry in the same dirty editor still uses

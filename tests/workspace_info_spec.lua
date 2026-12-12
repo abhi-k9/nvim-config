@@ -101,6 +101,33 @@ describe("workspace context inspection", function()
       assert.is_nil(text:find("DO-NOT-PRINT", 1, true))
     end
   )
+  it("explains the source file's scope when refreshed from another window", function()
+    package.loaded.scoper = {
+      status_snapshot = function()
+        return { root = root, scope = "api", enabled = true }
+      end,
+      explain = function(path)
+        assert.equals(current, vim.api.nvim_get_current_win())
+        assert.equals(vim.api.nvim_buf_get_name(buf), path)
+        return { matched = false, include = ".", exclude = "**/source.cpp" }
+      end,
+    }
+    vim.cmd.new()
+    local report = module.lines(module.snapshot(current, buf))
+    local scratch = module.snapshot()
+    vim.cmd.close()
+    assert.is_truthy(
+      vim.tbl_contains(report, "  Source file: out of scope (exclude **/source.cpp)")
+    )
+    assert.is_nil(scratch.membership)
+    assert.is_nil(scratch.membership_error)
+    package.loaded.scoper.explain = function()
+      error("rule unavailable")
+    end
+    local lines = table.concat(module.lines(module.snapshot(current)), "\n")
+    assert.is_truthy(lines:find("rule unavailable", 1, true))
+    assert.is_truthy(lines:find("api (filter ON)", 1, true))
+  end)
   it("reports disabled launch files and isolates resolver failures", function()
     settings.configure({
       debug = { launch_file = false },

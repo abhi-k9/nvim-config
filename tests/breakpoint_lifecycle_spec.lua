@@ -34,7 +34,8 @@ describe("persistent breakpoint lifecycle", function()
   after_each(function()
     pcall(vim.api.nvim_del_augroup_by_name, "persistent_breakpoints")
     dap.sessions()[98765] = nil
-    for _, event in ipairs({ "event_terminated", "event_exited", "disconnect" }) do
+    dap.listeners.before.event_stopped["dap.run_to_cursor"] = nil
+    for _, event in ipairs({ "event_stopped", "event_terminated", "event_exited", "disconnect" }) do
       dap.listeners.after[event].persistent_breakpoints = nil
     end
     dap.clear_breakpoints()
@@ -54,11 +55,50 @@ describe("persistent breakpoint lifecycle", function()
     reset()
     api.setup({ directory = root .. "/store" })
   end
-  it("keeps mapped prompts, cancel semantics, F9 and clear behavior", function()
+  local function mappings()
     local keys = {}
     for _, key in ipairs(dofile(cwd .. "/lua/plugins/dap.lua")[1].keys) do
       keys[key[1]] = key[2]
     end
+    return keys
+  end
+
+  it("leaves temporary Run to Cursor signs alone for both prompted mappings", function()
+    local buf, keys = buffer("temporary.cpp"), mappings()
+    dap.set_breakpoint()
+    dap.listeners.before.event_stopped["dap.run_to_cursor"] = function() end
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    vim.fn.input = function()
+      return "answer"
+    end
+    keys["<leader>dB"]()
+    keys["<leader>dP"]()
+    assert.equals(1, #points(buf))
+    assert.equals(1, points(buf)[1].line)
+    assert.matches("Run to Cursor", table.concat(notices, "\n"))
+  end)
+
+  it("cancels a partial condition on Escape and rejects a changed prompt target", function()
+    local other, buf, keys = buffer("other.cpp"), buffer("original.cpp"), mappings()
+    local prompts = 0
+    vim.fn.input = function(opts)
+      prompts = prompts + 1
+      if prompts == 1 then return "x > 0" end
+      return type(opts) == "table" and opts.cancelreturn or ""
+    end
+    keys["<leader>dB"]()
+    assert.equals(0, #points(buf))
+    vim.fn.input = function()
+      vim.api.nvim_set_current_buf(other)
+      return "x={x}"
+    end
+    keys["<leader>dP"]()
+    assert.equals(0, #points(other))
+    assert.equals(0, #points(buf))
+  end)
+
+  it("keeps mapped prompts, cancel semantics, F9 and clear behavior", function()
+    local keys = mappings()
     local buf = buffer("mapped.cpp")
     local answers = { "", "" }
     vim.fn.input = function()
@@ -153,7 +193,7 @@ describe("persistent breakpoint lifecycle", function()
       if key[1] == "<F9>" then key[2]() end
     end
     assert.same({ "{broken" }, vim.fn.readfile(path))
-    assert.is_truthy(table.concat(notices, "\n"):find("store left untouched", 1, true))
+    assert.is_truthy(table.concat(notices, "\n"):lower():find("store left untouched", 1, true))
     assert.is_truthy(table.concat(notices, "\n"):find("repair it before saving", 1, true))
     vim.cmd("PBExport recovered.json")
     local pending = vim.json.decode(vim.fn.readfile("recovered.json")[1])

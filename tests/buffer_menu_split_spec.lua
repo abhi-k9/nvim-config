@@ -31,6 +31,25 @@ describe("buffer menu split placement", function()
       original_equalalways, original_splitright, original_splitbelow
   end)
 
+  it("keeps the filename suffix and last action reachable on a small screen", function()
+    local columns, lines = vim.o.columns, vim.o.lines
+    vim.o.columns, vim.o.lines = 40, 10
+    vim.api.nvim_buf_set_name(file, vim.fn.tempname() .. "/" .. string.rep("界", 42) .. ".cpp")
+    options.right_mouse_command(file, "cursor")
+    local menu = vim.api.nvim_win_get_config(0)
+    local rows = vim.o.lines - vim.o.cmdheight
+    vim.api.nvim_feedkeys(vim.keycode("G"), "nx", false)
+    local last = vim.api.nvim_get_current_line()
+    vim.cmd.normal("q")
+    vim.o.columns, vim.o.lines = columns, lines
+    assert.is_true(menu.width + menu.col + 2 <= 40)
+    assert.is_true(menu.height + menu.row + 2 <= rows)
+    assert.is_true(vim.fn.strdisplaywidth(menu.title[1][1]) <= menu.width)
+    assert.matches("界%.cpp ", menu.title[1][1])
+    assert.matches("8%. Close others", last)
+    assert.equals(panel, vim.api.nvim_get_current_win())
+  end)
+
   local function pick(index)
     options.right_mouse_command(file, "cursor")
     local action = vim.fn.maparg(tostring(index), "n", false, true).callback

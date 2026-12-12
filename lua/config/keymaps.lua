@@ -393,7 +393,11 @@ vim.api.nvim_create_autocmd("FileType", {
 -- diagnostic under the cursor after every jump.
 vim.diagnostic.config({
   jump = {
-    on_jump = function(_, bufnr)
+    on_jump = function(diagnostic, bufnr)
+      -- Neovim schedules this callback and reads the jump window's buffer
+      -- later. A cursor float uses the focused window's current position.
+      if bufnr ~= vim.api.nvim_get_current_buf() then return end
+      if diagnostic.bufnr and diagnostic.bufnr ~= bufnr then return end
       vim.diagnostic.open_float({ bufnr = bufnr, scope = "cursor", focus = false })
     end,
   },

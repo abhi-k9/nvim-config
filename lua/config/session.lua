@@ -162,8 +162,10 @@ function M.restore_scopes()
     visible[buf] = true
   end
   -- Retained buffers stay listed: avoid redundant BufDelete/BufAdd events.
+  -- buflisted() also returns zero for a buffer wiped by a previous hook.
+  local listed = vim.fn.buflisted
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buflisted and not visible[buf] then
+    if not visible[buf] and listed(buf) == 1 then
       vim.bo[buf].buflisted = false
       -- BufDelete can synchronously restore another session or switch tabs.
       if not still_current() then return false end
@@ -199,23 +201,23 @@ function M.reconcile_scopes()
   -- erroring in the middle of session restore.
   local cache = core.cache
   if type(cache) ~= "table" then return end
-  -- Every buffer scope currently accounts for, across all tabs.
-  local accounted = {}
-  for _, bufs in pairs(cache) do
-    if type(bufs) == "table" then
-      for _, b in ipairs(bufs) do
-        accounted[b] = true
-      end
-    end
-  end
+  -- A file can belong to several tabs. Subtract saved memberships from
+  -- the windows that need them, coalescing splits of the same file.
   local cur = vim.api.nvim_get_current_tabpage()
-  local displayed = {}
+  local missing, accounted = {}, {}
   for _, tab in ipairs(vim.api.nvim_list_tabpages()) do
     for _, win in ipairs(vim.api.nvim_tabpage_list_wins(tab)) do
       local buf = vim.api.nvim_win_get_buf(win)
-      if not accounted[buf] then
-        displayed[buf] = displayed[buf] or {}
-        displayed[buf][tab] = true
+      missing[buf] = missing[buf] or {}
+      missing[buf][tab] = true
+    end
+    if type(cache[tab]) == "table" then
+      for _, buf in ipairs(cache[tab]) do
+        accounted[buf] = true
+        if missing[buf] then
+          missing[buf][tab] = nil
+          if not next(missing[buf]) then missing[buf] = nil end
+        end
       end
     end
   end
@@ -224,13 +226,14 @@ function M.reconcile_scopes()
     -- map, but its edits still need a reachable tab in this editor.
     -- Git message buffers (commit/rebase/tag) are left alone: they
     -- are deliberately unlisted elsewhere and are one-shot by nature.
-    if not accounted[b] and rescuable_buffer(b) then
-      local tabs = displayed[b] or { [cur] = true }
+    if (missing[b] or not accounted[b]) and rescuable_buffer(b) then
+      local tabs = missing[b] or { [cur] = true }
       for tab in pairs(tabs) do
         if type(cache[tab]) ~= "table" then cache[tab] = {} end
         table.insert(cache[tab], b)
       end
-      vim.bo[b].buflisted = tabs[cur] == true
+      -- Repairing only an inactive tab must preserve existing active membership.
+      if tabs[cur] or not accounted[b] then vim.bo[b].buflisted = tabs[cur] == true end
 
       -- Listing a rescued draft fires BufAdd. A nested restore can now own
       -- a different cache, even if we are still in the same tab.
