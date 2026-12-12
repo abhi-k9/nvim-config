@@ -1,6 +1,7 @@
 describe("swap directory inventory", function()
-  local dir, directory, swapinfo, scandir
+  local dir, directory, swapinfo, scandir, stat
   before_each(function()
+    stat = vim.uv.fs_stat
     dir = vim.fn.tempname()
     vim.fn.mkdir(dir, "p")
     directory, swapinfo, scandir = vim.o.directory, vim.fn.swapinfo, vim.uv.fs_scandir
@@ -8,6 +9,7 @@ describe("swap directory inventory", function()
 
   after_each(function()
     vim.o.directory, vim.fn.swapinfo, vim.uv.fs_scandir = directory, swapinfo, scandir
+    vim.uv.fs_stat = stat
     vim.fn.delete(dir, "rf")
   end)
 
@@ -29,6 +31,30 @@ describe("swap directory inventory", function()
     assert.same({ 1, 32 }, { scans, headers })
     assert.same({ vim.fs.normalize(dir) }, dirs)
     assert.equals(32, #list)
+  end)
+
+  it("only probes metadata for unreadable swap headers", function()
+    vim.o.directory = dir .. "//"
+    vim.fn.writefile({ "ok" }, dir .. "/valid.swp")
+    vim.fn.writefile({}, dir .. "/empty.swp")
+    local old = os.time() - 120
+    assert(vim.uv.fs_utime(dir .. "/empty.swp", old, old))
+    vim.fn.swapinfo = function(path)
+      if path:match("valid%.swp$") then
+        return { pid = vim.fn.getpid(), host = vim.fn.hostname():sub(1, 39) }
+      end
+      return swapinfo(path)
+    end
+    local probes, kinds = {}, {}
+    vim.uv.fs_stat = function(path, ...)
+      if path:match("%.swp$") then probes[#probes + 1] = vim.fs.basename(path) end
+      return stat(path, ...)
+    end
+    for _, entry in ipairs(require("config.autocmds.swap").inventory()) do
+      kinds[vim.fs.basename(entry.swap)] = entry.kind
+    end
+    assert.same({ ["empty.swp"] = "empty", ["valid.swp"] = "own" }, kinds)
+    assert.same({ "empty.swp" }, probes)
   end)
 
   it("passes a filesystem root intact to the scanner", function()

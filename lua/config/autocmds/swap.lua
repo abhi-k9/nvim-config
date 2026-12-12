@@ -564,7 +564,6 @@ do
           local ok, info = pcall(vim.fn.swapinfo, swap)
           info = ok and type(info) == "table" and info or { error = "unreadable" }
           local pid = type(info.pid) == "number" and info.pid or 0
-          local st = vim.uv.fs_stat(swap)
           local kind
           if not info.error and not local_swap_host(info) then
             kind = "remote"
@@ -573,6 +572,7 @@ do
           elseif live_owner(info) then
             kind = "live"
           elseif info.error then
+            local st = vim.uv.fs_stat(swap)
             kind = (st and st.size == 0 and now - st.mtime.sec > 60) and "empty" or "unreadable"
           else
             kind = info.dirty == 1 and "dirty" or "clean"
