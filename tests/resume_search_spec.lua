@@ -75,6 +75,44 @@ describe("resume Telescope grep", function()
       assert.equals(vim.fs.normalize(root), vim.fs.normalize(fresh.cwd))
     end
   )
+  it("starts fresh when optional resume metadata is unavailable", function()
+    local first = run("<leader>fg")
+    first:set_prompt("needle")
+    close()
+    package.loaded.scoper = {
+      snapshot = function()
+        error("snapshot unavailable")
+      end,
+    }
+    assert.equals("", run("<leader>fl"):_get_prompt())
+    close()
+    package.loaded.scoper = previous_scope
+    settings.project_root = function()
+      error("optional project metadata unavailable")
+    end
+    assert.equals("", run("<leader>fg"):_get_prompt())
+    close()
+    settings.project_root = project_root
+    assert.equals("", run("<leader>fl"):_get_prompt())
+  end)
+
+  it("uses the resolved project grep directory for resume metadata", function()
+    local get, calls = settings.get, 0
+    settings.get = function(path, ...)
+      if path == "search" then return { grep_root = "project" } end
+      if path == "search.grep_root" then return "project" end
+      return get(path, ...)
+    end
+    settings.project_root = function()
+      calls = calls + 1
+      return root
+    end
+    local ok, result = pcall(run, "<leader>fg")
+    settings.get = get
+    assert.is_true(ok, tostring(result))
+    assert.equals(1, calls)
+  end)
+
   it("opens an empty live grep on first use and after scope or directory changes", function()
     local scope = "first"
     package.loaded.scoper = {
