@@ -168,6 +168,59 @@ describe("LSP buffer and capability lifecycle", function()
     end
   )
 
+  it("reconciles late color, linked editing and highlight support independently", function()
+    local buf = buffer(vim.fn.tempname() .. ".html", "html")
+    local c = client()
+    -- These two capabilities are opt-in for clients in Neovim 0.13.
+    c.capabilities.textDocument.linkedEditingRange.dynamicRegistration = true
+    c.capabilities.textDocument.documentHighlight.dynamicRegistration = true
+    local ctx = { client_id = c.id }
+    attach(buf, c)
+    local function registration(feature)
+      return {
+        id = feature,
+        method = "textDocument/" .. feature,
+        registerOptions = { documentSelector = { { language = "html" } } },
+      }
+    end
+    local color = registration("documentColor")
+    local tags = registration("linkedEditingRange")
+    local highlight = registration("documentHighlight")
+    local function holds()
+      return #vim.api.nvim_get_autocmds({
+        group = "user_lsp_highlight",
+        buf = buf,
+        event = "CursorHold",
+      })
+    end
+    local function local_map(key)
+      return vim.api.nvim_buf_call(buf, function()
+        return vim.fn.maparg("<leader>" .. key, "n", false, true).buffer == 1
+      end)
+    end
+    assert.equals(0, holds())
+    for _ = 1, 2 do
+      vim.lsp.handlers["client/registerCapability"](
+        nil,
+        { registrations = { color, tags, highlight } },
+        ctx
+      )
+      assert.is_true(local_map("lc"))
+      assert.is_true(local_map("lt"))
+      assert.equals(1, holds())
+    end
+    vim.lsp.handlers["client/unregisterCapability"](
+      nil,
+      { unregisterations = { tags, highlight } },
+      ctx
+    )
+    assert.equals(0, holds())
+    assert.is_false(local_map("lt"))
+    assert.is_true(local_map("lc"))
+    vim.lsp.handlers["client/unregisterCapability"](nil, { unregisterations = { color } }, ctx)
+    assert.is_false(local_map("lc"))
+  end)
+
   it("keeps dynamic mapping ownership until the last supporting client leaves", function()
     local buf = buffer(vim.fn.tempname() .. ".lua", "lua")
     local a, b = client(), client()

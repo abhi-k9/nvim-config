@@ -127,7 +127,7 @@ local watched = {
 -- the underlying response. Install once so setup never chains itself.
 local function listen(method)
   local handler = vim.lsp.handlers[method]
-  vim.lsp.handlers[method] = function(err, params, ctx, ...)
+  vim.lsp.handlers[method] = function(err, params, ctx, ...) -- luacheck: ignore 122
     local result, failure = handler(err, params, ctx, ...)
     if err or failure then return result, failure end
     local changed = {}
@@ -202,53 +202,24 @@ function M.setup()
       bindings[buf] = owned
       local k = owned.set
 
-      -- Python runs TWO servers on the same buffer: pyright (types +
-      -- completion + hover) and ruff (lint diagnostics + import sorting).
-      -- ruff also advertises a hover provider, but its hover is thin next
-      -- to pyright's, and with two hover-capable clients `K` would open a
-      -- multi-client picker or merge both. Silence ruff's hover so pyright
-      -- is the single, authoritative hover source. (Guarded by name so this
-      -- only touches ruff; every other server keeps its hover.)
+      -- Prefer Pyright hover when both Python servers are selected.
+      -- The Python policy keeps Ruff hover available in a Ruff-only setup.
       if client.name == "ruff" and not require("config.tool_intent").python_policy().ruff_hover then
         client.server_capabilities.hoverProvider = false
       end
 
-    -- stylua: ignore start
-    k("n", "gd", vim.lsp.buf.definition,      "Definition")
-    k("n", "gD", vim.lsp.buf.declaration,     "Declaration")
-      -- stylua: ignore end
-      -- `gr` opens references in the Trouble panel rather than dumping them
-      -- into the quickfix list (what bare vim.lsp.buf.references does). The
-      -- panel is navigable, previews inline, and shares the <leader>x list
-      -- family's UX. `toggle` means a second `gr` closes it. `gd`/`gD`/`gI`/
-      -- `gy` stay as DIRECT jumps on purpose — for a single destination,
-      -- jumping straight there beats opening a list; `gr` is the one that
-      -- is genuinely many-valued, so it's the one worth routing to Trouble.
-      -- The <cmd>Trouble ...> form lazy-loads trouble.nvim on first use
-      -- (its spec triggers on the Trouble command), so this stays cheap.
-      -- <leader>xl (trouble.lua) remains the broader refs/defs/impl view.
+      k("n", "gd", vim.lsp.buf.definition, "Definition")
+      k("n", "gD", vim.lsp.buf.declaration, "Declaration")
+      -- References often span files. Lazy-load Trouble for a navigable
+      -- list and keep the other navigation keys as direct jumps.
       k("n", "gr", "<cmd>Trouble lsp_references toggle focus=true<cr>", "References (Trouble)")
-    -- stylua: ignore start
-    -- gI, not gi: Vim's built-in `gi` (resume insert where you last
-    -- left it) is too useful to shadow in every LSP buffer.
-    k("n", "gI", vim.lsp.buf.implementation,  "Implementation")
-    k("n", "gy", vim.lsp.buf.type_definition, "Type definition")
-      -- stylua: ignore end
-      -- NO `K` mapping here, deliberately. nvim-ufo (folding.lua)
-      -- owns the global `K`: peek the fold under the cursor, fall
-      -- through to vim.lsp.buf.hover() otherwise. A buffer-local
-      -- `K` → hover here would shadow that global map in every
-      -- LSP-attached buffer — i.e. exactly the buffers that have
-      -- folds — making the peek feature unreachable.
-      --
-      -- Signature help on <leader>lk (normal mode), not <C-k>: <C-k> is
-      -- the global window-up key (keymaps.lua) and a buffer-local one
-      -- would shadow it in every LSP-attached buffer. Insert mode needs
-      -- no binding: blink.cmp auto-shows the signature popup while you
-      -- type arguments (signature = { enabled = true } in completion.lua).
-      -- Insert <C-k> stays Vim's i_CTRL-K digraph key: completion.lua
-      -- removes blink's preset <C-k>, and keymaps.lua's insert <C-s>
-      -- replaces Neovim's default i_CTRL-S signature help.
+      -- Capital I preserves native gi (resume Insert at the last edit).
+      k("n", "gI", vim.lsp.buf.implementation, "Implementation")
+      k("n", "gy", vim.lsp.buf.type_definition, "Type definition")
+
+      -- Leave K to the global fold preview and hover fallback. Ctrl-k
+      -- moves up a window in Normal mode and starts a digraph in Insert.
+      -- Blink shows signature help automatically while typing arguments.
       k("n", "<leader>lk", vim.lsp.buf.signature_help, "Signature help")
       k("n", "<leader>lr", vim.lsp.buf.rename, "Rename")
       -- "x", not "v": "v" also covers SELECT mode, where a <leader>

@@ -13,6 +13,8 @@ function M.same(a, b)
     and a.sid == b.sid
     and a.lnum == b.lnum
     and a.expr == b.expr
+    and a.replace_keycodes == b.replace_keycodes
+    and a.script == b.script
     and a.noremap == b.noremap
     and a.silent == b.silent
     and a.nowait == b.nowait
