@@ -33,32 +33,15 @@ local FT_PROVIDER = {
   -- stylua: ignore end
 }
 
--- Does this filetype have a treesitter `folds` query and an installed parser?
--- Without this check, ufo throws UfoFallbackException on buffers it can never
--- parse (e.g. :MasonLog, plain-text files), and the async promise goes
--- unhandled. We cache by LANGUAGE (not filetype) since different filetypes
--- can map to the same parser (javascript/javascriptreact → javascript) — caching
--- by ft would store two entries for one underlying lookup.
---
--- Only POSITIVE results are cached. A negative can be transient:
--- treesitter.lua installs parsers asynchronously in the background, so
--- on a fresh machine the first buffer of a language often opens BEFORE
--- its parser finishes compiling. Caching that `false` pinned the buffer
--- (and every later buffer of that language) to the indent provider for
--- the whole session even after the install completed. Re-probing on a
--- miss costs one pcall per buffer open for genuinely parserless
--- filetypes — negligible.
+-- Cache successful fold queries by parser language so filetype aliases
+-- share them. Retry misses because a background install may finish later.
 local has_ts_folds_cache = {}
 local function has_ts_folds(bufnr, ft)
-  -- get_lang() returns the registered language name for a filetype, or
-  -- the filetype itself if no mapping was registered.
-  local lang = vim.treesitter.language.get_lang(ft) or ft
+  local lang = vim.treesitter.language.get_lang(ft)
+  if not lang then return false end
   if has_ts_folds_cache[lang] then return true end
-  -- On 0.12 get_parser() RETURNS nil for a missing parser instead of
-  -- throwing, so the parser itself is tested; query.get() is pcall'd
-  -- because it DOES throw when a folds.scm exists without its parser.
-  local okp, parser = pcall(vim.treesitter.get_parser, bufnr, lang)
-  if not (okp and parser) then return false end
+  -- get_parser returns nil on a missing parser. Invalid queries can throw.
+  if not vim.treesitter.get_parser(bufnr, lang) then return false end
   local okq, query = pcall(vim.treesitter.query.get, lang, "folds")
   local result = okq and query ~= nil
   if result then has_ts_folds_cache[lang] = true end

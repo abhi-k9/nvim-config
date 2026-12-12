@@ -1,13 +1,8 @@
 -- lua/plugins/completion.lua
 --
--- blink.cmp — the completion engine, with LSP/path/buffer/snippet sources
--- and optional Rust fuzzy matching. It is an alternative to nvim-cmp.
---
--- Neovim 0.12 can complete as you type on its own ('autocomplete' and
--- vim.lsp.completion.enable()); blink.cmp adds the fuzzy matcher, snippet,
--- path, buffer and lazydev sources in one menu, documentation and
--- signature popups, and cmdline completion. If you ever want to swap it
--- out, the spec for nvim-cmp is similar in shape but verbose.
+-- blink.cmp combines LSP, snippets, paths, buffers and lazydev in one
+-- menu with signature help and optional Rust fuzzy matching. Leave
+-- Neovim's 'autocomplete' off to avoid competing menus.
 
 local function cmdline_sources()
   local mode = vim.fn.getcmdtype()

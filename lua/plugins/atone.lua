@@ -10,8 +10,8 @@
 --
 -- With `undofile = true` the tree includes earlier sessions' edits.
 --
--- Neovim 0.12 also ships a plain tree view (`:packadd nvim.undotree`, then
--- :Undotree); atone is kept for the diff pane and the node marks.
+-- Neovim ships a plain tree view (`:packadd nvim.undotree`, then
+-- :Undotree). Atone adds the diff pane and node marks.
 --
 -- Default in-tree keymaps (set by the plugin once :Atone runs; see the
 -- plugin README for the full table):

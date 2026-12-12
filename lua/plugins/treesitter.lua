@@ -1,14 +1,8 @@
 -- lua/plugins/treesitter.lua
 --
--- Treesitter, on the new `main` branch of both nvim-treesitter and
--- nvim-treesitter-textobjects.
+-- Use the matching main branches of nvim-treesitter and its textobjects
+-- plugin. The frozen master branches call APIs Neovim has removed.
 --
--- Why `main`: `master` is frozen and calls helpers Neovim removed
--- (textobjects/move errors like "tsrange.lua:27: attempt to call method
--- 'start'" on 0.12). The two plugins' `main` branches must be used
--- together, so both specs select main; lazy-lock.json records their commits.
---
--- `main` specifics:
 --   * lazy = false is required (the plugin doesn't support lazy-loading).
 --   * setup() before install(); install() returns an async task — not
 --     waited on, so parsers build in the background.
@@ -16,7 +10,7 @@
 --     enables them, and installs a missing parser on first use.
 --   * parsers are compiled locally, so the `tree-sitter` CLI (0.26.1+) and
 --     a C compiler are required.
---   * incremental selection comes from Neovim 0.12 itself: in visual mode
+--   * Neovim provides incremental selection in Visual mode.
 --     `an` / `in` grow / shrink the selection by node, `]n` / `[n` move it.
 
 -- The `doxygen` parser doesn't run on its own files — it's *injected*
@@ -386,10 +380,8 @@ return {
       -- ---- Move keymaps (]f / [f / ]k / [k / ]a / [a) ----
       -- ]c / [c are deliberately left to Vim's built-in diff-mode and
       -- to gitsigns' hunk navigation; we use ]k / [k for "class" instead.
-      -- ]a / [a DO shadow a built-in: Neovim 0.11 maps them to :next /
-      -- :previous (argument list). Kept on purpose — argument-list
-      -- navigation is rare here, "next argument" is not — and `:next` /
-      -- `:prev` still work as commands.
+      -- ]a / [a navigate syntax arguments here. Use :next / :prev for
+      -- Neovim's file argument list.
       local move = require("nvim-treesitter-textobjects.move")
       local function map_move(lhs, fn, query, desc)
         vim.keymap.set({ "n", "x", "o" }, lhs, function()

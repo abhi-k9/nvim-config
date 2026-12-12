@@ -13,10 +13,9 @@ if vim.g.maplocalleader == nil then vim.g.maplocalleader = "\\" end
 -- stylua: ignore end
 
 -- ---------------------------------------------------------------------------
--- Disable some built-in plugins we don't need (faster startup)
+-- Neo-tree handles directory navigation. Guard both netrw entry points
+-- before lazy.nvim starts so the same policy applies if bootstrap fails.
 -- ---------------------------------------------------------------------------
--- netrw is replaced by neo-tree. (lazy.lua also disables netrwPlugin; these
--- globals take effect even earlier.)
 vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
 

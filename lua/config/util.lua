@@ -121,21 +121,10 @@ local function detach_set_from_windows(excluded)
   end
 end
 
--- Delete a buffer with vim.g.syntax_on masked. Why: Neovim's
--- TSHighlighter:destroy() (fired via on_detach when a
--- treesitter-highlighted buffer is deleted) re-runs the `syntaxset`
--- FileType autocmd inside nvim_buf_call to re-apply LEGACY regex syntax
--- to the buffer — a buffer that is in the middle of being deleted, so
--- the work is 100% wasted. That branch is guarded by
--- `vim.g.syntax_on == 1`, and with a floating window focused (a
--- telescope/fzf picker — exactly where bulk deletes happen) it turns
--- pathological: profiled 99% of time on highlighter.lua's
--- nvim_buf_call line, at 100 ms up to SECONDS per buffer (measured
--- 131,904 ms for 30 deletes with the picker open on 0.12.4; 3 ms for
--- the same deletes without the mask absent the float). Masking the
--- flag for the duration of the delete call skips that redundant re-apply;
--- existing highlighters in other buffers are not explicitly disabled.
--- pcall-protected so the flag is always restored.
+-- Tree-sitter restores regex syntax via the syntaxset FileType autocmd
+-- when a highlighter detaches. Skip that work for buffers being deleted,
+-- especially during bulk closes from a picker. The flag is global, so keep
+-- the override around just the protected delete and restore it on errors.
 local function delete_buf_quietly(b, opts)
   -- An autocmd can reopen the target in any tab after the detach snapshot.
   -- Wiping it now would also close the newly opened window.

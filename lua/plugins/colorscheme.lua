@@ -44,18 +44,9 @@ return {
         conditionals = { "italic" },
         -- stylua: ignore end
       },
-      -- Integrations let catppuccin theme third-party plugins. Disable any
-      -- you don't use to shave a millisecond off startup.
-      -- Integrations are listed explicitly and auto-detection is OFF. The
-      -- detector calls vim.pack.get() on Neovim 0.12, which creates
-      -- stdpath("data")/site/pack/core as a side effect — then
-      -- :checkhealth lazy warns "found existing packages" and
-      -- :checkhealth vim.pack about a missing lockfile — and it adds
-      -- integrations implicitly. The list below covers this plugin set
-      -- (blink_indent and mini included). Treesitter and LSP highlights
-      -- need no entry (diagnostic styles are the `lsp_styles` option,
-      -- defaults kept), and bufferline is themed from its own spec in
-      -- ui.lua (catppuccin.special.bufferline).
+      -- Explicit integrations avoid the detector's vim.pack.get() call,
+      -- which creates site/pack/core and triggers package health warnings.
+      -- Bufferline applies its own Catppuccin theme in ui.lua.
       auto_integrations = false,
       integrations = {
         blink_indent = true,

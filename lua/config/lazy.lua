@@ -191,19 +191,9 @@ require("lazy").setup({
       -- checkout loaded with -u may live elsewhere; keep its specs visible
       -- when a cold install resets the module cache and reloads them.
       paths = { config_root },
-      -- Disable some default rtp plugins we don't use; tiny startup win.
-      -- We deliberately KEEP `matchparen` (highlights the bracket under the
-      -- cursor — the thing you actually look at most of the time) and
-      -- `matchit` (lets `%` jump between if/endif, html tags, etc.). The
-      -- startup savings from disabling them aren't worth the loss in
-      -- everyday editor feel.
-      disabled_plugins = {
-        "gzip",
-        "netrwPlugin",
-        "tarPlugin",
-        "tutor",
-        "zipPlugin",
-      },
+      -- These names match runtime/plugin filenames without extensions.
+      -- Keep the built-in ZIP reader, matchit and matchparen available.
+      disabled_plugins = { "gzip", "tarPlugin", "tutor" },
     },
   },
   ui = {
