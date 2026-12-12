@@ -40,7 +40,10 @@ local FOLD_VIEW_SKIP_FT = { gitcommit = true, gitrebase = true, hgcommit = true,
 -- some have buftype "": their names aren't files, and loadview on one
 -- failed with "E484: Can't open file …/view//diffview:=+…".
 local function fold_view_eligible(buf)
+  -- Manual ranges in the view belong to the saved text. Never load
+  -- them onto unsaved edits or replace them with ranges we may discard.
   return not vim.b[buf].big_file
+    and not vim.bo[buf].modified
     and require("config.util").is_file_buffer(buf)
     and not FOLD_VIEW_SKIP_FT[vim.bo[buf].filetype]
 end
@@ -134,8 +137,11 @@ vim.api.nvim_create_autocmd("BufWinEnter", {
   callback = function(args)
     vim.w.fold_view_pending = nil
     if fold_view_eligible(args.buf) and load_fold_view(args.buf) then
-      vim.w.fold_view_pending =
-        { buf = args.buf, revision = vim.b[args.buf].fold_view_revision or 0 }
+      vim.w.fold_view_pending = {
+        buf = args.buf,
+        revision = vim.b[args.buf].fold_view_revision or 0,
+        tick = vim.api.nvim_buf_get_changedtick(args.buf),
+      }
     end
   end,
 })
@@ -151,6 +157,7 @@ vim.api.nvim_create_autocmd("CursorHold", {
     vim.w.fold_view_pending = nil
     if
       pending.buf == args.buf
+      and pending.tick == vim.api.nvim_buf_get_changedtick(args.buf)
       and pending.revision == (vim.b[args.buf].fold_view_revision or 0)
       and fold_view_eligible(args.buf)
     then
