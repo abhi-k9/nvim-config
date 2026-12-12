@@ -148,7 +148,7 @@ return {
   -- -------------------------------------------------------------------------
   {
     "abhi-k9/bufferline.nvim",
-    commit = "a633ad544b8b01144e2b648cffc227bc8c3c61e4",
+    commit = "f24204ca30b2a2179be2ec73530968eb788a6ddd",
     -- At startup, not VeryLazy: setup() registers the SessionLoadPost
     -- handlers that restore pins and buffer order. Auto-session restores the
     -- session in VimEnter, before VeryLazy.
@@ -179,8 +179,8 @@ return {
       },
       -- Pin a buffer so it sticks while you cycle through ephemeral ones.
       { "<leader>bp", "<cmd>BufferLineTogglePin<cr>", desc = "Pin buffer" },
-      -- Not :BufferLineGroupClose ungrouped: group close force-deletes
-      -- (unsaved edits are lost) and bypasses close_command.
+      -- Inspect all pin states before closing anything and summarize skipped
+      -- buffers once, even when a redraw is pending after a tab switch.
       {
         "<leader>bP",
         function()
@@ -380,9 +380,8 @@ return {
       -- BufferLineCloseLeft/Right). Routes through
       -- util.delete_buffer_keep_windows so these close paths share one set
       -- of rules: keep the window layout, never discard unsaved work, force
-      -- terminals, and say why when a buffer stays open. Group close
-      -- (:BufferLineGroupClose) does NOT call close_command; it
-      -- force-deletes, which is why <leader>bP doesn't use it.
+      -- terminals, and say why when a buffer stays open. The pinned fork
+      -- also routes :BufferLineGroupClose through this callback.
       local function close_buffer(bufnum)
         local util = require("config.util")
         util.notify_undeleted(bufnum, util.delete_buffer_keep_windows(bufnum))

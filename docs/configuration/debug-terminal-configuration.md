@@ -40,7 +40,7 @@ Trouble is disabled or the command fails, it opens Neovim's native quickfix
 list instead; a failed command also reports its error. Enter jumps to a listed
 breakpoint. Close Trouble with `q`, or native quickfix with `:cclose`. An empty
 breakpoint list gives an informational message without opening another pane.
-This uses [nvim-dap's existing quickfix export](https://github.com/mfussenegger/nvim-dap/blob/cfa2d58f4537aca6ca83e2de1a0d9f1491121264/lua/dap.lua#L987);
+This uses [nvim-dap's existing quickfix export](https://github.com/mfussenegger/nvim-dap/blob/844fb68fb8716fb85e68e133668f4f195ac7aa5f/lua/dap.lua#L987);
 it does not change breakpoint persistence or require a debug session.
 
 Inside a terminal, use the running program's help. Esc-Esc enters terminal

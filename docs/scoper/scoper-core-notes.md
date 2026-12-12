@@ -74,6 +74,12 @@ Includes accept directories, individual files and globs. For example:
 If the status is OFF, run `:ScoperToggle` to enable filtering. An ON scope
 already uses the new patterns.
 
+Run `:ScoperExplain` on the current file or pass a path relative to the
+project root. For example, `:ScoperExplain src/generated/a.cpp` shows
+which rule excluded the file even when `src` is included. If the file
+is in scope but missing from search, check the picker's hidden-file and
+ignore settings. [Search settings](../configuration/search-session-configuration.md)
+
 `ScoperAdd` completes ordinary file/directory prefixes from the loaded project,
 including after a window-local directory change. Its no-argument directory prompt
 uses the same glob guard. Once the argument contains

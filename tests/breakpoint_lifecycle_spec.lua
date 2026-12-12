@@ -153,7 +153,7 @@ describe("persistent breakpoint lifecycle", function()
       if key[1] == "<F9>" then key[2]() end
     end
     assert.same({ "{broken" }, vim.fn.readfile(path))
-    assert.is_truthy(table.concat(notices, "\n"):find("store left untouched", 1, true))
+    assert.is_truthy(table.concat(notices, "\n"):lower():find("store left untouched", 1, true))
     assert.is_truthy(table.concat(notices, "\n"):find("repair it before saving", 1, true))
     vim.cmd("PBExport recovered.json")
     local pending = vim.json.decode(vim.fn.readfile("recovered.json")[1])
