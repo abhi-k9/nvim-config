@@ -40,9 +40,11 @@ Trimming remains independent of Conform's `:FormatToggle`. Disable both when a
 workflow should leave content entirely alone on save. A project EditorConfig
 `trim_trailing_whitespace` value takes precedence over this trim hook in either
 direction; Neovim's EditorConfig support performs a requested trim itself.
-Binary, diff, read-only, nonmodifiable, special and large-file buffers remain
-protected even with an empty exception list. Background writes operate on the
-written buffer and preserve the ambient buffer and view.
+Binary, read-only, nonmodifiable, special and large-file buffers and files with
+`filetype=diff` stay protected even with an empty exception list. Turning on
+`:diffthis` for a C++ file leaves its filetype as `cpp`, so normal trimming
+still applies. Use `:setlocal filetype?` to check. Background writes operate on
+the written buffer and preserve the ambient buffer and view.
 
 For a selective policy, use a predicate instead of a global disable:
 
@@ -152,9 +154,13 @@ your session backup or re-pin the files you want to keep.
 
 Fold structure comes from ufo's selected provider; open/closed state is saved
 per file in native view files, independently of sessions. Restoring folds
-preserves the live cursor and scroll. The first idle event reasserts that state
-to accommodate asynchronous providers, but does not wait indefinitely for a slow
-provider. Views older than the source file are skipped to avoid stale line ranges.
+preserves the live cursor and scroll. Modified buffers skip both saving and
+loading views. Views older than the source file are skipped.
+
+After a successful restore, the first `CursorHold` can reapply the folds once
+to accommodate asynchronous providers. Switching buffers, editing the text
+(even if you undo it) or saving a newer view invalidates that pending restore.
+The check compares the buffer, its `changedtick` and the saved view revision.
 
 `editing.equalize_windows` controls terminal-resize equalization, not the
 `<leader>wm` zoom toggle. Unzoom restores saved sizes only while the split layout

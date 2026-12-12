@@ -66,7 +66,8 @@ vim.api.nvim_create_autocmd("VimResized", {
 --                                  the project decides; Neovim's built-in
 --                                  editorconfig support trims when "true"
 -- Set editing.trim_skip_filetypes to replace the configurable skip list;
--- binary, diff, big-file and special-buffer safety checks remain in force.
+-- the diff filetype stays protected. A window using :diffthis on ordinary
+-- source code still follows the source filetype policy.
 -- ---------------------------------------------------------------------------
 vim.api.nvim_create_autocmd("BufWritePre", {
   group = augroup("trim_whitespace"),

@@ -6,6 +6,29 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-12 — Manual session saves and settings safeguards
+
+### Fixed
+
+- `:AutoSession save` and `<leader>wS` use the same staged writer as autosave.
+  Saves preserve argument lists and recheck the destination before replacement.
+- Restore rejects truncated generated scripts before closing windows.
+  Conflicting session and companion names such as `Layout` and `Layoutx`
+  are detected on save and restore.
+- Malformed trim settings no longer interrupt writes. Diagnostic dump limits
+  preserve UTF-8 character boundaries in sections and log tails.
+
+### Changed
+
+- Session validation reads only the script edges. Swap scans share traversal
+  and skip account lookups for absolute paths. Test dependency checks run
+  up to four local Git processes at a time.
+
+### Docs
+
+- Documented session conflict recovery, invalid settings, whitespace handling
+  in diff windows, deferred fold restoration and test coverage.
+
 ## 2026-12-12 — Session recovery, search and diagnostics
 
 ### Fixed

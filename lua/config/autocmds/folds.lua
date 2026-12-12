@@ -146,9 +146,9 @@ vim.api.nvim_create_autocmd("BufWinEnter", {
   end,
 })
 
--- ...then reassert exactly once, after things go idle, to land after ufo's
--- async fold apply. The window-local buffer ID makes this fire a single time per
--- entry, so it never fights folds you open yourself afterward.
+-- Give ufo one idle interval to apply its folds. Consume the pending restore
+-- even on a mismatch. Edits (including undo), a different buffer or a newer
+-- saved view invalidate the ranges captured on entry.
 vim.api.nvim_create_autocmd("CursorHold", {
   group = fold_persistence,
   callback = function(args)

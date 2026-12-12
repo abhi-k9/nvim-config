@@ -51,6 +51,18 @@ they do not concatenate. Extend a list explicitly when desired. Do not assume
 an incomplete dictionary is merged with a caller's fallback dictionary; the
 shipped policies read individual leaf settings where that distinction matters.
 
+Use JSON booleans such as `false` and arrays such as `[]`. Omitting a key
+selects its fallback. JSON `null` is an explicit value. The following checks
+run after project settings have been applied and report warnings in `:messages`.
+
+- An invalid `editing.trim_whitespace` skips trimming for the write. An invalid
+  `editing.trim_skip_filetypes` falls back to `["markdown", "diff"]`. An empty
+  array clears the configurable exceptions.
+- Invalid prose filetype or punctuation lists and invalid boolean flags for
+  navigation, comment continuation or window equalization use their defaults.
+- An invalid log rotation, fold retention or file-launch autosave threshold
+  disables that condition. Use `false` to disable it intentionally.
+
 `plugins` uses Lazy's own merging rules, independently of these setting rules.
 Use plugin `opts` and `config` overrides for layout, appearance, keymaps, and
 plugin-specific settings; there is no second plugin configuration framework.

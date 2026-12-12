@@ -108,8 +108,9 @@ launches skip automatic restore and save only after reaching the configured
 file/tab thresholds. Manual names and local policy can change these rules;
 see [session policy](../configuration/search-session-configuration.md#sessions-and-global-buffers).
 
-Sessions keep file names, window/tab layout and selected local state, not unsaved
-contents or running terminals/debuggees. They are executable Vim scripts, so do
+Sessions keep file names, argument lists, window/tab layout and selected local
+state. Save unsaved text separately. Running terminals and debuggees cannot be
+recovered from a session. Sessions are executable Vim scripts, so do
 not restore a session file from an untrusted source. Save files and keep recovery
 data independently of sessions. Restoring a session in a running editor keeps
 modified buffers in memory. You can find hidden edits with `:ls!`.
@@ -117,9 +118,18 @@ modified buffers in memory. You can find hidden edits with `:ls!`.
 After a crash, try `:AutoSession restore` (or `:AutoSession restore NAME`
 for a named layout). The last complete `.vim` script survives an interrupted
 overwrite. This protects the layout only. For unsaved text, follow
-[swap recovery](swap-files.md#recover-unsaved-work). A legacy empty session
-is rejected before the current windows close. Rebuild the layout and save it
-again, or restore a trusted backup.
+[swap recovery](swap-files.md#recover-unsaved-work). An empty file or a
+generated session missing its closing `unlet SessionLoad` is rejected before
+the current windows close. Restore a trusted backup or rebuild and save the
+layout. These checks cannot detect every kind of script damage.
+
+If Neovim reports a session name conflict, close editors using that folder
+and back up the whole sessions folder. Neovim runs `Layoutx.vim` when
+restoring `Layout.vim`. If **both** are generated sessions, move one layout
+and its associated files out of the folder, then restore the other. To keep
+both, give the moved session a distinct name such as `Alternate.vim` and
+update the matching companion filenames before moving them back. Leave a
+genuine extra-commands file with its original session.
 
 A stopped writer can leave a hidden `.save-*` directory under the sessions
 folder. Close all editors using that folder before removing a leftover directory.
@@ -185,6 +195,9 @@ neither your scope definitions nor a backup of your build selection.
 ## Other saved state
 
 - Fold views live under `viewdir` and contain folds only in this config.
+  Modified buffers skip view saves and restores. See
+  [fold persistence](../configuration/editing-ui-configuration.md#fold-persistence-and-split-sizing)
+  for how edits affect the delayed restore.
   At most once every 24 hours, an exit prunes recognized views older than
   90 days by default. Editors sharing a view directory and Neovim state directory
   share the cleanup marker under `stdpath('state')/fold-view-cleanup/`.

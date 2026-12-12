@@ -17,13 +17,19 @@ diagnostics. `lua/config/swap_commands.lua` owns explicit confirmation and
 rechecks identity and ownership immediately before deletion.
 
 Session behavior is split across the Lazy spec in `lua/plugins/session.lua`
-and three host modules. `config.session` applies policy and reconciles tab
-membership. `config.session_panels` remembers only the debugger layouts to
-reopen. `config.session_store` handles replacement because the pinned backend
-opens the final script before the first write event. When changing auto-session,
-compare naming, hook order and companion handling against its `save_session`.
-Run `tests/session_atomic_spec.lua` to exercise interrupted and competing saves
-in child editors. Retire the adapter once the backend passes these cases itself.
+and four host modules. `config.session` applies policy and reconciles tab
+membership. `config.session_panels` remembers which debugger layouts to reopen.
+`config.session_store` handles backend naming, hooks and companion writes.
+`config.session_script` checks file types, session headers and footers, and
+companion names before publishing a staged script by rename. The pinned
+backend opens the final script before the first write event.
+
+Run `tests/session_atomic_spec.lua` when updating auto-session. Setup captures
+the save callback, so the adapter must attach before command registration.
+The spec interrupts child editors through the Lua API, `:AutoSession save`
+and `<leader>wS`. It also checks competing writers, argument lists, destination
+changes, truncated restores and legacy name collisions. Compare hook order
+and companion handling against the backend before retiring the adapter.
 
 ### Updating keymap help
 
@@ -217,7 +223,10 @@ path relative to the plugin root, for example
 
 The host runner compares installed Git revisions against the checkout’s
 `lazy-lock.json` before loading the test cache and checks new installs again
-before running specs. A mismatch stops both single-spec and full runs. Stop
+before running specs. `tests/plugin_revisions.lua` overlaps at most four local
+Git checks, waits for all of them and sorts the errors by plugin. Missing
+checkouts can be installed. An invalid checkout or a revision mismatch stops
+both single-spec and full runs. Stop
 other test runs, move the **test-only** plugin directory printed by the error
 aside and rerun the command with network access. Leave your editor’s data
 directory alone. The check compares HEADs. It cannot detect uncommitted edits

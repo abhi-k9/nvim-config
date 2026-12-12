@@ -58,6 +58,8 @@ local function save(session, requested, opts)
   script.publish(dir, path)
   session.manually_named_session = manual or config.single_session_mode
   local ok, err = pcall(function()
+    -- Diffview and other listeners derive companion paths from v:this_session.
+    -- Only notify them after the final path has been published.
     vim.api.nvim_exec_autocmds("SessionWritePost", { modeline = false })
     companions(session, path, name)
     session.run_cmds("post_save", name)

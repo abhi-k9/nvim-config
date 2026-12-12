@@ -414,12 +414,22 @@ Like markers, this preference belongs in local settings, not `.scoper.json`.
 
 ## Sessions and global buffers
 
-Session saves write a complete Neovim script in a private directory beside the
-destination, check its closing command, then rename it over the old file.
-An interrupted write or failed rename leaves the previous layout available.
-If two editors save the same name, the last successful rename wins. Optional
-companion files are written separately. See [session files and recovery](../workflows/state-files.md#sessions)
-for cleanup after a crash.
+`:AutoSession save`, `<leader>wS`, the Lua save API and automatic saves use
+the same writer. Saving preserves `:args`, including window-local lists and the
+current argument. Neovim records the argument lists in the session script.
+
+The writer stages the script beside the destination, checks the generated
+header and closing command, then rechecks the destination before renaming.
+It refuses to replace a symlink, a non-regular file or a read-only file.
+A failed rename leaves the previous layout available. If two editors save
+the same name, the last successful rename wins. Optional companion files are
+written separately.
+
+Avoid naming two layouts `Layout` and `Layoutx`. Neovim automatically sources
+`Layoutx.vim` as extra commands for `Layout.vim`. The config blocks a save
+or restore when it detects a second session in that slot. See
+[session files and recovery](../workflows/state-files.md#sessions) for
+resolving a conflict or recovering after a crash.
 
 If a session save fails after closing debugger panels, fix the reported save
 error and use `<leader>du` to reopen the panels. Auto-session runs the layout
@@ -450,13 +460,15 @@ keep this predicate pure. It does not block
 explicit manual save/restore. The automatic save check runs before the backend's
 ignored-filetype cleanup and the config's debugger cleanup, so a suppressed save
 leaves the visible debugger layout intact.
-`config.session` attaches once to the backend's save and file-restore functions.
-Detaching restores only functions the host still owns. The host writer in
-`config.session_store` keeps the backend's naming, pre-save veto and hook order.
-It exposes the final path to `SessionWritePost` and post-save hooks. A failed
-script write triggers neither hook. The restore guard rejects empty files
-before closing windows. Automatic restore still uses the backend's pre-restore
-hook for policy. Explicit saves retain debugger and explorer cleanup and scope
+
+`config.session` wraps the backend before setup registers commands.
+Detaching restores only functions the host still owns. `config.session_store`
+keeps the backend's naming, pre-save veto and hook order. `config.session_script`
+checks paths and publishes the file. `SessionWritePost` and post-save hooks
+see the final path after a successful write. A failed script write triggers
+neither hook. The restore guard rejects empty scripts and generated sessions
+missing their closing command before closing windows. Automatic restore still
+uses the backend's pre-restore hook for policy. Explicit saves retain debugger and explorer cleanup and scope
 serialization.
 
 Restoring a different session in the same editor keeps modified buffers,
@@ -467,9 +479,9 @@ when a search or the suppression predicate observes a window-local directory.
 
 When launched with file arguments, automatic saving defaults to a minimum of
 two listed ordinary named file buffers (including new files) **or** two tabs.
-`sessions.min_files` and `min_tabs`
-change these thresholds; each accepts a positive number or `false` to disable
-that side of the condition. Both `false` prevent file-argument autosaves.
+Set `sessions.min_files` and `sessions.min_tabs` to finite numbers of at least
+one, or use `false` to disable either condition. An invalid threshold warns and
+disables that condition. Both `false` prevent file-argument autosaves.
 Normal directory launches retain auto-session's own automatic save rules.
 
 `sessions.global_buffers=true` disables scope.nvim at startup and skips the

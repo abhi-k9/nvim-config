@@ -259,9 +259,12 @@ Writes a timestamped report to `stdpath('log')` containing:
 - DAP session state with `env`, `environment` and secret-looking fields
   redacted. `:DiagnosticDump!` skips redaction. Review either report before sharing.
 - plugin list from lazy.nvim
-- last 64 KiB of the current and previous LSP logs when available
+- up to 64 KiB from the end of each available current and previous LSP log
 
-Each section has a 128 KiB output limit. Debugger values also have traversal
+Each section has a 128 KiB output limit. Long `:messages` histories retain the
+newest text. Section and log cuts preserve complete UTF-8 characters, so a
+report can use slightly less than the limit. `:DiagnosticDump!` keeps the
+same size limits. Debugger values also have traversal
 limits of 64 levels, 8,192 fields and 128 KiB of strings per snapshot.
 `<cycle>` marks a back-edge in a redacted value. `<truncated>` marks a limit
 in either mode. Later sections still appear if one section reaches its limit.
