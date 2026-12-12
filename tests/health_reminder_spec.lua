@@ -143,6 +143,27 @@ describe("periodic tooling health reminder", function()
     assert.same({}, messages)
   end)
 
+  it("cannot publish or notify after a successor reclaimed the lease", function()
+    local stamp = dir .. "/tooling-reminder"
+    local paused = false
+    vim.uv.fs_rename = function(from, to)
+      if not paused and to == stamp then
+        paused = true
+        now = now + 65
+        reload()
+        reminder.check() -- Recover the expired marker.
+        reminder.check() -- Save a fresh stamp before the original rename resumes.
+        assert.equals(tostring(now), vim.fn.readfile(stamp)[1])
+      end
+      return rename(from, to)
+    end
+    reminder.check()
+    assert.is_true(paused)
+    assert.equals(tostring(now), vim.fn.readfile(stamp)[1])
+    assert.equals(1, #messages)
+    assert.same({ "tooling-reminder" }, vim.fn.readdir(dir))
+  end)
+
   it("protects the successor from both delayed cleanup and a delayed stale reaper", function()
     local stamp = dir .. "/tooling-reminder"
     local lease = stamp .. ".lease"
