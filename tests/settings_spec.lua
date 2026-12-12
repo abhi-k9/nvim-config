@@ -123,6 +123,20 @@ describe("local customization lifecycle", function()
     assert.is_true(settings.load(path))
   end)
 
+  it("rejects literal NUL bytes without rejecting real JSON line breaks", function()
+    local path = root .. "/local.json"
+    local prefix, suffix = '{"options":', '{"number":false}}'
+    vim.fn.writefile({ "\239\187\191" .. prefix, suffix }, path)
+    assert.is_true(settings.load(path))
+    assert.is_false(settings.get("options.number"))
+    local file = assert(io.open(path, "wb"))
+    assert(file:write(prefix, "\0", suffix))
+    assert(file:close())
+    assert.is_false(settings.load(path))
+    assert.is_nil(settings.get("options.number"))
+    assert.equals(1, #messages)
+  end)
+
   it("uses JSON only when the default Lua file is absent", function()
     vim.g.config_local_file = nil
     vim.fn.writefile({ '{"example":"json"}' }, root .. "/local.json")

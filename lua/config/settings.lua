@@ -140,7 +140,10 @@ local function load(path, fallback_root)
   end
   local ok, result = pcall(function()
     if path:lower():match("%.json$") then
-      local text = table.concat(vim.fn.readfile(path), "\n")
+      -- Text-mode readfile turns embedded NUL bytes into legal JSON whitespace.
+      -- Preserve support for a leading UTF-8 BOM when reading the original bytes.
+      local text = vim.fn.readfile(path, "B"):gsub("^\239\187\191", "")
+      assert(not text:find("\0", 1, true), "unexpected NUL byte in JSON")
       -- Empty JSON arrays and objects can both decode to empty Lua tables.
       assert(text:match("^%s*{"), "expected a JSON object")
       local decoded = vim.json.decode(text)
