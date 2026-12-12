@@ -79,6 +79,32 @@ describe("optional tool prerequisites", function()
     assert.is_true(tools.install_supported("pyright"))
   end)
 
+  it("probes shared runtimes once per server pass and refreshes missing tools", function()
+    local calls = {}
+    vim.fn.executable = function(bin)
+      calls[bin] = (calls[bin] or 0) + 1
+      return available[bin] and 1 or 0
+    end
+    available = { npm = true, curl = true }
+    local input =
+      { ensure_installed = { "pyright", "bashls" }, automatic_enable = { "pyright", "bashls" } }
+    local first = tools.configure_servers(input)
+    assert.same({}, first.ensure_installed)
+    assert.same({}, first.automatic_enable)
+    assert.equals(1, calls.node)
+    assert.equals(1, calls.curl)
+    assert.equals(1, calls.npm)
+    available.node = true
+    local second = tools.configure_servers(input)
+    assert.same(input, second)
+    assert.equals(2, calls.node)
+    assert.equals(2, calls.curl)
+    require("config.settings").configure({ lsp = { servers = { bashls = false } } })
+    local third = tools.configure_servers(input)
+    assert.same({ "pyright" }, third.ensure_installed)
+    assert.same({ "pyright" }, third.automatic_enable)
+  end)
+
   it("skips unsupported installs and copied servers without mutating the declared list", function()
     local input = {
       ensure_installed = { "lua_ls", "pyright", "rust_analyzer" },

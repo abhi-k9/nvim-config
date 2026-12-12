@@ -13,9 +13,10 @@ local function have(bin)
   return vim.fn.executable(bin) == 1
 end
 
-local function any(bins)
+local function any(bins, probe)
+  probe = probe or have
   for _, bin in ipairs(bins) do
-    if have(bin) then return true end
+    if probe(bin) then return true end
   end
   return false
 end
@@ -220,7 +221,7 @@ function M.python_path(bin)
   return python_alias_cache[key] and path or nil
 end
 
-local function python()
+local function python(probe)
   -- Mason's PyPI installer resolves these names itself. A custom runtime
   -- probe cannot substitute for an installer interpreter available on PATH.
   local candidates = vim.fn.has("win32") == 1 and { "python", "python3" } or { "python3", "python" }
@@ -228,7 +229,7 @@ local function python()
     -- Probe with arguments: Store shortcuts fail without opening the Store,
     -- while a working Store-installed Python must still supply venv/ensurepip.
     local path = vim.fn.exepath(bin)
-    if have(bin) then
+    if probe(bin) then
       local key = path .. "\n" .. (vim.env.PATH or "")
       if python_cache[key] == nil then
         local ok, result = pcall(function()
@@ -247,14 +248,15 @@ local function python()
   return false
 end
 
-function M.runtime_missing(package)
+function M.runtime_missing(package, probe)
+  probe = probe or have
   local missing = {}
-  if (npm[package] or package == "bash-debug-adapter") and not have("node") then
+  if (npm[package] or package == "bash-debug-adapter") and not probe("node") then
     missing[#missing + 1] = "node"
   end
   if package == "rust-analyzer" then
     for _, bin in ipairs({ "cargo", "rustc" }) do
-      if not have(bin) then missing[#missing + 1] = bin end
+      if not probe(bin) then missing[#missing + 1] = bin end
     end
   end
   return missing
@@ -264,20 +266,23 @@ function M.mason_downloaders()
   return vim.fn.has("win32") == 1 and { "curl", "wget", "pwsh", "powershell" } or { "curl", "wget" }
 end
 
-function M.mason_download_ready()
-  return any(M.mason_downloaders())
+function M.mason_download_ready(probe)
+  return any(M.mason_downloaders(), probe)
 end
 
 local pypi = { ["clang-format"] = true, debugpy = true }
 
-function M.install_supported(package)
-  local missing = M.runtime_missing(package)
+function M.install_supported(package, probe)
+  probe = probe or have
+  local missing = M.runtime_missing(package, probe)
   local windows = vim.fn.has("win32") == 1
-  if not M.mason_download_ready() then
+  if not M.mason_download_ready(probe) then
     missing[#missing + 1] = "curl/wget (or PowerShell on Windows)"
   end
-  if npm[package] and not have("npm") then missing[#missing + 1] = "npm" end
-  if pypi[package] and not python() then missing[#missing + 1] = "Python 3 with venv/ensurepip" end
+  if npm[package] and not probe("npm") then missing[#missing + 1] = "npm" end
+  if pypi[package] and not python(probe) then
+    missing[#missing + 1] = "Python 3 with venv/ensurepip"
+  end
   -- The configured Mason packages use these prebuilt archive formats.
   -- npm and pip extract their own payloads; standalone shfmt/marksman need no extractor.
   local archives = {
@@ -295,12 +300,12 @@ function M.install_supported(package)
   local archive = archives[package]
   if
     archive == "zip"
-    and not (windows and any({ "pwsh", "powershell" }) or not windows and have("unzip"))
+    and not (windows and any({ "pwsh", "powershell" }, probe) or not windows and probe("unzip"))
   then
     missing[#missing + 1] = windows and "PowerShell (ZIP extraction)" or "unzip"
-  elseif archive == "tar" and not any({ "tar", "gtar" }) then
+  elseif archive == "tar" and not any({ "tar", "gtar" }, probe) then
     missing[#missing + 1] = "tar"
-  elseif archive == "gzip" and not have("gzip") then
+  elseif archive == "gzip" and not probe("gzip") then
     missing[#missing + 1] = "gzip"
   end
   return M.record("Mason install: " .. package, missing)
@@ -326,13 +331,22 @@ function M.configure_servers(opts)
   opts = vim.deepcopy(opts)
   local intent = require("config.tool_intent")
   local servers = intent.mapping()
+  -- Installation and automatic activation share prerequisites. Snapshot
+  -- successful and failed PATH lookups only for this reconciliation. A later
+  -- call must see newly installed tools and changed project overrides.
+  local overrides = setting("lsp.servers", {})
+  local checked = {}
+  local function probe(bin)
+    if checked[bin] == nil then checked[bin] = have(bin) end
+    return checked[bin]
+  end
   local installs, selected = {}, {}
   for _, server in ipairs(opts.ensure_installed or {}) do
     -- mason-lspconfig accepts server@version; keep the requested pin while
     -- checking the same prerequisites as the unversioned server.
     local name = intent.identity(server)
-    selected[name] = setting("lsp.servers." .. name) ~= false
-    if setting("lsp.servers." .. name) ~= false and M.install_supported(servers[name] or name) then
+    selected[name] = overrides[name] ~= false
+    if selected[name] and M.install_supported(servers[name] or name, probe) then
       installs[#installs + 1] = server
     end
   end
@@ -347,29 +361,22 @@ function M.configure_servers(opts)
     automatic.exclude = automatic.exclude or {}
     opts.automatic_enable = automatic
   end
-  for server, package in pairs(servers) do
-    local missing = M.runtime_missing(package)
-    if selected[server] then M.record("LSP runtime: " .. server, missing) end
-    if #missing > 0 then
-      if allowed then
-        for i = #allowed, 1, -1 do
-          if allowed[i] == server then table.remove(allowed, i) end
-        end
-      elseif not vim.tbl_contains(automatic.exclude, server) then
-        automatic.exclude[#automatic.exclude + 1] = server
+  local function exclude(name)
+    if allowed then
+      for i = #allowed, 1, -1 do
+        if allowed[i] == name then table.remove(allowed, i) end
       end
+    elseif not vim.tbl_contains(automatic.exclude, name) then
+      automatic.exclude[#automatic.exclude + 1] = name
     end
   end
-  for name, override in pairs(setting("lsp.servers", {})) do
-    if override == false then
-      if allowed then
-        for i = #allowed, 1, -1 do
-          if allowed[i] == name then table.remove(allowed, i) end
-        end
-      elseif not vim.tbl_contains(automatic.exclude, name) then
-        automatic.exclude[#automatic.exclude + 1] = name
-      end
-    end
+  for server, package in pairs(servers) do
+    local missing = M.runtime_missing(package, probe)
+    if selected[server] then M.record("LSP runtime: " .. server, missing) end
+    if #missing > 0 then exclude(server) end
+  end
+  for name, override in pairs(overrides) do
+    if override == false then exclude(name) end
   end
   return opts
 end
