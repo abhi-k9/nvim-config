@@ -10,5 +10,10 @@
 <F1>                    Show help for the current picker, panel or buffer.
 :ConfigHelp help        Read the help conventions for each feature.
                         In a guide, gf follows Markdown links inside docs/.
+                        Tab completes guide names and plugin help tags.
+
+:ConfigHelp dap-adapter  Load the debugger and open its native help.
+:verbose nmap <leader>lh Check which Normal mapping is active in this file.
+:verbose xmap <leader>cf Check the Visual mapping for formatting.
 
  vim:tw=78:ts=8:noet:ft=help:norl:

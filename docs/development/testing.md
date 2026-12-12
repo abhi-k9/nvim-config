@@ -79,7 +79,20 @@ sheet when users should be able to find them with the panel closed.
 for both keymap search and `:ConfigHelp keymaps`. Keep short popup labels in
 `lua/plugins/which-key.lua`. To check a change, open its buffer, search for
 the full action with `<leader>fk`, and inspect the hint in the popup.
-`tests/keymap_picker_spec.lua` exercises all three surfaces.
+`tests/keymap_picker_spec.lua` checks the searchable entries.
+`tests/which_key_layout_spec.lua` renders the real popup at 100 columns.
+The docs guard compares complete quoted leader chords to keycaps, including
+punctuation in `<leader>f/` and `<leader>f:`. Keep each chord in one keycap.
+
+Use `lua/config/mapping_owner.lua` for temporary buffer mappings. Keep one
+owner per attachment lifetime and release it on detach. LSP clients share
+one owner per buffer. `lua/config/lsp_bindings.lua` refreshes only affected
+methods after Neovim processes a capability change. Test changes against
+`tests/lsp_lifecycle_spec.lua`, including two clients and late registration.
+
+Document plugin help with `:ConfigHelp <tag>` and add the exact tag and lazy
+plugin name in `lua/config/guides.lua`. Verify the provider opens from a
+fresh editor in `tests/workflow_guides_spec.lua`.
 
 ## Testing
 

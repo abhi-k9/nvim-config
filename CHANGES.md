@@ -6,6 +6,33 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-12 — Editing safeguards and keymap discovery
+
+### Fixed
+
+- Conform leaves Ctrl-v blocks intact and suggests a character or line
+  selection. Invalid trim callbacks warn and allow the write to finish.
+  Range writes and appends create missing parent directories.
+- Detaching Git or LSP support restores earlier buffer shortcuts and respects
+  later remaps. LSP feature toggles and highlights follow capability changes
+  across attached buffers.
+
+### Changed
+
+- Set `editing.format_on_save = true` to opt in. The default stays off.
+  `:FormatToggle` and `:FormatToggle!` report buffer and global pauses.
+  Existing custom Conform save handlers retain control.
+- The default 13-server configuration used 8 executable probes and one
+  server policy read per pass in a Linux check, down from 43 and 27.
+- Which-key uses shorter popup labels. Search and help preserve full actions,
+  including the command-line Tab and Shift-Tab mappings.
+
+### Docs
+
+- `:ConfigHelp` completes documented plugin tags and loads their providers
+  on demand. The troubleshooting guide shows how to inspect active mappings.
+  Documentation checks now compare punctuation suffixes on leader shortcuts.
+
 ## 2026-12-12 — Safer recovery and faster Scoper explorer filtering
 
 ### Fixed

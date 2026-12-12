@@ -111,7 +111,7 @@
     <tr>
       <td><kbd class="lavender">&lt;leader&gt;h</kbd></td><td>Workflow guides (<code>:ConfigHelp [topic]</code>)</td>
       <td><kbd class="lavender">&lt;leader&gt;wi</kbd></td><td>Workspace summary (<code>:WorkspaceInfo</code>)</td>
-      <td colspan="2" class="note">Guides/reports: q or Esc closes only the reference; / searches.</td>
+      <td colspan="2" class="note">Search guides with / and close with q or Esc. Try <code>:ConfigHelp dap-adapter</code> for native plugin help.</td>
     </tr>
   </table>
 </div>
@@ -309,7 +309,7 @@
 
 <!-- ═══════════════════ LSP ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2>LSP <span class="note">buffer-local on LspAttach</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2>LSP <span class="note">LSP maps are buffer-local. Feature toggles follow server support. Conform and Mason also work without a server.</span></h2></div>
   <table>
     <tr class="divider"><td colspan="2">Navigate</td></tr>
     <tr><td><kbd class="teal">gd</kbd></td><td>Go to definition</td></tr>
@@ -323,14 +323,14 @@
     <tr class="divider"><td colspan="2">Refactor</td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;lr</kbd></td><td>Rename symbol</td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;la</kbd></td><td>Code action</td></tr>
-    <tr><td><kbd class="teal">&lt;leader&gt;lf</kbd></td><td>Format (LSP)</td></tr>
-    <tr><td><kbd class="teal">&lt;leader&gt;cf</kbd></td><td>Format (conform → external)</td></tr>
+    <tr><td><kbd class="teal">&lt;leader&gt;lf</kbd></td><td>Format whole buffer through LSP</td></tr>
+    <tr><td><kbd class="teal">&lt;leader&gt;cf</kbd></td><td>Format buffer or selection with Conform <span class="note">Use v or V for a range. Ctrl-v blocks stay unchanged. Falls back to LSP.</span></td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;cF</kbd></td><td>:ConformInfo</td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;cd</kbd></td><td>Generate doc comment (neogen) <span class="note">doxygen for C/C++</span></td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;cm</kbd></td><td>Open <code>:Mason</code> <span class="note">install / manage LSP servers, formatters, DAP adapters</span></td></tr>
-    <tr><td><kbd class="teal">&lt;leader&gt;lh</kbd></td><td>Toggle inlay hints</td></tr>
-    <tr><td><kbd class="teal">&lt;leader&gt;lc</kbd></td><td>Toggle color swatches <span class="note">On by default for servers with document color support, such as cssls.</span></td></tr>
-    <tr><td><kbd class="teal">&lt;leader&gt;lt</kbd></td><td>Toggle linked tag editing <span class="note">On by default for supporting servers such as html. Editing an opening tag renames its closing tag as you type. The toggle applies to the whole session.</span></td></tr>
+    <tr><td><kbd class="teal">&lt;leader&gt;lh</kbd></td><td>Toggle inlay hints in this buffer</td></tr>
+    <tr><td><kbd class="teal">&lt;leader&gt;lc</kbd></td><td>Toggle color swatches in this buffer <span class="note">On by default for servers with document color support, such as cssls.</span></td></tr>
+    <tr><td><kbd class="teal">&lt;leader&gt;lt</kbd></td><td>Toggle linked tag editing across supporting clients <span class="note">On by default for supporting servers such as html. Editing an opening tag renames its closing tag as you type. The toggle applies to the whole session.</span></td></tr>
     <tr class="divider"><td colspan="2">Diagnostics</td></tr>
     <tr><td><kbd class="teal">]d</kbd> <kbd class="teal">[d</kbd></td><td>Next / prev diagnostic <span class="note">Neovim's built-in maps (<kbd>]D</kbd> / <kbd>[D</kbd> = last / first); the float opens after every jump via <code>vim.diagnostic.config({ jump = { on_jump } })</code>. Its <code>[code]</code> suffix names the clang-tidy check or <code>-W</code> flag</span></td></tr>
     <tr><td><kbd class="teal">]e</kbd> <kbd class="teal">[e</kbd></td><td>Next / previous error in this buffer. Use <kbd>2]e</kbd> to jump forward two errors.</td></tr>
@@ -352,7 +352,9 @@
     <tr><td><kbd class="pink">&lt;Tab&gt;</kbd> <kbd class="pink">&lt;S-Tab&gt;</kbd></td><td>Snippet jump fwd / back <span class="note">only while a snippet is active (including neogen's doc-comment placeholders after <kbd>&lt;leader&gt;cd</kbd>); the session auto-exits once the cursor leaves it, so <kbd>&lt;Tab&gt;</kbd> indents (inserts spaces) normally everywhere else</span></td></tr>
     <tr><td><kbd class="pink">&lt;C-k&gt;</kbd></td><td>Digraph (Vim's <code>i_CTRL-K</code>) <span class="note">blink's default signature toggle is switched off so digraphs work; signatures still pop up while you type, and <kbd>&lt;leader&gt;lk</kbd> opens one in normal mode</span></td></tr>
     <tr class="divider"><td colspan="2">Command line (<kbd>:</kbd>)</td></tr>
-    <tr><td colspan="2" class="note">blink completes <kbd>:</kbd> commands, paths, and options as you type. Shell &amp; filter commands (<kbd>:!</kbd>, <kbd>:%!</kbd>, <kbd>:'&lt;,'&gt;!</kbd>) are deliberately skipped — their completion enumerates all of <code>$PATH</code> and hung Neovim for seconds. Press <kbd>&lt;Tab&gt;</kbd> inside <kbd>:!</kbd> to invoke native wildmenu completion on demand instead.</td></tr>
+    <tr><td><kbd class="pink">&lt;Tab&gt;</kbd></td><td>Complete or select next suggestion</td></tr>
+    <tr><td><kbd class="pink">&lt;S-Tab&gt;</kbd></td><td>Complete or select previous suggestion</td></tr>
+    <tr><td colspan="2" class="note">Blink completes commands, paths and options as you type. For shell commands and filters (<kbd>:!</kbd>, <kbd>:%!</kbd>), Tab or Ctrl-Z requests native completion on demand. Shift-Tab steps back in the open wildmenu.</td></tr>
     <tr class="divider"><td colspan="2">Ghost text</td></tr>
     <tr><td colspan="2" class="note">Highlighted item appears inline. Just keep typing to ignore it.</td></tr>
   </table>

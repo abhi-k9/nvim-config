@@ -132,8 +132,8 @@
     <tr><td><kbd class="green">gcap</kbd></td><td>Toggle around paragraph <span class="note">includes surrounding blank-line context; the comment marker follows the filetype. <kbd>gcip</kbd> uses the inner paragraph.</span></td></tr>
     <tr><td><kbd class="green">gc</kbd><span class="note">(visual)</span></td><td>Toggle selection</td></tr>
     <tr class="divider"><td colspan="2">Format</td></tr>
-    <tr><td><kbd class="green">&lt;leader&gt;cf</kbd></td><td>Run Conform's available formatter, falling back to LSP formatting</td></tr>
-    <tr><td><kbd class="green">&lt;leader&gt;lf</kbd></td><td>LSP format (fallback)</td></tr>
+    <tr><td><kbd class="green">&lt;leader&gt;cf</kbd></td><td>Format with Conform and LSP fallback. Use v or V for a range. Ctrl-v blocks stay unchanged.</td></tr>
+    <tr><td><kbd class="green">&lt;leader&gt;lf</kbd></td><td>Format the whole buffer through LSP</td></tr>
   </table>
 </div>
 
@@ -351,7 +351,7 @@
     </tr>
     <tr>
       <td>Add a formatter</td><td><code>tools.formatters.FILETYPE</code> changes the runner list; select any required package separately in <code>tools.packages</code></td>
-      <td>Enable format-on-save</td><td>Override Conform with <code>opts.format_on_save</code> and a <code>BufWritePre</code> lazy trigger. This is separate from core trailing-whitespace trimming.</td>
+      <td>Enable format-on-save</td><td>Set <code>editing.format_on_save = true</code>. Pause with <code>:FormatToggle</code> for this buffer or <code>:FormatToggle!</code> globally. Core trimming is independent.</td>
     </tr>
     <tr>
       <td>Add DAP adapter</td><td><code>debug.adapters</code>/<code>debug.configurations</code>, plus any <code>tools.packages</code> install request</td>

@@ -90,7 +90,8 @@ and git clone https://github.com/abhi-k9/nvim-config.git "$config_dir"
 | Find text across the project | `Space f g` (requires ripgrep) |
 | Toggle the file tree | `Space e` |
 | Edit, save and quit | `i` to edit, Esc to finish, Ctrl-s to save, `:qa` to quit |
-| Look up a keymap or read a guide | `Space f k` or `:ConfigHelp` |
+| Search shortcuts by key or action | `Space f k` or `:ConfigHelp keymaps` |
+| Read a guide or load a plugin help topic | `:ConfigHelp` or `:ConfigHelp dap-adapter` |
 | Check where Find, Grep or Replace will operate | `:WorkspaceInfo` from the file you're working in |
 
 ## Guides by task

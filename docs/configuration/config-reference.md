@@ -158,11 +158,10 @@ A few standalone motions worth knowing right away:
 - **Change colorscheme**: set `ui.colorscheme = "habamax"` (or another
   installed theme) in `local.lua`. Use a Catppuccin Lazy `opts` override for
   its flavour. See [editing/UI policies](editing-ui-configuration.md).
-- **Format on save** (off by default): add a Conform Lazy override with
-  `event = { "BufWritePre" }` and a `format_on_save` callback; see the
-  [complete local.lua recipe](tooling-configuration.md#opt-into-format-on-save).
-  Its callback honors `:FormatToggle` / `:FormatToggle!`;
-  `editing.trim_whitespace` separately controls core trimming.
+- **Format on save** is off by default. Set `editing.format_on_save = true`.
+  Pause it with `:FormatToggle` for one buffer or `:FormatToggle!` globally.
+  See [save policies and custom callbacks](tooling-configuration.md#opt-into-format-on-save).
+  Core trimming has its own setting, `editing.trim_whitespace`.
 - **Big-file threshold**: files larger than `vim.g.big_file_size` bytes
   (default 1 MiB) use manual folding. You can still create a fold with
   `:1,3fold`. The config skips automatic fold providers, Treesitter highlighting,

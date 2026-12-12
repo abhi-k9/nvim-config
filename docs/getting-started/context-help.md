@@ -23,6 +23,27 @@ References describe the active context: a Diffview merge layout has different
 actions from its file-history panel. Help stays with the plugin rather than a
 second hand-maintained list in the configuration.
 
+## Why a shortcut appears or disappears
+
+- **Global** shortcuts such as `<leader>fk` work across buffers. A local
+  mapping can take priority in a particular file or panel.
+- **Buffer** actions follow the current file. For example, hunk actions appear
+  when Gitsigns attaches to a tracked file. On detach, earlier local mappings
+  return unless you have since changed the shortcut.
+- **Server features** can arrive after attachment. Inlay hints (`<leader>lh`),
+  color swatches (`<leader>lc`) and linked tags (`<leader>lt`) appear when a
+  server offers them for this file. The shortcuts remain until the last
+  provider withdraws support or detaches. Linked editing applies across
+  supporting clients. Hints and colors toggle in the current buffer.
+- **Guide** rows describe shortcuts even when their panel or plugin is closed.
+  To check the active mapping in the right mode, use
+  [the mapping checks](../workflows/troubleshooting.md#which-mapping-is-active).
+
+In the command line, Tab and Shift-Tab complete or move through suggestions.
+For shell commands and filters such as `:!` and `:%!`, Tab requests native
+completion on demand. Shift-Tab steps back in an open wildmenu. Ctrl-Z
+also invokes native completion.
+
 ## Read a guide or inspect the workspace
 
 `<leader>h` / `:ConfigHelp [topic]` reads the existing Markdown guides in a
@@ -34,6 +55,11 @@ Short reports expand to fit wrapped lines. Use `Ctrl-d` / `Ctrl-u` to scroll
 when the text exceeds the window height.
 The source document stays untouched. References skip FileType provisioning, so
 reading a guide does not install parsers or start a language server for it.
+
+For plugin references listed below, type `:ConfigHelp ` and press Tab, or run
+an exact tag such as `:ConfigHelp dap-adapter`. This loads the provider and
+opens native help. Use `:helpclose` to return. Direct `:help` can report E149
+before a lazy plugin has loaded.
 
 `<leader>wi` / `:WorkspaceInfo` shows the source window’s cwd and the roots used by
 Find, Grep and Replace. It also compares tab and global cwd, visible Neo-tree roots,
@@ -93,14 +119,14 @@ input-mode F1 handler or custom help window.
 | Workflow | Discovery path | Useful distinction |
 | --- | --- | --- |
 | Attached LSP actions and Git hunks | Normal-mode F1 / `<leader>?` lists attached mappings; Space-l / Space-g opens leader hints. `:checkhealth vim.lsp` and `:Gitsigns` completion inspect availability. | Mappings and server/tool capabilities are separate. |
-| Completion and snippets | Ctrl-n/Ctrl-p opens/selects; Ctrl-y accepts; Ctrl-e dismisses. Ctrl-space shows the menu or toggles documentation; Ctrl-b/Ctrl-f scroll visible documentation. See `:help blink-cmp.txt`. | Enter inserts a newline; Tab primarily jumps snippets/falls back to indentation. F1 is not captured globally in Insert mode. |
+| Completion and snippets | Ctrl-n/Ctrl-p opens/selects; Ctrl-y accepts; Ctrl-e dismisses. Ctrl-space shows the menu or toggles documentation; Ctrl-b/Ctrl-f scroll visible documentation. See `:ConfigHelp blink-cmp.txt`. | Enter inserts a newline; Tab primarily jumps snippets/falls back to indentation. F1 is not captured globally in Insert mode. |
 | Debugger panes | F1 / `<leader>?` in Normal mode lists the focused element's mappings; Space-d shows debugger commands. See the [debugger guide](../configuration/debug-terminal-configuration.md). | DAP UI has no native help-page action. Expand/open/edit/remove actions differ by element. |
-| Debug REPL | Type `.help` at its prompt for native commands; `:help dap.repl.open()` describes the API. | REPL command help is separate from debugger-pane keymaps. |
+| Debug REPL | Type `.help` at its prompt for native commands; `:ConfigHelp dap.repl.open()` describes the API. | REPL command help is separate from debugger-pane keymaps. |
 | Terminal | Esc-Esc enters terminal Normal mode, then F1 / `<leader>?` lists local mappings. See `:help terminal-input`. | Running programs receive their own input. Their `--help`, `help`, `man` or `?` commands depend on the program. |
 | Lazygit (`<leader>tg`) | Use lazygit's own `?` keybinding menu. | External program configuration/version controls that help; Neovim does not intercept its key. |
-| Alignment (`ga` / `gA`) | Use `gA` for preview and wait for mini.align's helper status; `:help MiniAlign-modifiers-builtin` lists modifiers. | This character-input workflow gets no injected global help chord. |
-| Jump labels / structural jumps | Flash's labels guide selection; Esc cancels. See `:help flash.nvim.txt` and global mapping search. | F1 is not an extra character-input handler inside Flash. |
-| Fold preview | `K` peeks a closed fold; otherwise it requests hover or native keyword help. See `:help ufo.txt`. | A fold preview and LSP hover are different contexts. |
+| Alignment (`ga` / `gA`) | Use `gA` for preview and wait for mini.align's helper status; `:ConfigHelp MiniAlign-modifiers-builtin` lists modifiers. | This character-input workflow gets no injected global help chord. |
+| Jump labels / structural jumps | Flash's labels guide selection; Esc cancels. See `:ConfigHelp flash.nvim.txt` and global mapping search. | F1 is not an extra character-input handler inside Flash. |
+| Fold preview | `K` peeks a closed fold; otherwise it requests hover or native keyword help. See `:ConfigHelp ufo.txt`. | A fold preview and LSP hover are different contexts. |
 | Quickfix/location lists | `:help quickfix`, or F1 / `<leader>?` for existing local mappings. Trouble provides the richer mapped list UI. | The ordinary list gets no new custom help page. |
 | Formatters and optional tools | `:ConformInfo`, `:checkhealth config` and command completion show configured/available integrations. | Inspection does not imply every optional tool is installed. |
 

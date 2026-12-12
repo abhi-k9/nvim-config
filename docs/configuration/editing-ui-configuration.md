@@ -27,6 +27,7 @@ return {
 
 | Setting | Shipped default | Behavior |
 | --- | --- | --- |
+| `editing.format_on_save` | `false` | Run Conform on eligible writes. See [opt-in, pauses and custom overrides](tooling-configuration.md#opt-into-format-on-save). |
 | `editing.trim_whitespace` | `true` | Strip trailing whitespace on save. Accepts a boolean or `function(bufnr)` returning whether to trim the written buffer. Only `true` allows trimming. An error or a non-boolean result warns and leaves whitespace intact. |
 | `editing.trim_skip_filetypes` | `{ "markdown", "diff" }` | Replace the filetype exception list. An empty list removes these configurable exceptions. |
 | `editing.continue_comments` | `false` | When false, remove `c`, `r` and `o` from the filetype's `formatoptions`. When true, leave the filetype/user's flags alone; this does not force continuation in every filetype. |
@@ -59,7 +60,7 @@ return {
 ```
 
 Prose punctuation mappings are buffer-local. A later filetype or policy change
-removes only maps that still have this configuration's RHS and description.
+removes only the mappings that this configuration installed and still owns.
 Independent buffer-local replacements are preserved. Like the original default,
 a mapped punctuation character does not trigger an insert abbreviation for that
 character. Each listed `chars` item must be a single character, not a key notation

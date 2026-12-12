@@ -136,7 +136,7 @@ files and review adapter commands before launching them.
 F5 / `<leader>dc` delegates to native Continue when sessions exist. Otherwise it
 opens a chooser over nvim-dap's documented `dap.providers.configs`, showing each
 configuration's name, adapter/request, program, cwd and adapter command status.
-See `:help dap-providers` and `:help dap-adapter` for the native extension points.
+See `:ConfigHelp dap-providers` and `:ConfigHelp dap-adapter` for the native extension points.
 Even a single configuration is offered for confirmation. `<leader>da` /
 `:DapLaunch` explicitly opens this chooser, including during a live session.
 Canceling it starts nothing. Starting a new launch or continuing a session
@@ -207,7 +207,7 @@ putting a filename in `args` only works when the application supports it.
 `dap.defaults.codelldb.external_terminal = { command = ..., args = { ... } }`
 with a terminal executable and its run-command arguments, for example through
 `debug.configure`. Without this client-side definition nvim-dap warns and falls
-back to an integrated terminal. See `:help dap-terminal` for the terminal contract.
+back to an integrated terminal. See `:ConfigHelp dap-terminal` for the terminal contract.
 
 Keeping DAP UI open with `<leader>dU` preserves visible panels and console
 output, not a live debuggee after termination. An ended adapter session cannot

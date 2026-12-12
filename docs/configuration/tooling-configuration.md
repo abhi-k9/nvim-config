@@ -106,10 +106,32 @@ explicitly. Python formatting still requests `ruff_format` by default; replace
 
 ## Opt into format-on-save
 
-Formatting on save is disabled by default. `:FormatToggle` and `:FormatToggle!`
-change buffer/global flags; they do not install a save handler by themselves.
-To enable one without editing the shipped spec, add a normal Lazy override in
-`local.lua`:
+Formatting on save is off by default. To enable it, merge the following
+setting into `local.json` and restart Neovim.
+
+```json
+{ "editing": { "format_on_save": true } }
+```
+
+If you use `local.lua`, it takes precedence. Add `editing = { format_on_save = true }`
+to the returned table there. The setting follows the active project at write
+time. The first eligible save loads Conform and waits up to 500 ms for
+formatting. The hook skips read-only, nonmodifiable, binary, virtual, special,
+diff-filetype and large-file buffers. Try `:ConformInfo` to check the formatter for your file.
+
+- `:FormatToggle` pauses or resumes formatting in the current buffer.
+- `:FormatToggle!` changes the global pause. Both pauses must be clear.
+  The commands report the pause state and leave your opt-in setting unchanged.
+
+[Trailing-whitespace cleanup](editing-ui-configuration.md#content-and-navigation)
+runs independently. EditorConfig can also request trimming.
+
+### Custom save callbacks
+
+For a different timeout or your own policy, use a Lazy override in `local.lua`.
+An explicit Conform `format_on_save` or `format_after_save` option takes
+precedence, so the built-in hook skips that write. Include the loading event
+and check both flags in your callback if you want the pause commands to work.
 
 ```lua
 return {
@@ -128,16 +150,16 @@ return {
 }
 ```
 
-The callback makes both toggle commands effective. It retains the shipped
-formatter selection and LSP fallback. Core trailing-whitespace cleanup is a
-separate save policy; see [editing customization](editing-ui-configuration.md).
+The example retains the configured formatters and LSP fallback. Change
+`timeout_ms` to adjust the wait for synchronous formatting.
 
 ## Asynchronous LSP formatting
 
 `<leader>lf` requests whole-buffer formatting from attached LSP servers. It
 does not invoke a separate CLI formatter; use `<leader>cf` for Conform's
 configured formatter selection and LSP fallback. The Conform mapping waits for
-formatting to finish or time out before returning to editing.
+formatting to finish or time out before returning to editing. Use `v` or `V`
+for a range where supported. A Ctrl-v block stays selected and unchanged.
 
 The LSP-only action discards a response if you edit the buffer while waiting.
 Saving, renaming, unloading or deleting the buffer, detaching its formatting server,

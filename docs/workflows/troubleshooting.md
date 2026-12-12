@@ -2,6 +2,24 @@
 
 [Terminal keys and mouse](#terminal--multiplexer-notes) · [Scoper](#scoper-after-an-update) · [Clearing caches](#clearing-caches) · [Troubleshooting hangs](#troubleshooting-hangs)
 
+## Which mapping is active?
+
+Start in the affected buffer. Use `:ConfigHelp keymaps` or `<leader>fk` to
+find the full action, then check its mode and where it was last set.
+
+| Command | What to check |
+| --- | --- |
+| `:verbose nmap <leader>lh` | Normal mode. An attached LSP client must support inlay hints in this file. Check `:checkhealth vim.lsp`. |
+| `:verbose xmap <leader>cf` | Visual mode. Select characters with `v` or lines with `V`. Ctrl-v blocks stay unchanged. |
+| `:verbose imap <Tab>` | Insert mode. Enter Insert mode once to load completion, then return to Normal mode to inspect it. |
+| `:verbose cmap <Tab>` | Command-line mode. Shell commands use native completion on demand. |
+
+An `@` marker means a buffer-local mapping. Guide entries describe the
+context where an action works. For a Git hunk, open a tracked file and check
+`:Gitsigns` completion. For a panel, focus it and press F1. See
+[context help](../getting-started/context-help.md#why-a-shortcut-appears-or-disappears)
+for attachment and plugin help.
+
 ## Terminal & multiplexer notes
 
 A few behaviours that look like config bugs are really limitations of the

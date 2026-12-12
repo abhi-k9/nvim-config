@@ -276,12 +276,9 @@
     <tr><td>(other)</td><td>LSP formatting when a server offers it (e.g. cssls for scss/less), else trim_whitespace</td></tr>
     <tr><td colspan="2" class="note">A filetype whose formatter isn't installed falls back to LSP formatting too.</td></tr>
     <tr class="divider"><td colspan="2">Format-on-save</td></tr>
-    <tr><td colspan="2" class="note">Off by default. In <code>local.lua</code>, override the Conform spec with
-      <code>event = "BufWritePre"</code> and an <code>opts.format_on_save</code> function that respects
-      <code>vim.g.disable_autoformat</code> and <code>vim.b[bufnr].disable_autoformat</code>.
-      Without the event, the first write need not load Conform; without checking the flags, the toggles below do not disable the formatter. See <a href="../configuration/tooling-configuration.md#opt-into-format-on-save">the complete example</a>.</td></tr>
-    <tr><td><code>:FormatToggle</code></td><td>Toggle format-on-save for the current buffer</td></tr>
-    <tr><td><code>:FormatToggle!</code></td><td>Toggle format-on-save globally</td></tr>
+    <tr><td colspan="2" class="note">Off by default. Set <code>editing.format_on_save = true</code> in your local preferences. Both pauses must be clear. Custom Conform save callbacks take precedence and must check the pause flags themselves. See the <a href="../configuration/tooling-configuration.md#opt-into-format-on-save">save policy examples</a>.</td></tr>
+    <tr><td><code>:FormatToggle</code></td><td>Pause or resume formatting in the current buffer</td></tr>
+    <tr><td><code>:FormatToggle!</code></td><td>Pause or resume formatting globally</td></tr>
   </table>
 </div>
 

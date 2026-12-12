@@ -210,13 +210,16 @@ presence of a Code Action menu.
 
 ### Formatting and folds
 
-`<leader>cf` runs Conform's configured external formatter, with LSP fallback;
-Visual mode requests a range where supported. `<leader>lf` formats the buffer
-through LSP. A project's `.clang-format` or formatter-specific configuration
-controls style; mismatched formatter versions can produce different output.
-Format-on-save is off. The [opt-in recipe](../configuration/tooling-configuration.md#opt-into-format-on-save)
-adds it and honors `:FormatToggle` / `:FormatToggle!`. Core trailing-whitespace
-cleanup is a separate save policy and can also be affected by EditorConfig.
+`<leader>cf` runs Conform's configured formatter with LSP fallback. Select
+characters with `v` or lines with `V` for a range where supported. Ctrl-v blocks
+stay selected and unchanged. `<leader>lf` formats the whole buffer through LSP.
+A project's `.clang-format` or formatter-specific configuration controls style.
+Different formatter versions can produce different output.
+
+Format-on-save is off by default. Set `editing.format_on_save = true` to
+[opt in](../configuration/tooling-configuration.md#opt-into-format-on-save).
+Pause it with `:FormatToggle` for one buffer or `:FormatToggle!` globally.
+Trailing-whitespace cleanup and EditorConfig settings apply independently.
 
 Use `za` to toggle the fold under the cursor, `zM` to close all folds and `zR`
 to open all. Fold ranges use available providers, while open/closed state is
