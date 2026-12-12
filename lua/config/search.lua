@@ -61,11 +61,15 @@ local function directory_glob(name)
   return "**/" .. name:gsub("([*?%[%]{}\\])", "\\%1") .. "/**"
 end
 
-local function policy_args(policy, executable)
+-- Telescope appends its own visibility flags to find_files and adds
+-- --hidden to both grep commands. Direct jobs and fzf need the full argv.
+local function policy_args(policy, executable, telescope_kind)
   local args = {}
-  if policy.hidden then args[#args + 1] = "--hidden" end
-  if not policy.respect_gitignore then args[#args + 1] = "--no-ignore" end
-  if policy.follow_links then args[#args + 1] = "--follow" end
+  if not telescope_kind and policy.hidden then args[#args + 1] = "--hidden" end
+  if telescope_kind ~= "find" then
+    if not policy.respect_gitignore then args[#args + 1] = "--no-ignore" end
+    if policy.follow_links then args[#args + 1] = "--follow" end
+  end
   for _, name in ipairs(policy.exclude_dirs) do
     local glob = directory_glob(name)
     if executable == "rg" then
@@ -78,15 +82,18 @@ local function policy_args(policy, executable)
   return args
 end
 
-function M.find_command(policy)
+function M.find_command(policy, telescope_kind)
   if vim.fn.executable("rg") == 1 then
-    return vim.list_extend({ "rg", "--files", "--color=never" }, policy_args(policy, "rg"))
+    return vim.list_extend(
+      { "rg", "--files", "--color=never" },
+      policy_args(policy, "rg", telescope_kind)
+    )
   end
   for _, executable in ipairs({ "fd", "fdfind" }) do
     if vim.fn.executable(executable) == 1 then
       return vim.list_extend(
         { executable, "--type", "f", "--color", "never" },
-        policy_args(policy, executable)
+        policy_args(policy, executable, telescope_kind)
       )
     end
   end
@@ -101,9 +108,9 @@ function M.telescope_options(kind, include_ignored)
     no_ignore = not policy.respect_gitignore,
     follow = policy.follow_links,
     file_ignore_patterns = M.component_patterns(policy.exclude_dirs),
-    find_command = kind == "find" and M.find_command(policy) or nil,
+    find_command = kind == "find" and M.find_command(policy, "find") or nil,
     additional_args = kind == "grep" and function()
-      return policy_args(policy, "rg")
+      return policy_args(policy, "rg", "grep")
     end or nil,
   }
 end

@@ -501,7 +501,7 @@ return {
             hidden = visibility.hidden,
             no_ignore = not visibility.respect_gitignore,
             follow = visibility.follow_links,
-            find_command = search.find_command(visibility),
+            find_command = search.find_command(visibility, "find"),
           },
           buffers = {
             results_title = "F1: keys | Tab: mark | Ctrl-d: close",

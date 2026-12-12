@@ -112,12 +112,55 @@ describe("search and session policies", function()
     Settings.configure({
       search = { hidden = true, respect_gitignore = false, follow_links = true },
     })
-    local args = Search.telescope_options("grep").additional_args()
-    assert.is_true(vim.tbl_contains(args, "--hidden"))
+    local grep = Search.telescope_options("grep")
+    local args = grep.additional_args()
+    assert.is_true(grep.hidden)
+    assert.is_false(vim.tbl_contains(args, "--hidden"))
     assert.is_true(vim.tbl_contains(args, "--no-ignore"))
     local opts = Search.fzf_options("grep")
     assert.matches("%-%-follow", opts.rg_opts)
     assert.matches(" %-e$", opts.rg_opts)
+  end)
+
+  it("emits each visibility switch once at Telescope's actual job boundary", function()
+    require("lazy").load({ plugins = { "telescope.nvim" } })
+    local finders, pickers = require("telescope.finders"), require("telescope.pickers")
+    local files = require("telescope.builtin.__files")
+    local once, job, new = finders.new_oneshot_job, finders.new_job, pickers.new
+    local commands = {}
+    local function capture(argv)
+      commands[#commands + 1] = argv
+      return {}
+    end
+    finders.new_oneshot_job = capture
+    finders.new_job = function(fn)
+      return capture(fn("-needle"))
+    end
+    pickers.new = function()
+      return { find = function() end }
+    end
+    local ok, err = pcall(function()
+      Settings.configure({
+        search = { hidden = true, respect_gitignore = false, follow_links = true },
+      })
+      files.find_files(Search.telescope_options("find"))
+      files.live_grep(Search.telescope_options("grep"))
+    end)
+    finders.new_oneshot_job, finders.new_job, pickers.new = once, job, new
+    assert.is_true(ok, err)
+    assert.equals(2, #commands)
+    for _, argv in ipairs(commands) do
+      local counts = {}
+      for _, token in ipairs(argv) do
+        counts[token] = (counts[token] or 0) + 1
+      end
+      assert.equals(1, counts["--hidden"])
+      assert.equals(1, counts["--no-ignore"])
+      assert.equals(1, (counts["--follow"] or 0) + (counts["-L"] or 0))
+    end
+    local grep = commands[2]
+    assert.equals("--", grep[#grep - 1])
+    assert.equals("-needle", grep[#grep])
   end)
 
   it("passes literal exclusions and a dash-leading query through both grep backends", function()

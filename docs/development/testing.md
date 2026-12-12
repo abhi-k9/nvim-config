@@ -36,6 +36,14 @@ Run a single host regression from the repository root. This command exercises th
 nvim --headless --noplugin -u NONE -l tests/run.lua tests/dap_sidebar_width_spec.lua
 ```
 
+### Checking search backends
+
+Run `tests/search_policy_spec.lua` after changing search flags or Telescope.
+Test the final argument list that reaches Telescope’s job constructors. The
+file picker adds hidden, ignore and follow flags, while grep adds only hidden.
+The fzf backend needs a complete command and a trailing `-e` for grep.
+Keep filenames as individual arguments until the backend requires shell text.
+
 ### Adding a discoverable shortcut
 
 Put the full action name in the mapping's `desc` where the key is registered.
