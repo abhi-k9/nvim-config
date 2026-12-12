@@ -44,6 +44,31 @@ describe("diagnostic dump log I/O", function()
     assert.is_truthy(text:find("log still present", 1, true))
   end)
 
+  it("keeps whole UTF-8 characters at both section boundaries and in long log lines", function()
+    local exec, dap = vim.api.nvim_exec2, package.loaded.dap
+    local long = string.rep("界", 50001)
+    vim.fn.writefile({ long }, log_path, "b")
+    vim.api.nvim_exec2 = function(cmd, opts)
+      if cmd == "messages" then return { output = long } end
+      return exec(cmd, opts)
+    end
+    package.loaded.dap = {
+      session = function()
+        return { adapter = { type = "executable" }, config = { program = string.rep("界", 43687) } }
+      end,
+    }
+    local ok, path = pcall(diagnostics.dump)
+    vim.api.nvim_exec2, package.loaded.dap = exec, dap
+    assert.is_true(ok, tostring(path))
+    local text = table.concat(vim.fn.readfile(path), "\n")
+    local history = assert(text:match("===== :messages =====\n\n(.-)\n\n===== Active LSP clients"))
+    local debugger = assert(text:match("===== DAP session =====\n\n(.-)\n\n===== Plugins"))
+    assert.is_true(vim.startswith(history, "<truncated>\n界"))
+    assert.is_true(vim.endswith(debugger, "界\n<truncated>"))
+    assert.is_true(#history <= 128 * 1024 and #debugger <= 128 * 1024)
+    assert.is_truthy(text:find("showing last 64 KiB of 146 KiB)\n\n界", 1, true))
+  end)
+
   it("retains a bounded tail when a log line exceeds the tail limit", function()
     vim.fn.writefile({ string.rep("A", 128 * 1024) }, log_path, "b")
     local dump = diagnostics.dump()

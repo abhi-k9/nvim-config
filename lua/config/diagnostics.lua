@@ -11,8 +11,8 @@
 -- file is plain text, but read it before you share it: :messages and the
 -- LSP log tails can contain file paths, source text and environment
 -- values (the dump's first line says so too). The DAP adapter and launch
--- config receive key-based redaction (M.redact), which cannot recognize all
--- secrets, especially in command arguments; `:DiagnosticDump!` writes them as is.
+-- config receive key-based redaction (M.redact), which can miss secrets in
+-- command arguments. :DiagnosticDump! disables redaction but keeps size limits.
 --
 -- When nvim is TOTALLY hung this command can't run (no input). The
 -- workflow then is: force-kill, restart, run :DiagnosticDump in the
@@ -46,6 +46,27 @@ local function capture(cmd)
   return result.output or ""
 end
 
+-- Drop partial UTF-8 characters at a byte cut without decoding the entire
+-- report. A file tail can already start mid-character after the seek.
+local function clip(text, limit, tail)
+  local function continuation(i)
+    local b = text:byte(i)
+    return b and b >= 0x80 and b < 0xc0
+  end
+  if tail then
+    local first = math.max(1, #text - limit + 1)
+    while continuation(first) do
+      first = first + 1
+    end
+    return text:sub(first)
+  end
+  local last = limit
+  while last > 0 and continuation(last + 1) do
+    last = last - 1
+  end
+  return text:sub(1, last)
+end
+
 -- Return the last `max_bytes` of a file as a string, with a header line
 -- noting we truncated. Used for log tails so a 200 MB clangd.log doesn't
 -- end up appended to the report.
@@ -73,7 +94,11 @@ local function file_tail(path, max_bytes)
     -- Drop a partial first line only if another line follows. A log with
     -- one huge line must still produce useful output, bounded by max_bytes.
     local newline = body:find("\n", 1, true)
-    if newline and newline < #body then body = body:sub(newline + 1) end
+    if newline and newline < #body then
+      body = body:sub(newline + 1)
+    else
+      body = clip(body, max_bytes, true)
+    end
   end
   local prefix = (size > max_bytes)
       and ("(showing last %d KiB of %d KiB)\n\n"):format(
@@ -95,8 +120,8 @@ local function render(lines, tail)
   local limit, marker = 128 * 1024, "<truncated>"
   if #text <= limit then return text end
   local keep = limit - #marker - 1
-  if tail then return marker .. "\n" .. text:sub(-keep) end
-  return text:sub(1, keep) .. "\n" .. marker
+  if tail then return marker .. "\n" .. clip(text, keep, true) end
+  return clip(text, keep, false) .. "\n" .. marker
 end
 
 -- opts.raw: write the DAP section without redaction.
@@ -275,8 +300,8 @@ local function collect(opts)
     table.insert(
       out,
       opts.raw
-          and "(NOTE: written as is (:DiagnosticDump!) — adapter/config below may embed env vars or secrets)"
-        or "(env values and secret-looking keys redacted; :DiagnosticDump! writes them as is)"
+          and "(NOTE: unredacted (:DiagnosticDump!) — adapter/config below may embed env vars or secrets)"
+        or "(env values and secret-looking keys redacted; :DiagnosticDump! skips redaction)"
     )
     table.insert(
       out,
