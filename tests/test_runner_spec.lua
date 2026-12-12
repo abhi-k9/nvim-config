@@ -49,6 +49,40 @@ describe("headless test runner failures", function()
     assert.same({}, errors)
   end)
 
+  it("bounds Git concurrency and drains all checks even after failures", function()
+    local check = dofile("tests/plugin_revisions.lua")
+    local lock, pins = dir .. "/lock.json", { absent = { commit = "new" } }
+    for i = 1, 10 do
+      vim.fn.mkdir(dir .. "/plugin" .. i .. "/.git", "p")
+      pins["plugin" .. i] = { commit = "new" }
+    end
+    vim.fn.writefile({ vim.json.encode(pins) }, lock)
+    local system, live, peak, done = vim.system, 0, 0, 0
+    vim.system = function(cmd)
+      local name = vim.fs.basename(cmd[3])
+      if name == "plugin9" then error("spawn failed") end
+      live = live + 1
+      peak = math.max(peak, live)
+      return {
+        wait = function()
+          done, live = done + 1, live - 1
+          if name == "plugin4" then return { code = 1 } end
+          return { code = 0, stdout = name == "plugin2" and "old" or "new" }
+        end,
+      }
+    end
+    local ok, errors, missing = pcall(check, lock, dir)
+    vim.system = system
+    assert.is_true(ok, tostring(errors))
+    assert.same({ 4, 9, 0 }, { peak, done, live })
+    assert.is_true(missing)
+    assert.same({
+      "plugin2: expected new, found old",
+      "plugin4: expected new, found invalid checkout",
+      "plugin9: expected new, found invalid checkout",
+    }, errors)
+  end)
+
   local function run(init, target)
     vim.fn.writefile(init, dir .. "/tests/minimal_init.lua")
     local command = { vim.v.progpath, "--headless", "--noplugin", "-u", "NONE", "-l", runner }
