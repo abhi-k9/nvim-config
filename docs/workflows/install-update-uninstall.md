@@ -213,9 +213,11 @@ following workflow is for deliberately choosing and publishing newer revisions.
 When upgrading from bundled Scoper, Lazy installs `abhi-k9/scoper-lua`.
 Keep the same project root and Neovim profile. Existing scopes and build
 selections load from `stdpath('data')/scoper` without conversion. Leave
-`SCOPER_STATE_DIR` unset to keep that default. Check `:ScoperShow` and
-`:ScoperDatabase` after restarting. Offline users need a new
-[seed](offline-install.md) containing the locked plugin.
+`SCOPER_STATE_DIR` unset to keep that default. After restarting, check
+the project, scope, and selected database in `:ScoperShow`. For missing
+commands or unexpected defaults, see [Scoper after an update](troubleshooting.md#scoper-after-an-update).
+Offline users need a new [seed](offline-install.md#keeping-a-seed-current)
+containing the locked plugin.
 
 When upgrading from upstream Plenary, preserve any local plugin edits first.
 Run `:Lazy restore plenary.nvim` and restart Neovim. Lazy replaces the old

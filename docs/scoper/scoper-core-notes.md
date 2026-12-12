@@ -12,21 +12,31 @@ Window-local and tab-local directories (`:lcd`, `:tcd`) do not move the project,
 state file or filtered database cache. Scoper has one active project per editor;
 different tabs do not get simultaneous project instances.
 
-Use a fixed root or an explicit resolver if the project differs from `:cd`:
+Lazy already calls `setup()` with the [host defaults](../../lua/plugins/scoper.lua).
+To give Scoper its own project root, merge this example into your
+[`local.lua`](../configuration/customization.md) and restart.
 
 ```lua
-require("scoper").setup({
-  project = {
-    root = function(global_cwd)
-      return vim.fs.root(global_cwd, { ".git", "CMakeLists.txt" }) or global_cwd
-    end,
+return {
+  scoper = {
+    project = {
+      root = function(global_cwd)
+        return vim.fs.root(global_cwd, { { ".git", "CMakeLists.txt" } }) or global_cwd
+      end,
+    },
   },
-})
+}
 ```
 
-`project.root` accepts a path string or `function(global_cwd)`. Relative paths
-resolve against that global directory. A resolver returning `nil`, `false` or
-an empty string uses the global directory. Resolvers run in the main editor;
+`scoper.project.root` accepts a path or a function of the global directory.
+The nested list gives both markers equal priority, so the nearest directory
+containing either wins. With a flat list, Neovim checks every ancestor for
+`.git` before it tries `CMakeLists.txt`.
+
+The host's top-level [`project.root`](../configuration/customization.md#project-context-and-trust)
+receives a context table instead. Scoper uses the shared resolver when its own
+setting is absent. A Scoper resolver returning `nil`, `false` or an empty string
+uses the global directory. Resolvers run in the main editor and
 workers receive captured serializable inputs. Scoper reads a declarative
 [.scoper.json](scoper-project-config.md) at the configured root; it never executes
 project-local Lua configuration.
@@ -166,10 +176,15 @@ stateless matcher.
 
 ## Persistence and conflict recovery
 
-The `store.lua` module owns the schema, legacy migration, corruption backups,
-writer lock, content comparison and atomic publication. `state.lua` owns active
-selection, revisions and notifications. A saved state includes
-`schema_version = 1`. Files without a version migrate on their next successful
+Scoper saves the active scope, include and exclude lists, enabled flag and
+build selection in [per-project state](../workflows/state-files.md#scoper).
+The enabled flag and build selection apply to the project across all its
+named scopes. The optional `.scoper.json` file supplies [project defaults](scoper-project-config.md).
+
+In scoper-lua, `session.lua` tracks edits and revisions. `state.lua` connects
+that session to Neovim notifications and events. `store.lua` handles the
+on-disk schema, backups, content comparisons and atomic writes.
+Saved state includes `schema_version = 1`. Files without a version migrate on their next successful
 save. An unsupported schema is never overwritten; Scoper keeps the current project state on a failed reload, uses defaults
 on first load, and reports `unsupported_schema` until an explicit reload can read supported
 data. Keep the original file or upgrade Scoper instead of deleting unfamiliar

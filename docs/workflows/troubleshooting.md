@@ -1,6 +1,6 @@
 # Troubleshooting and recovery
 
-[Terminal keys and mouse](#terminal--multiplexer-notes) · [Clearing caches](#clearing-caches) · [Troubleshooting hangs](#troubleshooting-hangs)
+[Terminal keys and mouse](#terminal--multiplexer-notes) · [Scoper](#scoper-after-an-update) · [Clearing caches](#clearing-caches) · [Troubleshooting hangs](#troubleshooting-hangs)
 
 ## Terminal & multiplexer notes
 
@@ -65,6 +65,38 @@ When using `nvim -u`, check whether the config path contains a literal
 loading the config, even when the shell passed the path as one argument.
 Use a config path without that component. If it occurs in a symlink's name,
 passing the resolved target path works.
+
+## Scoper after an update
+
+**Unknown command or duplicate installation.** Open `:Lazy` and look for
+`scoper-lua`. The similarly named `scope.nvim` manages tab-local buffers.
+Check which Scoper command files Neovim can see.
+
+```vim
+:lua =vim.api.nvim_get_runtime_file("plugin/scoper.lua", true)
+```
+
+The default installation shows one path ending in
+`lazy/scoper-lua/plugin/scoper.lua`. If there are no paths, check
+`:messages` for installation errors. Online, use `:Lazy install scoper-lua`
+for a missing plugin or `:Lazy restore scoper-lua` for an installed copy at
+the wrong revision. Wait for Lazy to finish and restart. Offline, use a
+[matching seed](offline-install.md#keeping-a-seed-current).
+If multiple copies appear, check personal plugin specs and manual
+`runtimepath` additions for an older checkout. Keep a single installation.
+
+**A saved scope looks empty.** Check **Project** under **Scoper** in
+`:WorkspaceInfo`. Return to the original project with `:cd /path/to/project` if needed.
+Run `:ScoperScopes` to list saved names. Press `q`, then use `:ScoperUse` to pick one.
+If the list still looks wrong, check the [profile and state directory](state-files.md#scoper).
+Keep any editor with unsaved scope changes open while you
+[resolve the conflict](../scoper/scoper-core-notes.md#persistence-and-conflict-recovery).
+
+**Search or clangd still sees the wrong files.** Check `:ScoperStatus` for
+**ON**, then open a fresh `:ScoperFind` or `:ScoperGrep` picker. For clangd,
+compare **Selected database** and **Database source** in `:ScoperShow`.
+An explicit [build selection](../scoper/scoper-integration-notes.md#choose-the-source-database)
+persists across scope changes.
 
 ## Clearing caches
 

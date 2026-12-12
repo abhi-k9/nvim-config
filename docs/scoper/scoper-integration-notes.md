@@ -11,10 +11,17 @@ runs a generator, merges build configurations or modifies the source database.
 Lazy loads [scoper-lua](https://github.com/abhi-k9/scoper-lua) at startup.
 This configuration enables automatic filtering and sets `scoper.executable = false`
 by default. A headless Neovim process prepares the database. No CLI is needed.
-To opt into a compatible [companion worker](https://github.com/abhi-k9/scoper-lua/blob/main/docs/neovim.md#standalone-companion-and-shared-state),
-set `scoper.executable` to its absolute path in your personal settings.
+This setting also skips automatic executable discovery through
+`SCOPER_EXECUTABLE` and `PATH`. To opt into a [companion worker](https://github.com/abhi-k9/scoper-lua/blob/main/docs/neovim.md#standalone-companion-and-shared-state),
+set `scoper.executable` to the absolute path of a trusted, compatible Scoper
+CLI in your personal settings. If the executable is missing or incompatible,
+Scoper falls back to Neovim. Remove the setting and restart to return to the
+default worker.
 
-Use the ignored checkout-root `local.lua` for machine preferences:
+The following `local.lua` example deliberately chooses `selected` mode to keep
+the full build available to clangd even when searches are restricted. To
+filter the build too, use `filtered`. The root resolver prefers the enclosing
+Git checkout and falls back to a CMake project. Adjust the paths for your machine.
 
 ```lua
 return {
@@ -88,6 +95,13 @@ Use one glob per list entry. A comma inside an entry is rejected because clangd
 interprets it as another whitelist entry.
 
 ## Choose the source database
+
+If your build generates `out/debug/compile_commands.json`, run
+`:ScoperDatabase out/debug/compile_commands.json` from Neovim. The path is
+relative to the Scoper project root. Run `:ScoperShow` to check **Selected
+database** and **Database source**. Press `q` to close the report.
+`:ScoperDatabase!` clears the saved choice and resumes configured discovery.
+It leaves the original file intact.
 
 Resolution order is the persisted explicit build selection (if any), then a
 configured resolver/path, then candidates:

@@ -1,8 +1,10 @@
 # Per-project Scoper configuration
 
-Place `.scoper.json` in Scoper's configured project root. By default this is the
-**global working directory**, not necessarily the Git root. Scoper reads exactly
-that file: it does not walk parents or execute project-local Lua.
+For personal use, [create a scope in Neovim](../getting-started/quick-start.md#scope-a-large-project).
+Scoper saves it automatically. To share defaults, place `.scoper.json` in the
+**Project** directory shown by `:ScoperShow`. This defaults to the global
+working directory, which can differ from the Git root. Scoper reads that
+file without searching parent directories or executing project-local Lua.
 
 ## Quick start
 

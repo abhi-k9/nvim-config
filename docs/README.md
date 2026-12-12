@@ -23,11 +23,10 @@ read guides in the editor.
 
 ## Scoper and large projects
 
-Start with [project setup](scoper/scoper-project-config.md) and use the
-[glob examples](scoper/glob-cheatsheet.md) to include or exclude files. For
-clangd, see [build database selection](scoper/scoper-integration-notes.md).
-The [scope and state guide](scoper/scoper-core-notes.md) explains which
-settings belong to each project.
+- [Try a named scope](getting-started/quick-start.md#scope-a-large-project) from the editor with `:ConfigHelp navigation` and `/ScoperNew`.
+- [Choose include and exclude patterns](scoper/glob-cheatsheet.md) or [share defaults in `.scoper.json`](scoper/scoper-project-config.md).
+- [Select a build for clangd](scoper/scoper-integration-notes.md#choose-the-source-database) or [configure the database worker](scoper/scoper-integration-notes.md#configure-the-integration).
+- [Find missing commands or scopes after an update](workflows/troubleshooting.md#scoper-after-an-update) or [resolve a save conflict](scoper/scoper-core-notes.md#persistence-and-conflict-recovery).
 
 ## Installation and recovery
 

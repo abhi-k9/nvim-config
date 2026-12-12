@@ -194,6 +194,12 @@ Rebuild the seed after anything that changes what gets downloaded:
 Doc or keymap changes don't need a new seed. A new lockfile gives the seed a
 new name, so an old seed next to a new config is easy to spot.
 
+When updating from bundled Scoper, use a seed containing `lazy/scoper-lua/`.
+An older seed lacks the plugin even if you bypass the lockfile check. The
+default database worker uses Neovim, so no Scoper executable is required.
+After installation, run `:ScoperStatus` to check that the plugin loaded.
+The seed excludes [personal scopes and build selections](state-files.md#scoper).
+
 ## What still needs the network
 
 On the offline machine these fail, just as they would anywhere without a

@@ -25,6 +25,7 @@ F1 shows the keys for that view. In Mason and grug-far, use `g?`. Open
 | Task | Keys |
 | --- | --- |
 | Find files / grep project text | `<leader>ff` / `<leader>fg` (grep needs ripgrep) |
+| [Search within a named scope](#scope-a-large-project) | `:ScoperFind` / `:ScoperGrep` |
 | Find a Git-ignored file such as `build/compile_commands.json` | `<leader>fa` includes ignored files for this search. The configured root, hidden-file setting, and directory exclusions still apply. |
 | Resume the last Telescope grep or word search | `<leader>fl` restores the query and selected row. A new project, scope or grep root opens a fresh live grep. |
 | Recent files / buffers in this tab / buffers in all tabs | `<leader>fr` / `<leader>fb` / `<leader>fB` |
@@ -93,11 +94,27 @@ For adapter setup, program input or slow CodeLLDB launches, see
 
 ## Scope a large project
 
-Run `:ScoperNew working`, then `:ScoperAdd src include` and
-`:ScoperExclude **/generated/**`, substituting paths from your project.
-Check `:ScoperStatus`; if it is off, use `:ScoperToggle`. Use `:ScoperFind`
-and `:ScoperGrep` for scoped searches. Ordinary finders keep their own search
-rules. [Scoper settings](../scoper/scoper-project-config.md)
+Run `:WorkspaceInfo` and check **Project** under **Scoper**. Press `q` to
+close the report. In a project with a `src` directory, try these commands one
+at a time. Choose an unused name and substitute your own source directory.
+
+```vim
+:ScoperNew render
+:ScoperAdd src
+:ScoperExclude **/generated/**
+:ScoperStatus
+```
+
+`:ScoperNew` selects the new scope. If the status reads **OFF**, run
+`:ScoperToggle` once. Try `:ScoperFind` or `:ScoperGrep`. Files under
+`src/generated/` should be absent. The usual `<leader>ff` and `<leader>fg`
+still follow your ordinary search settings.
+
+Use `:ScoperShow` to review the rules. `:ScoperUse render` returns to this
+scope later. To stop filtering, toggle it off. The rules stay saved, and
+clangd uses the full selected database with the default settings.
+
+[Pattern examples](../scoper/glob-cheatsheet.md) · [Project settings](../scoper/scoper-project-config.md) · [Choose a build](../scoper/scoper-integration-notes.md#choose-the-source-database) · [Troubleshoot Scoper](../workflows/troubleshooting.md#scoper-after-an-update)
 
 If a feature is missing, start with `:checkhealth config`. For an unattached
 language server use `:checkhealth vim.lsp`; for a failed debug launch use

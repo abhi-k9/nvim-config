@@ -12,6 +12,7 @@ For "something is stale, reset it", see [Clearing caches](troubleshooting.md#cle
 | ShaDa | `%LOCALAPPDATA%\nvim-data\shada\` | `~/.local/state/nvim/shada/` | marks, registers, command and search history, recent files |
 | Sessions | `%LOCALAPPDATA%\nvim-data\sessions\` | `~/.local/share/nvim/sessions/` | the window layout restored per project |
 | Breakpoints | `%LOCALAPPDATA%\nvim-data\nvim_checkpoints\` | `~/.local/share/nvim/nvim_checkpoints/` | saved DAP breakpoints |
+| Scoper | `%LOCALAPPDATA%\nvim-data\scoper\` | `~/.local/share/nvim/scoper/` | named scopes, filter status and build selection |
 | Fold views | `%LOCALAPPDATA%\nvim-data\view\` | `~/.local/state/nvim/view/` | saved fold state |
 | Logs | `%LOCALAPPDATA%\nvim-data\logs\*.log` | `~/.local/state/nvim/logs/*.log` | troubleshooting evidence |
 
@@ -143,6 +144,29 @@ clear breakpoints, since that would expose its legacy source again. See
 [breakpoint persistence](breakpoint-persistence.md) for failure recovery,
 concurrent editors, migration and rollback.
 
+## Scoper
+
+Scoper saves one JSON file per project under `stdpath('data')/scoper/` by
+default. The filename depends on the normalized absolute project root.
+Moving a checkout or launching a different Neovim profile can make the
+same project appear new. Check `:ScoperShow` and these values in the
+original editor before changing anything.
+
+```vim
+:echo stdpath('data')
+:echo $SCOPER_STATE_DIR
+```
+
+An unset `SCOPER_STATE_DIR` is normal. If you already use a custom location,
+keep it consistent across launches. Changing the variable alone does not move
+files. If you explicitly migrated storage with the standalone CLI, follow
+[Scoper's migration and rollback instructions](https://github.com/abhi-k9/scoper-lua/blob/main/docs/interface.md#state-migration).
+
+Back up the scope files before resetting a profile. The generated clangd
+databases under `stdpath('cache')/scoper/` can be rebuilt. They contain
+neither your scope definitions nor a backup of your build selection.
+[Resolve unsaved changes](../scoper/scoper-core-notes.md#persistence-and-conflict-recovery)
+
 ## Other saved state
 
 - Fold views live under `viewdir` and contain folds only in this config.
@@ -150,9 +174,6 @@ concurrent editors, migration and rollback.
   90 days by default. Editors sharing a view directory and Neovim state directory
   share the cleanup marker under `stdpath('state')/fold-view-cleanup/`.
   `retention.views_days` changes the cutoff or disables cleanup. Removing a view loses saved folds.
-- Scoper project scopes and build selections live under `stdpath('data')/scoper/`.
-  They are user selections, not disposable parser caches; see
-  [Scoper state](../scoper/scoper-core-notes.md) before resetting them.
 - Atone marks use `stdpath('data')/atone_marks.json`; Diffview reviewed-file
   selections use `stdpath('data')/diffview_selections.json`. Removing these loses
   the plugin's saved marks/selections, not source files.
