@@ -70,6 +70,16 @@ describe("parser installation completion", function()
     return buf
   end
 
+  it("skips highlighting and indent queries when FileType has no language", function()
+    local queries = 0
+    vim.treesitter.query.get = function()
+      queries = queries + 1
+    end
+    local buf = buffer("")
+    assert.is_nil(starts[buf])
+    assert.equals(0, queries)
+  end)
+
   it("skips a restored highlighter only when the language and indentation already match", function()
     local buf = buffer("c")
     original_start(buf, "c")

@@ -102,24 +102,20 @@ return {
       local ts = require("nvim-treesitter")
       ts.setup()
 
-      -- Enable highlighting (and optional indent) on every FileType.
-      -- pcall'd so filetypes without an installed parser don't throw —
-      -- common on first launch before install() finishes in the
-      -- background, or for filetypes outside PARSERS.
-      -- Highlighting + treesitter indent for one buffer.
-      --   * big_file buffers (vim.b.big_file, set in autocmds/bigfile.lua on
-      --     BufReadPre) are skipped here rather than relying on autocmd
-      --     ordering to switch treesitter off again afterwards.
-      --   * treesitter indent only when the language ships `indents.scm`;
-      --     query.get() is pcall'd because it throws when a query file is
-      --     on rtp without its parser.
+      -- A parser may still be installing. Highlighting and indentation
+      -- have independent queries, so try each even when the other fails.
       local indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
-      local function attach(buf)
-        if vim.b[buf].big_file then return end
-        pcall(vim.treesitter.start, buf)
-        local lang = vim.treesitter.language.get_lang(vim.bo[buf].filetype)
-        local okq, indents = pcall(vim.treesitter.query.get, lang or "", "indents")
-        if lang and okq and indents then vim.bo[buf].indentexpr = indentexpr end
+      local function attach(buf, lang)
+        pcall(vim.treesitter.start, buf, lang)
+        local ok, indents = pcall(vim.treesitter.query.get, lang, "indents")
+        if ok and indents then vim.bo[buf].indentexpr = indentexpr end
+      end
+
+      -- Recheck the buffer after an asynchronous parser installation.
+      local function uses_language(buf, lang)
+        return vim.api.nvim_buf_is_loaded(buf)
+          and not vim.b[buf].big_file
+          and vim.treesitter.language.get_lang(vim.bo[buf].filetype) == lang
       end
 
       -- Install a missing parser on first use: opening a filetype that
@@ -177,13 +173,9 @@ return {
             end
             startup = {}
             for buf, lang in pairs(waiting) do
-              if
-                vim.api.nvim_buf_is_loaded(buf)
-                and not vim.b[buf].big_file
-                and vim.treesitter.language.get_lang(vim.bo[buf].filetype) == lang
-              then
+              if uses_language(buf, lang) then
                 if vim.treesitter.language.add(lang) then
-                  attach(buf)
+                  attach(buf, lang)
                 else
                   state[lang] = { status = "failed", at = os.time() }
                 end
@@ -193,16 +185,13 @@ return {
           end)
         end, 0)
       end
-      local function maybe_install(buf)
-        local ft = vim.bo[buf].filetype
-        local lang = vim.treesitter.language.get_lang(ft)
+      local function maybe_install(buf, ft, lang)
         if startup[lang] then
           if not vim.treesitter.highlighter.active[buf] then waiting[buf] = lang end
           return
         end
         if
-          not lang
-          or not require("config.tool_intent").parser_provisioning(opts.parsers)
+          not require("config.tool_intent").parser_provisioning(opts.parsers)
           or require("config.settings").get("tools.parsers_on_demand", true) == false
         then
           return
@@ -236,19 +225,24 @@ return {
           end
           state[lang] = nil
           for _, b in ipairs(vim.api.nvim_list_bufs()) do
-            if
-              vim.api.nvim_buf_is_loaded(b)
-              and vim.treesitter.language.get_lang(vim.bo[b].filetype) == lang
-            then
-              attach(b)
-            end
+            if uses_language(b, lang) then attach(b, lang) end
           end
         end)
       end
 
-      local function on_filetype(buf)
-        attach(buf)
-        if not vim.b[buf].big_file then maybe_install(buf) end
+      local function on_filetype(buf, restoring)
+        if not vim.api.nvim_buf_is_loaded(buf) or vim.b[buf].big_file then return end
+        local ft = vim.bo[buf].filetype
+        local lang = vim.treesitter.language.get_lang(ft)
+        if not lang then return end
+        if restoring then
+          local active = vim.treesitter.highlighter.active[buf]
+          if active and active.tree:lang() == lang and vim.bo[buf].indentexpr == indentexpr then
+            return
+          end
+        end
+        attach(buf, lang)
+        maybe_install(buf, ft, lang)
       end
 
       filetype_handler = vim.api.nvim_create_autocmd("FileType", {
@@ -260,21 +254,6 @@ return {
 
       -- Sessions can restore filetype and indentexpr without firing FileType.
       -- Prioritize displayed buffers and yield between batches of hidden ones.
-      local function restore(buf)
-        if not vim.api.nvim_buf_is_loaded(buf) or vim.b[buf].big_file then return end
-        local ft = vim.bo[buf].filetype
-        if ft == "" then return end
-        local active = vim.treesitter.highlighter.active[buf]
-        if
-          active
-          and active.tree:lang() == vim.treesitter.language.get_lang(ft)
-          and vim.bo[buf].indentexpr == indentexpr
-        then
-          return
-        end
-        on_filetype(buf)
-      end
-
       local restore_generation = 0
       vim.api.nvim_create_autocmd("SessionLoadPost", {
         group = vim.api.nvim_create_augroup("user_treesitter_session", { clear = true }),
@@ -289,7 +268,7 @@ return {
             end
             for _, buf in ipairs(vim.api.nvim_list_bufs()) do
               if shown[buf] then
-                restore(buf)
+                on_filetype(buf, true)
               elseif vim.api.nvim_buf_is_loaded(buf) then
                 hidden[#hidden + 1] = buf
               end
@@ -299,7 +278,7 @@ return {
               if not current_setup() or generation ~= restore_generation then return end
               local last = math.min(next_buf + 7, #hidden)
               for i = next_buf, last do
-                restore(hidden[i])
+                on_filetype(hidden[i], true)
               end
               next_buf = last + 1
               -- A zero-delay timer returns to the event loop even when Neovim
