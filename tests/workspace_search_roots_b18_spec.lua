@@ -57,6 +57,24 @@ describe("ordinary search roots in WorkspaceInfo", function()
     has("  Grep (file): " .. src)
     has("  Replace (cwd): " .. root)
   end)
+  it("shares one settings snapshot across actions and renews it on refresh", function()
+    local snapshot, count = search.snapshot, 0
+    search.snapshot = function()
+      count = count + 1
+      return snapshot()
+    end
+    local ok, err = pcall(function()
+      vim.cmd.WorkspaceInfo()
+      assert.equals(1, count)
+      settings.configure({ search = { root = "project" } })
+      refresh_from_other_window()
+      assert.equals(2, count)
+      has("  Find, Grep, Replace (project): " .. root)
+    end)
+    search.snapshot = snapshot
+    assert(ok, err)
+  end)
+
   it("groups inherited static policies and flags a refused Replace root", function()
     settings.configure({ search = { root = "project" } })
     assert.is_nil(search.replace_options())

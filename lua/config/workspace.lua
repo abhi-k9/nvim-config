@@ -17,9 +17,10 @@ end
 -- as an ordinary search. A dynamic search root is evaluated only by the command.
 local function search_roots(data)
   local search = require("config.search")
+  local snapshot = search.snapshot()
   local rows = {}
   for _, action in ipairs({ "Find", "Grep", "Replace" }) do
-    local policy = search.root_policy(action:lower())
+    local policy = search.root_policy(action:lower(), snapshot)
     local path, err
     if policy == "project" or (policy == "scope" and not package.loaded["scoper.state"]) then
       path, err = data.project_root, data.project_error

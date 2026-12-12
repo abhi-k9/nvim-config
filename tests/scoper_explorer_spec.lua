@@ -240,6 +240,51 @@ describe("optional Scoper explorer decoration", function()
     )
   end
 
+  for _, step in ipairs({ "snapshot", "matcher", "excluded_directory_matcher" }) do
+    it("discards a capture invalidated inside " .. step, function()
+      local api = package.loaded.scoper
+      local original_provider = api[step]
+      api[step] = function()
+        api[step] = original_provider
+        vim.api.nvim_exec_autocmds("User", { pattern = "ScoperChanged" })
+        if step == "snapshot" then return { enabled = false } end
+        return function()
+          return false
+        end
+      end
+      Adapter.configure(opts, false, true)
+      assert.same(items(), filtered())
+      assert.equals(3, #filtered()[1].children)
+    end)
+  end
+
+  it("skips normalization for clear descendants and protects equivalent tree roots", function()
+    local calls = {}
+    package.loaded.scoper.excluded_directory_matcher = function()
+      return function(path)
+        calls[#calls + 1] = path
+        return true
+      end
+    end
+    Adapter.configure(opts, false, true)
+    local rows = {}
+    for _, suffix in ipairs({ "", "/.", "/a/..", "/src", "/.vendor", "/a/b" }) do
+      rows[#rows + 1] = { type = "directory", path = root .. suffix }
+    end
+    filtered(nil, nil, {})
+    local normalize, count = vim.fs.normalize, 0
+    vim.fs.normalize = function(...)
+      count = count + 1
+      return normalize(...)
+    end
+    local ok, result = pcall(filtered, nil, nil, rows)
+    vim.fs.normalize = normalize
+    assert(ok, result)
+    assert.same({ rows[1], rows[2], rows[3] }, result)
+    assert.same({ rows[4].path, rows[5].path, rows[6].path }, calls)
+    assert.is_true(count <= 2)
+  end)
+
   it("filters files and definite subtrees without mutating scan items", function()
     package.loaded.scoper.excluded_directory_matcher = function()
       return function(path)
