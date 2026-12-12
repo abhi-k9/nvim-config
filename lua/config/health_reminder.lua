@@ -13,8 +13,11 @@ local function read_stamp(path)
   return tonumber(content)
 end
 
-local function save_stamp(path, now)
-  local temp = path .. ".tmp-" .. vim.fn.getpid() .. "-" .. vim.uv.hrtime()
+-- The source of the final rename belongs to this unique lease. Expiry
+-- removes the source, so even a writer paused inside fs_rename cannot
+-- replace a newer stamp. A separate ownership check would race the rename.
+local function save_stamp(path, now, claim)
+  local temp = claim .. "/stamp"
   local fd = vim.uv.fs_open(temp, "wx", 384)
   if not fd then return false end
   local value = tostring(now) .. "\n"
@@ -54,7 +57,10 @@ local function acquire(dir)
       vim.uv.fs_rmdir(dir)
     elseif marker:match("^owner%-%x+$") then
       local stat = vim.uv.fs_lstat(dir .. "/" .. marker)
-      if stat and math.abs(os.time() - stat.mtime.sec) > 60 then release(dir, marker) end
+      if stat and stat.type == "directory" and math.abs(os.time() - stat.mtime.sec) > 60 then
+        vim.uv.fs_unlink(dir .. "/" .. marker .. "/stamp")
+        release(dir, marker)
+      end
     end
     return true
   end
@@ -103,12 +109,17 @@ function M.check()
   checking = true
   local ok, err = pcall(function()
     -- Another process may have sent the reminder while we acquired the lease.
+    now = os.time()
     last = read_stamp(path)
     if last and last >= 0 and last <= now and now - last < interval then
       shown = last
       return
     end
-    local saved = marker and save_stamp(path, now)
+    local claim = marker and lease .. "/" .. marker
+    local saved = claim and save_stamp(path, now, claim)
+    -- A successor owns the notification too. Preserve the warning on
+    -- ordinary I/O failures while we still hold our marker.
+    if claim and not saved and not vim.uv.fs_lstat(claim) then return end
     shown = now
     local message = "Tooling health review due: run :checkhealth config to review missing tools, "
       .. "skipped integrations, and version warnings."

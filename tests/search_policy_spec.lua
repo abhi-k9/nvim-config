@@ -48,6 +48,43 @@ describe("search and session policies", function()
     assert.same({}, Search.visibility("fzf", "find").exclude_dirs)
   end)
 
+  it("uses safe defaults for invalid JSON visibility flags and exclusion lists", function()
+    local path = root .. "/local.json"
+    vim.fn.writefile(
+      { '{"search":{"hidden":"false","follow_links":null,"exclude_dirs":null}}' },
+      path
+    )
+    assert.is_true(Settings.load(path))
+    local opts = Search.telescope_options("grep")
+    assert.is_false(opts.hidden)
+    assert.is_false(opts.follow)
+    assert.is_false(vim.tbl_contains(opts.additional_args(), "--follow"))
+    assert.same(
+      { ".DS_Store", "thumbs.db", "node_modules" },
+      Search.visibility("explorer", "find").exclude_dirs
+    )
+    Settings.for_project(
+      root,
+      { search = { fzf = { follow_links = "false", exclude_dirs = { bad = true } } } }
+    )
+    local fzf = Search.visibility("fzf", "find")
+    assert.is_false(fzf.follow_links)
+    assert.same({ ".git", ".jj" }, fzf.exclude_dirs)
+  end)
+
+  it("takes a single search settings snapshot per picker invocation", function()
+    Settings.configure({ search = { root = "project", grep_root = "cwd" } })
+    local get, reads = Settings.get, 0
+    Settings.get = function(path, ...)
+      if path:match("^search") then reads = reads + 1 end
+      return get(path, ...)
+    end
+    local ok, result = pcall(Search.telescope_options, "grep")
+    Settings.get = get
+    assert.is_true(ok, tostring(result))
+    assert.equals(1, reads)
+  end)
+
   it("resolves visibility from a single fresh project overlay per request", function()
     Settings.configure({ search = { hidden = true, follow_links = true, exclude_dirs = { "out" } } })
     Settings.for_project(root, { search = { telescope = { hidden = false, exclude_dirs = {} } } })

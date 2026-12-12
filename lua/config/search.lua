@@ -6,32 +6,55 @@ local function settings()
   return require("config.settings")
 end
 
-function M.root_policy(kind)
-  return settings().get("search." .. kind .. "_root", settings().get("search.root", "cwd"))
-end
-
-function M.root(kind)
-  return settings().resolve(M.root_policy(kind))
-end
-
-function M.visibility(backend, kind)
-  -- Resolve project overlays once per invocation. Explicit false and empty
-  -- lists override the shared policy, just as they do in settings.get.
+-- Capture one effective settings table per request. Never reuse it after
+-- a project switch or a settings change.
+function M.snapshot()
   local search = settings().get("search")
-  if type(search) ~= "table" then search = {} end
+  return type(search) == "table" and search or {}
+end
+
+function M.root_policy(kind, search)
+  search = search or M.snapshot()
+  local chosen = search[kind .. "_root"]
+  if chosen ~= nil then return chosen end
+  if search.root ~= nil then return search.root end
+  return "cwd"
+end
+
+function M.root(kind, search)
+  return settings().resolve(M.root_policy(kind, search))
+end
+
+function M.visibility(backend, kind, search)
+  search = search or M.snapshot()
   local overrides = search[backend]
   local function policy(name, default)
-    if type(overrides) == "table" and overrides[name] ~= nil then return overrides[name] end
-    if search[name] ~= nil then return search[name] end
+    local value, path = search[name], "search." .. name
+    if type(overrides) == "table" and overrides[name] ~= nil then
+      value, path = overrides[name], "search." .. backend .. "." .. name
+    end
+    if value == nil then return default end
+    -- JSON null and the string "false" are both truthy in Lua. Never let
+    -- malformed settings opt into broader traversal or break plugin loading.
+    if type(default) == "boolean" then
+      if type(value) == "boolean" then return value end
+      vim.notify_once(path .. " must be a boolean. Using the default.", vim.log.levels.WARN)
+    elseif type(value) == "table" and vim.islist(value) then
+      return value
+    else
+      vim.notify_once(
+        path .. " must be a list of directory names. Using the default.",
+        vim.log.levels.WARN
+      )
+    end
     return default
   end
-  local excluded = policy("exclude_dirs")
-  if excluded == nil then
-    excluded = backend == "telescope" and { ".git", "node_modules" }
+  local excluded = policy(
+    "exclude_dirs",
+    backend == "telescope" and { ".git", "node_modules" }
       or backend == "explorer" and { ".DS_Store", "thumbs.db", "node_modules" }
       or { ".git", ".jj" }
-  end
-  assert(type(excluded) == "table", "search.exclude_dirs must be a list of literal directory names")
+  )
   local names = {}
   for _, name in ipairs(excluded) do
     if type(name) == "string" and name ~= "" and not name:find("[/\\\r\n]") then
@@ -99,11 +122,12 @@ function M.find_command(policy, telescope_kind)
   end
 end
 
-function M.telescope_options(kind, include_ignored)
-  local policy = M.visibility("telescope", kind)
+function M.telescope_options(kind, include_ignored, search)
+  search = search or M.snapshot()
+  local policy = M.visibility("telescope", kind, search)
   if include_ignored then policy.respect_gitignore = false end
   return {
-    cwd = M.root(kind),
+    cwd = M.root(kind, search),
     hidden = policy.hidden,
     no_ignore = not policy.respect_gitignore,
     follow = policy.follow_links,
@@ -116,9 +140,10 @@ function M.telescope_options(kind, include_ignored)
 end
 
 function M.fzf_options(kind)
-  local policy = M.visibility("fzf", kind)
+  local search = M.snapshot()
+  local policy = M.visibility("fzf", kind, search)
   local opts = {
-    cwd = M.root(kind),
+    cwd = M.root(kind, search),
     hidden = policy.hidden,
     no_ignore = not policy.respect_gitignore,
     follow = policy.follow_links,

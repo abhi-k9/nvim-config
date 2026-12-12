@@ -94,12 +94,18 @@ so restarting the editor does not reset the interval. Headless tests and scripts
 do not notify or consume that timestamp. Concurrent starts use a short filesystem
 lease; an interrupted lease is cleared after a minute and retried on the next
 focus/start. Future-dated leases after a clock correction are also cleared.
+A paused editor whose claim has been reclaimed cannot replace the newer
+timestamp or send a duplicate reminder.
 If state cannot be saved, the prompt explains that and still avoids
 repeating within the current session.
 
 ## Verification
 
-A disposable Linux environment used Neovim 0.12.6 with only `git` and `sh` on
+On Linux with Neovim 0.13.0, a headless launch with the locked plugins,
+an empty Mason cache and only `git` and `sh` on PATH opened Lua, Rust, Python,
+Markdown, C++ and JavaScript buffers without notifications or startup errors.
+
+In the original check, a disposable Linux environment used Neovim 0.12.6 with only `git` and `sh` on
 PATH, installed plugin sources, and isolated config/data/cache/state directories.
 There was no Rust, Lua executable, LuaRocks, Node/npm, Python, C compiler,
 Treesitter CLI, make, ripgrep, or fzf. Opening Lua, Rust, Python, Markdown, C++,
@@ -123,7 +129,7 @@ the reduced-PATH integration runs were on Linux.
 At introduction, `make ci` passed **534 tests** locally: 229 configuration, 261 portable Scoper,
 and 44 Python tests. One additional Windows API test is skipped on Linux.
 Lint, formatting, and documentation checks passed as well.
-Eleven reminder regressions cover default/custom cadence, restart
+Reminder regressions cover default/custom cadence, restart
 persistence, disabling, headless runs, corrupt/future state, interrupted or
 concurrent/future-dated leases, write failures, and focus checks in long-running sessions.
 

@@ -59,7 +59,8 @@ end
 function M.option(name, default)
   local value = require("config.settings").get("tools." .. name, default)
   assert(type(value) == "table" and vim.islist(value), "tools." .. name .. " must be a list")
-  return vim.deepcopy(value)
+  -- settings.get already isolates the result, including fallback lists.
+  return value
 end
 
 function M.identity(value)

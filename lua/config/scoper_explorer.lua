@@ -4,6 +4,13 @@ local M = {}
 local enabled, override
 local filter_enabled, filter_override
 local setup_id = 0
+local cached, owner, timer, generation = nil, nil, nil, 0
+
+-- A failed snapshot must not be retried for every row in a render.
+-- Explicit toggles provide a retry boundary even without ScoperChanged.
+local function invalidate()
+  cached, owner = nil, nil
+end
 local renderer_owner, render_original, render_wrapper
 
 local function refresh()
@@ -19,6 +26,7 @@ function M.toggle_filter()
   end
   filter_enabled = not filter_enabled
   filter_override = filter_enabled
+  invalidate()
   refresh()
   vim.notify("Explorer scope filter: " .. (filter_enabled and "ON" or "OFF"))
 end
@@ -30,6 +38,7 @@ function M.toggle()
   end
   enabled = not enabled
   override = enabled
+  invalidate()
   local manager = package.loaded["neo-tree.sources.manager"]
   if type(manager) == "table" and type(manager.redraw) == "function" then
     pcall(manager.redraw, "filesystem")
@@ -49,7 +58,6 @@ function M.configure(opts, options, filter_option)
   options.enabled = true
   M.setup(opts, options)
 end
-local cached, owner, timer, generation = nil, nil, nil, 0
 local wrappers = setmetatable({}, { __mode = "k" })
 
 local function cancel()
@@ -128,7 +136,12 @@ local function filter_items(items, scope, tree_path)
       end
     end
     if keep then
-      local copy = vim.tbl_extend("force", {}, item)
+      -- The renderer can mutate rows. Keep a private shallow copy and
+      -- rebuild children separately, without a generic merge for every node.
+      local copy = {}
+      for key, value in pairs(item) do
+        copy[key] = value
+      end
       if item.children then copy.children = filter_items(item.children, scope, tree_path) end
       result[#result + 1] = copy
     elseif item.type == "file" and item.children then
@@ -199,7 +212,7 @@ function M.setup(opts, options)
     renderer_owner.show_nodes = render_original
   end
   renderer_owner, render_original, render_wrapper = nil, nil, nil
-  cached, owner = nil, nil
+  invalidate()
   local group = vim.api.nvim_create_augroup("config_scoper_explorer", { clear = true })
   local existing = opts.filesystem and opts.filesystem.components
   if existing then
@@ -222,7 +235,7 @@ function M.setup(opts, options)
     group = group,
     pattern = "ScoperChanged",
     callback = function()
-      cached, owner = nil, nil
+      invalidate()
       cancel()
       if enabled == false and not filter_enabled then return end
       local ticket = generation

@@ -2,6 +2,7 @@
 """Stream a CI command and expose bounded failure details as an Actions annotation."""
 
 import collections
+import html
 import os
 import re
 import subprocess
@@ -15,6 +16,8 @@ def main(command):
         return 2
     details = collections.deque(maxlen=120)
     tail = collections.deque(maxlen=20)
+    pending = []
+    pending_count = 0
     remaining = 0
     ansi = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
     try:
@@ -24,6 +27,11 @@ def main(command):
                 print(line, end="", flush=True)
                 clean = ansi.sub("", line).rstrip("\r\n")
                 tail.append(clean)
+                skipped = re.match(r"^\s*Pending\s*\|\|\s*(.*)", clean)
+                if skipped:
+                    pending_count += 1
+                    if len(pending) < 40:
+                        pending.append(skipped[1][:300])
                 routine = clean.lstrip().startswith("Success") or re.match(
                     r"^\s*(?:Failed|Errors)\s*:\s*0(?:\s|$)", clean
                 )
@@ -39,6 +47,17 @@ def main(command):
         print(error, file=sys.stderr)
         details.append(str(error))
         status = 127
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary and pending_count:
+        # Test names are arbitrary text. Bound and escape the rendered report.
+        try:
+            with open(summary, "a", encoding="utf-8") as stream:
+                print(f"### Pending Plenary cases ({pending_count})", file=stream)
+                print("<pre>" + html.escape("\n".join(pending)) + "</pre>", file=stream)
+                if pending_count > len(pending):
+                    print("See the job log for the complete list.", file=stream)
+        except OSError as error:
+            print(f"Could not write pending test summary: {error}", file=sys.stderr)
     if status and os.environ.get("GITHUB_ACTIONS") == "true":
         message = "Command failed: " + subprocess.list2cmdline(command)
         message += "\n" + "\n".join([*details, "--- final output ---", *tail])

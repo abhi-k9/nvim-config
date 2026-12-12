@@ -312,6 +312,23 @@ describe("optional Scoper explorer decoration", function()
     assert.same(items(), filtered())
   end)
 
+  it("retries a transient snapshot failure on the next filter toggle", function()
+    local snapshot, attempts = package.loaded.scoper.snapshot, 0
+    package.loaded.scoper.snapshot = function()
+      attempts = attempts + 1
+      if attempts == 1 then error("not ready") end
+      return snapshot()
+    end
+    Adapter.configure(opts, true, true)
+    assert.same(items(), filtered())
+    render("file", root .. "/main.h")
+    assert.equals(1, attempts)
+    Adapter.toggle_filter()
+    Adapter.toggle_filter()
+    assert.equals(3, #filtered()[1].children)
+    assert.equals(2, attempts)
+  end)
+
   it("refreshes filters independently and honors a runtime toggle across configuration", function()
     Adapter.configure(opts, false, true)
     for _ = 1, 3 do
