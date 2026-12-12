@@ -358,7 +358,13 @@ New shells launch in the literal active cwd. Existing terminal
 jobs retain their directory and environment when reopened after a project switch.
 In Normal mode, use `<leader>ts` or `:TermSelect` to pick an existing shell
 by name. Selecting it reopens its window or focuses it if already visible.
-The picker omits hidden helper terminals such as LazyGit.
+The picker omits hidden helper terminals such as LazyGit. Use `:TermSelect!`
+to include them. `:TermNext` and `:TermPrev` cycle through listed terminals
+in ID order. `:3TermFocus` opens or focuses shell 3 even from an empty buffer.
+Unlike `:3ToggleTerm`, it keeps a visible shell open. `:TermNew` starts a
+separate shell. If a custom terminal retains output after its process exits,
+`:TermRestart` replaces that output with a fresh run.
+
 Numbered shell mappings remain available even if LazyGit was opened first.
 The default lazygit policy keeps one process for the session. With
 `terminal.lazygit_per_project = true`, each resolved project root gets a separate

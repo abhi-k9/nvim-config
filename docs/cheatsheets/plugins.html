@@ -645,7 +645,9 @@
     <tr><td><code>:ToggleTerm</code></td><td>Default direction (float)</td></tr>
     <tr><td><code>:ToggleTerm size=15 direction=horizontal</code></td><td>Custom split</td></tr>
     <tr><td><code>:TermExec cmd=&quot;npm run dev&quot;</code></td><td>Run &amp; show output</td></tr>
-    <tr><td><code>:2ToggleTerm</code></td><td>Open terminal #2 (multiple supported)</td></tr>
+    <tr><td><code>:2ToggleTerm</code> / <code>:2TermFocus</code></td><td>Toggle shell 2 / open or focus it</td></tr>
+    <tr><td><code>:TermNew</code> / <code>:TermSelect</code></td><td>Start another shell / choose one by name. <code>:TermSelect!</code> includes hidden helpers.</td></tr>
+    <tr><td><code>:TermNext</code> / <code>:TermPrev</code></td><td>Cycle listed terminals by ID</td></tr>
     <tr class="divider"><td colspan="2">Built-in shortcuts</td></tr>
     <tr><td colspan="2" class="note">Lazygit float bound to <kbd class="green">&lt;leader&gt;tg</kbd>: there
       <kbd>&lt;Esc&gt;</kbd> goes straight to lazygit and the window keys aren't mapped (leave terminal mode with
