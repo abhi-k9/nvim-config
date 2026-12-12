@@ -136,6 +136,19 @@ describe("editing policies", function()
     assert.are.equal("q", vim.bo[buf].formatoptions)
   end)
 
+  it("respects an existing literal < mapping and removes its own when leaving prose", function()
+    vim.api.nvim_set_current_buf(buf)
+    settings.configure({ editing = { prose_undo = { chars = { "<" } } } })
+    vim.keymap.set("i", "<lt>", "custom", { buf = buf })
+    vim.bo.filetype = "markdown"
+    assert.equals("custom", vim.fn.maparg("<lt>", "i"))
+    vim.keymap.del("i", "<lt>", { buf = buf })
+    vim.bo.filetype = "text"
+    assert.equals("Undo break after <", vim.fn.maparg("<lt>", "i", false, true).desc)
+    vim.bo.filetype = "lua"
+    assert.equals("", vim.fn.maparg("<lt>", "i"))
+  end)
+
   it("removes only owned prose maps when the policy changes", function()
     vim.api.nvim_set_current_buf(buf)
     settings.configure({

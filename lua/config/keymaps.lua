@@ -351,12 +351,15 @@ vim.api.nvim_create_autocmd("FileType", {
   callback = function(ev)
     -- Policy can change while the same buffer stays open. Remove only owned
     -- mappings, even when its old punctuation is absent from the new policy.
+    -- Index the raw keys once. Neovim displays a literal "<" as "<lt>"
+    -- and escapes certain bytes in multibyte keys in lhsraw.
+    local mapped = {}
     for _, mapping in ipairs(vim.api.nvim_buf_get_keymap(ev.buf, "i")) do
-      if
-        mapping.rhs == mapping.lhs .. "<C-G>u"
-        and mapping.desc == "Undo break after " .. mapping.lhs
-      then
+      local ch = mapping.desc and mapping.desc:match("^Undo break after (.+)$")
+      if ch and vim.keycode(ch) == mapping.lhsraw and mapping.rhs == mapping.lhs .. "<C-G>u" then
         vim.keymap.del("i", mapping.lhs, { buf = ev.buf, lhs = true })
+      else
+        mapped[mapping.lhsraw] = true
       end
     end
     if
@@ -371,15 +374,12 @@ vim.api.nvim_create_autocmd("FileType", {
     for _, ch in ipairs(settings.get("editing.prose_undo.chars", UNDO_BREAK_CHARS)) do
       -- Do not replace an independent buffer-local mapping. FileType hooks
       -- and user remaps may already own this character.
-      local mapped = false
-      for _, mapping in ipairs(vim.api.nvim_buf_get_keymap(ev.buf, "i")) do
-        if mapping.lhs == ch then
-          mapped = true
-          break
+      if type(ch) == "string" and vim.fn.strchars(ch) == 1 then
+        local key = vim.keycode(ch)
+        if not mapped[key] then
+          map("i", ch, ch .. "<C-g>u", { buf = ev.buf, desc = "Undo break after " .. ch })
+          mapped[key] = true
         end
-      end
-      if type(ch) == "string" and vim.fn.strchars(ch) == 1 and not mapped then
-        map("i", ch, ch .. "<C-g>u", { buf = ev.buf, desc = "Undo break after " .. ch })
       end
     end
   end,
