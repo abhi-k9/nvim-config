@@ -35,6 +35,31 @@ function M.detach(session)
   owners[session] = nil
 end
 
+-- File-argument launches should not replace a project layout for one quick edit.
+function M.has_work_to_save()
+  local settings = require("config.settings")
+  local min_tabs, min_files =
+    settings.get("sessions.min_tabs", 2), settings.get("sessions.min_files", 2)
+  assert(
+    min_tabs == false or type(min_tabs) == "number" and min_tabs >= 1,
+    "sessions.min_tabs must be a positive number or false"
+  )
+  assert(
+    min_files == false or type(min_files) == "number" and min_files >= 1,
+    "sessions.min_files must be a positive number or false"
+  )
+  if min_tabs ~= false and #vim.api.nvim_list_tabpages() >= min_tabs then return true end
+  if min_files == false then return false end
+  local files = 0
+  for _, b in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.bo[b].buflisted and require("config.util").is_file_buffer(b) then
+      files = files + 1
+      if files >= min_files then return true end
+    end
+  end
+  return false
+end
+
 local function scope_core()
   if require("config.settings").get("sessions.global_buffers", false) then return nil end
   -- A save/restore must not load a disabled or unavailable optional plugin.
@@ -140,6 +165,78 @@ function M.restore_scopes()
   end
   core.on_tab_enter()
   return still_current()
+end
+
+-- Filetypes the post-restore rescue pass never re-lists (see post_restore).
+local RESCUE_SKIP_FT = { gitcommit = true, gitrebase = true, gittag = true }
+
+local function rescuable_buffer(buf)
+  if not vim.api.nvim_buf_is_valid(buf) or RESCUE_SKIP_FT[vim.bo[buf].filetype] then
+    return false
+  end
+  if vim.api.nvim_buf_get_name(buf) == "" then
+    return vim.bo[buf].buftype == "" and vim.bo[buf].modified
+  end
+  return require("config.util").is_file_buffer(buf)
+end
+
+-- Restore visibility for files missing from the saved map. A visible file
+-- belongs to every tab showing it, a hidden one to the current tab.
+function M.reconcile_scopes()
+  if require("config.settings").get("sessions.global_buffers", false) then return end
+  local core = package.loaded["scope.core"]
+  if type(core) ~= "table" then return end
+  -- NOTE: core.cache is scope.nvim INTERNAL state (tabpage →
+  -- list-of-bufnrs today). It has no stability guarantee, so
+  -- every access below is type-guarded: if an upstream update
+  -- reshapes it, this rescue pass degrades to a no-op instead of
+  -- erroring in the middle of session restore.
+  local cache = core.cache
+  if type(cache) ~= "table" then return end
+  -- Every buffer scope currently accounts for, across all tabs.
+  local accounted = {}
+  for _, bufs in pairs(cache) do
+    if type(bufs) == "table" then
+      for _, b in ipairs(bufs) do
+        accounted[b] = true
+      end
+    end
+  end
+  local cur = vim.api.nvim_get_current_tabpage()
+  local displayed = {}
+  for _, tab in ipairs(vim.api.nvim_list_tabpages()) do
+    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(tab)) do
+      local buf = vim.api.nvim_win_get_buf(win)
+      if not accounted[buf] then
+        displayed[buf] = displayed[buf] or {}
+        displayed[buf][tab] = true
+      end
+    end
+  end
+  for _, b in ipairs(vim.api.nvim_list_bufs()) do
+    -- A preserved unnamed draft has no entry in the serialized filename
+    -- map, but its edits still need a reachable tab in this editor.
+    -- Git message buffers (commit/rebase/tag) are left alone: they
+    -- are deliberately unlisted elsewhere and are one-shot by nature.
+    if not accounted[b] and rescuable_buffer(b) then
+      local owners = displayed[b] or { [cur] = true }
+      for tab in pairs(owners) do
+        if type(cache[tab]) ~= "table" then cache[tab] = {} end
+        table.insert(cache[tab], b)
+      end
+      vim.bo[b].buflisted = owners[cur] == true
+
+      -- Listing a rescued draft fires BufAdd. A nested restore can now own
+      -- a different cache, even if we are still in the same tab.
+      if
+        core.cache ~= cache
+        or package.loaded["scope.core"] ~= core
+        or vim.api.nvim_get_current_tabpage() ~= cur
+      then
+        return false
+      end
+    end
+  end
 end
 
 return M

@@ -69,40 +69,9 @@ do
   end
 end
 
-local function global_buffers()
-  return require("config.settings").get("sessions.global_buffers", false)
-end
-
--- Only layouts that a mid-session save actually closed are reopened.
-local reopen_dapui_after_save
-local function active_debug_session()
-  local dap = package.loaded.dap
-  if type(dap) == "table" and type(dap.session) == "function" then return dap.session() end
-end
-
+local session_policy = require("config.session")
+local panels = require("config.session_panels")()
 local scope_restore_failed = false
-
--- Filetypes the post-restore rescue pass never re-lists (see post_restore).
-local RESCUE_SKIP_FT = { gitcommit = true, gitrebase = true, gittag = true }
-
-local function rescuable_buffer(buf)
-  if not vim.api.nvim_buf_is_valid(buf) or RESCUE_SKIP_FT[vim.bo[buf].filetype] then
-    return false
-  end
-  if vim.api.nvim_buf_get_name(buf) == "" then
-    return vim.bo[buf].buftype == "" and vim.bo[buf].modified
-  end
-  return require("config.util").is_file_buffer(buf)
-end
-
-local dap_filetypes = {
-  dapui_watches = true,
-  dapui_stacks = true,
-  dapui_breakpoints = true,
-  dapui_scopes = true,
-  dapui_console = true,
-  ["dap-repl"] = true,
-}
 
 return {
   "rmagatti/auto-session",
@@ -110,7 +79,7 @@ return {
   config = function(_, opts)
     local session = require("auto-session")
     session.setup(opts)
-    require("config.session").attach(session)
+    session_policy.attach(session)
   end,
   keys = {
     -- stylua: ignore start
@@ -142,34 +111,7 @@ return {
     end,
     auto_save = require("config.settings").get("sessions.auto_save", true),
     auto_restore = require("config.settings").get("sessions.auto_restore", true),
-    -- Launched with files (`nvim foo.c`)? auto-session's default is to
-    -- never auto-save then. We save only when the work grew into
-    -- something worth keeping — by default 2+ listed named file buffers or
-    -- 2+ tabs — so a
-    -- quick one-file edit never overwrites the project's session.
-    args_allow_files_auto_save = function()
-      local settings = require("config.settings")
-      local min_tabs, min_files =
-        settings.get("sessions.min_tabs", 2), settings.get("sessions.min_files", 2)
-      assert(
-        min_tabs == false or type(min_tabs) == "number" and min_tabs >= 1,
-        "sessions.min_tabs must be a positive number or false"
-      )
-      assert(
-        min_files == false or type(min_files) == "number" and min_files >= 1,
-        "sessions.min_files must be a positive number or false"
-      )
-      if min_tabs ~= false and #vim.api.nvim_list_tabpages() >= min_tabs then return true end
-      if min_files == false then return false end
-      local files = 0
-      for _, b in ipairs(vim.api.nvim_list_bufs()) do
-        if vim.bo[b].buflisted and require("config.util").is_file_buffer(b) then
-          files = files + 1
-          if files >= min_files then return true end
-        end
-      end
-      return false
-    end,
+    args_allow_files_auto_save = session_policy.has_work_to_save,
     -- Don't auto-restore in the home directory or a temp dir; restoring a
     -- random session because you ran `nvim` with no args is annoying. The
     -- list (including the platform temp dir) is built above.
@@ -178,7 +120,7 @@ return {
       function(session_name)
         -- A session without scope metadata must not inherit the previous map.
         vim.g.ScopeState = nil
-        return not require("config.session").suppressed(session_name)
+        return not session_policy.suppressed(session_name)
       end,
     },
 
@@ -207,109 +149,14 @@ return {
       function()
         if package.loaded["neo-tree"] then pcall(vim.cmd, "Neotree close") end
       end,
-      function()
-        -- An unused debugger must stay unloaded during save/quit.
-        local dapui, dap = package.loaded.dapui, package.loaded.dap
-        local ok_ui = type(dapui) == "table" and type(dapui.close) == "function"
-        local session = active_debug_session()
-        local quitting = vim.v.exiting ~= vim.NIL
-        reopen_dapui_after_save = nil
-        if ok_ui and not quitting then
-          -- There is no public visibility getter. Guard the pinned layout
-          -- state and use public open({layout=...}) to restore the exact
-          -- subset, including post-mortem panels with no active session.
-          local windows = package.loaded["dapui.windows"]
-          local layouts = type(windows) == "table" and windows.layouts
-          local opened = {}
-          for i, layout in ipairs(type(layouts) == "table" and layouts or {}) do
-            local ok, visible = pcall(function()
-              return layout:is_open()
-            end)
-            if ok and visible then
-              local tab = vim.api.nvim_get_current_tabpage()
-              local wins = type(layout.opened_wins) == "table" and layout.opened_wins or {}
-              for _, win in ipairs(wins) do
-                if vim.api.nvim_win_is_valid(win) then
-                  tab = vim.api.nvim_win_get_tabpage(win)
-                  break
-                end
-              end
-              opened[#opened + 1] = { layout = i, tab = tab }
-            end
-          end
-          reopen_dapui_after_save = { layouts = opened, session = session }
-        end
-        local function is_dap_buf(buf)
-          -- A regular file can legitimately contain "[dap-" in its path.
-          -- Only runtime buffers may be closed/wiped as debugger state.
-          if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype == "" then return false end
-          local name = vim.api.nvim_buf_get_name(buf)
-          return dap_filetypes[vim.bo[buf].filetype]
-            or name:match("%[dap%-")
-            or name:match("%[dap_")
-        end
-        -- Close DAP UI panels (watches, stacks, breakpoints, scopes, console).
-        if ok_ui then pcall(dapui.close) end
-        if quitting then
-          -- Quitting: terminate the debuggee (tears down [dap-terminal];
-          -- asynchronous, hence the wipe below), then force-wipe every
-          -- [dap-*] buffer so the session script can't try to recreate one.
-          if session then pcall(dap.terminate) end
-          for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-            if is_dap_buf(buf) then pcall(vim.api.nvim_buf_delete, buf, { force = true }) end
-          end
-        else
-          -- A save WHILE Neovim keeps running (:AutoSession save, switching
-          -- sessions): terminating here killed the program being debugged.
-          -- Only close the windows showing [dap-*] buffers — mksession
-          -- records windows, and these buffers are unlisted/terminal ones
-          -- it doesn't recreate otherwise — and reopen the UI afterwards
-          -- (post_save_cmds).
-          for _, win in ipairs(vim.api.nvim_list_wins()) do
-            -- Closing one panel can synchronously close another via WinClosed.
-            if vim.api.nvim_win_is_valid(win) and is_dap_buf(vim.api.nvim_win_get_buf(win)) then
-              pcall(vim.api.nvim_win_close, win, true)
-            end
-          end
-        end
-      end,
+      panels.close,
       -- Serialize scope.nvim's per-tab buffer map into a global so it lands
       -- in the session file (sessionoptions includes "globals"). Runs LAST,
       -- after the dap-buffer wipe above, so the saved map can't reference
       -- buffers we're about to delete.
-      function()
-        require("config.session").save_scopes()
-      end,
+      session_policy.save_scopes,
     },
-
-    post_save_cmds = {
-      function()
-        local saved = reopen_dapui_after_save
-        reopen_dapui_after_save = nil
-        if not saved then return end
-        local dapui = package.loaded.dapui
-        if type(dapui) ~= "table" or type(dapui.open) ~= "function" then return end
-        local previous_win = vim.api.nvim_get_current_win()
-        -- Opening a higher-index layout makes dapui rebuild lower ones in
-        -- the current tab. Restore in reverse order to preserve their tabs.
-        for i = #saved.layouts, 1, -1 do
-          if active_debug_session() ~= saved.session then break end
-          local entry = saved.layouts[i]
-          if vim.api.nvim_tabpage_is_valid(entry.tab) then
-            pcall(function()
-              vim.api.nvim_set_current_tabpage(entry.tab)
-              -- TabEnter hooks can also change the focused debug session.
-              if active_debug_session() == saved.session then
-                dapui.open({ layout = entry.layout })
-              end
-            end)
-          end
-        end
-        if vim.api.nvim_win_is_valid(previous_win) then
-          vim.api.nvim_set_current_win(previous_win)
-        end
-      end,
-    },
+    post_save_cmds = { panels.reopen },
     -- After auto-session restores, re-apply scope.nvim's per-tab buffer map
     -- from the restored global. Without this, every tab would show every
     -- buffer again until the next manual tab switch.
@@ -319,51 +166,11 @@ return {
     -- fall back to the current tab so they remain reachable in Bufferline.
     post_restore_cmds = {
       function()
-        scope_restore_failed = require("config.session").restore_scopes() == false
+        scope_restore_failed = session_policy.restore_scopes() == false
       end,
       function()
-        if scope_restore_failed or global_buffers() then return end
-        local core = package.loaded["scope.core"]
-        if type(core) ~= "table" then return end
-        -- NOTE: core.cache is scope.nvim INTERNAL state (tabpage →
-        -- list-of-bufnrs today). It has no stability guarantee, so
-        -- every access below is type-guarded: if an upstream update
-        -- reshapes it, this rescue pass degrades to a no-op instead of
-        -- erroring in the middle of session restore.
-        if type(core.cache) ~= "table" then return end
-        -- Every buffer scope currently accounts for, across all tabs.
-        local accounted = {}
-        for _, bufs in pairs(core.cache) do
-          if type(bufs) == "table" then
-            for _, b in ipairs(bufs) do
-              accounted[b] = true
-            end
-          end
-        end
-        local cur = vim.api.nvim_get_current_tabpage()
-        local displayed = {}
-        for _, tab in ipairs(vim.api.nvim_list_tabpages()) do
-          for _, win in ipairs(vim.api.nvim_tabpage_list_wins(tab)) do
-            local buf = vim.api.nvim_win_get_buf(win)
-            if not accounted[buf] then
-              displayed[buf] = displayed[buf] or {}
-              displayed[buf][tab] = true
-            end
-          end
-        end
-        for _, b in ipairs(vim.api.nvim_list_bufs()) do
-          -- A preserved unnamed draft has no entry in the serialized filename
-          -- map, but its edits still need a reachable tab in this editor.
-          -- Git message buffers (commit/rebase/tag) are left alone: they
-          -- are deliberately unlisted elsewhere and are one-shot by nature.
-          if not accounted[b] and rescuable_buffer(b) then
-            local owners = displayed[b] or { [cur] = true }
-            for tab in pairs(owners) do
-              if type(core.cache[tab]) ~= "table" then core.cache[tab] = {} end
-              table.insert(core.cache[tab], b)
-            end
-            vim.bo[b].buflisted = owners[cur] == true
-          end
+        if not scope_restore_failed then
+          scope_restore_failed = session_policy.reconcile_scopes() == false
         end
       end,
       -- Scope can recreate hidden buffers after SessionLoadPost. Resolve their
