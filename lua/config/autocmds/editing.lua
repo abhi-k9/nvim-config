@@ -125,22 +125,8 @@ vim.api.nvim_create_autocmd("FileType", {
 })
 
 -- ---------------------------------------------------------------------------
--- Quickfix / help / man / etc.: close with `q` (Vim convention).
---
--- Listed filetypes must actually be reachable in this config. Built-ins
--- (help/man/qf/checkhealth) plus PlenaryTestPopup (plenary is a
--- Telescope dep). If you add a plugin whose floating window forgets to
--- bind `q` (older fugitive, neotest, etc.), add its filetype here.
---
--- gitcommit/gitrebase were removed from this list deliberately:
---   * `q` there shadows macro recording, which people genuinely use
---     while reordering rebase todo lists;
---   * a commit message is usually the ONLY window, so the :close was
---     just an E444 error;
---   * aborting a commit deserves an explicit :cq, not a stray tap of q.
---     :q! only discards buffer edits and may still accept a saved message.
--- The `close` is wrapped in pcall for the same last-window reason —
--- e.g. a help buffer opened in the sole window via `nvim +help`.
+-- Unlist transient windows and let q dismiss them. Leave q available for
+-- macro recording in commit and rebase buffers. Use :cq to abort a commit.
 -- ---------------------------------------------------------------------------
 vim.api.nvim_create_autocmd("FileType", {
   group = augroup("close_with_q"),
@@ -153,15 +139,22 @@ vim.api.nvim_create_autocmd("FileType", {
   },
   callback = function(event)
     vim.bo[event.buf].buflisted = false
+    if event.match == "checkhealth" then
+      -- Neovim's q cancels the check and falls back to :bdelete in the
+      -- last window. Add a search hint without replacing that callback.
+      local quit = vim.fn.maparg("q", "n", false, true)
+      if quit.buffer == 1 and quit.callback and not quit.desc then
+        quit.desc = "Close health report"
+        vim.fn.mapset(quit)
+      end
+      return
+    end
     vim.keymap.set("n", "q", function()
       pcall(vim.cmd.close)
     end, { buf = event.buf, silent = true, desc = "Close window" })
   end,
 })
 
--- gitcommit/gitrebase get the UNLISTING from the group above but not the
--- q map (see rationale there), so a commit message never shows up as a
--- bufferline tab mid-commit.
 vim.api.nvim_create_autocmd("FileType", {
   group = augroup("unlist_transient"),
   pattern = { "gitcommit", "gitrebase" },

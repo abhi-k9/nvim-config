@@ -92,8 +92,14 @@ assert(vim.fn.executable("git") == 0)
 local messages = vim.api.nvim_exec2("messages", { output = true }).output
 assert(messages:find(":ConfigHelp offline", 1, true), messages)
 vim.cmd("checkhealth config")
-local report = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+-- Neovim sets the filetype after the asynchronous checks finish writing.
+local health = vim.api.nvim_get_current_buf()
+assert(vim.wait(5000, function() return vim.bo[health].filetype == "checkhealth" end),
+       "Timed out waiting for :checkhealth config")
+local report = table.concat(vim.api.nvim_buf_get_lines(health, 0, -1, false), "\n")
 local command = assert(report:match("(:ConfigHelp offline)"), report)
+vim.api.nvim_feedkeys("q", "mx", false)
+assert(vim.api.nvim_get_current_buf() ~= health, "q left the health report open")
 vim.cmd(command)
 assert(vim.api.nvim_get_current_line() == "## 2. Install (on the offline machine)")
 assert(not package.loaded.lazy)

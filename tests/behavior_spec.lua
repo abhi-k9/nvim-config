@@ -633,8 +633,6 @@ describe("startup without plugins", function()
           XDG_STATE_HOME = root .. "/state",
           XDG_CACHE_HOME = root .. "/cache",
         },
-        -- (no clear_env: on Neovim 0.11 clear_env = true also dropped the
-        -- `env` table itself, so the child saw none of these variables)
       })
       :wait(20000)
     local output = (res.stdout or "") .. (res.stderr or "")
@@ -643,6 +641,26 @@ describe("startup without plugins", function()
     assert.is_truthy(output:find("starting WITHOUT plugins", 1, true), output)
     assert.is_truthy(output:find("ALIVE leader= ", 1, true), output)
     assert.is_nil(output:find("E5113", 1, true), output)
+  end)
+end)
+
+describe("health report", function()
+  before_each(reset)
+  after_each(reset)
+
+  it("lets q dismiss the report in the last window", function()
+    vim.cmd("checkhealth config")
+    local report = vim.api.nvim_get_current_buf()
+    -- A non-empty editor opens the report in a new tab. Recreate the
+    -- single-window layout of a fresh launch before testing the mapping.
+    vim.cmd("tabonly!")
+    assert.is_true(vim.wait(5000, function()
+      return vim.bo[report].filetype == "checkhealth"
+    end))
+    assert.is_false(vim.bo[report].buflisted)
+    assert.is_truthy(vim.fn.maparg("q", "n", false, true).desc)
+    feed("q")
+    assert.are_not.equal(report, vim.api.nvim_get_current_buf())
   end)
 end)
 
