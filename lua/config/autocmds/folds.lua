@@ -3,7 +3,8 @@
 -- Fold persistence via view files (:mkview / :loadview) and the view-file
 -- janitor.
 
-local augroup = require("config.util").augroup
+local util = require("config.util")
+local augroup = util.augroup
 local settings = require("config.settings")
 
 -- ---------------------------------------------------------------------------
@@ -44,7 +45,7 @@ local function fold_view_eligible(buf)
   -- them onto unsaved edits or replace them with ranges we may discard.
   return not vim.b[buf].big_file
     and not vim.bo[buf].modified
-    and require("config.util").is_file_buffer(buf)
+    and util.is_file_buffer(buf)
     and not FOLD_VIEW_SKIP_FT[vim.bo[buf].filetype]
 end
 
@@ -209,14 +210,28 @@ local function claim_view_scan(dir, now)
   return marker, state, today
 end
 
+-- Never unlink a public view name after checking it. A concurrent :mkview
+-- may have replaced it in the meantime. Move the candidate aside on the
+-- same filesystem, then verify the actual file we acquired. A hard link
+-- restores a racing replacement only if no newer view occupies its name.
+local function retire_view(path, before, parked)
+  local uv = vim.uv
+  if not util.same_file_version(before, uv.fs_lstat(path)) then return end
+  if not uv.fs_rename(path, parked) then return end
+  if util.same_file_version(before, uv.fs_lstat(parked)) or uv.fs_link(parked, path) then
+    uv.fs_unlink(parked)
+  else
+    vim.notify("View changed during cleanup. Kept a copy at " .. parked, vim.log.levels.WARN)
+  end
+end
+
 vim.api.nvim_create_autocmd("VimLeavePre", {
   group = augroup("view_janitor"),
   callback = function()
     local days = settings.limit("retention.views_days", 90)
     if days == false then return end
-    -- 'viewdir' defaults to ".../view//"; strip the trailing separators so
-    -- the joined paths below are clean.
-    local dir = (vim.o.viewdir:gsub("[/\\]+$", ""))
+    -- Keep drive roots and literal POSIX backslashes intact.
+    local dir = vim.o.viewdir
     local now = os.time()
     local marker, state, today = claim_view_scan(dir, now)
     if not marker then return end
@@ -225,6 +240,7 @@ vim.api.nvim_create_autocmd("VimLeavePre", {
       vim.uv.fs_unlink(marker) -- let the next exit retry
       return
     end
+    local staging
     local cutoff = now - days * DAY
     while true do
       local name, t = vim.uv.fs_scandir_next(handle)
@@ -237,11 +253,18 @@ vim.api.nvim_create_autocmd("VimLeavePre", {
         and name:find("=+", 1, true)
         and (name:sub(-1) == "=" or name:match("=[1-9]%.vim$"))
       then
-        local path = dir .. "/" .. name
+        local path = util.join_relative(dir, name)
         local st = vim.uv.fs_stat(path)
-        if st and st.mtime and st.mtime.sec < cutoff then pcall(vim.uv.fs_unlink, path) end
+        if st and st.type == "file" and st.mtime.sec < cutoff then
+          if staging == nil then
+            staging = vim.uv.fs_mkdtemp(util.join_relative(dir, ".view-cleanup-XXXXXX")) or false
+          end
+          if staging then retire_view(path, st, util.join_relative(staging, name)) end
+        end
       end
     end
+    -- Only an empty staging directory is disposable.
+    if staging then vim.uv.fs_rmdir(staging) end
     -- Retire older markers after a successful scan, even if Neovim was
     -- closed for several days. A newer editor may already own a later date.
     for name, kind in vim.fs.dir(state, { plain = true }) do

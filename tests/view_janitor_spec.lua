@@ -88,6 +88,66 @@ describe("view janitor ownership", function()
     assert.same({ "scan", "scan" }, vim.fn.readfile(dir .. "/scans"))
   end)
 
+  local function expired_view(folder)
+    local path = folder .. "/=+tmp=+expired="
+    vim.fn.writefile({ "old" }, path)
+    local old = os.time() - 100 * 86400
+    assert(vim.uv.fs_utime(path, old, old))
+    return path
+  end
+
+  if vim.fn.has("win32") == 0 then
+    it("treats a trailing backslash as a literal POSIX directory character", function()
+      local sibling = expired_view(vim.o.viewdir)
+      vim.o.viewdir = vim.o.viewdir .. "\\"
+      vim.fn.mkdir(vim.o.viewdir)
+      local target = expired_view(vim.o.viewdir)
+      vim.api.nvim_exec_autocmds("VimLeavePre", { group = "user_view_janitor" })
+      assert.is_nil(vim.uv.fs_stat(target))
+      assert.is_not_nil(vim.uv.fs_stat(sibling))
+    end)
+  end
+
+  it("keeps a fresh replacement after inspecting an expired view", function()
+    local path = expired_view(vim.o.viewdir)
+    local stat, replaced = vim.uv.fs_stat, false
+    vim.uv.fs_stat = function(name, ...)
+      local result = stat(name, ...)
+      if name == path and not replaced then
+        replaced = true
+        vim.fn.writefile({ "new" }, name .. ".new")
+        assert(vim.uv.fs_rename(name .. ".new", name))
+      end
+      return result
+    end
+    local ok, err =
+      pcall(vim.api.nvim_exec_autocmds, "VimLeavePre", { group = "user_view_janitor" })
+    vim.uv.fs_stat = stat
+    assert(ok, err)
+    assert.is_true(replaced)
+    assert.same({ "new" }, vim.fn.readfile(path))
+  end)
+
+  it("restores a view replaced exactly as cleanup takes ownership", function()
+    local path = expired_view(vim.o.viewdir)
+    local rename, replaced = vim.uv.fs_rename, false
+    vim.uv.fs_rename = function(from, to)
+      if from == path then
+        replaced = true
+        vim.fn.writefile({ "new" }, path .. ".new")
+        assert(rename(path .. ".new", path))
+      end
+      return rename(from, to)
+    end
+    local ok, err =
+      pcall(vim.api.nvim_exec_autocmds, "VimLeavePre", { group = "user_view_janitor" })
+    vim.uv.fs_rename = rename
+    assert(ok, err)
+    assert.is_true(replaced)
+    assert.same({ "new" }, vim.fn.readfile(path))
+    assert.equals(1, #vim.fn.readdir(vim.o.viewdir))
+  end)
+
   it("removes old encoded views while keeping unrelated files and recent views", function()
     local old = os.time() - 100 * 86400
     local source = dir .. "/source.txt"
