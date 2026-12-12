@@ -52,6 +52,10 @@ own resolver. A Scoper resolver returning an empty string selects global cwd. Ro
 change process cwd. Invoking backend commands directly, such as `:Telescope`,
 continues to use that backend's own options.
 
+If Scoper status or optional project metadata is temporarily unavailable,
+`<leader>fl` starts a fresh grep. Ordinary searches still use their selected
+root. A failure resolving that required root continues to stop the search.
+
 Visibility fields are `hidden`, `respect_gitignore`, `follow_links` and
 `exclude_dirs`. `exclude_dirs` is a replacement list of **literal single
 directory names** for file/grep searches, not globs or arbitrary paths. Empty lists disable these
@@ -60,6 +64,10 @@ extra exclusions. Matching respects directory boundaries: excluding `.git` and
 separators or line breaks are ignored. Source flags and parsed-entry filtering
 are both used where supported. Backend leaves under `search.telescope`,
 `search.fzf` or `search.explorer` override the common leaves.
+
+Use booleans for visibility flags. Invalid types such as JSON `null` or
+`"false"` trigger a warning and use the backend default. An invalid
+`exclude_dirs` container also falls back to that backend's default list.
 
 The shipped backend defaults retain their intended differences:
 
@@ -405,7 +413,8 @@ Filtering uses Scoper's cached predicates on items Neo-tree has already scanned.
 A small isolated adapter wraps Neo-tree's exported `renderer.show_nodes` function
 because Neo-tree has no configurable membership predicate. It copies the item
 structure before pruning; included nested files survive an excluded nesting
-parent. Predicate failures leave the incoming tree unchanged. Compatibility
+parent. Predicate failures leave the incoming tree unchanged. After a temporary
+snapshot failure, toggle the filter or markers off and on to retry. Compatibility
 with the pinned renderer is covered by a focused integration test.
 
 Toggles and debounced scope changes request a normal Neo-tree refresh to restore

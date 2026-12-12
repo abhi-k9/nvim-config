@@ -96,7 +96,7 @@ make lint         # luacheck init.lua lua/ scripts/ tests/
 make fmt-check    # stylua --check (this tree)
 make format       # stylua, host sources and tests, in place
 make check        # luacheck + stylua --check on this repository
-make check-docs   # doc-sync guards: repository layout, keymaps, commands, plugins, version floor, templates
+make check-docs   # layout, keymaps, commands, plugin pins, local links, anchors and templates
 make check-actions # offline CI action pin guard and updater tests (Python)
 make ci           # check + check-docs + check-actions + test + test-scoper + test-seed
 make hooks        # enable the tracked pre-commit hook (one-time per clone)
@@ -129,6 +129,10 @@ These checks are now *enforced*, not just available:
   The Windows Scoper job also exercises native DAP process spawning. The
   Windows seed job executes an actual relocated distlib Python launcher using
   the runner's bundled pip resource; it downloads no test packages.
+  Both Scoper jobs install ripgrep for the picker integration checks. The
+  Ubuntu host job also provides StyLua, fd and ImageMagick. Install those
+  tools locally to exercise the same cases. The Actions job summary lists
+  pending Plenary cases. Windows API checks are expected to skip on Linux.
 - **Pre-commit hook** — `.githooks/pre-commit` runs luacheck and
   `stylua --check` on the **staged** content of each `*.lua` file (what
   you're committing, not the working copy), then runs the doc-sync guards on a temporary checkout of the index.
@@ -229,8 +233,9 @@ checkouts can be installed. An invalid checkout or a revision mismatch stops
 both single-spec and full runs. Stop
 other test runs, move the **test-only** plugin directory printed by the error
 aside and rerun the command with network access. Leave your editor’s data
-directory alone. The check compares HEADs. It cannot detect uncommitted edits
-in a cached plugin. The portable smoke preparation step can restore its own
+directory alone. The host checks HEAD plus staged and unstaged tracked
+changes. It ignores untracked build outputs. The standalone Scoper launcher
+also checks tracked changes when Git is available. The portable smoke preparation step can restore its own
 dedicated cache and verifies the result against the same source lock.
 
 ### Install the test runner

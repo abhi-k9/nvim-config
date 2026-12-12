@@ -6,6 +6,23 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-12 — Session recovery, search and test coverage
+
+### Fixed
+
+- Restoring a file cut short within the native session header keeps the current layout.
+- Invalid search flags use backend defaults. Optional history metadata failures
+  leave ordinary Telescope grep usable and start a fresh search on resume.
+- Toggling Neo-tree scope filtering or markers retries a failed Scoper snapshot.
+- An expired reminder writer can no longer replace its successor's timestamp.
+
+### Changed
+
+- Search reads project overrides once per picker request. The explorer
+  copies retained rows without a general table merge.
+- Test runners check cached plugins for tracked edits. CI provides the
+  tools for picker, formatting and image checks and reports pending cases.
+
 ## 2026-12-12 — Plugin refresh and editor integrations
 
 ### Changed

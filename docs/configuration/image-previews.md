@@ -122,6 +122,6 @@ also runs the standalone command/path fixture. These are not physical-terminal
 visual tests on all three OSes; terminal builds, associations and graphical
 sessions need local verification.
 
-Source references: [Snacks image documentation](https://github.com/folke/snacks.nvim/blob/882c996cf28183f4d63640de0b4c02ec886d01f2/docs/image.md),
-[conversion implementation](https://github.com/folke/snacks.nvim/blob/882c996cf28183f4d63640de0b4c02ec886d01f2/lua/snacks/image/convert.lua)
-and [terminal detection](https://github.com/folke/snacks.nvim/blob/882c996cf28183f4d63640de0b4c02ec886d01f2/lua/snacks/image/terminal.lua).
+See the pinned [Snacks image documentation](https://github.com/folke/snacks.nvim/blob/c3c86b1f7bd0b5da81f04d6a36b137ae50f2f44e/docs/image.md),
+[conversion implementation](https://github.com/folke/snacks.nvim/blob/c3c86b1f7bd0b5da81f04d6a36b137ae50f2f44e/lua/snacks/image/convert.lua)
+and [terminal detection](https://github.com/folke/snacks.nvim/blob/c3c86b1f7bd0b5da81f04d6a36b137ae50f2f44e/lua/snacks/image/terminal.lua).

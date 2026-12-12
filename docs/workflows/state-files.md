@@ -118,9 +118,10 @@ modified buffers in memory. You can find hidden edits with `:ls!`.
 After a crash, try `:AutoSession restore` (or `:AutoSession restore NAME`
 for a named layout). The last complete `.vim` script survives an interrupted
 overwrite. This protects the layout only. For unsaved text, follow
-[swap recovery](swap-files.md#recover-unsaved-work). An empty file or a
-generated session missing its closing `unlet SessionLoad` is rejected before
-the current windows close. Restore a trusted backup or rebuild and save the
+[swap recovery](swap-files.md#recover-unsaved-work). The restore guard checks for an empty file, a write that stopped partway
+through the standard `let SessionLoad = 1` header, or a recognized generated
+session missing its closing `unlet SessionLoad`. It cancels the restore before
+closing your windows in those cases. Restore a trusted backup or rebuild and save the
 layout. These checks cannot detect every kind of script damage.
 
 If Neovim reports a session name conflict, close editors using that folder
