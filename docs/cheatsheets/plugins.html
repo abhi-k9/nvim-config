@@ -339,14 +339,13 @@
     <tr><td><kbd class="mauve">&lt;leader&gt;db</kbd></td><td>Toggle breakpoint</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dB</kbd></td><td>Conditional / hit-count <span class="note">prompts for both; both empty cancels</span></td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dP</kbd></td><td>Log point <span class="note">prints, doesn't break — use {expr}</span></td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;dx</kbd></td><td>List all breakpoints in Trouble</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;dX</kbd></td><td>Clear all breakpoints</td></tr>
-    <tr class="divider"><td colspan="2">"Disable" without losing the marker</td></tr>
-    <tr><td colspan="2" class="note">dap-ui's Breakpoints panel has <kbd>t</kbd> (enable/disable) and
-      <kbd>d</kbd> (remove), and changes in an already tracked file are saved on file write or editor exit.
-      To silence one for good, give it hit-count <code>&gt; 999999</code> or convert it to a log
-      point — both keep the marker visible and are saved. To delete one for good: <kbd>o</kbd> in the
-      panel, then <kbd class="mauve">&lt;leader&gt;db</kbd>.</td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dx</kbd></td><td>List live breakpoints in Trouble or quickfix</td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dX</kbd></td><td>Clear all project breakpoints</td></tr>
+    <tr class="divider"><td colspan="2">Inspect and recover</td></tr>
+    <tr><td><code>:PBList</code></td><td>List project entries, including unloaded files and unresolved lines</td></tr>
+    <tr><td><code>:PBEdit [saved-line]</code></td><td>Edit at the cursor or move an unresolved entry here. Esc cancels.</td></tr>
+    <tr><td><code>:PBDiff</code></td><td>Compare this editor’s breakpoints with disk</td></tr>
+    <tr><td><code>:PBExport path</code></td><td>Save a recovery copy to a new file before quitting</td></tr>
   </table>
 </div>
 
