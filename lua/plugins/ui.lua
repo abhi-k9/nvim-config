@@ -21,6 +21,21 @@ local function hl_fg(name)
   return fg and { fg = ("#%06x"):format(fg) } or nil
 end
 
+-- Preserve the end of a long filename, including its extension. Split on
+-- character boundaries so a narrow menu never cuts through a UTF-8 sequence.
+local function menu_title(prompt, width)
+  if vim.fn.strdisplaywidth(prompt) + 2 <= width then return " " .. prompt .. " " end
+  local chars = vim.fn.split(prompt, [[\zs]])
+  local space = width - vim.fn.strdisplaywidth(" … ")
+  local start = #chars + 1
+  while start > 1 do
+    space = space - vim.fn.strdisplaywidth(chars[start - 1])
+    if space < 0 then break end
+    start = start - 1
+  end
+  return " …" .. table.concat(chars, "", start) .. " "
+end
+
 return {
   -- -------------------------------------------------------------------------
   -- nvim-web-devicons — file-type icons. Used by lualine, bufferline,
@@ -167,7 +182,7 @@ return {
       { "<S-h>",      "<cmd>BufferLineCyclePrev<cr>",            desc = "Previous buffer (scrolls bufferline)" },
       -- stylua: ignore end
       -- The right-click tab menu for the CURRENT buffer (pin, copy path,
-      -- open in split, close, close others); j/k + <CR> or 1-9 to pick,
+      -- open in split, close, close others); j/k + <CR> or 1-8 to pick,
       -- q/<Esc> to dismiss.
       {
         "<leader>bm",
@@ -239,22 +254,18 @@ return {
         local source_win = vim.api.nvim_get_current_win()
         local source_tab = vim.api.nvim_get_current_tabpage()
 
-        -- Width must fit BOTH the title and the longest action label.
-        -- Reserve 6 columns for the numbered prefix and padding, and 4
-        -- around the title. Measure in
-        -- display cells (strdisplaywidth), not bytes (#) — a multibyte
-        -- filename in the title would otherwise over-allocate the menu
-        -- and the title padding would come out wrong.
-        local width = vim.fn.strdisplaywidth(prompt) + 4
-        for _, item in ipairs(actions) do
-          width = math.max(width, vim.fn.strdisplaywidth(item[1]) + 6)
-        end
-        width = math.max(width, 28)
-
+        -- Reserve a cell on each side for the rounded border. Short
+        -- screens scroll the actions, keeping all number keys available.
+        prompt = vim.fn.strtrans(prompt)
+        local width = math.max(28, vim.fn.strdisplaywidth(prompt) + 4)
         local lines = {}
         for i, item in ipairs(actions) do
-          table.insert(lines, string.format("  %d. %s", i, item[1]))
+          lines[i] = string.format("  %d. %s", i, item[1])
+          width = math.max(width, vim.fn.strdisplaywidth(lines[i]) + 1)
         end
+        local rows = vim.o.lines - vim.o.cmdheight
+        local height = math.max(1, math.min(#lines, rows - 2))
+        width = math.max(1, math.min(width, vim.o.columns - 2))
 
         local buf = vim.api.nvim_create_buf(false, true)
         vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
@@ -280,10 +291,8 @@ return {
         end
         -- Keep the menu on-screen: if it would overflow the bottom or
         -- right edge, flip / shift it.
-        local total_rows = vim.o.lines - vim.o.cmdheight - 1
-        local total_cols = vim.o.columns
-        if row + #lines + 2 > total_rows then row = math.max(0, row - #lines - 2) end
-        if col + width + 2 > total_cols then col = math.max(0, total_cols - width - 2) end
+        if row + height + 2 > rows then row = math.max(0, row - height - 2) end
+        col = math.max(0, math.min(col, vim.o.columns - width - 2))
 
         local win = vim.api.nvim_open_win(buf, true, {
           -- stylua: ignore start
@@ -291,9 +300,9 @@ return {
           row        = row,
           col        = col,
           width      = width,
-          height     = #lines,
+          height     = height,
           style      = "minimal",
-          title      = " " .. prompt .. " ",
+          title      = menu_title(prompt, width),
           title_pos  = "center",
           border     = "rounded",
           footer     = " q / Esc: close ",
@@ -302,6 +311,7 @@ return {
         })
         current_menu_win, current_menu_buf = win, buf
         -- stylua: ignore start
+        vim.wo[win].wrap            = false
         vim.wo[win].cursorline      = true
         vim.wo[win].number          = false
         vim.wo[win].relativenumber  = false
