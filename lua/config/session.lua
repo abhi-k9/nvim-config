@@ -67,7 +67,7 @@ function M.has_work_to_save()
 end
 
 local function scope_core()
-  if require("config.settings").get("sessions.global_buffers", false) then return nil end
+  if require("config.settings").boolean("sessions.global_buffers", false) then return nil end
   -- A save/restore must not load a disabled or unavailable optional plugin.
   local core = package.loaded["scope.core"]
   if
@@ -191,7 +191,7 @@ end
 -- Restore visibility for files missing from the saved map. A visible file
 -- belongs to every tab showing it, a hidden one to the current tab.
 function M.reconcile_scopes()
-  if require("config.settings").get("sessions.global_buffers", false) then return end
+  if require("config.settings").boolean("sessions.global_buffers", false) then return end
   local core = package.loaded["scope.core"]
   if type(core) ~= "table" then return end
   -- NOTE: core.cache is scope.nvim INTERNAL state (tabpage →

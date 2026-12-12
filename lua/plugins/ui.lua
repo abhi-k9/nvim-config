@@ -73,7 +73,7 @@ return {
   {
     "abhi-k9/scope.nvim",
     cond = function()
-      return not settings.get("sessions.global_buffers", false)
+      return not settings.boolean("sessions.global_buffers", false)
     end,
     lazy = false,
     config = function()
