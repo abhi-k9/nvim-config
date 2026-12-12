@@ -1,0 +1,114 @@
+-- Neovim's session script format and filesystem boundary. Keep backend
+-- naming, callbacks and optional companion contents in session_store.
+local M = {}
+local uv = vim.uv
+
+local function stat(path)
+  local info, err, code = uv.fs_lstat(path)
+  if not info and code ~= "ENOENT" then error(err) end
+  return info
+end
+
+-- Read at most a short header and 1 KiB of footer, even for large layouts.
+-- readfile(path, "", -4) still scans every line. Accept LF and CRLF.
+local function inspect(path, header_only)
+  local flags = bit.bor(uv.constants.O_RDONLY, uv.constants.O_NONBLOCK or 0)
+  local fd = assert(uv.fs_open(path, flags, 0))
+  local ok, native, complete = pcall(function()
+    local info = assert(uv.fs_fstat(fd))
+    assert(info.type == "file", "Expected a regular session file: " .. path)
+    local header = assert(uv.fs_read(fd, 64, 0))
+    if header == "" then return false, false end
+    local generated = header:find("^let SessionLoad = 1\r?\n") ~= nil
+      or header == "let SessionLoad = 1"
+    -- Hand-written sessions may have no native footer.
+    if not generated or header_only then return generated, true end
+    local tail = assert(uv.fs_read(fd, 1024, math.max(0, info.size - 1024)))
+    return true, tail:find("\nunlet SessionLoad\r?\n") ~= nil
+  end)
+  uv.fs_close(fd)
+  if not ok then error(native) end
+  return native, complete
+end
+
+local function validate(path, staged)
+  local native, complete = inspect(path)
+  if not complete or (staged and not native) then
+    error((native and "Incomplete" or "Empty or invalid") .. " session file: " .. path)
+  end
+end
+
+-- :mksession scripts automatically source <stem>x.vim. A second session
+-- at that path would replace the first layout during restore. Check both
+-- naming directions, including sessions created before this guard.
+function M.companion(path)
+  local stem = assert(path:match("^(.*)%.vim$"), "Expected a .vim session: " .. path)
+  local extra = stem .. "x.vim"
+  local function conflict(other)
+    error(
+      "Session name conflicts with " .. other .. ". Back up both files and use a different name."
+    )
+  end
+  local suffix = stem:sub(-1)
+  if suffix == "x" or (suffix == "X" and vim.o.fileignorecase) then
+    local parent = stem:sub(1, -2) .. ".vim"
+    if stat(parent) and inspect(parent, true) then conflict(parent) end
+  end
+  local info = stat(extra)
+  if info and (info.type ~= "file" or inspect(extra, true)) then conflict(extra) end
+  return extra, info
+end
+
+function M.check_restore(path)
+  local info = stat(path)
+  if not info then return end -- let the backend handle a missing session
+  if info.type == "link" then info = assert(uv.fs_stat(path)) end
+  assert(info.type == "file", "Expected a regular session file: " .. path)
+  validate(path, false)
+  M.companion(path)
+end
+
+function M.check_destination(path)
+  M.companion(path)
+  local current = stat(path)
+  -- Respect mode 0222 even when a privileged editor can bypass it.
+  if
+    current
+    and (
+      current.type ~= "file"
+      or vim.fn.filewritable(path) ~= 1
+      or (vim.fn.has("win32") == 0 and bit.band(current.mode, 146) == 0)
+    )
+  then
+    error("Cannot replace non-regular or read-only session: " .. path)
+  end
+  return current
+end
+
+function M.publish(dir, path)
+  local stage = assert(uv.fs_mkdtemp(dir .. ".save-XXXXXX"))
+  local file = vim.fs.joinpath(stage, "session.vim")
+  local previous = vim.v.this_session
+  local ok, failure = pcall(function()
+    vim.api.nvim_exec_autocmds("SessionWritePre", { modeline = false })
+    -- Let :mksession serialize the actual argument lists without changing
+    -- the user's current argument, local lists or shared global list.
+    vim.cmd("noautocmd mksession! " .. vim.fn.fnameescape(file))
+    vim.v.this_session = previous
+    validate(file, true)
+    -- A hook or concurrent writer may have changed the destination. The
+    -- latest writable file supplies the permissions for the winning rename.
+    local current = M.check_destination(path)
+    if current and vim.fn.has("win32") == 0 then assert(uv.fs_chmod(file, current.mode % 512)) end
+    assert(uv.fs_rename(file, path))
+  end)
+  if not ok then
+    vim.v.this_session = previous
+    uv.fs_unlink(file)
+  end
+  uv.fs_rmdir(stage)
+  if not ok then error(failure) end
+  vim.v.this_session = path
+end
+
+return M

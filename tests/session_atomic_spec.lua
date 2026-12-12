@@ -39,12 +39,41 @@ describe("session replacement", function()
       vim.fn.writefile({layout(),vim.g.SavedBy},"result")
       return
     end
-    if operation == "empty" then
+    if operation == "empty" or operation == "truncated" then
       vim.cmd.edit("A")
       vim.cmd.tabedit("B")
       assert(not session.restore_session(name))
       assert(layout() == "A|B")
       return
+    end
+    if operation == "collision" then
+      vim.cmd.edit("C")
+      assert(not session.save_session(name .. "x"))
+      assert(not session.save_session(name))
+      assert(not session.restore_session(name))
+      assert(layout() == "C" and #posts == 0 and #events == 0)
+      return
+    end
+    if operation == "suffix" then
+      assert(not session.save_session(name .. "x"))
+      return
+    end
+    if operation == "args" or operation == "fail" then
+      vim.cmd("args A B C")
+      vim.cmd("next")
+      local original = vim.fn.argv()
+      local index = vim.fn.argidx()
+      if operation == "args" then
+        vim.cmd("AutoSession save " .. name)
+        assert(vim.deep_equal(original,vim.fn.argv()) and vim.fn.argidx() == index)
+        vim.cmd("arglocal D A")
+        local id = vim.fn.arglistid()
+        assert(session.save_session(name))
+        assert(vim.fn.arglistid() == id and vim.deep_equal({"D","A"},vim.fn.argv()))
+        vim.cmd("argglobal")
+        assert(vim.deep_equal(original,vim.fn.argv()))
+        return
+      end
     end
     if operation == "first" then
       vim.cmd.edit("A")
@@ -70,6 +99,12 @@ describe("session replacement", function()
         end
         return result
       end
+    elseif operation == "readonly" then
+      vim.api.nvim_create_autocmd("SessionWritePre",{once=true,callback=function()
+        assert(vim.fn.rename(path, path .. ".old") == 0)
+        vim.fn.writefile({"replacement"}, path)
+        assert(vim.fn.setfperm(path,"r--r--r--") == 1)
+      end})
     elseif operation == "fail" then
       local rename = vim.uv.fs_rename
       vim.uv.fs_rename = function(from,to)
@@ -93,7 +128,8 @@ describe("session replacement", function()
       error("missing session mapping")
     end
     local saved = session.save_session(name)
-    if operation == "fail" or operation == "partial" then
+    if operation == "fail" then assert(vim.deep_equal({"A","B","C"}, vim.fn.argv())) end
+    if operation == "fail" or operation == "partial" or operation == "readonly" then
       assert(saved == false and vim.v.this_session == initial)
       assert(#posts == 0 and #events == 0)
     else
@@ -197,6 +233,62 @@ describe("session replacement", function()
     finish(job)
     job = nil
     restored("D", "slow")
+  end)
+
+  it("preserves the live global and window-local argument lists", function()
+    finish(spawn("args"))
+  end)
+
+  it("keeps an existing companion when the new name would overwrite it", function()
+    finish(spawn("suffix"))
+    restored("A|B", "first")
+  end)
+
+  it("leaves both legacy layouts untouched when their names collide", function()
+    local base = dir .. "/sessions/Example"
+    local original = vim.fn.readfile(base .. ".vim")
+    vim.fn.writefile(original, base .. "x.vim")
+    finish(spawn("collision"))
+    assert.same(original, vim.fn.readfile(base .. ".vim"))
+    assert.same(original, vim.fn.readfile(base .. "x.vim"))
+  end)
+
+  it("rechecks a replacement made read-only by SessionWritePre", function()
+    local path = dir .. "/sessions/Example.vim"
+    local ok, err = pcall(finish, spawn("readonly"))
+    vim.fn.setfperm(path, "rw-------")
+    assert.is_true(ok, tostring(err))
+    assert.same({ "replacement" }, vim.fn.readfile(path))
+  end)
+
+  it("rejects a nonempty native script truncated after the layout teardown", function()
+    vim.fn.writefile(
+      { "let SessionLoad = 1", "silent only", "silent tabonly" },
+      dir .. "/sessions/Example.vim"
+    )
+    finish(spawn("truncated"))
+  end)
+
+  it("checks bounded script edges and accepts CRLF or a custom script", function()
+    local path = dir .. "/sessions/Large.vim"
+    local script_file = require("config.session_script")
+    vim.fn.writefile({
+      "let SessionLoad = 1\r",
+      '" ' .. string.rep("x", 256 * 1024) .. "\r",
+      "unlet SessionLoad\r",
+      '" vim: set ft=vim :\r',
+    }, path)
+    local read, requested = vim.uv.fs_read, 0
+    vim.uv.fs_read = function(fd, bytes, ...)
+      requested = requested + bytes
+      return read(fd, bytes, ...)
+    end
+    local ok, err = pcall(script_file.check_restore, path)
+    vim.uv.fs_read = read
+    assert.is_true(ok, tostring(err))
+    assert.is_true(requested > 0 and requested <= 1088)
+    vim.fn.writefile({ "let g:CustomSession = 1" }, path)
+    script_file.check_restore(path)
   end)
 
   it("rejects a legacy empty session before clearing the current layout", function()
