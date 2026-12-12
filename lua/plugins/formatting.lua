@@ -6,9 +6,8 @@
 -- shared repos where everyone has slightly different formatter versions.
 -- Use `<leader>lf` (LSP) or `<leader>cf` (conform) to format explicitly.
 --
--- To enable format-on-save: set `format_on_save = ...` in the `opts`
--- table below (commented-out examples are right there). For a toggle,
--- use the function form and the bundled `:FormatToggle` command.
+-- Opt in with editing.format_on_save = true in local.lua or local.json.
+-- A custom Conform save callback takes precedence over the built-in policy.
 --
 -- INSTALLING THE FORMATTERS: conform only RUNS formatters; it never
 -- installs them. mason-lspconfig (lsp.lua) installs LSP servers; the
@@ -23,40 +22,78 @@ local function has_node()
   return vim.fn.executable("node") == 1
 end
 
+-- Keep the command available before the formatter loads. Registering it as a
+-- lazy command would delete it when Conform loads, since Conform never defines it.
+local function register_save_policy(plugin)
+  local function enabled()
+    return require("config.settings").boolean("editing.format_on_save", false)
+  end
+
+  local function custom_save()
+    -- Check the merged options, including local plugin overrides. Resolving
+    -- them only on opt-in or toggle keeps the default write path lazy.
+    local opts = require("lazy.core.plugin").values(plugin, "opts", false)
+    return opts.format_on_save ~= nil or opts.format_after_save ~= nil
+  end
+
+  local function blocked(buf)
+    if vim.g.disable_autoformat then return "global" end
+    if vim.b[buf].disable_autoformat then return "buffer" end
+  end
+
+  vim.api.nvim_create_user_command("FormatToggle", function(args)
+    local scope = args.bang and vim.g or vim.b
+    scope.disable_autoformat = not scope.disable_autoformat
+    local action = (args.bang and "Global" or "Buffer")
+      .. " pause "
+      .. (scope.disable_autoformat and "set. " or "cleared. ")
+    local pause = blocked(0)
+    if custom_save() then
+      vim.notify(action .. "Custom Conform options control formatting on save.")
+    elseif not enabled() then
+      vim.notify(action .. "Format-on-save is off. Set editing.format_on_save = true to opt in.")
+    elseif pause then
+      vim.notify(action .. "Format-on-save paused (" .. pause .. ").")
+    else
+      vim.notify(action .. "Format-on-save enabled for eligible files.")
+    end
+  end, { bang = true, desc = "Pause or resume format-on-save (buffer, ! for global)" })
+
+  -- Resolve project policy at write time. A startup-only lazy event would
+  -- miss the first save after moving from an opted-out project to an opted-in one.
+  vim.api.nvim_create_autocmd("BufWritePre", {
+    group = require("config.util").augroup("format_on_save"),
+    desc = "Apply the configured save formatter once to ordinary files",
+    callback = function(event)
+      local buf = event.buf
+      local bo = vim.bo[buf]
+      if
+        bo.buftype ~= ""
+        or bo.binary
+        or bo.filetype == "diff"
+        or not bo.modifiable
+        or vim.b[buf].big_file
+      then
+        return
+      end
+      if blocked(buf) or not enabled() then return end
+      local ok, err = pcall(function()
+        if not custom_save() then
+          require("conform").format({ bufnr = buf, async = false, timeout_ms = 500 })
+        end
+      end)
+      if not ok then
+        vim.notify("Saving without formatting. " .. tostring(err), vim.log.levels.WARN)
+      end
+    end,
+  })
+end
+
 return {
-  -- =========================================================================
-  -- conform.nvim — the formatter runner.
-  -- =========================================================================
   {
     "stevearc/conform.nvim",
-    -- Lazy-load on keymap or :ConformInfo only. format_on_save (off by
-    -- default) needs `event = "BufWritePre"` so conform is loaded before
-    -- the first write: add it when you enable format_on_save below.
-    --
-    -- :FormatToggle is deliberately NOT listed in `cmd` even though this
-    -- file defines it. The `init` block below creates the real command at
-    -- startup; listing the same name in `cmd` ALSO makes lazy.nvim
-    -- register a loader stub for it, and the two clobber each other —
-    -- since conform's setup never (re-)defines the command, the stub path
-    -- ends in "load conform, delete stub, re-run a command that no longer
-    -- exists". The command only flips vim.g/vim.b flags anyway, so it
-    -- needs no plugin load and no lazy trigger.
     cmd = { "ConformInfo" },
-    -- `init` runs at startup, before conform is required. We register
-    -- :FormatToggle here (rather than in `config`) so the command exists
-    -- even before conform has been loaded — otherwise the first invocation
-    -- after a fresh nvim would fail until something else triggered conform.
-    init = function()
-      vim.api.nvim_create_user_command("FormatToggle", function(args)
-        if args.bang then
-          vim.g.disable_autoformat = not vim.g.disable_autoformat
-          vim.notify("Format-on-save (global) → " .. (vim.g.disable_autoformat and "OFF" or "ON"))
-        else
-          vim.b.disable_autoformat = not vim.b.disable_autoformat
-          vim.notify("Format-on-save (buffer) → " .. (vim.b.disable_autoformat and "OFF" or "ON"))
-        end
-      end, { bang = true, desc = "Toggle format-on-save (buffer; ! for global)" })
-    end,
+    init = register_save_policy,
     keys = {
       {
         "<leader>cf",
@@ -127,19 +164,6 @@ return {
         -- available, so "fallback" would never reach the LSP.
         ["_"] = { "trim_whitespace", lsp_format = "prefer" },
       }),
-
-      -- Run on save? Off by default. To enable it with the :FormatToggle
-      -- escape hatches, uncomment:
-      -- format_on_save = function(bufnr)
-      --   if vim.g.disable_autoformat or vim.b[bufnr].disable_autoformat then
-      --     return
-      --   end
-      --   return { timeout_ms = 500 }
-      -- end,
-      --
-      --       Then run `:FormatToggle` (the `init = function` block at the
-      --       top of this file defines it) to flip the buffer flag, or
-      --       `:FormatToggle!` for the global one.
 
       -- Formatter-specific tweaks.
       formatters = {
