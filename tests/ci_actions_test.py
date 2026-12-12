@@ -1,4 +1,6 @@
 import importlib.util
+import os
+import sys
 from pathlib import Path
 import subprocess
 import tempfile
@@ -111,6 +113,22 @@ class ActionPins(unittest.TestCase):
                 actions.write_atomic(path, "updated pins\n", expected="old workflow\n")
             self.assertEqual(path.read_text(), "another writer\n")
             self.assertEqual(list(path.parent.iterdir()), [path])
+
+
+class PendingSummary(unittest.TestCase):
+    def test_pending_results_are_visible_and_preserve_exit_status(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory) / "summary"
+            child = 'print("\\x1b[33mPending\\x1b[0m  ||  <case> needs rg"); exit(7)'
+            run = subprocess.run(
+                [sys.executable, str(MODULE.with_name("ci-run.py")), sys.executable, "-c", child],
+                env={**os.environ, "GITHUB_STEP_SUMMARY": str(report)},
+                capture_output=True, text=True, timeout=10,
+            )
+            self.assertEqual(7, run.returncode)
+            text = report.read_text(encoding="utf-8")
+            self.assertIn("Pending Plenary cases (1)", text)
+            self.assertIn("&lt;case&gt; needs rg", text)
 
 
 if __name__ == "__main__":
