@@ -100,7 +100,9 @@ vim.api.nvim_create_autocmd("BufWritePre", {
     end
     vim.api.nvim_buf_call(buf, function()
       local view = vim.fn.winsaveview()
-      vim.cmd([[keeppatterns %s/\s\+$//e]])
+      -- Auto selection can fall back to quadratic backtracking on long
+      -- whitespace runs followed by text. Keep this substitution on the NFA.
+      vim.cmd([[keeppatterns %s/\%#=2\s\+$//e]])
       vim.fn.winrestview(view)
     end)
   end,

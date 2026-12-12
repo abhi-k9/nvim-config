@@ -19,6 +19,16 @@ describe("editing policies", function()
     vim.api.nvim_exec_autocmds("BufWritePre", { group = "user_trim_whitespace", buf = bufnr })
   end
 
+  it("trims past a long non-trailing whitespace run below the big-file threshold", function()
+    local indented = string.rep(" ", 128000) .. "x"
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { indented, "end \t", "\t", "  keep" })
+    trim(buf)
+    assert.are.same(
+      { indented, "end", "", "  keep" },
+      vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+    )
+  end)
+
   it("honors a disabled trim policy", function()
     settings.configure({ editing = { trim_whitespace = false } })
     trim(buf)
