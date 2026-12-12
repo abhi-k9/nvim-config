@@ -96,6 +96,20 @@ describe("optional local-image previews", function()
     if vim.api.nvim_buf_is_valid(source) then vim.api.nvim_buf_delete(source, { force = true }) end
     vim.fn.delete(root, "rf")
   end)
+  if vim.fn.has("win32") == 0 then
+    it("opens the requested image through a symlink followed by a parent step", function()
+      vim.fn.mkdir(root .. "/target/child", "p")
+      assert(vim.uv.fs_symlink(root .. "/target/child", root .. "/link"))
+      local requested = root .. "/target/plot.png"
+      vim.fn.writefile({ "target" }, requested)
+      vim.fn.writefile({ "other" }, root .. "/plot.png")
+      module.open(root .. "/link/../plot.png", true)
+      assert.equals(vim.uv.fs_realpath(requested), vim.uv.fs_realpath(launches[1].argv[2]))
+      module.open(root .. "/missing/../plot.png", true)
+      assert.equals(1, #launches)
+    end)
+  end
+
   local function finish(job, err)
     job.opts.on_done({
       error = function()

@@ -65,6 +65,41 @@ describe("swap directory option decoding", function()
     return path, file
   end
 
+  if vim.fn.has("win32") == 0 then
+    it("uses the filesystem parent for inventory and explicit deletion through a link", function()
+      local project, target = root .. "/project", root .. "/target"
+      vim.fn.mkdir(project, "p")
+      vim.fn.mkdir(target .. "/child", "p")
+      assert(vim.uv.fs_symlink(target .. "/child", project .. "/link"))
+      local path = native_leftover(target)
+      local name = vim.fs.basename(path)
+      local other = project .. "/" .. name
+      assert(vim.uv.fs_copyfile(path, other))
+      local via = project .. "/link/../"
+      vim.o.directory = via .. "/"
+      local inventory = swap.inventory()
+      assert.equals(1, #inventory)
+      assert.equals(vim.uv.fs_realpath(path), vim.uv.fs_realpath(inventory[1].swap))
+      local message
+      vim.fn.confirm = function(prompt)
+        message = prompt
+        return 1
+      end
+      vim.cmd("SwapDelete " .. via .. name)
+      assert.equals(1, vim.fn.filereadable(other))
+      assert.equals(0, vim.fn.filereadable(path))
+      assert.is_truthy(message:find("Original file: " .. vim.fn.swapinfo(other).fname, 1, true))
+      -- A nonexistent parent and a final symlink must both fail closed.
+      message = nil
+      vim.cmd("SwapDelete! " .. project .. "/missing/../" .. name)
+      assert(vim.uv.fs_symlink(other, path))
+      vim.cmd("SwapDelete! " .. via .. name)
+      assert.is_nil(message)
+      assert.equals("link", vim.uv.fs_lstat(path).type)
+      assert.equals(1, vim.fn.filereadable(other))
+    end)
+  end
+
   it("scans literal option paths once even when they contain another variable", function()
     local literal, other = root .. "/$NVIM_SWAP_LITERAL", root .. "/other"
     for _, path in ipairs({ literal, other }) do

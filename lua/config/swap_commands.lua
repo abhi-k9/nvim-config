@@ -32,7 +32,11 @@ return function()
     local targets
     if cmd.args ~= "" then
       -- Keep the % separators from dir// mangling and any $NAME literal.
-      local path = vim.fs.normalize(Util.expand_home(cmd.args), { plain = true })
+      local path = Util.literal_path(Util.expand_home(cmd.args))
+      if not path or cmd.args:match("/$") or cmd.args:match("/%.$") then
+        vim.notify("SwapDelete: cannot resolve a swap file at that path", vim.log.levels.WARN)
+        return
+      end
       -- Prevent :p from interpreting a literal ~name as another user's home.
       if path:sub(1, 1) == "~" then path = "./" .. path end
       targets = { vim.fn.fnamemodify(path, ":p") }
@@ -114,8 +118,9 @@ return function()
         else
           deletable[#deletable + 1] = swap
           lines[#lines + 1] = info.error and ("  %s\n    (unreadable: %s)"):format(swap, info.error)
-            or ("  %s\n    (%s; %s)"):format(
+            or ("  %s\n    Original file: %s\n    (%s; %s)"):format(
               swap,
+              vim.fn.strtrans(info.fname or "unknown"),
               not local_host and ("owner on " .. Swap.swap_host(info) .. "; liveness UNKNOWN")
                 or (own and "owned by THIS Neovim session" or "crash leftover / no live owner"),
               info.dirty == 1 and "HAS unsaved changes (will be lost)" or "no unsaved changes"
