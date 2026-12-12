@@ -49,7 +49,44 @@ function M.complete(prefix)
   return result
 end
 
-local function open(topic)
+-- Scratch buffers have no filename for native gf to resolve against. Restrict
+-- navigation to local Markdown inside docs, even through directory symlinks.
+local function link_at_cursor(source)
+  local text, col = vim.api.nvim_get_current_line(), vim.api.nvim_win_get_cursor(0)[2] + 1
+  for first, target, last in text:gmatch("()%[[^%]]*%]%(([^%)]+)%)()") do
+    if first <= col and col < last then
+      local file, fragment = target:match("^([^#]*)#?(.*)$")
+      if file == "" then return source, fragment end
+      if file:find("[:\\]") or file:sub(1, 1) == "/" or not file:match("%.md$") then return end
+      local docs = vim.uv.fs_realpath(vim.fs.joinpath(root, "docs"))
+      if not docs then return end
+      local path = vim.uv.fs_realpath(vim.fs.joinpath(docs, vim.fs.dirname(source), file))
+      if path and path:match("%.md$") then return vim.fs.relpath(docs, path), fragment end
+    end
+  end
+end
+
+-- Match ATX headings used by the guides, ignoring examples in fenced blocks.
+local function heading_line(lines, fragment)
+  local fence
+  for index, text in ipairs(lines) do
+    local marker = text:match("^%s*(```)") or text:match("^%s*(~~~)")
+    if marker and marker == fence then
+      fence = nil
+    elseif marker and not fence then
+      fence = marker
+    elseif not fence then
+      local heading = text:match("^#+%s+(.+)")
+      if heading then
+        local slug = vim.fn.tolower(vim.trim(heading)):gsub("%[([^%]]+)%]%([^%)]*%)", "%1")
+        slug = slug:gsub("[^%w_ %-]", ""):gsub(" ", "-")
+        if slug == fragment then return index end
+      end
+    end
+  end
+end
+
+local function open(topic, previous, fragment)
   local lines
   if topic[1] == "keymaps" then
     lines = require("config.keymap_picker").help_lines()
@@ -76,11 +113,21 @@ local function open(topic)
       end
     end
   end
-  return require("config.readonly").open(lines, {
+  if fragment and fragment ~= "" then
+    line = heading_line(lines, fragment)
+    if not line then
+      vim.notify("Guide heading unavailable: #" .. fragment, vim.log.levels.WARN)
+      return
+    end
+  end
+  -- Keep the source visible on a missing file or stale anchor.
+  if previous then previous.close() end
+  local reader = require("config.readonly").open(lines, {
     title = topic[2],
     filetype = "markdown",
     line = line,
-    footer = " q / Esc: close | b: topics | /: search ",
+    footer = topic[3] and " q: close | b: topics | gf: guide link | /: search "
+      or " q / Esc: close | b: topics | /: search ",
     actions = {
       b = {
         desc = "Choose another guide",
@@ -90,6 +137,17 @@ local function open(topic)
       },
     },
   })
+  if topic[3] then
+    vim.keymap.set("n", "gf", function()
+      local file, anchor = link_at_cursor(topic[3])
+      if file then
+        open({ "linked", vim.fs.basename(file), file }, reader, anchor)
+      else
+        vim.notify("Place the cursor on a Markdown link inside docs/", vim.log.levels.INFO)
+      end
+    end, { buf = reader.buf, desc = "Follow a local guide link" })
+  end
+  return reader
 end
 
 local pending_selection

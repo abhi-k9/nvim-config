@@ -1,5 +1,9 @@
 # Find help inside a workflow
 
+In a `:ConfigHelp` guide, put the cursor on a relative Markdown link inside
+`docs/` and press `gf` to follow it, including a linked heading. Use `b` for
+topics or `q` to return to your editor. External URLs stay in the text.
+
 Start with **F1**. Pickers and supported panels open their native key reference.
 In other Normal-mode buffers, F1 or `<leader>?` shows local mappings through
 which-key. Empty contexts or missing which-key fall back to Neovim help.

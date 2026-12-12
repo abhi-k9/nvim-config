@@ -18,7 +18,7 @@ with Enter. [Installation instructions](../workflows/install-update-uninstall.md
 
 Press Space and wait for the shortcut menu. In a picker, Neo-tree or Trouble,
 F1 shows the keys for that view. In Mason and grug-far, use `g?`. Open
-`:ConfigHelp` for the guides or `<leader>fk` to search mappings. [Context help](context-help.md)
+`:ConfigHelp` for the guides or `<leader>fk` to search mappings. In a guide, press `gf` on a local Markdown link such as [Context help](context-help.md).
 
 ## Find files, text and symbols
 
