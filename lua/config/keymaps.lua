@@ -346,22 +346,23 @@ map("n", "<leader>Q", "<cmd>qa!<cr>",       { desc = "Quit all and discard chang
 -- `A;<Esc>j.` would lose most of the insert. Trade-off: a mapped char no
 -- longer triggers an :iabbrev expansion (none are defined here).
 local UNDO_BREAK_CHARS = { ",", ".", "!", "?", ";", ":" }
+local undo_group = vim.api.nvim_create_augroup("user_undo_break", { clear = true })
+local prose_maps = {}
+vim.api.nvim_create_autocmd("BufWipeout", {
+  group = undo_group,
+  callback = function(ev)
+    prose_maps[ev.buf] = nil
+  end,
+})
 vim.api.nvim_create_autocmd("FileType", {
-  group = vim.api.nvim_create_augroup("user_undo_break", { clear = true }),
+  group = undo_group,
   desc = "Undo break after punctuation in prose buffers",
   callback = function(ev)
     -- Policy can change while the same buffer stays open. Remove only owned
     -- mappings, even when its old punctuation is absent from the new policy.
-    -- Index the raw keys once. Neovim displays a literal "<" as "<lt>"
-    -- and escapes certain bytes in multibyte keys in lhsraw.
-    local mapped = {}
-    for _, mapping in ipairs(vim.api.nvim_buf_get_keymap(ev.buf, "i")) do
-      local ch = mapping.desc and mapping.desc:match("^Undo break after (.+)$")
-      if ch and vim.keycode(ch) == mapping.lhsraw and mapping.rhs == mapping.lhs .. "<C-G>u" then
-        vim.keymap.del("i", mapping.lhs, { buf = ev.buf, lhs = true })
-      else
-        mapped[mapping.lhsraw] = true
-      end
+    if prose_maps[ev.buf] then
+      prose_maps[ev.buf].release()
+      prose_maps[ev.buf] = nil
     end
     if
       settings.get("editing.prose_undo", true) == false
@@ -372,15 +373,13 @@ vim.api.nvim_create_autocmd("FileType", {
     local filetypes =
       settings.string_list("editing.prose_undo.filetypes", { "markdown", "text", "gitcommit" })
     if not vim.tbl_contains(filetypes, vim.bo[ev.buf].filetype) then return end
+    local owner = require("config.mapping_owner").new(ev.buf, { only_free = true })
+    prose_maps[ev.buf] = owner
     for _, ch in ipairs(settings.string_list("editing.prose_undo.chars", UNDO_BREAK_CHARS)) do
       -- Do not replace an independent buffer-local mapping. FileType hooks
       -- and user remaps may already own this character.
       if type(ch) == "string" and vim.fn.strchars(ch) == 1 then
-        local key = vim.keycode(ch)
-        if not mapped[key] then
-          map("i", ch, ch .. "<C-g>u", { buf = ev.buf, desc = "Undo break after " .. ch })
-          mapped[key] = true
-        end
+        owner.set("i", ch, ch .. "<C-g>u", "Undo break after " .. ch)
       end
     end
   end,

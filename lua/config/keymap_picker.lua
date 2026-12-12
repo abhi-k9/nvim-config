@@ -165,11 +165,7 @@ function M.open()
             and vim.api.nvim_get_current_buf() == buf
           then
             local current = vim.fn.maparg(map.lhs, "n", false, true)
-            if
-              current.buffer == map.buffer
-              and current.callback == map.callback
-              and current.rhs == map.rhs
-            then
+            if require("config.mapping_owner").same(current, map) then
               vim.api.nvim_feedkeys(map.lhsraw, "mt", false)
               return
             end

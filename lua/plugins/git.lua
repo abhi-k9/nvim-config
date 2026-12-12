@@ -63,16 +63,9 @@ end
 -- only mappings still owned by this attachment, including in hidden buffers.
 local attached_maps = {}
 local function clear_hunk_maps(buf)
-  local maps = attached_maps[buf]
+  local owner = attached_maps[buf]
   attached_maps[buf] = nil
-  for mode, owned in pairs(maps) do
-    for _, mapping in ipairs(vim.api.nvim_buf_get_keymap(buf, mode)) do
-      local rhs = owned[mapping.lhsraw]
-      if rhs and rhs == (mapping.callback or mapping.rhs) then
-        vim.keymap.del(mode, mapping.lhs, { buf = buf, lhs = true })
-      end
-    end
-  end
+  owner.release()
 end
 
 return {
@@ -119,15 +112,10 @@ return {
 
       on_attach = function(buffer)
         local gs = package.loaded.gitsigns
-        local maps = {}
-        attached_maps[buffer] = maps
-        local function map(mode, lhs, rhs, desc)
-          vim.keymap.set(mode, lhs, rhs, { buf = buffer, desc = "Git: " .. desc })
-          for _, m in ipairs(type(mode) == "table" and mode or { mode }) do
-            maps[m] = maps[m] or {}
-            maps[m][vim.keycode(lhs)] = rhs
-          end
-        end
+        local owner = attached_maps[buffer]
+          or require("config.mapping_owner").new(buffer, { prefix = "Git: " })
+        attached_maps[buffer] = owner
+        local map = owner.set
 
         -- Navigation between hunks. The function form respects diff-mode and
         -- uses the modern `nav_hunk("next" | "prev")` API; `next_hunk()` and

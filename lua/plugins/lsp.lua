@@ -169,25 +169,11 @@ return {
           local remaining = vim.tbl_filter(function(c)
             return c.id ~= ev.data.client_id
           end, vim.lsp.get_clients({ bufnr = ev.buf }))
-          for mode, maps in pairs(owned) do
-            for _, map in ipairs(vim.api.nvim_buf_get_keymap(ev.buf, mode)) do
-              local binding = maps[map.lhsraw]
-              if binding and binding.rhs == (map.callback or map.rhs) then
-                local keep = vim.iter(remaining):any(function(c)
-                  return not binding.method or c:supports_method(binding.method, ev.buf)
-                end)
-                if not keep then
-                  vim.keymap.del(mode, map.lhs, { buf = ev.buf, lhs = true })
-                  if binding.previous then
-                    vim.api.nvim_buf_call(ev.buf, function()
-                      vim.fn.mapset(binding.previous)
-                    end)
-                  end
-                  maps[map.lhsraw] = nil
-                end
-              end
-            end
-          end
+          owned.release(function(method)
+            return vim.iter(remaining):any(function(c)
+              return not method or c:supports_method(method, ev.buf)
+            end)
+          end)
           if #remaining == 0 then bindings[ev.buf] = nil end
         end,
       })
@@ -219,25 +205,10 @@ return {
             end)
             return
           end
-          local owned = bindings[buf] or {}
+          local owned = bindings[buf]
+            or require("config.mapping_owner").new(buf, { prefix = "LSP: " })
           bindings[buf] = owned
-          local previous = {}
-          local function k(mode, lhs, rhs, desc, method)
-            local key = vim.keycode(lhs)
-            for _, m in ipairs(type(mode) == "table" and mode or { mode }) do
-              owned[m] = owned[m] or {}
-              if not owned[m][key] then
-                if not previous[m] then
-                  previous[m] = {}
-                  for _, map in ipairs(vim.api.nvim_buf_get_keymap(buf, m)) do
-                    previous[m][map.lhsraw] = map
-                  end
-                end
-                vim.keymap.set(m, lhs, rhs, { buf = buf, desc = "LSP: " .. desc })
-                owned[m][key] = { rhs = rhs, method = method, previous = previous[m][key] }
-              end
-            end
-          end
+          local k = owned.set
 
           -- Python runs TWO servers on the same buffer: pyright (types +
           -- completion + hover) and ruff (lint diagnostics + import sorting).

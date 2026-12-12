@@ -140,10 +140,22 @@ describe("Git hunk mapping lifetime", function()
       assert.is_false(mapped("<leader>gs", "x"))
       assert.is_false(mapped("ih", "o"))
       assert.equals("Replacement", vim.fn.maparg("[h", "n", false, true).desc)
+      local prior = function()
+        return "before Git"
+      end
+      vim.keymap.set("n", "]h", prior, { buf = buf, nowait = true, desc = "Local action" })
+      vim.keymap.set("v", "<leader>gs", "gx", { buf = buf, desc = "Visual plus Select" })
       vim.cmd.Gitsigns("attach")
       assert.is_true(vim.wait(5000, function()
-        return mapped("]h", "n")
+        return vim.fn.maparg("]h", "n", false, true).desc == "Git: Next hunk"
       end))
+      vim.keymap.set("s", "<leader>gs", "new", { buf = buf })
+      vim.cmd.Gitsigns("detach")
+      local restored = vim.fn.maparg("]h", "n", false, true)
+      assert.equals(prior, restored.callback)
+      assert.equals(1, restored.nowait)
+      assert.equals("gx", vim.fn.maparg("<leader>gs", "x"))
+      assert.equals("new", vim.fn.maparg("<leader>gs", "s"))
     end)
     if buf and vim.api.nvim_buf_is_valid(buf) then
       vim.api.nvim_buf_delete(buf, { force = true })
