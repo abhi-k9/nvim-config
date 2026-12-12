@@ -117,10 +117,9 @@ local function check_state_dir(label, path, why)
     h.warn(label .. " is not set", why)
     return
   end
-  -- Normalize the trailing // filename-encoding marker without losing
-  -- filesystem roots. Expand environment variables without interpreting
-  -- filename wildcards or Vim's %/# placeholders.
-  path = vim.fs.normalize(path)
+  -- Neovim expands option variables on assignment. Expanding again can
+  -- check a different directory if the resulting path contains a literal $.
+  path = vim.fs.normalize(path, { plain = true })
   if vim.fn.isdirectory(path) == 1 then
     if vim.fn.filewritable(path) == 2 then
       h.ok(("%s — writable (%s)"):format(label, path))

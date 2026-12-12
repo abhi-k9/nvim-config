@@ -65,6 +65,24 @@ describe("swap directory option decoding", function()
     return path, file
   end
 
+  it("scans literal option paths once even when they contain another variable", function()
+    local literal, other = root .. "/$NVIM_SWAP_LITERAL", root .. "/other"
+    for _, path in ipairs({ literal, other }) do
+      vim.fn.mkdir(path, "p")
+      vim.fn.writefile({}, path .. "/example.swp")
+    end
+    vim.env.NVIM_SWAP_LITERAL = "other"
+    local old = vim.env.NVIM_SWAP_ROOT
+    vim.env.NVIM_SWAP_ROOT = literal
+    vim.o.directory = "$NVIM_SWAP_ROOT//"
+    vim.env.NVIM_SWAP_ROOT = old
+    local list, dirs = swap.inventory()
+    local stored = vim.fs.normalize(literal, { plain = true })
+    assert.same({ stored }, dirs)
+    assert.equals(1, #list)
+    assert.equals(stored .. "/example.swp", list[1].swap)
+  end)
+
   it("discovers a native swap created in a directory containing a comma", function()
     local directory = root .. "/comma,dir"
     local path = native_leftover(directory)

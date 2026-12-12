@@ -224,7 +224,7 @@ function M.dump(opts)
 
   section("Swap files (as :SwapClean sees them)")
   local ok_swap, list, dirs = pcall(function()
-    return require("config.autocmds.swap").inventory()
+    return require("config.swap").inventory()
   end)
   if not ok_swap then
     table.insert(out, "(scan failed: " .. tostring(list) .. ")")

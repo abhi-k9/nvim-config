@@ -37,6 +37,19 @@ describe("health state directory validation", function()
     return results[1]
   end
 
+  it("checks the literal path Neovim stored after variable expansion", function()
+    local path = dir .. "/$HEALTH_OTHER"
+    vim.fn.mkdir(path)
+    local parent, other = vim.env.HEALTH_PARENT, vim.env.HEALTH_OTHER
+    vim.env.HEALTH_PARENT, vim.env.HEALTH_OTHER = path, "other"
+    local ok, result = pcall(check_path, "$HEALTH_PARENT//")
+    vim.env.HEALTH_PARENT, vim.env.HEALTH_OTHER = parent, other
+    assert.is_true(ok, tostring(result))
+    assert.is_truthy(
+      result.message:find("writable (" .. vim.fs.normalize(path, { plain = true }) .. ")", 1, true)
+    )
+  end)
+
   it("rejects an existing regular file", function()
     vim.fn.writefile({ "blocking file" }, dir .. "/file")
     assert.are.equal("error", check_path(dir .. "/file").level)

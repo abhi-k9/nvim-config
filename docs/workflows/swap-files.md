@@ -104,6 +104,14 @@ running owner, the full E325 prompt otherwise) until you toggle it again or rest
    deleting (Cancel is the default). It refuses a swap that another
    running Neovim is using.
 
+If Neovim cannot locate the swap by source filename, check the swap directory
+printed by `:checkhealth config`. In the shell, pass the **exact swap path**
+to `nvim -r` instead. Quote it literally, especially if a directory contains
+a dollar sign. For example, in a POSIX shell you can run
+`nvim -r '/data/$ARCHIVE/nvim/swap/%work%notes.txt.swp'`. Verify the original
+filename in the recovery message and compare the text before saving. The
+inventory uses Neovim’s stored directory values without expanding them again.
+
 Several leftovers for one file (`.swp`, `.swo`, …): start
 `nvim -r <file>` from a shell; Neovim lists them and asks which one to
 use. Recover, compare and save one at a time; `:SwapDelete` then lists

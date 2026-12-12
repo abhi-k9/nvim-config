@@ -11,6 +11,11 @@ behavior the host supplies. The [repository layout](../configuration/config-refe
 lists the host entry points. [Scoper's Lazy spec](../../lua/plugins/scoper.lua)
 configures the external [scoper-lua plugin](https://github.com/abhi-k9/scoper-lua).
 
+For swaps, `lua/config/autocmds/swap.lua` handles collisions at open time.
+`lua/config/swap.lua` reads headers and classifies entries for both cleanup and
+diagnostics. `lua/config/swap_commands.lua` owns explicit confirmation and
+rechecks identity and ownership immediately before deletion.
+
 ### Changing a fork integration
 
 Compare the old and proposed revisions from `lazy-lock.json` in the fork.
