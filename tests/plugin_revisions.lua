@@ -20,7 +20,14 @@ return function(lockfile, root)
   local function finish()
     local entry = table.remove(pending, 1)
     local result = entry.job:wait(5000)
-    compare(entry.name, result.code == 0 and vim.trim(result.stdout) or nil)
+    -- Porcelain v2 reports HEAD and both index and worktree changes in
+    -- one process. Build outputs that Git does not track are expected.
+    local status = result.code == 0 and result.stdout or ""
+    local revision = status:match("^# branch%.oid (%S+)")
+    compare(entry.name, revision)
+    if revision and status:find("\n[12u] ") then
+      errors[#errors + 1] = entry.name .. ": tracked changes in test cache"
+    end
   end
   for name in pairs(lock) do
     local path = root .. "/" .. name
@@ -31,7 +38,17 @@ return function(lockfile, root)
       compare(name)
     else
       if #pending == 4 then finish() end
-      local ok, job = pcall(vim.system, { "git", "-C", path, "rev-parse", "HEAD" }, { text = true })
+      local ok, job = pcall(vim.system, {
+        "git",
+        "-C",
+        path,
+        "--no-optional-locks",
+        "status",
+        "--porcelain=v2",
+        "--branch",
+        "--no-ahead-behind",
+        "--untracked-files=no",
+      }, { text = true })
       if ok then
         pending[#pending + 1] = { name = name, job = job }
       else

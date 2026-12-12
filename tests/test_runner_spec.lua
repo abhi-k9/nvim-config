@@ -30,6 +30,8 @@ describe("headless test runner failures", function()
       return vim.trim(result.stdout)
     end
     git("init", "-q")
+    vim.fn.writefile({ "-- fixture" }, plugin .. "/init.lua")
+    git("add", "init.lua")
     git(
       "-c",
       "user.name=Fixture",
@@ -47,6 +49,12 @@ describe("headless test runner failures", function()
     errors, missing = check(lock, dir)
     assert.is_false(missing)
     assert.same({}, errors)
+    vim.fn.writefile({ "local build output" }, plugin .. "/untracked")
+    assert.same({}, check(lock, dir))
+    vim.fn.writefile({ "-- local edit" }, plugin .. "/init.lua")
+    assert.matches("tracked changes", check(lock, dir)[1])
+    git("add", "init.lua")
+    assert.matches("tracked changes", check(lock, dir)[1])
   end)
 
   it("bounds Git concurrency and drains all checks even after failures", function()
@@ -67,7 +75,10 @@ describe("headless test runner failures", function()
         wait = function()
           done, live = done + 1, live - 1
           if name == "plugin4" then return { code = 1 } end
-          return { code = 0, stdout = name == "plugin2" and "old" or "new" }
+          return {
+            code = 0,
+            stdout = "# branch.oid " .. (name == "plugin2" and "old" or "new") .. "\n",
+          }
         end,
       }
     end
