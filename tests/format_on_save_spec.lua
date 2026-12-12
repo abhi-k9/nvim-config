@@ -62,12 +62,18 @@ describe("opt-in format on save", function()
     assert.equals(2, #calls)
   end)
 
-  it("uses the event buffer and skips binary, diff, special and big files", function()
+  it("uses the event buffer and skips protected or virtual files", function()
     settings.configure({ editing = { format_on_save = true } })
     vim.api.nvim_set_current_buf(current)
     vim.b[buf].disable_autoformat = true
     write()
     vim.b[buf].disable_autoformat = nil
+    vim.bo[buf].readonly = true
+    write()
+    vim.bo[buf].readonly = false
+    vim.api.nvim_buf_set_name(buf, "fixture://virtual/file")
+    write()
+    vim.api.nvim_buf_set_name(buf, vim.fn.tempname())
     vim.bo[buf].binary = true
     write()
     vim.bo[buf].binary = false
