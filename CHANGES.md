@@ -6,6 +6,19 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Restore folds in every session split
+
+### Fixed
+
+- Restore the saved file view even in a split Neovim creates without
+  `BufWinEnter`. Each split keeps its own cursor, scroll position and
+  subsequent changes to open and closed folds.
+
+### Changed
+
+- Update UFO to request folds on the next editor turn after window setup,
+  removing the fixed startup delay.
+
 ## 2026-12-13 — Buffer actions and optional panels
 
 ### Fixed

@@ -16,7 +16,7 @@ local settings = require("config.settings")
 -- The one wrinkle is timing: ufo recomputes folds ASYNCHRONOUSLY when a buffer
 -- loads (LSP-backed) and would reopen them. Rather than hook ufo — it exposes
 -- no "folds applied" event, and coupling to its internals is exactly what we're
--- avoiding — we restore on BufWinEnter AND reassert once on the first
+-- avoiding — we restore on entry and reassert once on the first
 -- CursorHold after entering. CursorHold fires after `updatetime` (250ms) of
 -- idle. This usually follows ufo's initial work, but does not wait for an
 -- arbitrarily slow provider. The same native restore also works without ufo.
@@ -132,17 +132,41 @@ vim.api.nvim_create_autocmd({ "BufWinLeave", "BufWritePost" }, {
   end,
 })
 
--- Restore on entering the window (works immediately when ufo is absent)...
+local function restore_fold_view(buf)
+  vim.w.fold_view_pending = nil
+  if fold_view_eligible(buf) and load_fold_view(buf) then
+    vim.w.fold_view_pending = {
+      buf = buf,
+      revision = vim.b[buf].fold_view_revision or 0,
+      tick = vim.api.nvim_buf_get_changedtick(buf),
+    }
+  end
+end
+
 vim.api.nvim_create_autocmd("BufWinEnter", {
   group = fold_persistence,
   callback = function(args)
-    vim.w.fold_view_pending = nil
-    if fold_view_eligible(args.buf) and load_fold_view(args.buf) then
-      vim.w.fold_view_pending = {
-        buf = args.buf,
-        revision = vim.b[args.buf].fold_view_revision or 0,
-        tick = vim.api.nvim_buf_get_changedtick(args.buf),
-      }
+    restore_fold_view(args.buf)
+  end,
+})
+
+-- A session can split a window without another BufWinEnter for the same
+-- file. :doautoall sends SessionLoadPost per buffer, sometimes from a
+-- temporary window. Initialize only the missing views in the final layout.
+vim.api.nvim_create_autocmd("SessionLoadPost", {
+  group = fold_persistence,
+  callback = function(args)
+    local buf = args.buf
+    if not fold_view_eligible(buf) then return end
+    for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+      local pending = vim.w[win].fold_view_pending
+      if
+        (not pending or pending.buf ~= buf) and vim.api.nvim_win_get_config(win).relative == ""
+      then
+        vim.api.nvim_win_call(win, function()
+          restore_fold_view(buf)
+        end)
+      end
     end
   end,
 })

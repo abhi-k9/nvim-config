@@ -250,6 +250,11 @@ of sessions. Restoring folds preserves the live cursor and scroll. Modified
 buffers skip both saving and loading views. Views older than the source file
 are skipped.
 
+Windows showing the same file share one saved view. When a session restores
+several splits, each starts from that view and keeps its own cursor and
+scroll position. You can then open different folds in each split. Saving
+a view in one split cancels older pending restores in the others.
+
 After a successful restore, the first `CursorHold` can reapply the folds once
 to accommodate asynchronous providers. Switching buffers, editing the text
 (even if you undo it) or saving a newer view invalidates that pending restore.
