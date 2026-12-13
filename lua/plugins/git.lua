@@ -201,9 +201,10 @@ return {
       -- stylua: ignore end
     },
     opts = function()
+      local review = require("config.git_review")
       return {
         keymaps = review_keys(),
-        hooks = { view_opened = require("config.git_review").opened },
+        hooks = { view_opened = review.opened, worktree_overview_refreshed = review.worktrees },
         large_file_threshold = 20000,
         enhanced_diff_hl = true, -- punchier highlighting for +/- lines
         view = {

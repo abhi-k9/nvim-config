@@ -66,6 +66,22 @@ local function warn(text)
   vim.notify(text, vim.log.levels.WARN, { title = "Git review" })
 end
 
+-- The native overview expands its -C argument again. Its public hooks
+-- cannot veto a dispatch, so warn before the user chooses an ambiguous row.
+function M.worktrees(view, entries)
+  if view.tabpage ~= api.nvim_get_current_tabpage() then return end
+  for _, entry in ipairs(entries) do
+    if entry.path:find("[%*%?%[$`]") then
+      warn(
+        "Enter may expand this worktree path: "
+          .. entry.path
+          .. ". Open a file there and use <leader>gd instead."
+      )
+      return
+    end
+  end
+end
+
 local function current_file()
   local name = api.nvim_buf_get_name(0)
   if require("config.util").is_file_buffer(0) and not name:match("^%a[%w+.-]+://") then
@@ -93,7 +109,7 @@ local function checkout(file)
 end
 
 local function git_path(root, path)
-  local prefix = root:gsub("/?$", "/")
+  local prefix = root:gsub("/$", "") .. "/"
   if vim.startswith(path, prefix) then return literal(":(literal)" .. path:sub(#prefix + 1)) end
 end
 
@@ -105,6 +121,7 @@ local function unsafe_path()
 end
 
 function M.history(pin_local, selection)
+  pending = nil
   local path = current_file()
   if not path then return warn("Current-file history requires an ordinary named file buffer") end
   local args = pin_local and { "--pin-local" } or {}

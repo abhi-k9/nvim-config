@@ -366,4 +366,50 @@ describe("Diffview+ Git reviews", function()
     keys("<leader>gD")
     assert.same({ "draft" }, vim.fn.readfile(root .. "/output"))
   end)
+
+  it("warns before the native overview can expand a bracketed worktree to a sibling", function()
+    local linked = root .. "/tree [ab]"
+    git("worktree", "add", "-qb", "brackets", linked)
+    git("worktree", "add", "-qb", "sibling", root .. "/tree a")
+    edit("a.txt")
+    local warned
+    vim.notify = function(message)
+      if message:find(linked, 1, true) then warned = message end
+    end
+    keys("<leader>gw")
+    wait_for(function()
+      return warned
+    end)
+    assert.is_truthy(warned:find("<leader>gd", 1, true))
+    keys("q")
+    vim.fn.writefile({ "literal" }, linked .. "/a.txt")
+    api.nvim_cmd(
+      { cmd = "edit", args = { linked .. "/a.txt" }, magic = { file = false, bar = false } },
+      {}
+    )
+    keys("<leader>gd")
+    wait_for(function()
+      return window("/:0:/a.txt$")
+    end)
+    assert.equals(linked, vim.t.git_review.root)
+    assert.equals(linked, vim.fn.getcwd())
+    keys("<leader>gD")
+  end)
+
+  it("reports an empty history and a non-repository without opening a stray tab", function()
+    write("untracked.txt", "draft")
+    edit("untracked.txt")
+    local messages = {}
+    vim.notify = function(message)
+      table.insert(messages, message)
+    end
+    keys("<leader>gh")
+    assert.equals(source, api.nvim_get_current_tabpage())
+    assert.is_truthy(table.concat(messages):find("No git history", 1, true))
+    vim.cmd.tcd(root)
+    vim.cmd.enew()
+    keys("<leader>gi")
+    assert.equals(source, api.nvim_get_current_tabpage())
+    assert.is_truthy(table.concat(messages):find("Git worktree", 1, true))
+  end)
 end)
