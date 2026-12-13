@@ -116,6 +116,7 @@ to keep it for next time. See [session recovery](docs/workflows/state-files.md#s
 | --- | --- |
 | Learn the editing, Git and debug workflows | [Everyday workflows](docs/getting-started/quick-start.md) · [Coming from Visual Studio](docs/getting-started/visual-studio-migration.md) |
 | Review Git changes and resolve conflicts | [Diffview+ workflows](docs/workflows/git-review.md) · `:ConfigHelp git` |
+| Select tools separately from formatter and server settings | [Tool selection](docs/configuration/tooling-configuration.md) · [Mason defaults](lua/plugins/mason.lua) · [Offline checks](docs/workflows/offline-install.md) |
 | Set up a language or build parsers | [Prerequisites and platform recipes](docs/getting-started/setup-reference.md) · [Installing the tree-sitter CLI](docs/getting-started/setup-reference.md#installing-the-tree-sitter-cli) · [Language tools](docs/configuration/tooling-configuration.md) |
 | Inspect scope membership, edit rules or choose a C++ build | `<leader>wp` opens `:ScoperShow` · `<leader>wi` opens `:WorkspaceInfo` |
 | Limit search to part of a project | [Try a named scope](docs/getting-started/quick-start.md#scope-a-large-project) · [Share project defaults](docs/scoper/scoper-project-config.md) |
