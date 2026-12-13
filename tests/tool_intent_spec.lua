@@ -168,9 +168,10 @@ describe("declared tool intent", function()
     local lines = {
       "vim.opt.rtp:prepend(" .. string.format("%q", vim.fn.getcwd()) .. ")",
       "local declared = { ['mason-lspconfig.nvim'] = { ensure_installed = {'lua_ls@3.13.5', 'rust_analyzer'} }, ['mason-tool-installer.nvim'] = { ensure_installed = {{'debugpy', condition=false}} } }",
-      "package.loaded['lazy.core.config'] = { plugins = { ['mason-lspconfig.nvim'] = { _ = {installed=true} }, ['mason-tool-installer.nvim'] = { _ = {installed=true} } } }",
-      "package.loaded['lazy.core.plugin'] = { values = function(p) for name, item in pairs(package.loaded['lazy.core.config'].plugins) do if item == p then return declared[name] end end return {} end }",
-      "package.loaded.lazy = { load = function() end }",
+      "local plugins = {}",
+      "for name, opts in pairs(declared) do table.insert(plugins, { name=name, opts=opts, _={installed=true} }) end",
+      "package.loaded.lazy = { plugins = function() return plugins end, load = function() end }",
+      "package.loaded['lazy.core.plugin'] = { values = function(p) return p.opts end }",
       "package.loaded['mason-lspconfig'] = { get_mappings = function() return {lspconfig_to_package = {lua_ls='lua-language-server', rust_analyzer='rust-analyzer'}} end }",
       "package.loaded['mason-registry'] = { is_installed = function(name) return name == 'lua-language-server' end, get_package = function() return {get_receipt=function() return {or_else=function() return {get_links=function() return {} end,get_installed_package_version=function() return '3.13.5' end} end} end} end }",
       "vim.env.OFFLINE_SEED_CHECK_OUT = " .. string.format("%q", output),
@@ -199,7 +200,7 @@ describe("declared tool intent", function()
       vim.fn.writefile({
         "vim.opt.rtp:prepend(" .. string.format("%q", vim.fn.getcwd()) .. ")",
         "vim.g.treesitter_auto_install = " .. tostring(automatic),
-        "package.loaded['lazy.core.config'] = { plugins = { ['nvim-treesitter'] = { _ = {installed=true}, opts = {parsers={'python'}} } } }",
+        "package.loaded.lazy = { plugins = function() return {{name='nvim-treesitter', _={installed=true}, opts={parsers={'python'}}}} end }",
         "package.loaded['lazy.core.plugin'] = { values = function(p) return p.opts end }",
         "package.loaded['nvim-treesitter.config'] = { get_installed = function() return {} end }",
         -- No compiler/download tools: this must not erase enabled intent.

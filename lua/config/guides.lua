@@ -65,13 +65,8 @@ table.sort(help_tags)
 
 local function plugin_help(tag)
   local plugin = help_plugins[tag]
-  -- The public list omits disabled plugins. Keep :help usable after a
-  -- failed bootstrap without requiring the manager or a private module.
-  local lazy = package.loaded.lazy
-  if lazy and vim.iter(lazy.plugins()):any(function(spec)
-    return spec.name == plugin
-  end) then
-    local ok, err = pcall(lazy.load, { plugins = { plugin } })
+  if require("config.plugin_spec").find(plugin) then
+    local ok, err = pcall(require("lazy").load, { plugins = { plugin } })
     if not ok then
       vim.notify("Could not load " .. plugin .. ": " .. tostring(err), vim.log.levels.WARN)
       return

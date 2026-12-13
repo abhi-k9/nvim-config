@@ -87,6 +87,7 @@ and git clone https://github.com/abhi-k9/nvim-config.git "$config_dir"
 | I want to… | Keys or command |
 | --- | --- |
 | Find a file by name | `Space f f`, type part of the name, then Enter |
+| Jump to a match on screen | `s`, type part of the match, then its label. Use Ctrl-s during `/` or `?` to [show labels](docs/configuration/config-reference.md#jump-labels-and-editing-keys). |
 | Find text across the project | `Space f g` (requires ripgrep) |
 | Find TODOs in saved files | `Space x t` for Trouble or quickfix, `Space f T` for Telescope (requires ripgrep) |
 | List TODOs in an unsaved buffer | `:TodoLocList current_buffer_only=true` |

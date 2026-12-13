@@ -4,6 +4,29 @@
 -- menu with signature help and optional Rust fuzzy matching. Leave
 -- Neovim's 'autocomplete' off to avoid competing menus.
 
+-- Neovim 0.13 rejects mixed text and a nested placeholder in a default,
+-- e.g. the optional ", 'message'" argument in Python's assertEqual snippet.
+-- Try the original first. Only on a parse failure can we safely retry, with
+-- the entire optional argument selected as one removable native stop.
+local function expand_native(body)
+  local ok, err = pcall(vim.snippet.expand, body)
+  if ok then return end
+  if tostring(err):find("snippet parsing failed", 1, true) and not body:find("\\", 1, true) then
+    local flat = body:gsub(
+      "(%${%d+:[^${}]*)%${(%d+):([^${}]*)}([^${}]*})",
+      function(prefix, id, text, suffix)
+        -- A mirrored tabstop must keep its original value and linkage.
+        if body:find("%$" .. id .. "%f[%D]") or body:find("${" .. id .. "}", 1, true) then
+          return
+        end
+        return prefix .. text .. suffix
+      end
+    )
+    if flat ~= body then return vim.snippet.expand(flat) end
+  end
+  error(err, 0)
+end
+
 local function cmdline_sources()
   local mode = vim.fn.getcmdtype()
   if mode == "/" or mode == "?" then return { "buffer" } end
@@ -84,6 +107,9 @@ return {
   {
     "saghen/blink.cmp",
     config = function(_, opts)
+      if opts.snippets and opts.snippets.preset == "default" and opts.snippets.expand == nil then
+        opts.snippets.expand = expand_native
+      end
       require("blink.cmp").setup(opts)
       label_tabs(opts)
     end,

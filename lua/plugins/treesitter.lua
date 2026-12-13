@@ -84,7 +84,7 @@ return {
     branch = "main",
     lazy = false, -- REQUIRED — see top-of-file comment.
     build = function(plugin)
-      local parsers = plugin and require("lazy.core.plugin").values(plugin, "opts", false).parsers
+      local parsers = plugin and require("config.plugin_spec").options(plugin).parsers
         or require("config.tool_intent").option("parsers", PARSERS)
       if
         require("config.tool_intent").parser_provisioning(parsers)

@@ -56,7 +56,7 @@
   {"keys": "S", "desc": "Pick treesitter node interactively", "context": "Jump / flash.nvim"},
   {"keys": "r", "desc": "Remote flash (operator-pending)", "context": "Jump / flash.nvim"},
   {"keys": "R", "desc": "Treesitter node search (operator-pending / visual)", "context": "Jump / flash.nvim"},
-  {"keys": "<C-s>", "desc": "Toggle flash in / search", "context": "Jump / flash.nvim"},
+  {"keys": "<C-s>", "desc": "Toggle Flash labels during / or ? search", "context": "Jump / flash.nvim"},
   {"keys": "]f [f", "desc": "Next / prev function start", "context": "Jump / nvim-treesitter-textobjects (motion)"},
   {"keys": "]k [k", "desc": "Next / prev class start", "context": "Jump / nvim-treesitter-textobjects (motion)"},
   {"keys": "]a [a", "desc": "Next / prev parameter", "context": "Jump / nvim-treesitter-textobjects (motion)"},

@@ -53,3 +53,31 @@ describe("Blink completion mappings", function()
     end
   end)
 end)
+
+describe("Blink native expansion", function()
+  it("keeps a custom expander and leaves unsupported mirrored defaults alone", function()
+    local spec = dofile("lua/plugins/completion.lua")[1]
+    local blink = require("blink.cmp")
+    local setup, expand = blink.setup, vim.snippet.expand
+    local calls = {}
+    local ok, err = pcall(function()
+      blink.setup = function() end
+      local opts = { snippets = { preset = "default", expand = expand } }
+      spec.config({}, opts)
+      assert.equals(expand, opts.snippets.expand)
+      opts.snippets.expand = nil
+      spec.config({}, opts)
+      vim.snippet.expand = function(text)
+        table.insert(calls, text)
+        error("snippet parsing failed")
+      end
+      local mirrored = "${1:value ${2:inner}} $2"
+      assert.has_error(function()
+        opts.snippets.expand(mirrored)
+      end)
+      assert.same({ mirrored }, calls)
+    end)
+    blink.setup, vim.snippet.expand = setup, expand
+    assert.is_true(ok, tostring(err))
+  end)
+end)

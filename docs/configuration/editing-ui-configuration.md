@@ -86,8 +86,12 @@ alongside language-server completions. Neovim expands the selected snippet.
 Use Ctrl-e to dismiss the menu without inserting a suggestion. Accept
 with Ctrl-y, then use Tab and Shift-Tab to move between placeholders. Neogen
 uses the same native jumps for `<leader>cd`. Escape ends the snippet session.
-Neovim 0.13 can reject nested placeholder defaults. Use separate numbered
-stops when writing snippets.
+If Neovim rejects a simple nested default, Blink retries with the outer
+placeholder containing the default text. For example, accept `ase` in Python
+and advance past the expected and actual values. The last selection includes
+the comma and quoted message. Backspace removes that whole optional argument.
+Prefer separate numbered stops in your own snippets. Escaped and mirrored
+fields can still require a rewrite.
 
 Place the cursor on a declaration before pressing `<leader>cd`. In Lua,
 `local greet = function(name) end` gets a parameter annotation and

@@ -87,6 +87,32 @@ describe("native snippets on first use", function()
     end)
   end
 
+  it("accepts a Python assertion with an optional nested message", function()
+    open_source(".py", "")
+    accept_snippet("ase")
+    eventually([[
+      return vim.fn.getline(1) == "self.assertEqual(expected, actual, 'message')"
+        and vim.snippet.active() and vim.fn.mode() == "s"
+    ]])
+    keys("left<Tab>")
+    eventually(
+      [[return vim.fn.mode() == "s" and vim.fn.getline(1):find("left, actual", 1, true) ~= nil]]
+    )
+    keys("right<Tab>")
+    eventually(
+      [[return vim.fn.mode() == "s" and vim.fn.getline(1):find("left, right", 1, true) ~= nil]]
+    )
+    local message = eval("return vim.fn.col('.')")
+    keys("<S-Tab>")
+    eventually([[return vim.fn.mode() == "s" and vim.fn.col(".") < ]] .. message)
+    keys("other<Tab>")
+    eventually(
+      [[return vim.fn.mode() == "s" and vim.fn.getline(1):find("left, other", 1, true) ~= nil]]
+    )
+    keys("<BS>")
+    eventually([[return vim.fn.getline(1) == "self.assertEqual(left, other)"]])
+  end)
+
   it("cancels the first menu without expanding a snippet", function()
     open_source(".lua", "")
     keys("i")

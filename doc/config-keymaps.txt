@@ -26,6 +26,12 @@
 :TermManage!            Include hidden helpers such as LazyGit.
 :3TermHide / :3TermFocus Hide shell 3 or return to it without restarting.
 
+s                       Type a pattern, then its label or Enter.
+ds:<Enter>              Delete through the next colon. Move and use . to repeat.
+Ctrl-s during / or ?    Toggle Flash labels. Esc cancels the search.
+:ConfigHelp flash.nvim.txt
+                        Read the motion and search options.
+
 [t / ]t                 Previous / next TODO comment.
 <leader>xt              Search saved text with Trouble or quickfix.
 <leader>fT              Search saved text with Telescope.
