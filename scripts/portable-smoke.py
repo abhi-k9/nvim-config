@@ -83,7 +83,14 @@ def run_ui(nvim, fixture, phase, directory, env):
                     if packet[0] == 1 and (packet[1] == 2 or packet[2] is not None):
                         replies.put(packet)
                         return
-                replies.put(RuntimeError("embedded Neovim exited before replying"))
+                # A closed stdout can precede the process exit notification.
+                # Keep the wait bounded if a live process closed only its pipe.
+                try:
+                    status = process.wait(timeout=1)
+                    reason = f"exited with status {status} (0x{status & 0xffffffff:08x})"
+                except subprocess.TimeoutExpired:
+                    reason = "closed the RPC channel"
+                replies.put(RuntimeError(f"embedded Neovim {reason} before replying"))
             except Exception as error:
                 replies.put(error)
 

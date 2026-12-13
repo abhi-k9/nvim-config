@@ -36,6 +36,13 @@ if phase == "prepare" then
 end
 
 assert(#vim.api.nvim_list_uis() > 0, "smoke workflows require the runner UI")
+-- A native crash can close the RPC channel before a Lua traceback arrives.
+-- The runner captures stderr separately from the embedded UI protocol.
+local function checkpoint(action)
+  io.stderr:write("Native smoke — " .. action .. "\n")
+  io.stderr:flush()
+end
+checkpoint("start numbered background shell")
 local terminal_cycles = phase == "stress" and 25 or 1
 do
   -- Exercise actual lazy dispatch before loading the UI stack. A range stub
@@ -60,6 +67,7 @@ do
     end, 10),
     "the background command did not run in the project"
   )
+  checkpoint("open external PTY and cycle terminal focus")
   -- Model a debugger or external runner with its own, unmanaged PTY.
   -- An external terminal must keep its channel and native mappings.
   local other = vim.api.nvim_create_buf(false, true)
@@ -97,15 +105,18 @@ do
   assert(not assert(vim.g.ScopeState):find("term://", 1, true), "session included a terminal")
   assert(hooks() == registered, "focus and hide duplicated Toggleterm handlers")
   assert(vim.fn.jobwait({ channel }, 0)[1] == -1, "toggle replaced or terminated the shell")
+  checkpoint("shut down managed shell")
   shell:shutdown()
   assert(vim.fn.jobwait({ channel }, 5000)[1] ~= -1, "shell survived shutdown")
   assert(not terminals.get(37) and not vim.api.nvim_buf_is_valid(shell.bufnr))
   assert(vim.fn.jobwait({ external }, 0)[1] == -1, "managed shutdown stopped an external job")
+  checkpoint("stop external PTY")
   vim.fn.jobstop(external)
   assert(vim.fn.jobwait({ external }, 5000)[1] ~= -1)
   if vim.api.nvim_buf_is_valid(other) then vim.api.nvim_buf_delete(other, { force = true }) end
 end
 
+checkpoint("load editor integrations")
 lazy.load({
   plugins = {
     "mason-lspconfig.nvim",
@@ -125,6 +136,7 @@ assert(vim.api.nvim_buf_get_lines(source, 0, 1, false)[1] == "portable smoke")
 assert(vim.fn.exists(":WorkspaceInfo") == 2 and vim.fn.exists(":ScoperToggle") == 2)
 assert(require("config.workspace").snapshot().launch_file, "workspace inspection failed")
 if vim.fn.has("win32") == 1 then
+  checkpoint("verify cmd.exe working directory")
   -- Drive the configured terminal through its normal mapping and read the
   -- child shell's own cwd from disk. This also exercises ConPTY input.
   local cwd = vim.fn.getcwd()
@@ -158,6 +170,7 @@ if vim.fn.has("win32") == 1 then
   assert(vim.uv.chdir(cwd))
   vim.cmd.lcd(".")
 end
+checkpoint("exercise sessions, pickers and debugger UI")
 local session = require("config.session")
 session.save_scopes()
 assert(session.restore_scopes(), "real scope.nvim session bridge failed")
