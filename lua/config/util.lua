@@ -4,7 +4,7 @@
 --
 --   * delete_buffer_keep_windows — the full "skip-if-dirty, detach, delete"
 --     routine, used by smart_bdelete / <leader>bd (lua/config/keymaps.lua),
---     the bufferline context menu + close_command (lua/plugins/ui.lua) and
+--     the Bufferline close policy (lua/config/bufferline.lua) and
 --     delete_buffers_from_picker (below).
 --   * delete_buffers_keep_windows / notify_bulk_result — the batched
 --     variant for multi-select deletes.
@@ -12,7 +12,7 @@
 --     message for single deletes.
 --   * delete_buffers_from_picker — close selected buffers while retaining
 --     windows in the current-tab and all-tabs Telescope pickers.
---   * augroup, is_file_buffer, the buffer_menu hook set by ui.lua and windows_tar_shim.
+--   * augroup, is_file_buffer, path helpers and windows_tar_shim.
 --
 -- The configured buffer-close mappings, menus and pickers share these helpers.
 -- Normal closes skip unsaved changes; an explicitly forced single close can
@@ -330,7 +330,7 @@ end
 -- Is `buf` an ordinary file buffer: buftype "", a name, and that name not
 -- a URI ("diffview://…", "fugitive://…", "oil://…"; file:// counts as a
 -- file)? The single definition of "real file" for fold views, the LSP
--- attach guard, session rescue and the bufferline menu.
+-- attach guard, session rescue and file winbars.
 function M.is_file_buffer(buf)
   if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= "" then return false end
   local name = vim.api.nvim_buf_get_name(buf)
