@@ -254,11 +254,10 @@ nvim --headless --noplugin -u NONE -i NONE -l tests/manual/scoper_worktrees.lua 
 
 The argument is rows per database (3 by default, up to 500000). Allow room
 for all four source files. Each retains two commands for the same file.
-The probe checks tab-local review context, switches global cwd from a
-different directory to trigger `DirChanged`, and changes each project's build
-explicitly with file watching disabled. It verifies filtered flags, both
-client roots and that the other project's client keeps its ID. This tests
-isolation with sparse matches. It does not measure high-retention workloads.
+The probe promotes a tab-local directory directly to global cwd, even when
+Neovim omits `DirChanged`. With file watching disabled, it switches builds
+in each project and checks the filtered flags, both client roots and the
+other client's ID. This fixture tests isolation with sparse matches.
 
 ### Package a release
 
@@ -372,14 +371,14 @@ What the suite covers:
   the completeness check must fail, not pass, when Neovim crashes, hangs or
   writes no report (a fake `nvim` stands in).
 
-[scoper-lua](https://github.com/abhi-k9/scoper-lua/blob/bd2e37b0039be6a7054f8122bf188c0c214379ad/docs/neovim.md#testing) has its own tests covering the pure-logic modules
+[scoper-lua](https://github.com/abhi-k9/scoper-lua/blob/692d24e6bfc03ec92cab57ca43df8bd18e4361b5/docs/neovim.md#testing) has its own tests covering the pure-logic modules
 (`state`, `path`, `util`), plus specs for `pickers` (the `:find` path
 builder, ripgrep exclude quoting, grug-far path escaping, the fzf-lua,
 telescope and plain-Vim backends), `lsp` (the `compile_commands.json`
 scope filter, the per-project clangd `cmd`, and the restart logic: only
 this project's clangd, re-attached once it has exited), the `:Scoper*`
-commands and their completion, and `setup()` (options, following `:cd`
-through `DirChanged`). The Windows case-insensitivity rules run on every
+commands and their completion, and `setup()` (options and directory changes
+with and without `DirChanged`). The Windows case-insensitivity rules run on every
 OS. Run them with `make test-scoper` from the repository root. The launcher
 checks out the revision in `lazy-lock.json` under `stdpath("cache")/config-tests/`,
 separate from Lazy's installed plugins. To run one upstream test, pass its

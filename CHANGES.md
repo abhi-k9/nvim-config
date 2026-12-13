@@ -6,6 +6,26 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Scoper project switches and four plugin updates
+
+### Fixed
+
+- Scoper follows a tab directory promoted to global cwd even when Neovim
+  omits `DirChanged`. Use `:ScoperReload` to resolve a custom root again.
+  A forced reload that switches projects protects recovered edits on that call.
+
+### Changed
+
+- [Scoper 692d24e](https://github.com/abhi-k9/scoper-lua/commit/692d24e6bfc03ec92cab57ca43df8bd18e4361b5)
+  speeds up picker filtering, shares equivalent database jobs and keeps
+  delayed clangd launches tied to their originating project.
+- [Bufferline 16982e7](https://github.com/abhi-k9/bufferline.nvim/commit/16982e7fc06dbc7dc35550e88122ddf2e8420319)
+  reduces redraw work and refreshes diagnostic counts after session loads.
+- [Scope c8e2d33](https://github.com/abhi-k9/scope.nvim/commit/c8e2d3325f85c7ff05b1b390fe9d493fa7f9ae1a)
+  protects edits during interrupted restores and avoids unnecessary buffer events.
+- [Toggleterm 94fb02f](https://github.com/abhi-k9/toggleterm.nvim/commit/94fb02fbc848a02c35f9c0dca0348b3436076223)
+  preserves output on immediate restart failures and cleans up terminal jobs at exit.
+
 ## 2026-12-13 — Explorer caching, project checks and session recovery
 
 ### Fixed

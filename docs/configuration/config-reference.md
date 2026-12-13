@@ -21,7 +21,9 @@ The existing automatic filtered behavior remains the default; explicit
 `disabled`, `native`, `selected` and `filtered` modes are documented in
 [docs/scoper/scoper-integration-notes.md](../scoper/scoper-integration-notes.md).
 `:ScoperDatabase` selects a build independently of scope, and `:ScoperReload`
-reloads saved state (`!` explicitly discards unsaved session changes).
+resolves the project root again and reloads saved state. See
+[Scoper recovery](../scoper/scoper-core-notes.md) before using `:ScoperReload!`
+to discard unsaved scope edits.
 
 ## Layout
 

@@ -143,7 +143,9 @@ The icon-free profile uses thin separators and ordinary < and > arrows.
 fork's supported `diagnostics_cache` option. It caches exact native diagnostic
 counts by buffer and namespace. It reads the workspace once,
 then refreshes only changed buffers on the next eligible redraw. Repeated
-`DiagnosticChanged` events coalesce; wiping a buffer drops its cached counts.
+`DiagnosticChanged` events coalesce. Wiping a buffer drops its cached counts.
+The first redraw after session restore refreshes counts for surviving buffers
+because session loaders can suppress diagnostic events.
 Namespace, buffer and global enable/disable changes remain live because redraws
 check each group's enabled state without scanning individual diagnostics.
 

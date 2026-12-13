@@ -378,7 +378,8 @@ filtering nor switching projects sends a command to an existing shell.
 The host closes ordinary shells on exit. For a custom job with retained
 output, inspect or copy it before `:3TermRestart`. This command replaces the
 old output once the new job starts. It refuses to replace a running process.
-If launching fails, check `:set shell?` and the executable on `$PATH`, then retry.
+If the replacement fails to launch synchronously, the old output stays
+available. Check `:set shell?` and the executable on `$PATH`, then retry.
 
 ### Loading, navigation and sessions
 

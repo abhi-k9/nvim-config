@@ -41,7 +41,7 @@ applying exclusions. JSON requires double quotes and does not support comments.
 | `:ScoperConfigExport!` | Explicitly replace an existing regular config file. |
 | `:ScoperConfigReload` | Read settings again; retain current scope definitions and selections. |
 | `:ScoperConfigReload!` | Also apply configured scope definitions, active scope and enabled state. |
-| `:ScoperReload` | Reload the separate saved personal state, as before. |
+| `:ScoperReload` | Resolve the root again and reload personal state. A root switch also loads the new project settings. |
 
 Settings load at setup, when the configured root changes, and on explicit config
 reload. An explicit reload resolves the root once for both the JSON file and
@@ -73,7 +73,7 @@ the running settings and local overlay intact.
 Settings merge in this order, later values winning:
 
 1. Scoper's built-in defaults.
-2. Optional `settings` in Scoper's [user config.json](https://github.com/abhi-k9/scoper-lua/blob/bd2e37b0039be6a7054f8122bf188c0c214379ad/docs/interface.md#state-migration).
+2. Optional `settings` in Scoper's [user config.json](https://github.com/abhi-k9/scoper-lua/blob/692d24e6bfc03ec92cab57ca43df8bd18e4361b5/docs/interface.md#state-migration).
 3. Host `setup()` options, including this configuration's `local.lua` or `local.json`.
 4. Project `.scoper.json` settings.
 5. Optional `overrides` in Scoper's user `config.json`.

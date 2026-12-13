@@ -120,7 +120,7 @@ On Linux/macOS, substitute the actual directory, such as `/home/me/project` or
 
 | Operation | Directory scope | Scoper project with shipped defaults |
 | --- | --- | --- |
-| `:cd PATH` | Global; clears local cwd for the current window and tab | Switches on a global directory change event (see below) |
+| `:cd PATH` | Global; clears local cwd for the current window and tab | Follows the global directory, even if the tab already uses that path |
 | `:tcd PATH` | Current tab; clears the current window's local cwd | Unchanged |
 | `:lcd PATH` | Current window | Unchanged |
 | Neo-tree `.` / Backspace | Set selected directory as tree root / navigate up; sidebar cwd is tab-local | Unchanged |
@@ -131,21 +131,21 @@ tabs/windows can retain their own local directories after a global change.
 `:lua print(vim.fn.getcwd(-1, -1))` prints global cwd, and `:ScoperShow` shows
 Scoper's actual project/database state.
 
-**Check the root when promoting a local directory.** On Neovim 0.13,
-`:tcd B` followed by `:cd B` can change global cwd without firing a global
-`DirChanged` event. Scoper can still target A. `:WorkspaceInfo` flags a
-difference between existing configured and active project directories.
-Separate project overrides can also make this intentional. With the defaults,
-preserve any unsaved scope edits, run `:cd` with the original absolute path
-to A and then the absolute path to B, and verify `:ScoperShow` before editing
-scopes or switching builds. `:ScoperReload` alone reloads the active project.
+If a tab already uses project B, `:cd` to the same absolute path promotes
+B to the global directory. Neovim can omit `DirChanged` in this case.
+Scoper checks global cwd on the next operation and when Neovim becomes idle.
+If a custom root resolver depends on something else that changed, run
+`:ScoperReload` to resolve it again. Verify the project with `:ScoperShow`
+before changing a build.
 
-`<leader>wi` / `:WorkspaceInfo` collects these distinctions in a read-only report:
-source file, window/tab/global cwd, configured project root, visible current-tab
-Neo-tree source/root, Scoper scope ON/OFF, explicit build selection and resolved
-clangd database/preparation status, attached LSP roots, and debugging context.
-With filtering enabled, the Scoper section also explains whether the source
-file is in scope. An exclusion takes precedence over a matching include.
+`<leader>wi` / `:WorkspaceInfo` reports the source file, window, tab and global
+working directories, configured project root and visible Neo-tree roots.
+It also shows Scoper's filter state, selected build, resolved clangd database,
+preparation status, attached LSP roots and debugging context.
+It flags different configured and active project directories. Separate root
+overrides can make this intentional. With filtering enabled, the Scoper
+section also explains whether the source file is in scope. An exclusion
+takes precedence over a matching include.
 Use `:ScoperExplain <path>` to check another file without opening it.
 For ordinary Find, Grep and Replace, the report shows the configured root policy
 and resolved path. A search-root callback appears as `computed on invocation`
@@ -160,10 +160,11 @@ the focused report/picker window's directory for that source context.
 Press `r` to refresh the original source window, `h` to read this guide, or
 `q` / Esc to close just the report. An unavailable plugin/API is named instead
 of failing the whole report. Closed trees' saved roots are deliberately not
-queried: asking Neo-tree for fresh state could create it. The report never
-requires optional plugin modules, changes cwd, starts a debugger or prepares a
-database. Trusted configured root/launch-file resolvers and loaded Scoper status
-discovery run on demand, so custom callbacks should remain suitable for inspection.
+queried because asking Neo-tree for fresh state could create it. The report
+does not load optional plugins, change cwd or start a debugger. Reading
+Scoper status can pick up a pending global directory change and apply the
+new project's LSP policy. Keep custom root and launch-file resolvers safe
+to call during inspection.
 Use `:ScoperShow` and `:checkhealth config` for deeper state and tooling details.
 
 With default root policies, the components respond as follows:
@@ -536,7 +537,7 @@ After switching from the upstream plugin, run `:Lazy restore scope.nvim` and
 restart Neovim to load the pinned fork.
 
 The config uses the public session API from the
-[pinned Scope fork](https://github.com/abhi-k9/scope.nvim/blob/3a7eeb591f75e7e478b5d9ebf00ddf94516a9a11/doc/scope.txt).
+[pinned Scope fork](https://github.com/abhi-k9/scope.nvim/blob/c8e2d3325f85c7ff05b1b390fe9d493fa7f9ae1a/doc/scope.txt).
 Existing `ScopeState` JSON remains readable. Keep Scope's automatic restore
 off here because auto-session already runs the following hooks.
 
@@ -555,7 +556,9 @@ off here because auto-session already runs the following hooks.
 
 A restore can be superseded by a tab change or nested session. The host
 stops subsequent membership and Bufferline steps when Scope reports a
-cancellation. Malformed metadata warns before changing visibility. Inspect
+cancellation. Scope keeps edits made during an interrupted file lookup
+reachable and avoids relisting files that keep their tab membership.
+Malformed metadata warns before changing visibility. Inspect
 the layout with `:ScopeList` and save it with `:AutoSession save` once it
 looks correct. When Scope is unavailable, ordinary sessions still work and
 the next save clears stale metadata.
@@ -580,7 +583,7 @@ the existing picker suite covers cwd confinement, quoting and replacement refusa
 reentrant tab changes and missing scope.nvim. The native filesystem fixture
 uses the pinned fork to restore real files with literal names and check their
 contents and tab visibility. It also runs in Windows CI.
-[Scope filename lookup](https://github.com/abhi-k9/scope.nvim/blob/3a7eeb591f75e7e478b5d9ebf00ddf94516a9a11/lua/scope/utils.lua)
+[Scope filename lookup](https://github.com/abhi-k9/scope.nvim/blob/c8e2d3325f85c7ff05b1b390fe9d493fa7f9ae1a/lua/scope/utils.lua)
 
 Backend contracts were checked against the installed locked sources:
 [Telescope](https://github.com/nvim-telescope/telescope.nvim),

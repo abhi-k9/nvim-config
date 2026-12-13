@@ -252,13 +252,17 @@ Unsaved state is retained in memory when switching projects
 and restored on return with its original store baseline. This protects changes
 within the running editor; an editor exit still loses unsaved session state.
 
-Use the recovery commands deliberately:
+`:ScoperReload` resolves the configured root again, even if cwd has not changed.
+Switching roots loads the new project's settings and state. At the same root,
+it reloads saved state and protects unsaved edits. Use `:ScoperConfigReload`
+to reread settings there.
 
-- Use `:ScoperReload` to read saved state. It refuses to discard unsaved local changes.
-- Use `:ScoperReload!` only when you intend to discard those edits and use the saved state.
+`:ScoperReload!` discards unsaved edits in the current project. If the reload
+itself changes roots and recovers edits in the destination project, Scoper
+protects them even on that forced call. Inspect `:ScoperShow` and preserve any
+work you need before repeating the command.
 
-The API for the forced reload is `require("scoper").reload({ force = true })`. Reload acts
-on the active loaded project and does not reconfigure plugins. Retrying
+The API for the forced reload is `require("scoper").reload({ force = true })`. Retrying
 `require("scoper.state").save()` after an ordinary I/O failure can persist local
 changes; a conflict requires an explicit reload and reconciliation. `State.load()`
 is retained as a lower-level, unconditional compatibility operation; callers
@@ -308,10 +312,9 @@ explicitly included directory under an ignore rule. External operands, literal
 paths that require fzf to change its working directory, and custom finder
 commands that Scoper cannot safely extend retain their original traversal.
 
-During compilation-database filtering, relative file paths reuse the lexical
-normalization of the last build directory. A different directory is resolved
-on demand. Entry order, per-entry path resolution, and database selection are
-preserved across mixed builds.
+Compilation-database filtering reuses a bounded set of decoded and normalized
+working directories, including when commands from several builds alternate.
+It preserves command order and duplicate entries for each source file.
 
 The scope matcher checks simple directory exclusions such as `**/target/**`
 together in one pass over the relative path. This excludes `src/target/a.c`
