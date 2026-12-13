@@ -113,6 +113,16 @@ describe("Diffview+ Git reviews", function()
     assert.equals(0, result.code, phase .. ": " .. result.stderr)
   end
 
+  for _, phase in ipairs({ "delete-fork", "delete-host" }) do
+    it(
+      "preserves real review, extra and ShaDa bytes on failure and retries via " .. phase,
+      function()
+        write("a.txt", "working copy")
+        child(phase)
+      end
+    )
+  end
+
   it("restores a working review in a fresh editor without a spare tab", function()
     write("a.txt", "working copy")
     child("save")

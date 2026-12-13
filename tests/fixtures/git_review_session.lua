@@ -30,7 +30,64 @@ local function pause()
   end))
 end
 
-if phase == "hold-ordinary" or phase == "hold-publishing-review" then
+if phase == "delete-fork" or phase == "delete-host" then
+  local direct = phase == "delete-fork"
+  if direct then
+    -- A disposable process with the plugin's original methods and no host deletion guard.
+    require("config.session").detach(session)
+    config.atomic_save = true
+  end
+  config.save_extra_cmds = {
+    function()
+      return "let g:Extra = 42"
+    end,
+  }
+  config.save_and_restore_shada = true
+  vim.fn.setreg("a", "review register")
+  vim.cmd.edit("b.txt")
+  vim.cmd.DiffviewOpen()
+  assert(vim.wait(4000, review_ready))
+  assert(session.save_session("Review"))
+  local review = path .. ".diffview.json"
+  local before, pre, post = {}, 0, 0
+  for _, file in ipairs({ path, config.root_dir .. "Reviewx.vim", path .. ".shada", review }) do
+    assert(vim.fn.getfsize(file) > 0, file)
+    before[file] = vim.fn.readfile(file, "b")
+  end
+  config.auto_save = true
+  config.pre_delete_cmds = {
+    function()
+      pre = pre + 1
+    end,
+  }
+  config.post_delete_cmds = {
+    function()
+      post = post + 1
+      -- Diffview belongs to the host. For a direct call simulate a companion owner.
+      if direct then assert(vim.fn.delete(review) == 0) end
+    end,
+  }
+  local delete, attempts = vim.fn.delete, 0
+  vim.fn.delete = function(file, ...)
+    if file == path then
+      attempts = attempts + 1
+      if attempts == 1 then return -1 end
+    end
+    return delete(file, ...)
+  end
+  assert(session.delete_session("Review") == false)
+  assert(pre == 1 and post == 0 and attempts == 1)
+  assert(vim.v.this_session == path and session.manually_named_session and config.auto_save)
+  for file, bytes in pairs(before) do
+    assert(vim.deep_equal(bytes, vim.fn.readfile(file, "b")), file)
+  end
+  assert(session.delete_session("Review") == true)
+  assert(pre == 2 and post == 1 and attempts == 2)
+  assert(vim.v.this_session == "" and not config.auto_save)
+  for file in pairs(before) do
+    assert(not vim.uv.fs_lstat(file), file)
+  end
+elseif phase == "hold-ordinary" or phase == "hold-publishing-review" then
   vim.cmd.edit("b.txt")
   -- Pause after publication and before the plugin sees SessionWritePost.
   vim.api.nvim_create_autocmd("SessionWritePost", { once = true, callback = pause })
