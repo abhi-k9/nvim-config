@@ -368,7 +368,9 @@ separate shell. If a custom terminal retains output after its process exits,
 Numbered shell mappings remain available even if LazyGit was opened first.
 The default lazygit policy keeps one process for the session. With
 `terminal.lazygit_per_project = true`, each resolved project root gets a separate
-handle; returning to a project toggles its existing process. Each process starts
+handle. In a [Git review](../workflows/git-review.md), the selected worktree
+root identifies that handle, even if the editor's global directory points to a
+different worktree. Returning to a project toggles its existing process. Each process starts
 in the active cwd at its first invocation. A project switch never terminates
 an earlier process, and quitting lazygit drops only that process's handle.
 

@@ -388,11 +388,15 @@
     <tr class="divider"><td colspan="2">diffview+ commands</td></tr>
     <tr><td colspan="2" class="note">diffview-plus.nvim, a maintained fork of diffview.nvim: same commands, plus the ones marked <em>new</em>.</td></tr>
     <tr><td><code>:DiffviewOpen</code></td><td>Working tree vs the index (unstaged changes)</td></tr>
+    <tr><td><code>:DiffviewOpen --cached</code></td><td>Staged against HEAD · <kbd class="red">&lt;leader&gt;gi</kbd></td></tr>
+    <tr><td><code>:DiffviewOpen main...HEAD</code></td><td>Review from merge base · <kbd class="red">&lt;leader&gt;gm</kbd> prompts for the base</td></tr>
+    <tr><td><code>:ConfigHelp git</code></td><td>Review and conflict guide · F1 in a review lists local actions</td></tr>
     <tr><td><code>:DiffviewOpen HEAD</code></td><td>Everything since the last commit (staged + unstaged)</td></tr>
     <tr><td><code>:DiffviewOpen HEAD~3</code></td><td>Diff vs a ref</td></tr>
     <tr><td><code>:DiffviewToggle</code></td><td>Close the current view, or open one <span class="note">new</span></td></tr>
     <tr><td><code>:DiffviewClose</code></td><td>Close</td></tr>
     <tr><td><code>:DiffviewToggleFiles</code></td><td>Show / hide files panel</td></tr>
+    <tr><td><code>:DiffviewToggleRibbons</code></td><td>Toggle connectors between supported diff panes</td></tr>
     <tr><td><code>:DiffviewRefresh</code></td><td>Re-read the git state</td></tr>
     <tr><td><code>:DiffviewFileHistory %</code></td><td>History of current file</td></tr>
     <tr><td><code>:DiffviewFileHistory</code></td><td>History of repo</td></tr>
@@ -410,7 +414,7 @@
       restored with the session: diffview+ writes a <code>&lt;session&gt;.diffview.json</code> next to the session file.</td></tr>
     <tr class="divider"><td colspan="2">Merge view</td></tr>
     <tr><td colspan="2" class="note">During a merge conflict, <code>:DiffviewOpen</code> shows OURS | THEIRS
-      side by side above the result you edit (layout <code>diff3_mixed</code>; there is no BASE pane).</td></tr>
+      side by side above the result you edit (layout <code>diff3_mixed</code>; cycle with <kbd>g&lt;C-x&gt;</kbd> for BASE and use <kbd>1do</kbd> in LOCAL to obtain a BASE hunk).</td></tr>
     <tr><td><kbd class="red">[x</kbd> <kbd class="red">]x</kbd></td><td>Previous / next conflict</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;co</kbd> <kbd class="red">&lt;leader&gt;ct</kbd></td><td>Take OURS / THEIRS for the conflict under the cursor</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;cb</kbd> <kbd class="red">&lt;leader&gt;ca</kbd></td><td>BASE guidance / keep all marker versions</td></tr>

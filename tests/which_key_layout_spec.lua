@@ -23,6 +23,9 @@ describe("which-key popup labels", function()
         dE = { "Exception filters", "Exception breakpoints (toggle filters)" },
         dU = { "Auto-close DAP UI", "Toggle DAP UI auto-close on exit" },
         lv = { "Diagnostic text / lines", "Toggle diagnostic virtual text / lines" },
+        gi = { "Review staged vs HEAD", "Review staged vs HEAD" },
+        gf = { "Compare file with revision", "Compare file with revision" },
+        gm = { "Review HEAD from merge base", "Review HEAD from merge base" },
         fk = { "Search keymaps", "Search keymaps by key or action" },
       }) do
         popup = nil

@@ -21,6 +21,8 @@
 <leader>bm              Open the current buffer's action menu. Use j/k and
                         Enter or a number from 1 to 8. Esc cancels.
 
+:ConfigHelp git          Review staged changes, branches and conflicts.
+:ConfigHelp diffview.txt Load Diffview+ and open its native help.
 :ConfigHelp dap-adapter  Load the debugger and open its native help.
 :verbose nmap <leader>lh Check which Normal mapping is active in this file.
 :verbose xmap <leader>cf Check the Visual mapping for formatting.

@@ -1,0 +1,136 @@
+# Review Git changes and resolve conflicts
+
+Press Space, then `g`, to see the Git shortcuts. Open this guide with
+`:ConfigHelp git`. Inside a review, F1 or `g?` shows actions for the focused
+panel or layout. Use `q` or Esc to dismiss help.
+
+## Choose the comparison
+
+| I want to see | Shortcut or command | What Git compares |
+| --- | --- | --- |
+| Work still to stage | `<leader>gd` | Index against working tree. The panel also lists staged changes separately. |
+| What the next commit would include | `<leader>gi` or `:DiffviewOpen --cached` | HEAD against the index |
+| All tracked local changes together | `:DiffviewOpen HEAD` | HEAD against the working tree |
+| This file against a branch, tag or commit | `<leader>gf` | Enter one revision such as `HEAD~2`. Press Enter to accept HEAD. |
+| Committed changes on my branch | `<leader>gm` | Type the base branch, for example `origin/main`. Compares its merge base with HEAD to HEAD. |
+| Two exact snapshots | `:DiffviewOpen v1.0..v1.1` | The two named endpoints, even if they diverged |
+| A single commit | `:DiffviewOpen HEAD^!` | The commit against its parent |
+
+The merge-base review is equivalent to `:DiffviewOpen origin/main...HEAD`
+when you choose `origin/main`. It excludes changes unique to the base branch
+and uncommitted edits. Use a local ref that already exists. Fetch separately
+if you need a fresher remote-tracking branch. No checkout or fetch runs here.
+
+Git finds changed paths on disk and in the index. A local pane can show
+your unsaved buffer once a path is listed. A change made only in memory
+might not appear in the list. Opening a review never saves it for you.
+For a small edit in an attached file, use Gitsigns `]h` / `[h` and
+`<leader>gp` to preview it. `<leader>gs` explicitly stages or unstages a
+hunk. `<leader>gr` discards a hunk.
+
+## Move through the review
+
+- `j` / `k` move in the panel. Enter opens the highlighted entry.
+  Tab / Shift-Tab visit the next / previous file, and `]F` / `[F` go to the
+  last / first. In a diff pane, use `]c` / `[c` to move by hunk.
+- `<leader>e` focuses the review panel. `<leader>gt` hides or shows it.
+  The buffer prefix `<leader>b` stays available. Below 100 columns the file
+  panel opens at the bottom. Use `i` there to switch tree/list, or
+  `g<C-x>` to cycle layouts. Pane headers identify each side.
+- In the files panel, `w` marks a file or Visual selection, `H` hides or
+  reveals marked entries and `C` clears marks. Marks last for that review.
+  Marking does not stage anything. Clear marks before using a bulk action.
+  Review the targets before using `s` / `-` to stage or unstage. Avoid
+  `S`, `U` and `X` during inspection. They can stage all, unstage all or
+  restore content.
+- Check both sections for a partially staged file. Renames show old and new
+  paths where Git detects them. A deleted or newly added file has one empty
+  side. Binary panes may be blank. Inspect the path and status in the panel.
+  Use the working-tree review for untracked files.
+- `<leader>gD` closes the current review. `<leader>gd` inside a review
+  also closes it. In the file, history or worktree list, `q` does the same.
+  These keys return to the source window if it still displays the original
+  buffer. A window reused for another buffer stays untouched. Native
+  `:DiffviewClose` uses Neovim's tab selection.
+
+**An index pane is editable.** Writing it changes what is staged. A normal
+close refuses to lose unsaved index edits. Inspect those edits and undo
+unwanted changes in that pane or intentionally write them. Avoid
+`:DiffviewClose!` and `:DiffviewRefresh!` because they can discard edits.
+Use `R` in the files panel or `:DiffviewRefresh` after external Git changes.
+
+## History and worktrees
+
+Use `<leader>gh` for the current file or Visual line range, `<leader>gl`
+to keep the working copy beside older revisions, and `<leader>gH` for
+repository history. The history panel offers `L` for details, `y` to copy
+a hash and `g!` to change options. A new, uncommitted path has no history.
+The file shortcuts handle spaces, Unicode, Git pathspec characters such as
+brackets, and Windows separators. A literal POSIX backslash is ambiguous
+to Diffview. Use repository history in that case. Raw commands still
+accept patterns.
+
+Open a file in the intended checkout, including a nested repository.
+`<leader>gw` opens `:DiffviewWorktreeOverview`. Use `j` / `k` to select,
+`R` to refresh and Enter to inspect the worktree. When it has unique
+commits, Diffview can open a branch comparison. Otherwise it can show the
+working tree. Check the headers. Use `<leader>gi` for that checkout's index
+and close each nested review to return to the list.
+
+**Check paths containing wildcards before choosing a worktree.** The pinned
+overview can expand a name such as `tree [ab]` to `tree a`. If warned,
+open a file in the intended directory directly and use `<leader>gd`.
+Check `:pwd` before editing. The review uses a tab-local directory, leaving
+the original project's directory alone.
+
+`<leader>tg` opens LazyGit for committing, fetching or continuing a merge.
+A running process keeps its old directory. Check the repository before
+acting, or quit it with `q` and reopen. To keep separate processes across
+worktrees, enable [per-project LazyGit](../configuration/debug-terminal-configuration.md).
+
+## Resolve a conflict deliberately
+
+1. Open `<leader>gd` and select a conflicted file. In the initial mixed
+   layout OURS and THEIRS are above the editable LOCAL result. During a
+   rebase, OURS is typically the branch being rebased onto and THEIRS is
+   the commit being replayed. Check the labels before choosing.
+2. In LOCAL, use `]x` / `[x` to move between conflict markers. Edit freely
+   or choose `<leader>co` for OURS, `<leader>ct` for THEIRS or `<leader>ca`
+   for all marker content, including any BASE text. `dx` deletes the region.
+3. To inspect BASE, cycle with `g<C-x>` to the four-pane view. In the
+   result, `1do` obtains a BASE **diff hunk**, `2do` OURS and `3do` THEIRS.
+   A hunk can have different boundaries from a conflict. Review the result.
+   `<leader>cb` and `<leader>cB` give guidance because the usual Git
+   conflict markers contain no BASE text.
+4. Uppercase `cO`, `cT`, `cA` after the leader and `dX` affect **every
+   conflict**. `<leader>cso`, `<leader>cst` and `<leader>csb` replace the
+   **entire file**, including cleanly merged edits. For a modify/delete
+   conflict, decide explicitly whether to keep or remove the file.
+5. Inspect LOCAL, save it when ready and verify the diff. Stage the reviewed
+   result explicitly in LazyGit or Git. Check the staged diff before you
+   commit or continue the interrupted operation. A marker count of zero
+   alone does not mean Git considers the path resolved.
+
+## Compare files outside Git
+
+Start in a directory containing the inputs. Use `:DiffviewDiffFiles old.txt new.txt`
+or `:DiffviewDiffDirs old/ new/`. Both sides can be real editable files.
+For a three-way merge, prepare the output file first, then run
+`:DiffviewMergeFiles result.txt ours.txt theirs.txt`. To supply an ancestor,
+use `:DiffviewMergeFiles result.txt base.txt ours.txt theirs.txt`.
+Write only the intended output. These commands also work outside a repository.
+
+## Troubleshooting
+
+- For slow repositories, restrict the list with `:DiffviewOpen -- src/ docs/`
+  or `:DiffviewOpen -uno` and try `:DiffviewFileHistory --max-count=50`.
+  History skips the remote reachability scan for subject colours. Revision
+  panes above 20,000 lines skip Tree-sitter highlighting.
+- The revision prompts reject options and ranges. Esc cancels the prompt.
+  `<leader>gD` cancels a pending comparison. A lookup times out after ten
+  seconds. Diffview's own Git calls can still take longer. Check
+  `:DiffviewLog`, `:pwd`, Git 2.31+ on PATH and whether the refs have a
+  common ancestor.
+- Use `:ConfigHelp diffview-commands`, `:ConfigHelp diffview-conflict-versions`
+  or `:ConfigHelp gitsigns` for plugin references. See the
+  [reproductions for the pinned revision](../development/diffview-notes.md).

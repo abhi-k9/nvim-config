@@ -1,0 +1,73 @@
+# Diffview+ integration notes
+
+Reproduced on Linux with Neovim 0.13.0, Git 2.56.1 and
+[Diffview+ fc4438a](https://github.com/dlyongemallo/diffview-plus.nvim/tree/fc4438ab0be5a9c0f7d7e739be065a6ba73e0d39).
+The examples use the plugin's default mappings in an isolated editor.
+This config guards the first issue and warns before worktree selection.
+See [Git reviews](../workflows/git-review.md) for the user workflow.
+
+## BASE without ancestor markers
+
+Use Bash in a new temporary directory with a Git identity configured.
+Set `DV` to the absolute path of a checkout at the revision above.
+
+```bash
+cd "$(mktemp -d)" || exit 1
+git init -b main
+printf 'head\nancestor\ntail\n' >merge.txt
+git add merge.txt
+git commit -m ancestor
+git switch -c topic
+printf 'head\ntopic\ntail\n' >merge.txt
+git commit -am topic
+git switch main
+printf 'head\nmain\ntail\n' >merge.txt
+git commit -am main
+git -c merge.conflictStyle=merge merge topic
+# The merge should report a conflict.
+nvim -u NONE -i NONE --cmd 'lua vim.opt.rtp:prepend(vim.env.DV)' \
+  +'runtime plugin/diffview.lua' +'lua require("diffview").setup({})' \
+  +'DiffviewOpen' merge.txt
+```
+
+In LOCAL place the cursor on line 3 and press the default leader (backslash)
+then `cb`. The buffer now contains only `head` and `tail`, even though
+`git show :1:merge.txt` contains `ancestor`. Exit without writing. The
+whole-file `cB` action has the same ambiguity.
+
+In `lua/diffview/actions.lua`, `conflict_choose` and `resolve_all_conflicts`
+substitute an empty list when BASE content is missing. The proposed fix is
+to distinguish an absent ancestor **marker** from a present empty ancestor
+region in the parser. Refuse an unavailable BASE with a warning. Check every
+target before changing any region in the bulk action. Cover ordinary, diff3,
+empty-ancestor and mixed-marker fixtures. Keep explicit deletion available.
+
+## Overview opens a different worktree
+
+In a separate temporary directory, with the same `DV` variable, run
+
+```bash
+cd "$(mktemp -d)" || exit 1
+git init -b main main
+cd main || exit 1
+echo base >f
+git add f
+git commit -m base
+git worktree add -b brackets '../tree [ab]'
+git worktree add -b sibling '../tree a'
+echo literal >'../tree [ab]/f'
+echo sibling >'../tree a/f'
+nvim -u NONE -i NONE --cmd 'lua vim.opt.rtp:prepend(vim.env.DV)' \
+  +'runtime plugin/diffview.lua' +'lua require("diffview").setup({})' \
+  +'DiffviewWorktreeOverview' f
+```
+
+Press Enter on `brackets`. The LOCAL pane shows `sibling` instead of
+`literal`. In `WorktreeOverviewView:enter_selected` the path from Git is
+appended to `-C=`, then `diffview_open` asks the argument parser to expand it.
+The lifecycle hook is a notification and cannot veto the dispatch.
+
+Pass the already resolved worktree path as a literal directory through the
+internal API, bypassing command-line expansion for this caller. Preserve
+interactive `-C` expansion. Test both sibling names together, assert the
+opened adapter's root and check that the two working copies remain unchanged.
