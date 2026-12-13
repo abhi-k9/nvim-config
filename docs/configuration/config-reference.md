@@ -86,7 +86,7 @@ Each is documented in its file and easy to remove if you don't want it.
 | `nvim-mini/mini.surround`         | `gzaiw"`, `gzrb)`, etc. — surround verbs on the `gz` prefix (moved off `s`, which flash owns — keeps flash jumps delay-free). | `editor.lua`      |
 | `nvim-mini/mini.align`            | `ga=` column-aligns selected lines on a delimiter.           | `editor.lua`      |
 | `saghen/blink.indent` | Scope guides and `[i` / `]i` jumps. In Visual mode or after an operator, `iI` selects the block and `aI` includes its borders. Tree-sitter keeps `ii` / `ai` for conditionals. | `editor.lua` |
-| `folke/todo-comments.nvim`        | Highlights comment markers. Jumps and text searches can also find markers inside strings.          | `editor.lua`      |
+| `abhi-k9/todo-comments.nvim`      | Highlights and jumps to comment markers. Ripgrep also searches strings.          | `editor.lua`      |
 | `rafamadriz/friendly-snippets` | VS Code snippets for Blink and Neovim’s built-in snippet engine. | `completion.lua` |
 | `abhi-k9/nvim-dap-virtual-text`  | Inline variable values at end-of-line while stopped (VS-style inline values). | `dap.lua`         |
 | `abhi-k9/neogen`                  | `<leader>cd` to scaffold a doc-comment for the function under the cursor (doxygen for C/C++, conventional style for other langs). | `neogen.lua`      |
@@ -138,6 +138,23 @@ chooses a launch; `<leader>dI` / `:DapLaunchInfo` opens full details without sta
 one. `:DapEditLaunch` opens the configured launch file in a split. Missing debugger
 plugins or commands give recovery hints; command presence alone does not verify a
 working debugger. See [debugging](debug-terminal-configuration.md).
+
+### TODO markers
+
+`]t` and `[t` move between markers in the current buffer. Comment detection
+depends on a parser or syntax support. The default jump and highlight limit
+is 400 bytes per line. Use `:tnext` and `:tprevious` for the original tag actions.
+
+`<leader>xt` opens Trouble or quickfix. `<leader>fT` opens Telescope.
+Both search saved files with ripgrep. To include edits or an unnamed draft,
+use `:TodoQuickFix current_buffer_only=true` or
+`:TodoLocList current_buffer_only=true`. The latter belongs to the window
+where you ran it. These searches include strings and long lines. Each
+matching line contributes one result. Use `keywords=FIX,FIXME` to include
+both spellings or `keywords=FIXME` to target a later marker on a line.
+See `:ConfigHelp todo-comments.nvim.txt`.
+
+### Jump labels and editing keys
 
 Flash uses the [abhi-k9/flash.nvim fork](https://github.com/abhi-k9/flash.nvim).
 After pulling this change into an existing installation, run

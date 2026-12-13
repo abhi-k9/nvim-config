@@ -586,8 +586,9 @@
     <tr class="divider"><td colspan="2">todo-comments</td></tr>
     <tr><td colspan="2" class="note">Highlights <code>TODO/FIXME/HACK/NOTE/WARN/PERF</code>.
       Jump with <kbd class="yellow">]t</kbd> / <kbd class="yellow">[t</kbd>.
-      Jumps may include unhighlighted strings. Trouble, Telescope and <code>:TodoQuickFix</code>
-      search saved text with ripgrep, including examples in strings. If Trouble is disabled, <kbd>&lt;leader&gt;xt</kbd> uses quickfix.</td></tr>
+      Jumps check comment syntax. Trouble, Telescope and <code>:TodoQuickFix</code>
+      search saved text with ripgrep, including examples in strings. If Trouble is disabled, <kbd>&lt;leader&gt;xt</kbd> uses quickfix.
+      Use <code>:TodoLocList current_buffer_only=true</code> for unsaved edits in the current window.</td></tr>
     <tr class="divider"><td colspan="2">mini.surround</td></tr>
     <tr><td colspan="2" class="note">Verbs <code>gza / gzd / gzr / gzf / gzF / gzh / gzn</code>. Order
       is action → object → char. Lives on the <code>gz</code> prefix (not mini's default
@@ -603,7 +604,7 @@
     <tr><td colspan="2" class="note">Renders Markdown in-buffer (headings, bullets, checkboxes,
       code-block backgrounds, tables) via the <code>markdown</code> parser. Raw markup shows on the
       cursor's line so it stays editable. Markdown-only (<code>ft</code>); toggle with
-      <code>:RenderMarkdown toggle</code>. Great for editing this repo's README/CHANGES.</td></tr>
+      <code>:RenderMarkdown toggle</code>. Large files open as raw Markdown.</td></tr>
   </table>
 </div>
 

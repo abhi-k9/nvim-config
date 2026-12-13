@@ -48,6 +48,16 @@ describe("Treesitter context large-file policy", function()
     assert.is_true(requests > 0)
   end)
 
+  it("uses the count to choose a visible ancestor of the cursor", function()
+    vim.api.nvim_buf_set_lines(buf, 1, 1, false, { "  local function inner()", "    if true then" })
+    vim.api.nvim_buf_set_lines(buf, -2, -2, false, { "    end", "  end" })
+    vim.wo.foldenable = false
+    vim.cmd("normal! 30Gzt")
+    update()
+    vim.cmd.normal("2" .. vim.g.mapleader .. "cC")
+    assert.equals(2, vim.fn.line("."))
+  end)
+
   it("does not parse buffers that large-file mode excludes from Treesitter", function()
     vim.b[buf].big_file = true
     vim.treesitter.stop(buf)

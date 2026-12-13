@@ -6,6 +6,32 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — TODO searches, Markdown and native feature checks
+
+### Fixed
+
+- The [maintained TODO fork](https://github.com/abhi-k9/todo-comments.nvim)
+  keeps timestamped comments in search results and skips Lua strings on
+  comment jumps. Save local plugin edits, run `:Lazy restore todo-comments.nvim`
+  and restart. Rebuild offline seeds after the upgrade.
+- Markdown respects the configured large-file threshold on open and
+  reread. A manual buffer disable survives a size change.
+
+### Changed
+
+- Use `:TodoLocList current_buffer_only=true` to search unsaved text.
+  Direct TODO list commands can load the provider before the first file.
+  `:ConfigHelp todo-comments.nvim.txt` opens the fork's help.
+- Remove the TODO plugin's direct Plenary dependency. Other consumers keep
+  Plenary. Help uses Lazy's public plugin list and offline checks reuse the
+  tool declarations used by startup and health.
+
+### Docs
+
+- Record the [native feature comparisons](docs/development/testing.md#native-feature-comparisons)
+  and add coverage for first-use snippets, counted context jumps, Flash
+  motions, Markdown and TODO lists.
+
 ## 2026-12-13 — Protect declared servers during Mason cleanup
 
 ### Fixed

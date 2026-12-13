@@ -74,6 +74,31 @@ describe("native snippets on first use", function()
     ]]):format(prefix))
   end
 
+  for _, case in ipairs({
+    { ".c", "for", "for (;;) {" },
+    { ".py", "lc", "[value for value in iterable]" },
+    { ".js", "apa", "await Promise.all(value)" },
+    { ".ts", "iface", "interface name {" },
+  }) do
+    it("accepts a collection snippet on first use in " .. case[1], function()
+      open_source(case[1], "")
+      accept_snippet(case[2])
+      eventually(("return vim.fn.getline(1) == %q and vim.snippet.active()"):format(case[3]))
+    end)
+  end
+
+  it("cancels the first menu without expanding a snippet", function()
+    open_source(".lua", "")
+    keys("i")
+    eventually([[return vim.fn.mode() == "i"]])
+    keys("ll")
+    eventually([[return require("blink.cmp").is_visible()]])
+    keys("<C-e>")
+    eventually([[return not require("blink.cmp").is_visible()]])
+    assert.equals("ll", eval("return vim.fn.getline(1)"))
+    assert.is_false(eval("return vim.snippet.active()"))
+  end)
+
   it("expands the friendly-snippets C++ starter on first insertion", function()
     open_source(".cpp", "")
     accept_snippet("st")

@@ -88,6 +88,8 @@ and git clone https://github.com/abhi-k9/nvim-config.git "$config_dir"
 | --- | --- |
 | Find a file by name | `Space f f`, type part of the name, then Enter |
 | Find text across the project | `Space f g` (requires ripgrep) |
+| Find TODOs in saved files | `Space x t` for Trouble or quickfix, `Space f T` for Telescope (requires ripgrep) |
+| List TODOs in an unsaved buffer | `:TodoLocList current_buffer_only=true` |
 | Select an open buffer, including off-screen entries | `Space b s` or click a hidden count on the buffer line |
 | Toggle the file tree | `Space e` |
 | Preview earlier edits | `Space u`, browse with `j` / `k`, then `q` to leave or Enter to apply a state |
@@ -96,6 +98,9 @@ and git clone https://github.com/abhi-k9/nvim-config.git "$config_dir"
 | Search shortcuts by key or action | `Space f k` or `:ConfigHelp keymaps` |
 | Read a guide or load a plugin help topic | `:ConfigHelp` or `:ConfigHelp dap-adapter` |
 | Check where Find, Grep or Replace will operate | `:WorkspaceInfo` from the file you're working in |
+
+Upgrading the [TODO search plugin](docs/workflows/install-update-uninstall.md#upgrading-todo-search)?
+Save local plugin changes first, run `:Lazy restore todo-comments.nvim`, then restart.
 
 Use `Space w S` to save your layout and `Space w f` to find a saved session.
 The [maintained AutoSession fork](https://github.com/abhi-k9/auto-session)

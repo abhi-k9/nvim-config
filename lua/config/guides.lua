@@ -51,6 +51,7 @@ local help_plugins = {
   ["gitsigns"] = "gitsigns.nvim",
   ["MiniAlign-modifiers-builtin"] = "mini.align",
   ["flash.nvim.txt"] = "flash.nvim",
+  ["todo-comments.nvim.txt"] = "todo-comments.nvim",
   ["blink-cmp.txt"] = "blink.cmp",
   ["ufo.txt"] = "nvim-ufo",
   ["dap-adapter"] = "nvim-dap",
@@ -64,9 +65,13 @@ table.sort(help_tags)
 
 local function plugin_help(tag)
   local plugin = help_plugins[tag]
-  local available = package.loaded["lazy.core.config"]
-  if available and available.plugins[plugin] then
-    local ok, err = pcall(require("lazy").load, { plugins = { plugin } })
+  -- The public list omits disabled plugins. Keep :help usable after a
+  -- failed bootstrap without requiring the manager or a private module.
+  local lazy = package.loaded.lazy
+  if lazy and vim.iter(lazy.plugins()):any(function(spec)
+    return spec.name == plugin
+  end) then
+    local ok, err = pcall(lazy.load, { plugins = { plugin } })
     if not ok then
       vim.notify("Could not load " .. plugin .. ": " .. tostring(err), vim.log.levels.WARN)
       return

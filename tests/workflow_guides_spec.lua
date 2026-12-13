@@ -43,6 +43,7 @@ describe("in-editor workflow references", function()
       ["MiniAlign-modifiers-builtin"] = "mini-align.txt",
       ["blink-cmp.txt"] = "blink-cmp.txt",
       ["flash.nvim.txt"] = "flash.nvim.txt",
+      ["todo-comments.nvim.txt"] = "todo-comments.nvim.txt",
       ["ufo.txt"] = "ufo.txt",
       ["diffview.txt"] = "diffview.txt",
       ["diffview-commands"] = "diffview.txt",
