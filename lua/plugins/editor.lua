@@ -173,17 +173,20 @@ return {
 
   -- -------------------------------------------------------------------------
   -- todo-comments — highlights TODO/FIXME/HACK/NOTE/WARN/PERF and lets you
-  -- list and jump between them. Only highlighting reliably filters out
-  -- strings. Jumps and ripgrep results may include literal examples.
+  -- list and jump between them. The fork checks comment captures for
+  -- jumps and highlighting. Project and buffer searches use raw ripgrep
+  -- matches. Its vim.system runner needs no Plenary dependency.
   -- Use `]t` / `[t` to navigate (they replace
   -- Neovim's default :tnext / :tprevious; the commands still work);
   -- `<leader>xt` uses Trouble when available or the same search in
   -- quickfix. `<leader>fT` is the Telescope variant.
   -- -------------------------------------------------------------------------
   {
-    "folke/todo-comments.nvim",
+    "abhi-k9/todo-comments.nvim",
+    branch = "main",
     event = { "BufReadPost", "BufNewFile" },
-    dependencies = { "abhi-k9/plenary.nvim" },
+    -- Also accept a direct list command before opening the first file.
+    cmd = { "TodoQuickFix", "TodoLocList", "TodoTelescope", "TodoTrouble" },
     keys = {
       {
         "]t",
