@@ -354,16 +354,51 @@ returning a string selects a shell explicitly. A resolver returning `nil` inheri
 the configured shell. This is Toggleterm's shell interface, so a string with
 shell arguments follows that plugin's parsing rules.
 
-New shells launch in the literal active cwd. Existing terminal
-jobs retain their directory and environment when reopened after a project switch.
-In Normal mode, use `<leader>ts` or `:TermSelect` to pick an existing shell
-by name. Selecting it reopens its window or focuses it if already visible.
-The picker omits hidden helper terminals such as LazyGit. Use `:TermSelect!`
-to include them. `:TermNext` and `:TermPrev` cycle through listed terminals
-in ID order. `:3TermFocus` opens or focuses shell 3 even from an empty buffer.
-Unlike `:3ToggleTerm`, it keeps a visible shell open. `:TermNew` starts a
-separate shell. If a custom terminal retains output after its process exits,
-`:TermRestart` replaces that output with a fresh run.
+### Find and manage terminals
+
+New shells start in the active working directory, including paths with spaces
+or a literal `$NAME`. Reopening a shell keeps its directory and environment.
+
+| Normal-mode shortcut or command | What it does |
+| --- | --- |
+| `<leader>ts` or `:TermSelect` | Pick by ID, name, shell or command, running or exited state, exit status, visibility and last known directory. |
+| `<leader>tp` | Find shells at or below the current [project root](../../lua/config/settings.lua). Results group by directory, then ID. |
+| `:TermSelect .` or `:TermSelect git_dir` | Limit results to the active directory or Git worktree. To return to another project, supply its path, for example `:TermSelect /work/api`. |
+| `<leader>tm` or `:TermManage` | Focus, rename, hide a visible window or confirm a restart of an exited process. Cancel the picker to leave the terminal alone. |
+| `:TermSelect!` or `:TermManage!` | Include hidden helpers such as LazyGit. A regular shell with its window closed still appears without `!`. |
+| `:3TermFocus` and `:3TermHide` | Open or focus shell 3, then hide its window while keeping the job and output. `:3ToggleTerm` toggles visibility. |
+| `:3ToggleTermSetName build` | Give shell 3 a memorable name. `:TermNext` and `:TermPrev` cycle through listed terminals by ID. |
+| `:TermNew` | Start a separate shell. |
+| `:3TermExec cmd="echo hello world" open=0` | Send a command without changing focus or opening a window. Use `:3TermFocus` to inspect the result. |
+
+The project filter uses the launch directory and directory changes requested
+through Toggleterm. It cannot observe a manual `cd` inside a shell. Neither
+filtering nor switching projects sends a command to an existing shell.
+
+The host closes ordinary shells on exit. For a custom job with retained
+output, inspect or copy it before `:3TermRestart`. This command replaces the
+old output once the new job starts. It refuses to replace a running process.
+If launching fails, check `:set shell?` and the executable on `$PATH`, then retry.
+
+### Loading, navigation and sessions
+
+The plugin's standalone `commands.register` interface keeps counts, ranges,
+bangs and quoted arguments available before the first load. Even `:37TermFocus`
+works in a one-line buffer. After upgrading, run `:Lazy restore toggleterm.nvim`
+and restart Neovim if the command definitions are missing.
+
+Use `<C-\>` in Normal mode to toggle the float. In a shell, `<Esc><Esc>` or
+`<C-\><C-n>` returns to Normal mode. A single Escape reaches the program
+after the mapping timeout. Only managed shells get `<C-h/j/k/l>` for split
+navigation. LazyGit receives Escape immediately and keeps its own navigation.
+Use `<C-\><C-n>` to leave terminal mode there, or `q` to quit LazyGit.
+
+Managed shells are unlisted, so bufferline and scope.nvim can keep their
+file lists separate from the terminal picker. Saved sessions exclude live
+terminal jobs. Use the picker to return to a running job in the same editor.
+Debugger and external tool terminals keep their own lifecycles.
+
+### LazyGit ownership
 
 Numbered shell mappings remain available even if LazyGit was opened first.
 The default lazygit policy keeps one process for the session. With
@@ -379,8 +414,10 @@ disablement, exact lists, custom launch discovery, workspace substitution,
 callable input configurations and provider ownership. `tests/debug_activation_spec.lua`
 checks overrides before the real Lazy/DAP activation. Existing Python transport
 and Windows adapter tests remain in place. `tests/terminal_policy_spec.lua`
-covers inherited/resolved shells and session/project lazygit handles; real-shell
-literal-cwd regressions remain in `tests/terminal_literal_cwd_spec.lua`.
+covers shell resolution, project filters and stale LazyGit handles.
+`tests/terminal_literal_cwd_spec.lua` uses real processes to check literal paths.
+The [native test instructions](../development/testing.md#checking-terminal-integration)
+cover first-use counts, repeated toggles and session restoration.
 The opt-in native smoke runner checks real DAP UI toolbar presence, buffer
 recreation and stable control-handler counts; it does not require launching a
 debuggee. The fork carries its own focused control-lifecycle regression tests.
