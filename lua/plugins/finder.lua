@@ -1,7 +1,7 @@
 -- lua/plugins/finder.lua
 --
--- Both key families use Telescope. The upper-case family keeps its own
--- visibility settings and filename-first display for file and grep results.
+-- <leader>fv repeats the file and grep keys with alternate visibility
+-- and the filename first. Keep the primary search and its history independent.
 -- Telescope substitutes environment variables in job and result paths.
 -- Refuse searches that would silently move to another directory.
 local function preserves_root(cwd)
@@ -23,16 +23,11 @@ local function telescope_search(method, kind, action)
   return function()
     local search = require("config.search")
     local snapshot = search.snapshot()
-    local alternate = action == "alternate"
-    local opts = search.telescope_options(
-      kind,
-      action == "include_ignored",
-      snapshot,
-      alternate and "fzf" or "telescope"
-    )
+    local profile = action == "alternate" and "alternate" or "telescope"
+    local opts = search.telescope_options(kind, action == "include_ignored", snapshot, profile)
     if not preserves_root(opts.cwd) then return end
     local builtin = require("telescope.builtin")
-    if alternate then
+    if profile == "alternate" then
       -- Keep <leader>fl dedicated to the primary grep, even if the two
       -- profiles happen to have identical visibility settings.
       opts.path_display = { "filename_first" }
@@ -225,13 +220,16 @@ return {
     keys = {
       -- Files / text
       -- stylua: ignore start
-      { "<leader>ff", telescope_search("find_files", "find"),                desc = "Find files" },
+      { "<leader>ff", telescope_search("find_files", "find"),                    desc = "Find files" },
       { "<leader>fa", telescope_search("find_files", "find", "include_ignored"), desc = "Find files including ignored" },
-      { "<leader>fg", telescope_search("live_grep", "grep"),                 desc = "Live grep" },
-      { "<leader>fl", telescope_search("live_grep", "grep", "resume"),           desc = "Resume last Telescope grep" },
-      { "<leader>fw", telescope_search("grep_string", "grep"),               desc = "Grep word under cursor" },
-      { "<leader>fr", "<cmd>Telescope oldfiles<cr>",                  desc = "Recent files" },
-      { "<leader>fb", "<cmd>Telescope buffers<cr>",                   desc = "Buffers (this tab)" },
+      { "<leader>fg", telescope_search("live_grep", "grep"),                     desc = "Live grep" },
+      { "<leader>fl", telescope_search("live_grep", "grep", "resume"),           desc = "Resume grep (fg or fw)" },
+      { "<leader>fw", telescope_search("grep_string", "grep"),                   desc = "Grep word under cursor" },
+      { "<leader>fvf", telescope_search("find_files", "find", "alternate"),      desc = "Find files (filename first)" },
+      { "<leader>fvg", telescope_search("live_grep", "grep", "alternate"),       desc = "Live grep (filename first)" },
+      { "<leader>fvw", telescope_search("grep_string", "grep", "alternate"),     desc = "Grep word under cursor (filename first)" },
+      { "<leader>fr", "<cmd>Telescope oldfiles<cr>",                             desc = "Recent files" },
+      { "<leader>fb", "<cmd>Telescope buffers<cr>",                              desc = "Buffers (this tab)" },
       -- stylua: ignore end
       -- With scope.nvim, <leader>fb shows only the current tab's buffers.
       -- This reaches buffers across ALL tabs (scope's telescope extension
@@ -261,15 +259,15 @@ return {
       { "<leader>f/", "<cmd>Telescope current_buffer_fuzzy_find<cr>", desc = "Search in buffer" },
       -- Vim things
       -- stylua: ignore start
-      { "<leader>fh", "<cmd>Telescope help_tags<cr>",                 desc = "Help tags" },
-      { "<leader>fk", keymaps,                                              desc = "Search keymaps by key or action" },
-      { "<leader>fc", "<cmd>Telescope commands<cr>",                  desc = "Commands" },
-      { "<leader>fm", "<cmd>Telescope marks<cr>",                     desc = "Marks" },
-      { "<leader>fE", all_change_history,            desc = "Change history (loaded files)" },
-      { "<leader>fC", change_history,                desc = "Change history (current file)" },
-      { "<leader>fj", jump_history,                  desc = "Jump history" },
-      { "<leader>f:", "<cmd>Telescope command_history<cr>",           desc = "Command history" },
-      { "<leader>fR", "<cmd>Telescope registers<cr>",                 desc = "Registers" },
+      { "<leader>fh", "<cmd>Telescope help_tags<cr>",       desc = "Help tags" },
+      { "<leader>fk", keymaps,                              desc = "Search keymaps by key or action" },
+      { "<leader>fc", "<cmd>Telescope commands<cr>",        desc = "Commands" },
+      { "<leader>fm", "<cmd>Telescope marks<cr>",           desc = "Marks" },
+      { "<leader>fE", all_change_history,                   desc = "Change history (loaded files)" },
+      { "<leader>fC", change_history,                       desc = "Change history (current file)" },
+      { "<leader>fj", jump_history,                         desc = "Jump history" },
+      { "<leader>f:", "<cmd>Telescope command_history<cr>", desc = "Command history" },
+      { "<leader>fR", "<cmd>Telescope registers<cr>",       desc = "Registers" },
       -- stylua: ignore end
       -- LSP / diagnostics
       { "<leader>fs", "<cmd>Telescope lsp_document_symbols<cr>", desc = "Document symbols" },
@@ -278,31 +276,17 @@ return {
         "<cmd>Telescope lsp_dynamic_workspace_symbols<cr>",
         desc = "Workspace symbols",
       },
-      { "<leader>fd", "<cmd>Telescope diagnostics<cr>", desc = "Diagnostics" },
-      -- Git
-      { "<leader>fG", "<cmd>Telescope git_status<cr>", desc = "Git status" },
-
-      -- Keep the existing upper-case entry points. Use the same buffer
-      -- actions in both menus so Ctrl-x always means horizontal split.
-      -- stylua: ignore start
-      { "<leader>Ff", telescope_search("find_files", "find", "alternate"), desc = "Find files (filename first)" },
-      { "<leader>Fg", telescope_search("live_grep", "grep", "alternate"),  desc = "Live grep (filename first)" },
-      { "<leader>Fw", telescope_search("grep_string", "grep", "alternate"), desc = "Grep word under cursor (filename first)" },
-      { "<leader>Fb", "<cmd>Telescope buffers<cr>",               desc = "Buffers (this tab)" },
-      { "<leader>Fr", "<cmd>Telescope oldfiles<cr>",              desc = "Recent files" },
-      { "<leader>Fh", "<cmd>Telescope help_tags<cr>",             desc = "Help tags" },
-      { "<leader>Fk", keymaps,                                    desc = "Search keymaps by key or action" },
-      { "<leader>Fs", "<cmd>Telescope lsp_document_symbols<cr>", desc = "Document symbols" },
-      -- stylua: ignore end
-      -- The pinned diagnostics picker requires numeric zero. A command-line
-      -- string can instead select the entire workspace.
+      { "<leader>fd", "<cmd>Telescope diagnostics<cr>", desc = "Diagnostics (workspace)" },
       {
-        "<leader>Fd",
+        "<leader>fD",
+        -- Pass numeric zero. A command-line string can select the whole workspace.
         function()
           require("telescope.builtin").diagnostics({ bufnr = 0 })
         end,
         desc = "Diagnostics (current buffer)",
       },
+      -- Git
+      { "<leader>fG", "<cmd>Telescope git_status<cr>", desc = "Git status" },
     },
     opts = function()
       local actions = require("telescope.actions")

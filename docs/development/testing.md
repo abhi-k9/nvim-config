@@ -132,7 +132,7 @@ Run `tests/search_policy_spec.lua` after changing search flags or Telescope.
 Test the final argument list that reaches Telescope’s job constructors. The
 file picker adds hidden, ignore and follow flags, while grep adds only hidden.
 Keep paths and flags as individual arguments. `tests/alternate_picker_spec.lua`
-opens real uppercase pickers, checks literal paths and result sets, and
+opens the `<leader>fv` pickers, checks literal paths and result sets, and
 distinguishes current-buffer diagnostics from workspace diagnostics.
 `tests/selector_spec.lua` covers the native menu and user-owned selection.
 

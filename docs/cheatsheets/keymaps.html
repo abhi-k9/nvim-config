@@ -88,8 +88,7 @@
       <td><kbd class="lavender">&lt;leader&gt;d</kbd></td><td>debug (DAP)</td>
     </tr>
     <tr>
-      <td><kbd class="lavender">&lt;leader&gt;f</kbd></td><td>find — Telescope</td>
-      <td><kbd class="lavender">&lt;leader&gt;F</kbd></td><td>find — alternate Telescope shortcuts</td>
+      <td><kbd class="lavender">&lt;leader&gt;f</kbd></td><td colspan="3">find — Telescope. Use <kbd>&lt;leader&gt;fv</kbd> for filename-first searches.</td>
       <td><kbd class="lavender">&lt;leader&gt;g</kbd></td><td>git</td>
     </tr>
     <tr>
@@ -254,12 +253,17 @@
     <tr><td><kbd class="blue">&lt;leader&gt;ff</kbd></td><td>Find files</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fa</kbd></td><td>Include ignored files in this search. The same root and directory exclusions apply.</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fg</kbd></td><td>Live grep</td></tr>
-    <tr><td><kbd class="blue">&lt;leader&gt;fl</kbd></td><td>Resume last Telescope grep (query and selected row); fresh live grep if project, scope or search root changed</td></tr>
+    <tr><td><kbd class="blue">&lt;leader&gt;fl</kbd></td><td>Resume grep (fg or fw)</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fw</kbd></td><td>Grep word under cursor</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fr</kbd></td><td>Recent files</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fb</kbd></td><td>Open buffers <span class="note">(this tab — scope.nvim)</span></td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fB</kbd></td><td>Open buffers — all tabs</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;f/</kbd></td><td>Search in current buffer</td></tr>
+    <tr class="divider"><td colspan="2">Alternate visibility</td></tr>
+    <tr><td><kbd class="blue">&lt;leader&gt;fvf</kbd></td><td>Find files (filename first)</td></tr>
+    <tr><td><kbd class="blue">&lt;leader&gt;fvg</kbd></td><td>Live grep (filename first)</td></tr>
+    <tr><td><kbd class="blue">&lt;leader&gt;fvw</kbd></td><td>Grep word under cursor (filename first)</td></tr>
+    <tr><td colspan="2" class="note">These three searches exclude <code>.git</code> and <code>.jj</code> by default. Configure <code>search.alternate</code> to change visibility. They leave the last primary grep and its selected row available for <kbd>&lt;leader&gt;fl</kbd>.</td></tr>
     <tr class="divider"><td colspan="2">Vim things</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fh</kbd></td><td>Help tags</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fk</kbd></td><td>Search keymaps by chord, action, mode or context</td></tr>
@@ -273,36 +277,19 @@
     <tr class="divider"><td colspan="2">LSP / git</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fs</kbd></td><td>Document symbols</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fS</kbd></td><td>Workspace symbols (dynamic)</td></tr>
-    <tr><td><kbd class="blue">&lt;leader&gt;fd</kbd></td><td>Diagnostics (all buffers)</td></tr>
+    <tr><td><kbd class="blue">&lt;leader&gt;fd</kbd></td><td>Diagnostics (workspace)</td></tr>
+    <tr><td><kbd class="blue">&lt;leader&gt;fD</kbd></td><td>Diagnostics (current buffer)</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fG</kbd></td><td>Git status</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fT</kbd></td><td>TODO comments</td></tr>
     <tr class="divider"><td colspan="2">Inside the picker</td></tr>
     <tr><td><kbd class="blue">&lt;F1&gt;</kbd> / <kbd class="blue">g?</kbd></td><td>Live picker key reference <span class="note">F1 in either mode; g? in Normal mode. Query and selection stay intact.</span></td></tr>
     <tr><td><kbd class="blue">&lt;C-j&gt;</kbd> <kbd class="blue">&lt;C-k&gt;</kbd></td><td>Move selection</td></tr>
-    <tr><td><kbd class="blue">&lt;C-q&gt;</kbd></td><td>Send all → quickfix → open</td></tr>
+    <tr><td><kbd class="blue">&lt;Tab&gt;</kbd> / <kbd class="blue">&lt;S-Tab&gt;</kbd></td><td>Toggle a mark and move down / up</td></tr>
+    <tr><td><kbd class="blue">&lt;M-q&gt;</kbd> / <kbd class="blue">&lt;C-q&gt;</kbd></td><td>Open marked rows / all results in quickfix</td></tr>
+    <tr><td><kbd class="blue">&lt;CR&gt;</kbd> / <kbd class="blue">&lt;C-x&gt;</kbd></td><td>Open the highlighted file or grep result here / in a horizontal split</td></tr>
     <tr><td><kbd class="blue">&lt;C-y&gt;</kbd></td><td>Yank the entry's full path <span class="note">to the clipboard and <code>"</code>; picker stays open</span></td></tr>
     <tr><td><kbd class="blue">&lt;Esc&gt;</kbd></td><td>Close at once <span class="note">no normal-mode stop; <kbd>&lt;C-u&gt;</kbd> clears the prompt as in any input line</span></td></tr>
-    <tr><td><kbd class="blue">&lt;C-d&gt;</kbd> / <kbd class="blue">&lt;M-d&gt;</kbd></td><td>Close buffer(s) (this-tab/all-tabs picker, either mode) <span class="note"><kbd>&lt;Tab&gt;</kbd>/<kbd>&lt;S-Tab&gt;</kbd> multi-select first to bulk-close, scoper-style; picker stays open, windows are preserved, dirty buffers are skipped with a warning</span></td></tr>
-  </table>
-</div>
-
-<!-- ═══════════════════ ALTERNATE TELESCOPE SHORTCUTS ═══════════════════ -->
-<div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2>Find — alternate Telescope shortcuts <span class="note">filename-first files and grep</span></h2></div>
-  <table>
-    <tr><td><kbd class="mauve">&lt;leader&gt;Ff</kbd></td><td>Files</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;Fg</kbd></td><td>Live grep</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;Fw</kbd></td><td>Grep word</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;Fb</kbd></td><td>Buffers</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;Fr</kbd></td><td>Recent files</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;Fh</kbd></td><td>Help tags</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;Fk</kbd></td><td>Keymaps</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;Fd</kbd></td><td>Diagnostics (current buffer)</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;Fs</kbd></td><td>Document symbols</td></tr>
-    <tr><td colspan="2" class="note">Same Telescope controls as above. In buffers, Ctrl-x opens a horizontal split.
-      Use Ctrl-d or Alt-d to close selected buffers. F1 shows the current picker controls.</td></tr>
-    <tr><td colspan="2" class="note">File and grep shortcuts honor <code>search.fzf</code> overrides.
-      By default they exclude <code>.git</code> and <code>.jj</code>. Live grep takes a ripgrep regular expression.</td></tr>
+    <tr><td><kbd class="blue">&lt;C-d&gt;</kbd> / <kbd class="blue">&lt;M-d&gt;</kbd></td><td>Close marked buffers or the highlighted buffer. Unsaved buffers, windows and the picker stay open.</td></tr>
   </table>
 </div>
 

@@ -121,7 +121,7 @@ see [customization](../configuration/customization.md#project-context-and-trust)
 
 | Familiar action | This configuration |
 | --- | --- |
-| Go to File / Ctrl+T | `<leader>ff` or `<leader>Ff` for filename-first results with the [alternate exclusions](../configuration/search-session-configuration.md#roots-and-visibility) |
+| Go to File / Ctrl+T | `<leader>ff` or `<leader>fvf` for filename-first results with the [alternate exclusions](../configuration/search-session-configuration.md#roots-and-visibility) |
 | Recent files | `<leader>fr` |
 | Search navigation history | `<leader>fj` searches the current window's jumplist; Enter jumps to the selected location |
 | Search edit locations | `<leader>fC` for this file; `<leader>fE` across loaded, listed files in all tabs. No Git required; current line text, not historical contents. |
@@ -318,7 +318,7 @@ to fix every SDK issue; allow only trusted paths needed by your toolchain.
 | Next/previous diagnostic | `]d` / `[d` |
 | Workspace diagnostic list | `<leader>xx` |
 | Current-buffer diagnostic list | `<leader>xX` |
-| Diagnostic picker | `<leader>fd` |
+| Diagnostic picker | `<leader>fd` for the workspace or `<leader>fD` for this file |
 | Quickfix/build-output list | `<leader>xq`; `]q` / `[q` moves Trouble/quickfix entries |
 | Check attached LSP clients | `:checkhealth vim.lsp` |
 | Check external formatter choice | `:ConformInfo` |

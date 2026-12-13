@@ -104,8 +104,7 @@ To disable one locally, add `{ "owner/repository", enabled = false }` under
 | `<leader>b`    | buffer                                   |
 | `<leader>c`    | code (format, Mason, swap args, doc-gen, context jump) |
 | `<leader>d`    | debug (DAP)                              |
-| `<leader>f`    | find — Telescope pickers                 |
-| `<leader>F`    | find — alternate Telescope shortcuts                   |
+| `<leader>f`    | find — Telescope pickers, including [filename-first searches](search-session-configuration.md#roots-and-visibility) under `<leader>fv` |
 | `<leader>g`    | git (gitsigns + diffview+)               |
 | `<leader>l`    | LSP (rename, format, diagnostics, signature) |
 | `<leader>s`    | search / replace (grug-far)              |

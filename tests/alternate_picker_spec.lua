@@ -57,14 +57,22 @@ describe("alternate Telescope shortcuts", function()
     return picker
   end
 
+  it("leaves the old prefix free and keeps the existing finder shortcuts", function()
+    for key in ("fgwbrhkds"):gmatch(".") do
+      assert.same({}, vim.fn.maparg("<leader>F" .. key, "n", false, true))
+      assert.is_string(vim.fn.maparg("<leader>f" .. key, "n", false, true).desc)
+    end
+    assert.equals("Git status", vim.fn.maparg("<leader>fG", "n", false, true).desc)
+  end)
+
   it("keeps literal roots and the alternate visibility policy for files and grep", function()
-    for _, keys in ipairs({ "Ff", "Fg", "Fw" }) do
-      local picker = open(keys, keys == "Fg" and "needle" or nil)
+    for _, keys in ipairs({ "fvf", "fvg", "fvw" }) do
+      local picker = open(keys, keys == "fvg" and "needle" or nil)
       assert.equals(1, picker.manager:num_results(), keys)
       local entry = picker.manager:get_entry(1)
       local filename = (entry.filename or entry.value):gsub("\\", "/")
       assert.equals("node_modules/live.txt", filename)
-      if keys ~= "Ff" then assert.equals("needle [ab]", entry.text) end
+      if keys ~= "fvf" then assert.equals("needle [ab]", entry.text) end
       close()
       assert.equals(origin, api.nvim_get_current_win())
       assert.equals(source, api.nvim_get_current_buf())
@@ -75,7 +83,7 @@ describe("alternate Telescope shortcuts", function()
     settings.configure({
       search = { root = root .. "/[ab]", fzf = { exclude_dirs = { "node_modules" } } },
     })
-    local picker = open("Ff")
+    local picker = open("fvf")
     assert.equals(1, picker.manager:num_results())
     require("telescope.actions").select_default(prompt)
     selected = api.nvim_get_current_buf()
@@ -88,7 +96,7 @@ describe("alternate Telescope shortcuts", function()
     assert.same({ "needle" }, api.nvim_buf_get_lines(source, 0, -1, false))
   end)
 
-  it("restricts Fd to the current buffer while fd includes other buffers", function()
+  it("restricts fD to the current buffer while fd includes other buffers", function()
     local function issue(buf, message)
       vim.diagnostic.set(
         ns,
@@ -99,7 +107,7 @@ describe("alternate Telescope shortcuts", function()
     other = api.nvim_create_buf(true, false)
     issue(source, "local problem")
     issue(other, "elsewhere")
-    local current = open("Fd")
+    local current = open("fD")
     assert.equals(1, current.manager:num_results())
     assert.equals(source, current.manager:get_entry(1).value.bufnr)
     close()

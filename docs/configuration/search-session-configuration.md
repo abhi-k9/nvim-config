@@ -16,6 +16,7 @@ return {
     respect_gitignore = true,
     follow_links = false,
     exclude_dirs = { ".git", "node_modules", ".cache" },
+    alternate = { exclude_dirs = { ".git", ".jj" } },
     explorer = { respect_gitignore = false },
   },
   explorer = { auto_open = false },
@@ -32,7 +33,7 @@ return {
 
 ## Roots and visibility
 
-Both families of Telescope file and grep mappings resolve their roots when
+Telescope file and grep mappings resolve their roots when
 invoked. `search.root` defaults to `"cwd"`; `find_root`, `grep_root` and
 `replace_root` override it independently. Accepted root intents are:
 
@@ -61,10 +62,17 @@ directory names** for file/grep searches, not globs or arbitrary paths. Empty li
 extra exclusions. Matching respects directory boundaries: excluding `.git` and
 `node_modules` retains `vendor.git` and `my_node_modules`. Invalid names containing
 separators or line breaks are ignored. Source flags and parsed-entry filtering
-are both used where supported. Use `search.telescope` for the
-lowercase shortcuts, `search.fzf` for the uppercase shortcuts and
-`search.explorer` for Neo-tree. These settings override the common leaves.
-The name `search.fzf` keeps existing overrides working without fzf-lua.
+are both used where supported.
+
+Use `<leader>ff` for files, `<leader>fg` for live grep and `<leader>fw` for
+the word under the cursor. Insert `v` after `f` for alternate visibility.
+These searches show the filename first and keep the same root. For example,
+`<leader>fvf` can find files under `node_modules` by default.
+
+Set `search.telescope` for the primary searches, `search.alternate` for
+`<leader>fv` and `search.explorer` for Neo-tree. Each setting overrides its
+shared `search` value. For compatibility, a missing `search.alternate` field
+still reads the corresponding `search.fzf` field before the shared setting.
 
 Use booleans for visibility flags. Invalid types such as JSON `null` or
 `"false"` trigger a warning and use the backend default. An invalid
@@ -76,8 +84,8 @@ The default search profiles differ as follows.
 | --- | --- | --- | --- |
 | `<leader>ff` | Shown | Hidden | `.git`, `node_modules` |
 | `<leader>fg`, `<leader>fw` | Hidden | Hidden | `.git`, `node_modules` |
-| `<leader>Ff` | Shown | Hidden | `.git`, `.jj` |
-| `<leader>Fg`, `<leader>Fw` | Hidden | Hidden | `.git`, `.jj` |
+| `<leader>fvf` | Shown | Hidden | `.git`, `.jj` |
+| `<leader>fvg`, `<leader>fvw` | Hidden | Hidden | `.git`, `.jj` |
 | Neo-tree | Shown | Shown | `.DS_Store`, `thumbs.db`, `node_modules` |
 
 To find a generated file, use `<leader>fa`. It includes ignored files for one
@@ -210,12 +218,19 @@ display costs remain separate from matching.
 
 ### Moving from fzf-lua
 
-All nine `<leader>F` shortcuts open Telescope. File and grep results show the
-filename first. Use `<leader>Fd` for current-buffer diagnostics and
-`<leader>fd` for the workspace. `<leader>fl` still resumes only the primary
-`<leader>fg` or `<leader>fw` search.
+The uppercase F prefix is free. After the leader, use these replacements.
 
-- In `<leader>Fb`, **Ctrl-x opens a horizontal split**. Use Ctrl-d or Alt-d
+| Previous keys | Current keys | Action |
+| --- | --- | --- |
+| `Ff` / `Fg` / `Fw` | `fvf` / `fvg` / `fvw` | Files, live grep and cursor word with filenames first |
+| `Fd` | `fD` | Current-buffer diagnostics. Use `fd` for the workspace. |
+| `Fb` / `Fr` | `fb` / `fr` | Buffers in this tab and recent files |
+| `Fh` / `Fk` / `Fs` | `fh` / `fk` / `fs` | Help tags, keymaps and document symbols |
+
+- Rename `search.fzf` to `search.alternate` when updating local settings.
+  `<leader>fl` resumes the last `<leader>fg` or `<leader>fw` search, even if
+  you used a filename-first search in between.
+- In `<leader>fb`, **Ctrl-x opens a horizontal split**. Use Ctrl-d or Alt-d
   to close selected buffers safely. F1 lists the active mappings.
 - Live grep sends the whole prompt to ripgrep as a regular expression.
   Replace the old `needle -- *.cpp` prompt with
@@ -261,11 +276,15 @@ leaves focus in the prompt and does not alter the query or selection. F1 again
 or the next picker action dismisses it. Long lists can be clipped by the native
 overlay on small terminals; this is a quick reference, not a scrollable manual.
 
-The results border advertises F1. Buffers pickers show the mark/close hints too:
-Tab/Shift-Tab mark or unmark a row and move; Ctrl-d or Alt-d closes the marked
-set, or the highlighted row when none is marked. Both picker modes use the same
-safe close action. Unsaved rows stay visible, including unlisted buffers owned
-by other tabs; successful closes preserve editor windows and refresh the list.
+In file, grep and buffer pickers, Tab toggles a mark and moves down.
+Shift-Tab toggles a mark and moves up. In file and grep results, Alt-q sends
+the marked rows to quickfix. Ctrl-q sends every result. Both open the list.
+Enter opens only the highlighted result.
+
+In `<leader>fb` and `<leader>fB`, Ctrl-d or Alt-d closes the marked buffers
+or the highlighted buffer if nothing is marked. Both picker modes use the same
+action. Unsaved rows stay visible, including unlisted buffers owned by other
+tabs. Successful closes preserve editor windows and refresh the list.
 
 `<leader>fB` explicitly shares these actions and hints with Scope's all-tabs
 picker while retaining its cross-tab Enter behavior and Ctrl-w action. This

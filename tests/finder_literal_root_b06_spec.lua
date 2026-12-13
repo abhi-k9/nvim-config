@@ -33,11 +33,11 @@ describe("finder mapping project roots", function()
   local function invoke(directory)
     Settings.configure({ search = { root = directory } })
     for _, key in ipairs(require("plugins.finder")[1].keys) do
-      if key[1]:match("^<leader>[fF][fgw]$") then key[2]() end
+      if key[1]:match("^<leader>fv?[fgw]$") then key[2]() end
     end
   end
 
-  it("keeps both key families from searching an expanded sibling", function()
+  it("keeps both search profiles from searching an expanded sibling", function()
     invoke(root .. "/$B06_PROJECT")
     assert.same({}, opened)
     assert.equals(6, #notices)

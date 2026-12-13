@@ -24,10 +24,12 @@ F1 shows the keys for that view. In Mason and grug-far, use `g?`. Open
 
 | Task | Keys |
 | --- | --- |
-| Find files / grep project text | `<leader>ff` / `<leader>fg` (grep needs ripgrep) |
+| Find files / grep project text / grep the cursor word | `<leader>ff` / `<leader>fg` / `<leader>fw` (grep needs ripgrep) |
+| Show filenames first with [alternate exclusions](../configuration/search-session-configuration.md#roots-and-visibility) | `<leader>fvf` / `<leader>fvg` / `<leader>fvw` |
+| Find diagnostics in the workspace / current buffer | `<leader>fd` / `<leader>fD` |
 | [Search within a named scope](#scope-a-large-project) | `:ScoperFind` / `:ScoperGrep` |
 | Find a Git-ignored file such as `build/compile_commands.json` | `<leader>fa` includes ignored files for this search. The configured root, hidden-file setting, and directory exclusions still apply. |
-| Resume the last Telescope grep or word search | `<leader>fl` restores the query and selected row. A new project, scope or grep root opens a fresh live grep. |
+| Resume the last `<leader>fg` or `<leader>fw` search | `<leader>fl` restores the query and selected row. A new project, scope or grep root opens a fresh live grep. |
 | Recent files / buffers in this tab / buffers in all tabs | `<leader>fr` / `<leader>fb` / `<leader>fB` |
 | Visit, move or share buffers across tabs | `<leader>bo` opens the [overview](../configuration/editing-ui-configuration.md#tab-and-buffer-overview). Press `?` for help. |
 | Toggle the file tree / reveal the current file | `<leader>e` / `<leader>E` |

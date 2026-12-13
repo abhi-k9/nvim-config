@@ -28,10 +28,14 @@ end
 function M.visibility(backend, kind, search)
   search = search or M.snapshot()
   local overrides = search[backend]
+  -- Migrate one field at a time. A new false or empty list must still
+  -- override a legacy setting, and neither profile changes the other.
   local function policy(name, default)
     local value, path = search[name], "search." .. name
     if type(overrides) == "table" and overrides[name] ~= nil then
       value, path = overrides[name], "search." .. backend .. "." .. name
+    elseif backend == "alternate" and type(search.fzf) == "table" and search.fzf[name] ~= nil then
+      value, path = search.fzf[name], "search.fzf." .. name
     end
     if value == nil then return default end
     -- JSON null and the string "false" are both truthy in Lua. Never let
@@ -122,8 +126,6 @@ function M.find_command(policy, telescope_kind)
   end
 end
 
--- "fzf" remains the settings key for <leader>F searches. Both profiles
--- now pass argv tokens directly to Telescope, including literal exclusions.
 function M.telescope_options(kind, include_ignored, search, profile)
   search = search or M.snapshot()
   local policy = M.visibility(profile or "telescope", kind, search)

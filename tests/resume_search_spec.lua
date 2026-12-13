@@ -45,7 +45,7 @@ describe("resume Telescope grep", function()
     assert.equals(selected, vim.fn.line("."))
     run("<leader>ff")
     close()
-    local alternate = run("<leader>Fg")
+    local alternate = run("<leader>fvg")
     alternate:set_prompt("three")
     assert(vim.wait(3000, function()
       return alternate.manager and alternate.manager:num_results() == 1

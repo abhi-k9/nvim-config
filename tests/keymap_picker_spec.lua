@@ -60,6 +60,21 @@ describe("keymap search", function()
     end)
   end)
 
+  it("lists each alternate action once and finds its live mapping", function()
+    local lines = require("config.keymap_picker").help_lines()
+    for _, key in ipairs({ "fvf", "fvg", "fvw", "fD" }) do
+      local count = 0
+      for _, line in ipairs(lines) do
+        if line:find("  <leader>" .. key .. "  ", 1, true) then count = count + 1 end
+      end
+      assert.equals(1, count, key)
+    end
+    open()
+    find("<leader>fvg", function(map)
+      return map.mode == "n" and map.desc == "Live grep (filename first)"
+    end)
+  end)
+
   it("includes standalone punctuation and argument hints in the guide index", function()
     local lines = table.concat(require("config.keymap_picker").help_lines(), "\n")
     assert.is_truthy(lines:find("[Guide]  <leader>?  buffer-local keymaps", 1, true))

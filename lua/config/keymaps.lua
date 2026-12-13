@@ -6,7 +6,6 @@
 --
 -- Convention:
 --   <leader>f...  → find / files / fuzzy (telescope)
---   <leader>F...  → alternate Telescope searches and shortcuts
 --   <leader>g...  → git
 --   <leader>l...  → LSP / diagnostics
 --   <leader>c...  → code-level actions (format, treesitter swap/jump)

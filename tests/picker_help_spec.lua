@@ -122,7 +122,7 @@ describe("live picker help", function()
   it(
     "bulk-closes marked buffers while retaining unsaved rows, the picker and editor windows",
     function()
-      open("Fb")
+      open("fb")
       vim.bo[buffers[2]].modified = true
       local windows = {}
       for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do

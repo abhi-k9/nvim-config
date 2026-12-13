@@ -107,6 +107,11 @@ tab or attempt to open a deleted buffer.
 | Scoper remove/delete selectors | Telescope F1 or Normal-mode `g?` lists the controls. | Tab marks and Enter confirms. The plain fallback uses its `(done)` row. |
 | Code actions, `:ConfigHelp` and other `vim.ui.select` dialogs | The native numbered menu accepts a number followed by Enter. | Submit an empty answer to cancel. A custom selector may provide its own controls. |
 
+In file and grep results, Tab or Shift-Tab toggles a mark. Alt-q opens the
+marked rows in quickfix and Ctrl-q opens all results. Enter opens only the
+highlighted row. In the [buffer pickers](../configuration/search-session-configuration.md#context-help-and-buffer-actions),
+Ctrl-d or Alt-d closes marked buffers and skips unsaved edits.
+
 Telescope's native help is a compact, current-mode overlay. Long lists can be
 clipped on small terminals; use mapping/help search for a larger reference.
 An extension with its own title/layout can override the default F1 border hint.

@@ -39,13 +39,31 @@ describe("search and session policies", function()
 
   it("keeps backend defaults while honoring false and empty overrides", function()
     assert.same({ ".git", "node_modules" }, Search.visibility("telescope", "find").exclude_dirs)
-    assert.same({ ".git", ".jj" }, Search.visibility("fzf", "find").exclude_dirs)
+    assert.same({ ".git", ".jj" }, Search.visibility("alternate", "find").exclude_dirs)
     Settings.configure({
       search = { hidden = false, exclude_dirs = {}, explorer = { hidden = true } },
     })
     assert.is_false(Search.visibility("telescope", "find").hidden)
     assert.is_true(Search.visibility("explorer", "find").hidden)
-    assert.same({}, Search.visibility("fzf", "find").exclude_dirs)
+    assert.same({}, Search.visibility("alternate", "find").exclude_dirs)
+  end)
+
+  it("prefers explicit alternate settings and falls back per field", function()
+    Settings.configure({
+      search = {
+        hidden = true,
+        fzf = { hidden = true, exclude_dirs = { "old" }, follow_links = true },
+        alternate = { hidden = false, exclude_dirs = {} },
+      },
+    })
+    local alternate = Search.visibility("alternate", "find")
+    assert.is_false(alternate.hidden)
+    assert.same({}, alternate.exclude_dirs)
+    assert.is_true(alternate.follow_links)
+    local primary = Search.visibility("telescope", "find")
+    assert.is_true(primary.hidden)
+    assert.is_false(primary.follow_links)
+    assert.same({ ".git", "node_modules" }, primary.exclude_dirs)
   end)
 
   it("uses safe defaults for invalid JSON visibility flags and exclusion lists", function()
@@ -67,9 +85,9 @@ describe("search and session policies", function()
       root,
       { search = { fzf = { follow_links = "false", exclude_dirs = { bad = true } } } }
     )
-    local fzf = Search.visibility("fzf", "find")
-    assert.is_false(fzf.follow_links)
-    assert.same({ ".git", ".jj" }, fzf.exclude_dirs)
+    local alternate = Search.visibility("alternate", "find")
+    assert.is_false(alternate.follow_links)
+    assert.same({ ".git", ".jj" }, alternate.exclude_dirs)
   end)
 
   it("takes a single search settings snapshot per picker invocation", function()
@@ -216,7 +234,7 @@ describe("search and session policies", function()
       },
     })
 
-    for _, profile in ipairs({ "telescope", "fzf" }) do
+    for _, profile in ipairs({ "telescope", "alternate" }) do
       local grep = Search.telescope_options("grep", false, nil, profile)
       local argv = vim.list_extend({ "rg", "--files-with-matches" }, grep.additional_args())
       vim.list_extend(argv, { "--", "-needle", "." })

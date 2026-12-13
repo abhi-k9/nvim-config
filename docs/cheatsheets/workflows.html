@@ -93,7 +93,7 @@
     <tr class="divider"><td colspan="2">Open a file</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;ff</kbd></td><td>Fuzzy-find by name (Telescope)</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fg</kbd></td><td>Search inside files (live grep)</td></tr>
-    <tr><td><kbd class="blue">&lt;leader&gt;fl</kbd></td><td>Resume last Telescope grep (query and selected row); fresh live grep if project, scope or search root changed</td></tr>
+    <tr><td><kbd class="blue">&lt;leader&gt;fl</kbd></td><td>Resume the last <kbd>&lt;leader&gt;fg</kbd> or <kbd>&lt;leader&gt;fw</kbd> query and selected row. A project, scope or root change starts a fresh grep.</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fr</kbd></td><td>Recent files</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;e</kbd></td><td>Open neo-tree, browse</td></tr>
     <tr class="divider"><td colspan="2">Jump to a symbol</td></tr>
@@ -252,9 +252,9 @@
   <table class="wide">
     <tr><td colspan="4" class="note">
       Two different query languages, depending on what you're searching. <b>Finding files</b>
-      (<kbd class="sky">&lt;leader&gt;ff</kbd>, <kbd class="sky">&lt;leader&gt;Ff</kbd>, <code>:ScoperFind</code>)
+      (<kbd class="sky">&lt;leader&gt;ff</kbd>, <kbd class="sky">&lt;leader&gt;fvf</kbd>, <code>:ScoperFind</code>)
       matches <b>paths</b> with the fuzzy matcher, so operators go straight in the prompt.
-      <b>Grepping contents</b> (<kbd class="sky">&lt;leader&gt;fg</kbd>, <kbd class="sky">&lt;leader&gt;Fg</kbd>, <code>:ScoperGrep</code>)
+      <b>Grepping contents</b> (<kbd class="sky">&lt;leader&gt;fg</kbd>, <kbd class="sky">&lt;leader&gt;fvg</kbd>, <code>:ScoperGrep</code>)
       matches <b>line text</b> with ripgrep. Both shortcuts use the whole prompt as a regular expression.
     </td></tr>
 
@@ -279,7 +279,7 @@
       Space = AND. <code>|</code> = OR (needs spaces around it: <code>a$ | b$</code>). <code>!</code> = exclude (exact substring).
       Unanchored terms can match directory names too; prefix/suffix anchors depend on the backend's match text.
       These examples assume the matcher sees the original path. Telescope needs the optional fzf-native extension for this syntax; its Lua fallback does not promise the same operators. Scoper follows its selected backend; native <code>:find</code> uses Vim patterns.
-      The filename-first display in <code>&lt;leader&gt;Ff</code> keeps the original match path.
+      The filename-first display in <code>&lt;leader&gt;fvf</code> keeps the original match path.
     </td></tr>
 
     <tr class="divider"><td colspan="4">Live grep — type the regex in the prompt</td></tr>
@@ -311,7 +311,7 @@
     </tr>
     <tr>
       <td colspan="2"><b>Alternate exclusions</b></td>
-      <td colspan="2">Set <code>search.fzf.exclude_dirs</code> in <code>local.lua</code> for the uppercase F file and grep shortcuts.</td>
+      <td colspan="2">Set <code>search.alternate.exclude_dirs</code> in <code>local.lua</code> for <kbd>&lt;leader&gt;fvf</kbd>, <kbd>&lt;leader&gt;fvg</kbd> and <kbd>&lt;leader&gt;fvw</kbd>.</td>
     </tr>
     <tr>
       <td colspan="2"><b>Scope-wide</b></td>
@@ -445,7 +445,7 @@
       <td>Picker paths truncated</td>
       <td>Some Telescope picker entry makers do not use the usual <code>path_display</code>. In insert-mode file/buffer pickers, <kbd>&lt;C-y&gt;</kbd> copies the selected entry's resolved path (or URI) and notifies without closing. Non-file entries are ignored; clipboard access needs a working provider.</td>
       <td>Need filenames first</td>
-      <td>Use <kbd>&lt;leader&gt;Ff</kbd> or <kbd>&lt;leader&gt;Fg</kbd>. Their default exclusions differ from the lowercase shortcuts.</td>
+      <td>Use <kbd>&lt;leader&gt;fvf</kbd> or <kbd>&lt;leader&gt;fvg</kbd>. These searches exclude <code>.git</code> and <code>.jj</code> by default.</td>
     </tr>
     <tr>
       <td>Swap-file prompt every time you open a file</td>

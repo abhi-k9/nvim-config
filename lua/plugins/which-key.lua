@@ -83,6 +83,8 @@ return {
         { " %(first thread; no picker%)$", " first thread" },
         { " %(VS F%d+%)$", "" },
         { "word under cursor", "cursor word" },
+        -- The fv group already identifies the filename-first profile.
+        { " %(filename first%)$", "" },
         { "^Previous ", "Prev " },
         -- Keep action names intact in help and search. These substitutions
         -- apply only to the rendered cells, including two-column layouts.
@@ -125,7 +127,7 @@ return {
       },
       { "<leader>d", group = "debug" },
       { "<leader>f", group = "find" },
-      { "<leader>F", group = "Find (alternate)" },
+      { "<leader>fv", group = "filename first" },
       { "<leader>g", group = "git / review" },
       { "<leader>l", group = "lsp" },
       { "<leader>s", group = "search/replace" },

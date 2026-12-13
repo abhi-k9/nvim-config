@@ -138,8 +138,9 @@ then select a destination and press Enter. Moving a tab's only listed
 buffer shares it to keep the source usable. Press Esc to cancel, `r` to
 refresh, `?` for help or `q` to close.
 
-Use either Telescope shortcut, `<leader>fb` or `<leader>Fb`, for the current
-list and `<leader>fB` for cross-tab search. In the latter, Enter follows
+Use `<leader>fb` for this tab’s buffers and `<leader>fB` for all tabs.
+In either picker, press Tab to mark buffers and Ctrl-d or Alt-d to close them.
+Unsaved buffers stay open. In the all-tabs picker, Enter follows
 the owner and Ctrl-W opens the file here too. The overview and its mapping
 are disabled in `sessions.global_buffers` mode.
 

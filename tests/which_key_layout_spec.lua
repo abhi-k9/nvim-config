@@ -26,10 +26,12 @@ describe("which-key popup labels", function()
         gi = { "Review staged vs HEAD", "Review staged vs HEAD" },
         gf = { "Compare file with revision", "Compare file with revision" },
         gm = { "Review HEAD from merge base", "Review HEAD from merge base" },
+        fD = { "Diagnostics (current buffer)", "Diagnostics (current buffer)" },
+        fvw = { "Grep cursor word", "Grep word under cursor (filename first)" },
         fk = { "Search keymaps", "Search keymaps by key or action" },
       }) do
         popup = nil
-        require("which-key").show({ mode = "n", keys = "<leader>" .. key:sub(1, 1) })
+        require("which-key").show({ mode = "n", keys = "<leader>" .. key:sub(1, -2) })
         assert.is_truthy(popup and popup:find(labels[1], 1, true), key)
         assert.is_nil(popup:find("…", 1, true), key)
         assert.equals(labels[2], vim.fn.maparg("<leader>" .. key, "n", false, true).desc)

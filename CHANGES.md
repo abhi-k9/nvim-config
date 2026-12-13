@@ -10,9 +10,12 @@ that a later change undid is marked *(Reverted in …)* where it appears.
 
 ### Changed
 
-- Both `<leader>f` and `<leader>F` now use Telescope. The uppercase searches
-  retain `search.fzf` settings and show filenames first. In `<leader>Fb`,
-  Ctrl-x opens a split. Use Ctrl-d or Alt-d to close selected buffers.
+- Consolidated the finder shortcuts under `<leader>f`. The former uppercase
+  prefix is free. Use `<leader>fvf`, `<leader>fvg` and `<leader>fvw` for
+  filename-first searches and `<leader>fD` for current-buffer diagnostics.
+  `search.alternate` accepts the same settings as the legacy `search.fzf`.
+- In `<leader>fb` and `<leader>fB`, Ctrl-x opens a split. Ctrl-d or Alt-d
+  closes marked buffers and skips unsaved edits.
 - Removed fzf-lua and its external executable requirement. The optional
   compiled Telescope sorter stays. Neovim handles numbered selection menus
   unless you install your own provider. See the [migration guide](docs/configuration/search-session-configuration.md#moving-from-fzf-lua)

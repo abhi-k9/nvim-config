@@ -459,17 +459,16 @@
     <tr><td><code>:Telescope resume</code></td><td>Reopen last picker</td></tr>
     <tr><td colspan="2" class="note">The optional native sorter builds with a C toolchain and Make or CMake.
       Without it Telescope uses its Lua sorter. Neither requires the <code>fzf</code> executable.</td></tr>
-    <tr><td colspan="2" class="note">Both <kbd>&lt;leader&gt;f</kbd> and <kbd>&lt;leader&gt;F</kbd> load Telescope on demand.
+    <tr><td colspan="2" class="note">Use <kbd>&lt;leader&gt;f</kbd> for Telescope and <kbd>&lt;leader&gt;fv</kbd> for filename-first searches.
       Neovim handles numbered selection dialogs unless you supply a provider.</td></tr>
     <tr class="divider"><td colspan="2">Inside a Telescope picker (insert mode)</td></tr>
     <tr><td><kbd>&lt;C-j&gt;</kbd> / <kbd>&lt;C-k&gt;</kbd></td><td>Next / previous result</td></tr>
-    <tr><td><kbd>&lt;C-q&gt;</kbd></td><td>Send all results to quickfix + open</td></tr>
+    <tr><td><kbd>&lt;Tab&gt;</kbd> / <kbd>&lt;S-Tab&gt;</kbd></td><td>Toggle a mark and move down / up</td></tr>
+    <tr><td><kbd>&lt;M-q&gt;</kbd> / <kbd>&lt;C-q&gt;</kbd></td><td>Open marked rows / all results in quickfix</td></tr>
     <tr><td><kbd>&lt;C-y&gt;</kbd></td><td>Yank highlighted entry's full path to clipboard &amp; show via notify <span class="note">non-closing — peek without leaving picker</span></td></tr>
-    <tr><td><kbd>&lt;C-d&gt;</kbd></td><td>Close buffer <span class="note">buffers picker only; disk file stays</span></td></tr>
+    <tr><td><kbd>&lt;C-d&gt;</kbd> / <kbd>&lt;M-d&gt;</kbd></td><td>In buffer pickers, close marked buffers or the highlighted buffer. Unsaved edits stay open.</td></tr>
     <tr><td><kbd>&lt;Esc&gt;</kbd></td><td>Close picker (single press, no normal mode dance)</td></tr>
-    <tr class="divider"><td colspan="2">Alternate shortcuts</td></tr>
-    <tr><td colspan="2" class="note">Uppercase F searches put filenames first.
-      <kbd>&lt;leader&gt;Fd</kbd> shows current-buffer diagnostics. Use <kbd>&lt;leader&gt;fd</kbd> for the workspace.
+    <tr><td colspan="2" class="note">Use <kbd>&lt;leader&gt;fd</kbd> for workspace diagnostics or <kbd>&lt;leader&gt;fD</kbd> for the current buffer.
       See the <a href="../configuration/search-session-configuration.md#moving-from-fzf-lua">migration guide</a> for changed keys and grep globs.</td></tr>
   </table>
 </div>
@@ -545,8 +544,7 @@
     <tr><td colspan="2" class="note"><strong>Scrolling</strong> — bufferline auto-scrolls to keep the active tab
       visible. Press <kbd>&lt;S-l&gt;</kbd> / <kbd>&lt;S-h&gt;</kbd> to cycle through, or
       <kbd>&lt;leader&gt;bj</kbd> to letter-pick. There's no mouse-wheel scroll on the tab bar itself.</td></tr>
-    <tr><td colspan="2" class="note"><strong>Per-tab buffers</strong> — <kbd>&lt;leader&gt;fb</kbd> and
-      <kbd>&lt;leader&gt;Fb</kbd> list this tab's buffers. <kbd>&lt;leader&gt;fB</kbd> searches all tabs.
+    <tr><td colspan="2" class="note"><strong>Per-tab buffers</strong> — <kbd>&lt;leader&gt;fb</kbd> lists this tab's buffers. <kbd>&lt;leader&gt;fB</kbd> searches all tabs.
       In tab-local mode <kbd>&lt;leader&gt;bo</kbd> opens <code>:ScopeList!</code>. Enter visits a file, <kbd>m</kbd> moves it,
       <kbd>c</kbd> shares edits with another tab. Pick a destination with Enter. <kbd>?</kbd> shows help.
       <code>+</code> means modified, <code>=</code> shared and <code>h</code> hidden here.
