@@ -16,7 +16,7 @@ that a later change undid is marked *(Reverted in …)* where it appears.
 
 ### Changed
 
-- Updated Toggleterm to `45974681bb8122c18e3a82470649b4ff04cbe99b`.
+- Updated Toggleterm to `2fc7121e231fdeea4108b445ce63da2fec6fc217`.
   The fork now supplies the lazy command definitions. LazyGit uses direct
   arguments and has a name in the helper list.
 - Use `<leader>tp` for project shells and `<leader>tm` to manage terminals.
