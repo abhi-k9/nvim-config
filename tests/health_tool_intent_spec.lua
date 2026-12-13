@@ -25,6 +25,9 @@ describe("health reports effective tool intent", function()
         ["nvim-treesitter"] = { opts = { parsers = {} } },
       },
     }
+    for name, spec in pairs(package.loaded["lazy.core.config"].plugins) do
+      spec.name = name
+    end
     package.loaded["lazy.core.plugin"] = {
       values = function(plugin)
         return plugin.opts

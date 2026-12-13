@@ -15,10 +15,8 @@ local function check()
     out[#out + 1] = ("missing %s %s"):format(kind, name)
   end
 
-  local Config = require("lazy.core.config")
-
-  for name, p in pairs(Config.plugins) do
-    if not p._.installed then missing("plugin", name) end
+  for _, name in ipairs(require("config.plugin_spec").missing()) do
+    missing("plugin", name)
   end
 
   -- Use the same merged options as startup and health, before host tool

@@ -32,7 +32,7 @@ local function register_save_policy(plugin)
   local function custom_save()
     -- Check the merged options, including local plugin overrides. Resolving
     -- them only on opt-in or toggle keeps the default write path lazy.
-    local opts = require("lazy.core.plugin").values(plugin, "opts", false)
+    local opts = require("config.plugin_spec").options(plugin)
     return opts.format_on_save ~= nil or opts.format_after_save ~= nil
   end
 

@@ -125,13 +125,7 @@ function M.packages(servers, packages, mapping)
 end
 
 function M.resolved()
-  local ok, config = pcall(require, "lazy.core.config")
-  if not ok then return { servers = {}, packages = {}, parsers = {} } end
-  local plugin = require("lazy.core.plugin")
-  local function opts(name)
-    local p = (config.plugins or {})[name]
-    return p and plugin.values(p, "opts", false) or {}
-  end
+  local opts = require("config.plugin_spec").options
   return {
     servers = opts("mason-lspconfig.nvim").ensure_installed or {},
     packages = opts("mason-tool-installer.nvim").ensure_installed or {},
@@ -203,9 +197,7 @@ function M.server_selected(name)
   if require("config.settings").get("lsp.servers." .. name) == false then return false end
   local entries = require("config.settings").get("tools.servers")
   if entries == nil then
-    local ok, config = pcall(require, "lazy.core.config")
-    local p = ok and config.plugins["mason-lspconfig.nvim"]
-    entries = p and require("lazy.core.plugin").values(p, "opts", false).ensure_installed
+    entries = require("config.plugin_spec").options("mason-lspconfig.nvim").ensure_installed
       or { "pyright", "ruff" }
   end
   for _, entry in ipairs(entries) do

@@ -30,10 +30,7 @@ local function opener()
 end
 
 function M.status()
-  local lazy = package.loaded["lazy.core.config"]
-  local plugin = type(lazy) == "table"
-    and type(lazy.plugins) == "table"
-    and lazy.plugins["snacks.nvim"]
+  local plugin = require("config.plugin_spec").find("snacks.nvim")
   local renderer = type(package.loaded.snacks) == "table"
     or type(plugin) == "table"
       and type(plugin.dir) == "string"
