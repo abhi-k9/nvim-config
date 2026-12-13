@@ -53,8 +53,9 @@ Fidget displays a static progress marker during the lifecycle checks.
 
 A small MessagePack client [attaches a Neovim UI over RPC](https://github.com/neovim/neovim/blob/v0.13.0/runtime/doc/api.txt#L3788), consuming redraw
 events without a physical terminal. Checks exercise startup, a literal filename,
-Telescope buffer search, Neo-tree source switching, the real scope.nvim session
-bridge, Bufferline diagnostic counts, and DAP panel open/close with sidebar width
+Telescope filtering of two named buffers and focus after cancellation,
+Neo-tree source switching, the real scope.nvim session bridge, cached
+Bufferline diagnostic counts across restore and wipeout, and DAP panel open/close with sidebar width
 preservation. On Windows the horizontal terminal mapping also starts `cmd.exe`
 in a directory containing spaces, brackets and an ampersand. The check sends
 a command, verifies the reported directory and waits for shell exit to return
@@ -111,7 +112,10 @@ event and callback counts at both boundaries so other growth remains visible.
 On 0.13.0 the same 25-cycle fixture recorded 150 additional entries in the
 `matchparen` group and no ungrouped growth. DAP UI control handlers stayed at
 four. The bundled Lua implementation registers its one-shot `SafeState`
-callback in that group. [Neovim matchparen](https://github.com/neovim/neovim/blob/v0.13.0/runtime/lua/nvim/matchparen.lua#L54)
+callback in that group. Compare the loop count with
+`matchparen_after_safe_state` in the JSON report. In the 25-cycle Linux run,
+60 registrations grew to 210 and fell to 10 after the simulated idle event.
+[Neovim matchparen](https://github.com/neovim/neovim/blob/v0.13.0/runtime/lua/nvim/matchparen.lua#L54)
 
 ## Automatic checks: execution bounds and failure visibility
 

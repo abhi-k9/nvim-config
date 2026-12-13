@@ -66,6 +66,19 @@ describe("Bufferline fork options", function()
     assert.is_nil(package.loaded["config.bufferline_diagnostics"])
   end)
 
+  it("reconciles a silent diagnostic change when a session reuses a buffer", function()
+    line.setup(plugin.opts())
+    local opts = require("bufferline.config").get().options
+    vim.diagnostic.set(namespace, buffer, { { lnum = 0, col = 0, message = "before" } })
+    assert.equals(1, diagnostics.get(opts)[buffer].count)
+    -- A session loader can suppress DiagnosticChanged and OptionSet together.
+    -- Neither switching buffer IDs nor a normal redraw should mask this case.
+    vim.cmd(("noautocmd lua vim.diagnostic.reset(%d, %d)"):format(namespace, buffer))
+    assert.same({}, vim.diagnostic.get(buffer, { namespace = namespace }))
+    vim.api.nvim_exec_autocmds("SessionLoadPost", {})
+    assert.equals(0, diagnostics.get(opts)[buffer].count)
+  end)
+
   it("keeps the existing cache opt-out setting and cleans up on repeated setup", function()
     line.setup(plugin.opts())
     diagnostics.get(plugin.opts().options)

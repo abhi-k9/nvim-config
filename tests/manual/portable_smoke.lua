@@ -175,26 +175,42 @@ local session = require("config.session")
 session.save_scopes()
 assert(session.restore_scopes(), "real scope.nvim session bridge failed")
 
--- Open the real picker and enter a query, without requiring fd/rg or a native
--- sorter. Terminal keystroke encoding and visual rendering remain manual checks.
+-- A single open file would still be selected if Telescope ignored the
+-- query. Wait for both candidates, then for a new, filtered result set.
+local other_file = vim.api.nvim_create_buf(true, false)
+vim.api.nvim_buf_set_name(other_file, vim.fn.getcwd() .. "/unrelated.txt")
 require("telescope.builtin").buffers({ previewer = false })
 local prompt = vim.api.nvim_get_current_buf()
 local picker = require("telescope.actions.state").get_current_picker(prompt)
+local function contains(buf)
+  if not picker.manager then return false end
+  for i = 1, picker.manager:num_results() do
+    if picker.manager:get_entry(i).bufnr == buf then return true end
+  end
+  return false
+end
+assert(
+  vim.wait(2000, function()
+    return contains(source) and contains(other_file)
+  end, 10),
+  "buffer picker omitted a listed buffer"
+)
+local initial = picker.manager
+picker:set_prompt("sample")
+assert(
+  vim.wait(2000, function()
+    return picker.manager ~= initial and contains(source) and not contains(other_file)
+  end, 10),
+  "buffer picker did not filter the query"
+)
+require("telescope.actions").close(prompt)
 assert(
   vim.wait(1500, function()
-    return picker.manager and picker.manager:num_results() > 0
+    return vim.api.nvim_get_current_win() == source_win and vim.api.nvim_get_current_buf() == source
   end, 10),
-  "buffer picker did not produce results"
+  "canceling the picker did not restore the editor"
 )
-picker:set_prompt("sample")
-vim.wait(100, function()
-  return false
-end, 10)
-require("telescope.actions").close(prompt)
-vim.wait(100, function()
-  return false
-end, 10)
-vim.api.nvim_set_current_win(source_win)
+vim.api.nvim_buf_delete(other_file, { force = true })
 
 local explorer = require("neo-tree.command")
 explorer.execute({
@@ -228,6 +244,10 @@ assert(vim.api.nvim_get_current_win() == source_win, "selection did not restore 
 assert(vim.api.nvim_win_get_buf(side) == sidebar_buf, "selection replaced Neo-tree")
 local width = vim.api.nvim_win_get_width(side)
 local ui, summaries = require("dapui"), require("bufferline.diagnostics")
+-- Passing only diagnostics = "nvim_lsp" selects the fork's uncached scan.
+-- Read the live host options so these cycles exercise the shipped cache.
+local options = require("bufferline.config").get().options
+assert(options.diagnostics == "nvim_lsp" and options.diagnostics_cache, "diagnostic cache disabled")
 local namespace = vim.api.nvim_create_namespace("portable-smoke")
 vim.diagnostic.config({ virtual_text = false, signs = false, underline = false })
 local function drain()
@@ -262,9 +282,9 @@ local function cycle()
     diagnostics[index] = { lnum = 0, col = 0, message = "check " .. index, severity = 2 }
   end
   vim.diagnostic.set(namespace, buffer, diagnostics)
-  assert(summaries.get({ diagnostics = "nvim_lsp" })[buffer].count == 200)
+  assert(summaries.get(options)[buffer].count == 200)
   for _ = 1, 20 do
-    assert(summaries.get({ diagnostics = "nvim_lsp" })[buffer].count == 200)
+    assert(summaries.get(options)[buffer].count == 200)
   end
   ui.open()
   drain()
@@ -274,8 +294,9 @@ local function cycle()
   assert(vim.api.nvim_win_get_width(side) == width, "sidebar width drift")
   session.save_scopes()
   assert(session.restore_scopes())
+  assert(summaries.get(options)[buffer].count == 200, "scope restore lost diagnostics")
   vim.api.nvim_buf_delete(buffer, { force = true })
-  assert(summaries.get({ diagnostics = "nvim_lsp" })[buffer].count == 0, "stale diagnostic count")
+  assert(summaries.get(options)[buffer].count == 0, "stale diagnostic count")
 end
 -- Warm lazy resources before comparing lifecycle counts, including async UI work.
 cycle()
@@ -370,8 +391,12 @@ sample("after_close")
 -- to distinguish one-shot callbacks from registrations surviving that event.
 vim.api.nvim_exec_autocmds("SafeState", {})
 sample("after_safe_state")
+-- Neovim 0.13 groups its one-shot callbacks. Ungrouped samples alone
+-- cannot tell whether the callbacks observed during the loop survived.
+local idle = resources()
 return {
   terminal_cycles = terminal_cycles,
+  matchparen_after_safe_state = idle.groups.matchparen or 0,
   ungrouped_growth = checkpoints,
   phase = phase,
   cycles = cycles,

@@ -121,10 +121,15 @@ local report = {
 }
 -- Count calls separately so instrumentation cannot distort the timed runs.
 if kind == "native" or kind == "cached" then
-  -- Only this probe temporarily replaces and restores the two diagnostic functions.
+  -- Dense redraws can use count() without fetching the records via get().
+  -- Report both so a zero get() count cannot hide a full uncached scan.
   -- luacheck: push ignore 122
-  local get, enabled = vim.diagnostic.get, vim.diagnostic.is_enabled
-  local reads, checks = 0, 0
+  local get, enabled, tally = vim.diagnostic.get, vim.diagnostic.is_enabled, vim.diagnostic.count
+  local reads, checks, counts = 0, 0, 0
+  vim.diagnostic.count = function(...)
+    counts = counts + 1
+    return tally(...)
+  end
   vim.diagnostic.get = function(...)
     reads = reads + 1
     return get(...)
@@ -134,12 +139,17 @@ if kind == "native" or kind == "cached" then
     return enabled(...)
   end
   local ok, err = pcall(redraw)
-  vim.diagnostic.get, vim.diagnostic.is_enabled = get, enabled
+  vim.diagnostic.get, vim.diagnostic.is_enabled, vim.diagnostic.count = get, enabled, tally
   -- luacheck: pop
   assert(ok, tostring(err))
-  report.diagnostic_reads, report.enabled_checks = reads, checks
-end
-if kind == "native" then
+  report.diagnostic_reads, report.enabled_checks, report.count_calls = reads, checks, counts
+
+  local opts = require("bufferline.config").get().options
+  assert(opts.diagnostics_cache == (kind == "cached"))
+  local summaries = require("bufferline.diagnostics").get(opts)
+  for _, buf in ipairs(buffers) do
+    assert(summaries[buf].count == #diags, "wrong Bufferline summary for " .. buf)
+  end
   local g = require("bufferline.groups")
   local a, b = buffers[1], buffers[2]
   vim.api.nvim_buf_set_name(a, root .. "/comma,name.txt")
