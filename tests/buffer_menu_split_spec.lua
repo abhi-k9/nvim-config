@@ -31,6 +31,32 @@ describe("buffer menu split placement", function()
       original_equalalways, original_splitright, original_splitbelow
   end)
 
+  it("routes mouse and picker navigation out of the focused sidebar", function()
+    local api = vim.api
+    local saved = vim.ui.select
+    local ok, err = pcall(function()
+      options.left_mouse_command(file)
+      assert.equals(editor, api.nvim_get_current_win())
+      assert.equals(scratch, api.nvim_win_get_buf(panel))
+      api.nvim_set_current_win(panel)
+      local called = false
+      vim.ui.select = function(items, _, choose)
+        for _, item in ipairs(items) do
+          if item.id == file then
+            called = true
+            return choose(item)
+          end
+        end
+      end
+      vim.cmd.BufferLineSelect()
+      assert.is_true(called)
+      assert.equals(editor, api.nvim_get_current_win())
+      assert.equals(scratch, api.nvim_win_get_buf(panel))
+    end)
+    vim.ui.select = saved
+    assert.is_true(ok, tostring(err))
+  end)
+
   it("keeps the filename suffix and last action reachable on a small screen", function()
     local columns, lines = vim.o.columns, vim.o.lines
     vim.o.columns, vim.o.lines = 40, 10
@@ -117,6 +143,30 @@ describe("buffer menu split placement", function()
     assert.is_function(pending)
     return pending
   end
+
+  it("cancels an older queued action without stealing a new menu's focus", function()
+    local pending = queued_action()
+    options.right_mouse_command(file, "cursor")
+    local menu = vim.api.nvim_get_current_win()
+    pending()
+    assert.equals(menu, vim.api.nvim_get_current_win())
+    assert.equals(3, #vim.api.nvim_tabpage_list_wins(fixture_tab))
+    vim.cmd.normal("q")
+  end)
+
+  it("uses the live close handler for a queued menu action", function()
+    local pending = queued_action("7")
+    local active = require("bufferline.config").get().options
+    local saved, called = active.close_command, nil
+    active.close_command = function(id)
+      called = id
+    end
+    local ok, err = pcall(pending)
+    active.close_command = saved
+    assert.is_true(ok, tostring(err))
+    assert.equals(file, called)
+    assert.is_true(vim.api.nvim_buf_is_valid(file))
+  end)
 
   it("copies the target's current filename if it was renamed while the menu was open", function()
     vim.api.nvim_buf_set_name(file, vim.fn.tempname() .. "/old.c")

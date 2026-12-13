@@ -31,6 +31,7 @@ F1 shows the keys for that view. In Mason and grug-far, use `g?`. Open
 | Recent files / buffers in this tab / buffers in all tabs | `<leader>fr` / `<leader>fb` / `<leader>fB` |
 | Visit, move or share buffers across tabs | `<leader>bo` opens the [overview](../configuration/editing-ui-configuration.md#tab-and-buffer-overview). Press `?` for help. |
 | Toggle the file tree / reveal the current file | `<leader>e` / `<leader>E` |
+| Select an off-screen buffer by name | `<leader>bs` or click a hidden count on the buffer line |
 | Switch the tree between open buffers and files | `<leader>be` |
 | Find references / symbols in this file / workspace symbols | `gr` / `<leader>fs` / `<leader>fS` |
 | Search jumps / edits in this file / edits across loaded files | `<leader>fj` / `<leader>fC` / `<leader>fE` |

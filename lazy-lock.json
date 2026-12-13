@@ -4,7 +4,7 @@
   "auto-session": { "branch": "main", "commit": "02a5588f677970a9bc784115c62bef9e5855499b" },
   "blink.cmp": { "branch": "main", "commit": "78336bc89ee5365633bcf754d93df01678b5c08f" },
   "blink.indent": { "branch": "main", "commit": "2e9c9768affeaf3a48b2dc329eb59763012f79f6" },
-  "bufferline.nvim": { "branch": "main", "commit": "f24204ca30b2a2179be2ec73530968eb788a6ddd" },
+  "bufferline.nvim": { "branch": "main", "commit": "05ec8c18828c56ef385cf8e491a5087678c85df8" },
   "catppuccin": { "branch": "main", "commit": "edefef779ab08ce1a4a404713e3012b0d202bd35" },
   "conform.nvim": { "branch": "master", "commit": "a4938f667f36de219b97becb363c6d2296150ef2" },
   "diffview-plus.nvim": { "branch": "main", "commit": "fc4438ab0be5a9c0f7d7e739be065a6ba73e0d39" },

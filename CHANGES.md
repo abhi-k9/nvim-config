@@ -16,6 +16,29 @@ that a later change undid is marked *(Reverted in …)* where it appears.
   recovery hints. Neo-tree reuses file decisions until the scope changes.
 - Verify filtered rows and client reuse across native clangd build switches.
 
+## 2026-12-13 — Buffer navigation, focus and redraw costs
+
+### Changed
+
+- Updated both Bufferline pins to `05ec8c18828c56ef385cf8e491a5087678c85df8`.
+  The renderer measures entries before building visible click regions.
+  Native diagnostics check availability once per buffer and source.
+- Press `<leader>bs` or click a hidden count to select by name, including
+  clipped entries. Letter picks use visible targets. Only the diagnostic
+  badge takes the severity color. The icon-free profile uses plain arrows.
+
+### Fixed
+
+- Picker results and left-clicks open files in an editor window while
+  preserving a focused Neo-tree or floating preview. Menu pinning uses
+  the target ID directly. A new menu cancels an older queued action.
+- Close-unpinned reads the live scope before a pending redraw. It retains
+  the fast batch path for the standard policy and respects custom handlers.
+
+### Docs
+
+- Updated the keymap index, help, printable guides and UI configuration notes.
+
 ## 2026-12-13 — Tab overview and Scope session integration
 
 ### Changed

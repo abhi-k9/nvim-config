@@ -128,9 +128,7 @@ describe("buffer deletion keeps windows", function()
     vim.cmd("vsplit " .. write(dir .. "/d.txt", { "d" }))
     local d = vim.api.nvim_get_current_buf()
     vim.api.nvim_buf_set_lines(d, 0, 0, false, { "unsaved edit" })
-    -- Headless Neovim never draws the tabline, and bufferline only learns
-    -- its elements while rendering it.
-    vim.api.nvim_eval_statusline(vim.o.tabline, { use_tabline = true })
+    -- No redraw here. The mapping requests a live snapshot from the fork.
     local rhs
     for _, k in pairs(require("lazy.core.config").plugins["bufferline.nvim"]._.handlers.keys or {}) do
       if k.lhs == "<leader>bP" then rhs = k.rhs end

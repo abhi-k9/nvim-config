@@ -12,7 +12,8 @@ describe("Bufferline inspection boundary", function()
       buffers[#buffers + 1], elements[#elements + 1] = buf, { id = buf }
     end
     line = {
-      get_elements = function()
+      get_elements = function(opts)
+        assert.is_true(opts.refresh)
         return { mode = "buffers", elements = elements }
       end,
     }
@@ -69,6 +70,23 @@ describe("Bufferline inspection boundary", function()
     assert.is_nil(boundary.unpinned_buffers())
     line.get_elements = nil
     assert.is_nil(boundary.unpinned_buffers())
+  end)
+
+  it("honors a replaced batch policy and stops on failure", function()
+    local options = require("bufferline.config").get().options
+    local saved, calls = options.close_command, {}
+    options.close_command = function() end
+    line.close = function(id)
+      calls[#calls + 1] = id
+      return false
+    end
+    local ok, err = pcall(boundary.close_unpinned)
+    options.close_command = saved
+    assert.is_true(ok, tostring(err))
+    assert.same({ buffers[1] }, calls)
+    for _, id in ipairs(buffers) do
+      assert.is_true(vim.api.nvim_buf_is_valid(id))
+    end
   end)
 
   it("uses shared deletion to preserve pinned and dirty buffers", function()

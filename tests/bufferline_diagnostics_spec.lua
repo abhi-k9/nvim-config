@@ -24,8 +24,29 @@ describe("Bufferline fork options", function()
 
   it("labels only the first nine jump targets after grouping", function()
     local label = plugin.opts().options.numbers
-    assert.equals("¹", label({ ordinal = 10, jump_position = 1 }))
+    assert.equals(
+      "¹",
+      label({
+        ordinal = 10,
+        jump_position = 1,
+        raise = function(n)
+          assert.equals(1, n)
+          return "¹"
+        end,
+      })
+    )
     assert.equals("", label({ ordinal = 1, jump_position = 10 }))
+  end)
+
+  it("retains the selected label and shows all four severity counts", function()
+    local opts = plugin.opts().options
+    assert.is_false(opts.diagnostics_highlight_name)
+    assert.is_true(opts.clickable_trunc_markers)
+    local icons = require("config.icons").diagnostics
+    assert.equals(
+      table.concat({ icons.error .. 4, icons.warn .. 3, icons.info .. 2, icons.hint .. 1 }, " "),
+      opts.diagnostics_indicator(10, "error", { error = 4, warning = 3, info = 2, hint = 1 })
+    )
   end)
 
   it("uses the native cache without replacing the plugin getter", function()

@@ -128,7 +128,22 @@ for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
   if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "neo-tree" then side = win end
 end
 assert(side and vim.wo[side].winfixwidth, "explorer fixed-width sidebar missing")
-vim.api.nvim_set_current_win(source_win)
+-- Select from a real Neo-tree window. The host must focus the editor
+-- without replacing the explorer or touching a different tab.
+local sidebar_buf = vim.api.nvim_win_get_buf(side)
+vim.api.nvim_set_current_win(side)
+local select = vim.ui.select
+vim.ui.select = function(items, _, choose)
+  for _, item in ipairs(items) do
+    if item.id == source then return choose(item) end
+  end
+  error("sample missing from the live buffer list")
+end
+local selected, selection_error = pcall(require("bufferline").select)
+vim.ui.select = select
+assert(selected, tostring(selection_error))
+assert(vim.api.nvim_get_current_win() == source_win, "selection did not restore editor focus")
+assert(vim.api.nvim_win_get_buf(side) == sidebar_buf, "selection replaced Neo-tree")
 local width = vim.api.nvim_win_get_width(side)
 local ui, summaries = require("dapui"), require("bufferline.diagnostics")
 local namespace = vim.api.nvim_create_namespace("portable-smoke")
