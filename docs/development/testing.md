@@ -30,8 +30,9 @@ backend opens the final script before the first write event.
 Run `tests/session_atomic_spec.lua` when updating auto-session. Setup captures
 the save callback, so the adapter must attach before command registration.
 The spec interrupts child editors through the Lua API, `:AutoSession save`
-and `<leader>wS`. It also checks competing writers, argument lists, destination
-changes, truncated restores and legacy name collisions. Compare hook order
+and `<leader>wS`. It also interrupts an extra-command write, replaces the
+layout while those commands are being staged and checks competing writers,
+argument lists, destination changes, truncated restores and legacy name collisions. Compare hook order
 and companion handling against the backend before retiring the adapter.
 
 Run `tests/session_delete_spec.lua` for command and Telescope deletion

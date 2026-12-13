@@ -434,8 +434,10 @@ The writer stages the script beside the destination, checks the generated
 header and closing command, then rechecks the destination before renaming.
 It refuses to replace a symlink, a non-regular file or a read-only file.
 A failed rename leaves the previous layout available. If two editors save
-the same name, the last successful rename wins. Optional companion files are
-written separately.
+the same name, the last successful layout rename wins. Extra commands
+are written to a private file and published only while that layout is
+current. Each file is replaced separately, so an interruption can leave
+a newer layout paired with older commands.
 
 Avoid naming two layouts `Layout` and `Layoutx`. Neovim automatically sources
 `Layoutx.vim` as extra commands for `Layout.vim`. The config blocks a save

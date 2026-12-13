@@ -137,7 +137,23 @@ describe("session replacement", function()
       end
       error("missing session mapping")
     end
+    if operation == "stop-extra" or operation == "fail-extra" or operation == "delay-extra" then
+      local write = vim.fn.writefile
+      vim.fn.writefile = function(lines, file, ...)
+        if lines[1] and lines[1]:match("^let g:SavedBy") then
+          -- A partial write to the live file would leave executable Vimscript.
+          assert(write({"let g:SavedBy = '"}, file, "b") == 0)
+          if operation == "fail-extra" then return -1 end
+          pause()
+        end
+        return write(lines, file, ...)
+      end
+    end
     local saved = session.save_session(name)
+    if operation == "fail-extra" or operation == "readonly-extra" then
+      assert(not saved and #events == 1 and #posts == 0)
+      return
+    end
     if operation == "fail" then assert(vim.deep_equal({"A","B","C"}, vim.fn.argv())) end
     if operation == "fail" or operation == "partial" or operation == "readonly" then
       assert(saved == false and vim.v.this_session == initial)
@@ -230,10 +246,55 @@ describe("session replacement", function()
     assert.same({ "Example.vim", "Examplex.vim" }, vim.fn.readdir(dir .. "/sessions"))
   end)
 
+  it("preserves complete extra commands when their writer is interrupted", function()
+    local extra = dir .. "/sessions/Examplex.vim"
+    local original = vim.fn.readfile(extra, "b")
+    pause_writer("stop-extra")
+    job:kill(9)
+    job:wait(5000)
+    job = nil
+    assert.same(original, vim.fn.readfile(extra, "b"))
+    -- The new layout has already been published. No lock should be held
+    -- while staging the companion, so a new save can repair the pair.
+    finish(spawn("replace"))
+    restored("C", "replace")
+  end)
+
+  it("cleans up after a failed extra-command write and preserves the previous file", function()
+    local extra = dir .. "/sessions/Examplex.vim"
+    local original = vim.fn.readfile(extra, "b")
+    finish(spawn("fail-extra"))
+    assert.same(original, vim.fn.readfile(extra, "b"))
+    assert.same({ "Example.vim", "Examplex.vim" }, vim.fn.readdir(dir .. "/sessions"))
+  end)
+
+  it("discards staged extra commands after another editor replaces the layout", function()
+    pause_writer("delay-extra")
+    finish(spawn("replace"))
+    vim.fn.writefile({ "go" }, dir .. "/go")
+    finish(job)
+    job = nil
+    restored("C", "replace")
+    assert.same({ "Example.vim", "Examplex.vim" }, vim.fn.readdir(dir .. "/sessions"))
+  end)
+
   it("rejects a partial script even when the editor command returned normally", function()
     finish(spawn("partial"))
     restored("A|B", "first")
   end)
+
+  if vim.fn.has("win32") == 0 then
+    it("keeps private extra-command permissions and refuses read-only targets", function()
+      local extra = dir .. "/sessions/Examplex.vim"
+      assert.equals(1, vim.fn.setfperm(extra, "rw-------"))
+      finish(spawn("replace"))
+      assert.equals("rw-------", vim.fn.getfperm(extra))
+      assert.equals(1, vim.fn.setfperm(extra, "r--------"))
+      local original = vim.fn.readfile(extra, "b")
+      finish(spawn("readonly-extra"))
+      assert.same(original, vim.fn.readfile(extra, "b"))
+    end)
+  end
 
   it("lets two writers finish independently, with the last rename winning", function()
     pause_writer()
