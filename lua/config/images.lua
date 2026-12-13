@@ -137,6 +137,7 @@ local function show(api, path, snapshot)
     title = "Image: " .. vim.fs.basename(path),
     filetype = "config-image",
     footer = " q / Esc: close | e: system viewer ",
+    short_footer = " q close  e system viewer ",
     actions = {
       e = {
         desc = "Open image in system viewer",

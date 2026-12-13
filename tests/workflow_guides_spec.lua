@@ -93,6 +93,25 @@ describe("in-editor workflow references", function()
     assert.is_true(vim.api.nvim_win_is_valid(view.win))
     vim.api.nvim_win_close(view.win, true)
   end)
+  it("keeps the close key and main actions visible in a narrow reader", function()
+    local columns = vim.o.columns
+    vim.o.columns = 32
+    local guide = require("config.guides").show("git")
+    local help = vim.api.nvim_win_get_config(guide.win)
+    guide.close()
+    local workspace = require("config.workspace").show()
+    local report = vim.api.nvim_win_get_config(workspace.win)
+    workspace.close()
+    vim.o.columns = columns
+    for _, config in ipairs({ help, report }) do
+      local footer = config.footer[1][1]
+      assert.is_true(vim.fn.strdisplaywidth(footer) <= config.width, footer)
+      assert.matches("q", footer)
+    end
+    assert.matches("b topics.*gf link", help.footer[1][1])
+    assert.matches("r refresh.*h guide", report.footer[1][1])
+    assert.equals(current, vim.api.nvim_get_current_win())
+  end)
   it("sizes short reports by wrapped screen rows up to the reader's height limit", function()
     local reader = require("config.readonly")
     local limit = math.max(1, math.floor((vim.o.lines - vim.o.cmdheight) * 0.8))

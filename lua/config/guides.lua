@@ -170,6 +170,7 @@ local function open(topic, previous, fragment)
     line = line,
     footer = topic[3] and " q / Esc: close | b: topics | gf: guide link | /: search "
       or " q / Esc: close | b: topics | /: search ",
+    short_footer = topic[3] and " q close  b topics  gf link " or " q close b topics / search ",
     actions = {
       b = {
         desc = "Choose another guide",
