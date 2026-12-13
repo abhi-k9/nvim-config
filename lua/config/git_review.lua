@@ -60,25 +60,81 @@ local function warn(text)
   vim.notify(text, vim.log.levels.WARN, { title = "Git review" })
 end
 
--- Let Diffview own its complete mappings. Detect them in this pane, including
--- a one-window merge layout where 'diff' alone is not a reliable indicator.
+-- Keep Diffview's complete Normal mappings. Match their callbacks, not a
+-- coincidentally named user mapping or 'diff' (off in the one-pane layout).
 local sides = { "<leader>cso", "<leader>cst", "<leader>csb" }
+local side_callbacks = {}
+function M.register_sides(mappings, overrides)
+  for _, map in ipairs(mappings) do
+    if map[1] == "n" and vim.list_contains(sides, map[2]) then
+      local lhs = vim.keycode(map[2])
+      side_callbacks[map[3]] = lhs
+      -- Diffview restores pre-existing local maps by their literal API lhs.
+      -- Spell the leader the same way and retain the chord in native help.
+      local opts = vim.tbl_extend("force", map[4], { desc = map[4].desc .. " (" .. map[2] .. ")" })
+      table.insert(overrides, { "n", map[2], false })
+      table.insert(overrides, { "n", lhs, map[3], opts })
+    end
+  end
+end
+
+function M.is_side(map)
+  -- maparg reports a local flag, nvim_buf_get_keymap reports the buffer id.
+  local lhs = side_callbacks[map.callback]
+  return lhs ~= nil and map.buffer ~= 0 and map.mode == "n" and map.lhsraw == lhs
+end
+
+local function side(lhs)
+  local map = vim.fn.maparg(lhs, "n", false, true)
+  if M.is_side(map) then return map end
+end
+
 function M.side_prefix()
   if not vim.t.git_review then return false end
   for _, lhs in ipairs(sides) do
-    if vim.fn.maparg(lhs, "n", false, true).buffer == 1 then return true end
+    if side(lhs) then return true end
   end
   return false
 end
 
--- Only a timed-out prefix reaches the shorter global mapping. Keep waiting
--- for a deliberate choice, otherwise a late "o" would start a new line.
+-- which-key normally replays the full chord. A tab switch during getchar
+-- could replay it in ordinary editing, swapping a parameter and inserting
+-- a line. Dynamic choices belong to one popup and never install mappings.
+function M.side_choices()
+  local choices = {}
+  if not vim.t.git_review then return choices end
+  local win, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
+  local tick = api.nvim_buf_get_changedtick(buf)
+  for _, lhs in ipairs(sides) do
+    local map = side(lhs)
+    if map then
+      local function choose()
+        if api.nvim_get_current_win() ~= win or api.nvim_get_current_buf() ~= buf then return end
+        if not vim.t.git_review or api.nvim_buf_get_changedtick(buf) ~= tick then return end
+        local current = side(lhs)
+        if current and current.callback == map.callback then map.callback() end
+      end
+      choices[#choices + 1] = { lhs:sub(-1), choose, desc = map.desc, buf = buf }
+    end
+  end
+  return choices
+end
+
 function M.show_sides()
   local ok, wk = pcall(require, "which-key")
-  if ok then
+  if ok and type(wk) == "table" and type(wk.show) == "function" then
     wk.show({ keys = "<leader>cs", mode = "n" })
-  else
-    warn("Use cso, cst or csb after the leader to replace the entire merge result.")
+    return
+  end
+  -- Without the popup a late o must not become Normal-mode open-line.
+  local choices = M.side_choices()
+  api.nvim_echo({ { "Replace entire file?  o OURS   t THEIRS   b BASE   Esc cancel" } }, false, {})
+  local read, key = pcall(vim.fn.getcharstr)
+  api.nvim_echo({}, false, {})
+  if read then
+    for _, choice in ipairs(choices) do
+      if choice[1] == key then return choice[2]() end
+    end
   end
 end
 
