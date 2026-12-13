@@ -40,7 +40,7 @@ local function save_review(callback, ev)
   if ev.event == "VimLeave" and path ~= "" then
     -- We emit SessionWritePost even at shutdown. The fallback has no
     -- generation to check and could resurrect a deleted review.
-    local root = vim.fs.normalize(config.root_dir, { plain = true })
+    local root = vim.fs.normalize(vim.fn.fnamemodify(config.root_dir, ":p"), { plain = true })
     if vim.fs.dirname(path) == root then return end
   end
   return callback(ev) -- Native :mksession outside the adapter.
@@ -69,9 +69,8 @@ function M.guard_diffview()
   end
 end
 
--- The backend logs hook errors and drops their results. During a save this
--- could publish a half-prepared layout or interpret missing data as a request
--- to remove the previous commands. Let the save boundary handle errors.
+-- The fork reports hook errors after running the entire list. Stop at the
+-- first exception so later hooks cannot act on a half-prepared layout.
 local function collect(cmds, name)
   local results = {}
   for _, cmd in ipairs(cmds or {}) do
@@ -92,7 +91,7 @@ local function companions(path, name, version)
       vim.cmd("wshada! " .. vim.fn.fnameescape(path .. ".shada"))
     end)
   end
-  local lines = lib.flatten_table_and_split_strings(collect(config.save_extra_cmds))
+  local lines = lib.flatten_table_and_split_strings(collect(config.save_extra_cmds, name))
   local data = config.save_extra_data and config.save_extra_data(name)
   if data then
     local literal = string.format("%q", data):gsub("\\\n", "\\n")
@@ -105,7 +104,8 @@ local function save(session, requested, opts, prepare_autosave)
   local dir = lib.validate_root_dir(session.get_root_dir())
   local name, manual = names(session, requested)
   local filename = lib.escape_session_name(name) .. ".vim"
-  local path = dir .. filename
+  -- Freeze relative roots before hooks can change the working directory.
+  local path = vim.fn.fnamemodify(dir .. filename, ":p")
   script.check_destination(path)
   if opts.is_autosave and prepare_autosave then prepare_autosave() end
   lib.close_ignored_filetypes(config.close_filetypes_on_save)
@@ -151,9 +151,21 @@ function M.save(session, name, opts, recover, prepare_autosave)
   return false
 end
 
--- The fork propagates errors to pickers. We still need exact path identity,
--- adjacent-name protection and generation checks across pre-delete hooks.
+-- All picker backends call the same copy helper after prompting. Let the
+-- fork handle exclusive creation and its own companions under our lock.
+function M.copy(original, source, name)
+  if not name or name == "" then return false end
+  local path = require("auto-session").get_root_dir() .. lib.escape_session_name(name) .. ".vim"
+  local ok, result = pcall(script.copy, path, original, source, name)
+  if not ok then vim.notify("Session copy failed: " .. tostring(result), vim.log.levels.ERROR) end
+  return ok and result
+end
+
+-- The backend and host agree on active identity. Keep the file operation
+-- here so Diffview cleanup shares the lock with saves and other deletions.
 function M.delete(session, path, name)
+  path = vim.fn.fnamemodify(path, ":p")
+  name = name or lib.get_session_display_name(vim.fs.basename(path))
   local ok, deleted = pcall(script.delete, path, function()
     session.run_cmds("pre_delete", name)
   end)
@@ -170,17 +182,18 @@ function M.delete(session, path, name)
       == vim.fs.normalize(path, { plain = true })
   then
     vim.v.this_session = ""
+    session.manually_named_session = false
     if config.auto_save then session.disable_auto_save() end
   end
   session.run_cmds("post_delete", name)
-  vim.notify("Session deleted: " .. (name or path))
+  vim.notify("Session deleted: " .. name)
   return true
 end
 
 function M.restore(original, path, opts)
-  -- Validate before the backend closes any windows. A truncated prefix can
-  -- be valid Vimscript and silently replace the layout with a blank tab.
-  local ok, err = pcall(script.check_restore, path)
+  -- The fork validates the primary before running hooks or clearing windows.
+  -- Keep our stricter adjacent-file and symlink checks before it can source x.vim.
+  local ok, err = pcall(script.companion, path)
   if not ok then
     vim.notify(
       "Session restore cancelled, keeping the current layout. " .. tostring(err),

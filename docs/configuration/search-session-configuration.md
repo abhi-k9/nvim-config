@@ -497,12 +497,14 @@ filesystem root are suppressed. Their subdirectories are not automatically
 suppressed. Set `sessions.suppressed_dirs` to a list of non-empty path strings
 to replace these defaults. Use `{}` in Lua or `[]` in JSON to clear them.
 An invalid list warns and retains the defaults.
-The config resolves entries relative to the global working directory, expands a
-leading `~`, and prepares realpath/native-separator variants. Supply absolute
-paths when registering preferences for several projects. The backend then applies
-its own environment/glob expansion and matching: this is not an end-to-end literal
-path interface. Use `sessions.suppress` for explicit comparisons when a path
-contains `$NAME`, `*`, `?` or other expansion characters.
+The config anchors relative entries to the global working directory. It
+expands a leading `~` or environment variable first and resolves existing
+aliases such as short temporary paths. AutoSession normalizes separators
+and matches the entire path. A single `*` stays within one component.
+Use `$PROJECT_ROOT/**` for descendants and list `$PROJECT_ROOT` separately
+to suppress the root too. The matcher does not walk the directory tree.
+Use `sessions.suppress` for literal comparisons when a name contains
+environment or glob syntax.
 
 `sessions.suppress=function(ctx) return ... end` adds an automatic save/restore
 veto. It receives the current window/tab `cwd` and a `session_name` when one is
@@ -514,13 +516,20 @@ explicit manual save/restore. The automatic save check runs before the backend's
 ignored-filetype cleanup and the config's debugger cleanup, so a suppressed save
 leaves the visible debugger layout intact.
 
+Use `:AutoSession save weekly notes` to create a named layout. Further
+unnamed saves follow that name. Use `:AutoSession restore weekly notes`
+or `:AutoSession delete weekly notes` to address it explicitly. Bare restore
+and delete target the directory session. Deleting the active layout clears
+its name and disables autosave, even if autosave was already off.
+
 `config.session` wraps the maintained fork before setup registers commands.
 Detaching restores only functions the host still owns. The host remains the
 sole [session writer](../development/testing.md#checking-an-auto-session-upgrade).
 A pre-save error aborts publication. `SessionWritePost` sees the final path
 once the script is published, even at shutdown. Post-save hooks run after
 the companion writes succeed. A failed extra-command hook keeps the previous
-commands and reports a follow-up error.
+commands and reports a follow-up error. Both `save_extra_cmds` and
+`save_extra_data` receive the logical name, including spaces.
 
 A veto or failure during a mid-session save restores the Neo-tree sources
 and debugger layouts the save closed. On success the active tab's explorer
@@ -529,9 +538,11 @@ stays closed and explorers in other tabs reopen. Panels stay closed on exit.
 The command and picker check the selected script and its companions across
 pre-delete hooks. If another editor replaced the script, review the new
 layout before retrying. A failed deletion leaves the row available for
-another Ctrl-D in the same picker.
+another Ctrl-D in the same picker. Picker copies create only the layout.
+Choose a new name if the destination has extra commands, ShaDa or a
+Diffview review beside it.
 
-The restore guard rejects empty scripts and generated sessions missing
+AutoSession rejects empty scripts and generated sessions missing
 their closing command before closing windows. Automatic restore still
 uses the backend's pre-restore hook for policy. Explicit saves retain
 debugger and explorer cleanup and scope serialization.
@@ -618,6 +629,6 @@ Backend contracts were checked against the installed locked sources:
 [Neo-tree](https://github.com/nvim-neo-tree/neo-tree.nvim),
 [auto-session](https://github.com/abhi-k9/auto-session), and
 [grug-far](https://github.com/MagicDuck/grug-far.nvim).
-The pinned [session path matcher](https://github.com/abhi-k9/auto-session/blob/f7bb6a3ee0cb808788aeb4e9475d5e7d9d68f3eb/lua/auto-session/lib.lua#L620) and
+The pinned [session path matcher](https://github.com/abhi-k9/auto-session/blob/6335baecf89e634d9e18e09aa67814a483fdf156/lua/auto-session/lib.lua#L537) and
 [native fzf syntax](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/b25b749b9db64d375d782094e2b9dce53ad53a40/README.md)
 explain the matching boundaries described above.

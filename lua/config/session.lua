@@ -40,6 +40,7 @@ function M.attach(session, store, recover, prepare_autosave)
   end)
   if store then
     -- Command and picker paths both dispatch through the file-level API.
+    guard("copy_session_file", store.copy)
     guard("restore_session_file", store.restore)
     guard("delete_session_file", function(_, path, name)
       return store.delete(session, path, name)

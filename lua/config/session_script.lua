@@ -2,6 +2,7 @@
 -- naming, callbacks and optional companion contents in session_store.
 local M = {}
 local uv = vim.uv
+local lib = require("auto-session.lib")
 local util = require("config.util")
 
 local function stat(path)
@@ -10,54 +11,28 @@ local function stat(path)
   return info
 end
 
--- Read at most a short header and 1 KiB of footer, even for large layouts.
--- readfile(path, "", -4) still scans every line. Accept LF and CRLF.
-local function inspect(path, header_only)
+-- Be conservative with neighboring files. Even a nonstandard SessionLoad
+-- marker may belong to another layout, and a symlink is never ours to clear.
+-- The fork handles complete-script validation for both writes and restores.
+local function has_layout_marker(path)
   local flags = bit.bor(uv.constants.O_RDONLY, uv.constants.O_NONBLOCK or 0)
   local fd = assert(uv.fs_open(path, flags, 0))
-  local ok, native, complete = pcall(function()
-    local info = assert(uv.fs_fstat(fd))
-    assert(info.type == "file", "Expected a regular session file: " .. path)
-    local header = assert(uv.fs_read(fd, 64, 0))
-    if header == "" then return false, false end
-    local first = header:match("^[^\r\n]*")
-    -- Preserve the backend's broader SessionLoad marker when deciding
-    -- whether an adjacent file could be someone else's layout.
-    if header_only then return first:find("SessionLoad", 1, true) ~= nil end
-    -- A torn first line can be valid Vimscript (even a bare :let). Reject
-    -- exact, unterminated prefixes before allowing custom session scripts.
-    if info.size == #first and ("let SessionLoad = 1"):sub(1, #first) == first then
-      return true, false
-    end
-    -- Hand-written sessions may have no native footer.
-    if not first:match("^let%s+SessionLoad%s*=%s*1%s*$") then return false, true end
-    local tail = assert(uv.fs_read(fd, 1024, math.max(0, info.size - 1024)))
-    return true, tail:find("\nunlet SessionLoad\r?\n") ~= nil
-  end)
+  local info = uv.fs_fstat(fd)
+  local head = info and info.type == "file" and uv.fs_read(fd, 128, 0)
   uv.fs_close(fd)
-  if not ok then error(native) end
-  return native, complete
-end
-
-local function validate(path, staged)
-  local native, complete = inspect(path)
-  if not complete or (staged and not native) then
-    error((native and "Incomplete" or "Empty or invalid") .. " session file: " .. path)
-  end
+  assert(head, "Cannot inspect session companion: " .. path)
+  return head:match("^[^\r\n]*SessionLoad") ~= nil
 end
 
 local function extra_file(stem)
   local path = stem .. "x.vim"
   local info = stat(path)
-  return path, info, info and (info.type ~= "file" or inspect(path, true))
+  return path, info, info and (info.type ~= "file" or has_layout_marker(path))
 end
 
-local function parent_session(stem)
+local function extra_name(stem)
   local suffix = stem:sub(-1)
-  if suffix == "x" or (suffix == "X" and vim.o.fileignorecase) then
-    local parent = stem:sub(1, -2) .. ".vim"
-    if stat(parent) and inspect(parent, true) then return parent end
-  end
+  return suffix == "x" or (suffix == "X" and vim.o.fileignorecase)
 end
 
 -- :mksession scripts automatically source <stem>x.vim. A second session
@@ -70,8 +45,11 @@ function M.companion(path)
       "Session name conflicts with " .. other .. ". Back up both files and use a different name."
     )
   end
-  local parent = parent_session(stem)
-  if parent then conflict(parent) end
+  if extra_name(stem) then
+    local parent = stem:sub(1, -2) .. ".vim"
+    if lib.is_session_file(parent) then conflict(parent) end
+    if stat(path) and not lib.is_native_session(path) then conflict(path) end
+  end
   local extra, info, reserved = extra_file(stem)
   if reserved then conflict(extra) end
   return extra, info
@@ -98,6 +76,14 @@ local function locked(path, fn)
   end
 end
 
+-- A copy must never inherit a review from an earlier layout of this name.
+function M.copy(path, original, source, name)
+  return locked(path, function()
+    assert(not stat(path .. ".diffview.json"), "Existing review for " .. path)
+    return original(source, name)
+  end)
+end
+
 -- A post-write hook can pause while another editor replaces or deletes
 -- this layout. The staged file's identity follows it through rename.
 function M.if_current(path, version, fn)
@@ -106,8 +92,18 @@ function M.if_current(path, version, fn)
   end)
 end
 
+-- A hook can edit a file in place and restore its mtime. For deletion
+-- both snapshots refer to the same path, so also compare ctime. Publication
+-- checks use the pre-rename identity instead, where ctime can change.
+local function unchanged(path, expected)
+  local current = stat(path)
+  return util.same_file_version(expected, current)
+    and expected.ctime.sec == current.ctime.sec
+    and expected.ctime.nsec == current.ctime.nsec
+end
+
 local function remove(path, expected)
-  if util.same_file_version(expected, stat(path)) then assert(uv.fs_unlink(path)) end
+  if unchanged(path, expected) then assert(uv.fs_unlink(path)) end
 end
 
 -- An adjacent x.vim can itself be a session. It blocks writes to this
@@ -115,6 +111,9 @@ end
 function M.delete(path, before_delete)
   local version = stat(path)
   local stem = assert(path:match("^(.*)%.vim$"), "Expected a .vim session: " .. path)
+  -- Explicit deletion can bypass discovery. The parent may already be gone.
+  if not version or version.type ~= "file" then return false end
+  if extra_name(stem) and not lib.is_native_session(path) then return false end
   -- A hook can replace a companion independently of the script. Capture
   -- all generations before calling it, without holding the filesystem lock.
   local extra, existing, reserved = extra_file(stem)
@@ -122,10 +121,8 @@ function M.delete(path, before_delete)
   local files = { [review] = stat(review), [shada] = stat(shada) }
   if not reserved then files[extra] = existing end
   before_delete()
-  return M.if_current(path, version, function()
-    -- Explicit names can bypass the picker's filter for extra commands.
-    if parent_session(stem) and not inspect(path, true) then return false end
-    if vim.fn.delete(path) ~= 0 then return false end
+  return locked(path, function()
+    if not unchanged(path, version) or vim.fn.delete(path) ~= 0 then return false end
     -- This API returns the result for the main file. Report cleanup
     -- problems independently, and never follow a replaced companion.
     for file, info in pairs(files) do
@@ -141,15 +138,6 @@ function M.clear_review(path, version, previous)
   M.if_current(path, version, function()
     remove(path .. ".diffview.json", previous)
   end)
-end
-
-function M.check_restore(path)
-  local info = stat(path)
-  if not info then return end -- let the backend handle a missing session
-  if info.type == "link" then info = assert(uv.fs_stat(path)) end
-  assert(info.type == "file", "Expected a regular session file: " .. path)
-  validate(path, false)
-  M.companion(path)
 end
 
 local function check_writable(path, current)
@@ -221,12 +209,14 @@ function M.publish(path)
   local previous = vim.v.this_session
   local review
   local version = staged(path, "session.vim", function(file)
-    vim.api.nvim_exec_autocmds("SessionWritePre", { modeline = false })
+    if vim.fn.exists("##SessionWritePre") == 1 then
+      vim.api.nvim_exec_autocmds("SessionWritePre", { modeline = false })
+    end
     -- Let :mksession serialize the actual argument lists without changing
     -- the user's current argument, local lists or shared global list.
     vim.cmd("noautocmd mksession! " .. vim.fn.fnameescape(file))
     vim.v.this_session = previous
-    validate(file, true)
+    assert(lib.is_complete_session(file, true), "Incomplete session: " .. path)
     return locked(path, function()
       -- A hook or concurrent writer may have changed the destination.
       local current = M.check_destination(path)

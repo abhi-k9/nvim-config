@@ -12,18 +12,8 @@
 -- startup because this plugin restores the session in VimEnter and both
 -- hook SessionLoadPost; the session picker loads telescope on demand.
 
--- Directories where auto-restoring a session on a bare `nvim` is more
--- annoying than helpful: home, Downloads, temp dirs and the filesystem
--- root.
---
--- auto-session compares these against getcwd() as plain strings (after
--- stripping trailing "/"), and getcwd() uses the platform's NATIVE
--- separator. So on Windows the entries need backslashes: forward-slash
--- entries such as "C:/Users/me/Downloads" never matched the cwd
--- "C:\Users\me\Downloads", and "/" can't match "C:\". Entries are expanded
--- and realpath-resolved up front: %TEMP% is often an 8.3 short name
--- (C:\Users\JOHNDO~1\...) and macOS $TMPDIR sits behind the /var ->
--- /private/var symlink, while getcwd() reports the long / resolved path.
+-- Supply the host defaults and global-cwd policy. AutoSession normalizes
+-- both separator styles and matches globs without walking the directory.
 local settings = require("config.settings")
 local suppressed_dirs = {}
 do
@@ -31,24 +21,16 @@ do
   local is_win = vim.fn.has("win32") == 1
   local function add(p)
     if not p or p == "" then return end
-    -- Shipped defaults accept conventional home/env paths. Our preprocessing
-    -- leaves configured $NAME/globs literal; auto-session's matching layer
-    -- later expands them. Use sessions.suppress for exact path comparisons.
-    if configured == nil then
-      p = vim.fn.expand(p)
-    else
-      p = settings.resolve(function()
-        return p
-      end)
-    end
+    -- Resolve a leading environment variable before anchoring relative
+    -- patterns. Otherwise an absolute $ROOT/** ends up below the cwd.
+    if p:sub(1, 1) == "$" then p = vim.fs.normalize(p) end
+    p = settings.resolve(function()
+      return p
+    end)
+    -- Resolve existing aliases once, including short temp paths and names
+    -- containing brackets that a glob matcher treats as a pattern.
     p = vim.uv.fs_realpath(p) or p
-    local variants = { p }
-    -- Both separator styles on Windows: getcwd() is backslashed normally
-    -- but forward-slashed when 'shellslash' is set.
-    if is_win then variants = { (p:gsub("/", "\\")), (p:gsub("\\", "/")) } end
-    for _, v in ipairs(variants) do
-      if not vim.tbl_contains(suppressed_dirs, v) then table.insert(suppressed_dirs, v) end
-    end
+    if not vim.tbl_contains(suppressed_dirs, p) then table.insert(suppressed_dirs, p) end
   end
   if configured ~= nil then
     for _, path in ipairs(configured) do
@@ -64,7 +46,7 @@ do
       add((vim.env.SystemDrive or "C:") .. "\\")
     else
       add("/tmp")
-      table.insert(suppressed_dirs, "/")
+      add("/")
     end
   end
 end
@@ -76,7 +58,7 @@ local scope_restore_failed = false
 return {
   "abhi-k9/auto-session",
   branch = "main",
-  commit = "f7bb6a3ee0cb808788aeb4e9475d5e7d9d68f3eb",
+  commit = "6335baecf89e634d9e18e09aa67814a483fdf156",
   lazy = false, -- must hook into VimEnter early
   config = function(_, opts)
     local session = require("auto-session")
@@ -159,16 +141,8 @@ return {
     -- :Telescope session-lens.
     session_lens = {
       load_on_setup = false,
-      picker_opts = {
-        previewer = true,
-        -- auto-session lists review metadata and in-flight writes as layouts.
-        -- Ignore both the fixed .tmp name and private mkstemp suffixes.
-        file_ignore_patterns = {
-          "%.vim%.diffview%.json$",
-          "%.vim%.diffview%.json%.tmp$",
-          "%.vim%.diffview%.json%." .. string.rep("%w", 6) .. "$",
-        },
-      },
+      -- The fork filters metadata and staged files before creating picker rows.
+      picker_opts = { previewer = true },
     },
 
     -- pre_save_cmds runs right before auto-session writes the session

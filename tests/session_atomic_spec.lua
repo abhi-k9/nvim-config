@@ -15,7 +15,7 @@ describe("session replacement", function()
     -- function that is installed when setup runs.
     local spec = dofile(host .. "/lua/plugins/session.lua")
     spec.config(spec,{
-      root_dir = root .. "/sessions/",
+      root_dir = operation == "relative-root" and "sessions/" or root .. "/sessions/",
       auto_save = false,
       auto_restore = false,
       save_extra_cmds = {function() return "let g:SavedBy = '" .. operation .. "'" end},
@@ -33,6 +33,87 @@ describe("session replacement", function()
         names[#names + 1] = vim.fs.basename(file)
       end
       return table.concat(names, "|")
+    end
+    if operation == "validate" then
+      local check = root .. "/sessions/Large.vim"
+      local read, requests = vim.uv.fs_read, {}
+      vim.uv.fs_read = function(fd, bytes, offset)
+        requests[#requests + 1] = {bytes, offset}
+        return read(fd, bytes, offset)
+      end
+      -- The fork must validate before any pre-restore hook. Stop there to
+      -- measure validation alone, without sourcing a 256 KiB Vim comment.
+      local reached = 0
+      require("auto-session.config").pre_restore_cmds = {function()
+        reached = reached + 1
+        return false
+      end}
+      local function check_file()
+        assert(session.restore_session_file(check, {is_autorestore=true}) == false)
+      end
+      check_file()
+      vim.uv.fs_read = read
+      assert(reached == 1)
+      assert(vim.deep_equal(requests, {{128,0}, {1024,vim.fn.getfsize(check)-1024}}),vim.inspect(requests))
+      vim.fn.writefile({"let g:CustomSession = 1"}, check)
+      check_file()
+      assert(reached == 2)
+      local header = "let SessionLoad = 1"
+      for n=1,#header do
+        vim.fn.writefile({header:sub(1,n)},check,"b")
+        check_file()
+        assert(reached == 2, "accepted header prefix " .. n)
+      end
+      return
+    end
+    if operation == "alternate" then
+      local config = require("auto-session.config")
+      config.pre_restore_cmds = { function() return false end }
+      assert(session.save_session("weekly notes"))
+      local active = vim.v.this_session
+      assert(session.manually_named_session)
+      assert(session.autosave_and_restore(name, { is_autorestore = true }) == false)
+      assert(vim.v.this_session == active and session.manually_named_session)
+      return
+    end
+    if operation == "no-pre-event" then
+      -- Simulate the event set of Neovim 0.12.0 on the host CI runtime.
+      local exists, exec = vim.fn.exists, vim.api.nvim_exec_autocmds
+      vim.fn.exists = function(query)
+        if query == "##SessionWritePre" then return 0 end
+        return exists(query)
+      end
+      vim.api.nvim_exec_autocmds = function(event, opts)
+        assert(event ~= "SessionWritePre", "unsupported SessionWritePre")
+        return exec(event, opts)
+      end
+    end
+    if operation == "relative-root" then
+      assert(session.save_session("weekly notes"))
+      assert(vim.v.this_session == vim.fn.fnamemodify("sessions/weekly%20notes.vim", ":p"))
+      assert(session.delete_session("weekly notes"))
+      assert(vim.v.this_session == "" and not session.manually_named_session)
+      return
+    end
+    if operation == "named-data" then
+      local config = require("auto-session.config")
+      local payload = "first line\nsecond line\n'quoted' \\ end"
+      local received, restored
+      config.save_extra_cmds = {function(logical)
+        received = logical
+        return {"let g:LineOne = 1\nlet g:LineTwo = 2"}
+      end}
+      config.save_extra_data = function(logical) assert(logical == "weekly notes"); return payload end
+      config.restore_extra_data = function(logical, data) restored = {logical, data} end
+      vim.cmd.edit("A")
+      vim.cmd("AutoSession save weekly notes")
+      assert(received == "weekly notes", vim.inspect(received))
+      vim.cmd.edit("B")
+      vim.cmd("AutoSession restore weekly notes")
+      assert(vim.fn.expand("%:t") == "A")
+      assert(vim.g.LineOne == 1 and vim.g.LineTwo == 2)
+      assert(vim.deep_equal(restored, {"weekly notes",payload}), vim.inspect(restored))
+      return
     end
     if operation == "restore" then
       assert(session.restore_session(name))
@@ -188,7 +269,7 @@ describe("session replacement", function()
     end
   ]=]
 
-  local function spawn(action)
+  local function spawn(action, fixture)
     return vim.system({
       vim.v.progpath,
       "--headless",
@@ -198,7 +279,7 @@ describe("session replacement", function()
       "-u",
       "NONE",
       "-l",
-      child,
+      fixture or child,
       dir,
       vim.fn.stdpath("config"),
       require("lazy.core.config").plugins["auto-session"].dir,
@@ -311,6 +392,23 @@ describe("session replacement", function()
     end)
   end
 
+  it("honors picker restore options and preserves manual identity on a veto", function()
+    finish(spawn("alternate"))
+  end)
+
+  it("still publishes and runs post hooks when SessionWritePre is unavailable", function()
+    finish(spawn("no-pre-event"))
+    restored("C", "no-pre-event")
+  end)
+
+  it("tracks the full active path for a relative session directory", function()
+    finish(spawn("relative-root"))
+  end)
+
+  it("passes a spaced name to extra collectors and restores multiline data", function()
+    finish(spawn("named-data"))
+  end)
+
   it("rejects reentrant saves without losing the outer publication", function()
     finish(spawn("reenter"))
     restored("C", "reenter")
@@ -369,6 +467,10 @@ describe("session replacement", function()
     restored("C", "replace")
   end)
 
+  it("runs one writer per save and protects unsaved edits across a global cd", function()
+    finish(spawn("switch", "tests/fixtures/session_transition.lua"))
+  end)
+
   it("preserves the live global and window-local argument lists", function()
     finish(spawn("args"))
   end)
@@ -422,36 +524,17 @@ describe("session replacement", function()
 
   it("checks bounded script edges and accepts CRLF or a custom script", function()
     local path = dir .. "/sessions/Large.vim"
-    local script_file = require("config.session_script")
     vim.fn.writefile({
       "let SessionLoad = 1\r",
       '" ' .. string.rep("x", 256 * 1024) .. "\r",
       "unlet SessionLoad\r",
       '" vim: set ft=vim :\r',
     }, path)
-    local read, requested = vim.uv.fs_read, 0
-    vim.uv.fs_read = function(fd, bytes, ...)
-      requested = requested + bytes
-      return read(fd, bytes, ...)
-    end
-    local ok, err = pcall(script_file.check_restore, path)
-    vim.uv.fs_read = read
-    assert.is_true(ok, tostring(err))
-    assert.is_true(requested > 0 and requested <= 1088)
-    vim.fn.writefile({ "let g:CustomSession = 1" }, path)
-    script_file.check_restore(path)
+    finish(spawn("validate"))
   end)
 
   it("keeps both tabs when a write stopped within the native header", function()
     local path = dir .. "/sessions/Example.vim"
-    local header = "let SessionLoad = 1"
-    local guard = require("config.session_script")
-    for n = 1, #header do
-      vim.fn.writefile({ header:sub(1, n) }, path, "b")
-      assert.has_error(function()
-        guard.check_restore(path)
-      end)
-    end
     -- A bare :let can succeed after the backend already cleared both tabs.
     vim.fn.writefile({ "let" }, path, "b")
     finish(spawn("truncated"))

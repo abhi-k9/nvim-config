@@ -6,6 +6,25 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — AutoSession maintenance update
+
+### Changed
+
+- Updated `abhi-k9/auto-session` to `6335bae`. Run `:Lazy restore auto-session`
+  and restart. The fork now handles picker filtering, separator normalization
+  and native session validation. The host continues to publish sessions
+  and extra commands under its cross-editor lock.
+
+### Fixed
+
+- Named deletion clears manual naming mode, including with autosave off.
+  Saves and deletes use absolute paths before running callbacks.
+- Deletion protects in-place rewrites and orphaned extra commands. Picker
+  copies refuse a destination with a leftover Diffview review.
+- Extra-command collectors receive the logical session name. A leading
+  environment variable in a suppression pattern resolves before the config
+  anchors relative paths.
+
 ## 2026-12-13 — Consolidated Telescope shortcuts
 
 ### Changed

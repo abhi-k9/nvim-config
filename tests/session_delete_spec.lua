@@ -45,6 +45,34 @@ describe("auto-session deletion", function()
     assert.same(before, contents())
   end)
 
+  it("keeps orphaned extra commands out of explicit deletion", function()
+    assert.equals(0, vim.fn.delete(path))
+    local before = contents()
+    assert.is_false(session.delete_session("Examplex"))
+    assert.same(before, contents())
+  end)
+
+  it("does not overwrite orphaned extra commands with a new named layout", function()
+    assert.equals(0, vim.fn.delete(path))
+    local before = contents()
+    assert.is_false(session.save_session("Examplex"))
+    assert.same(before, contents())
+  end)
+
+  it("does not let a picker copy adopt a review left at the destination", function()
+    local dest = root .. "weekly%20notes.vim"
+    local review = dest .. ".diffview.json"
+    local bytes = vim.fn.readfile(path .. ".diffview.json", "b")
+    vim.fn.writefile(bytes, review, "b")
+    assert.is_false(session.copy_session_file(path, "weekly notes"))
+    assert.is_nil(vim.uv.fs_lstat(dest))
+    assert.same(bytes, vim.fn.readfile(review, "b"))
+    assert.equals(0, vim.fn.delete(review))
+    assert.is_true(session.copy_session_file(path, "weekly notes"))
+    assert.same(vim.fn.readfile(path, "b"), vim.fn.readfile(dest, "b"))
+    assert.is_false(session.copy_session_file(path, "weekly notes"))
+  end)
+
   it("disables autosave for the deleted session and keeps its neighbour", function()
     vim.fn.writefile({ "other" }, root .. "Other.vim")
     assert.is_true(session.delete_session("Example"))
@@ -57,14 +85,92 @@ describe("auto-session deletion", function()
     assert.is_false(config.auto_save)
   end)
 
+  it("clears the active manual name even with autosave disabled", function()
+    config.auto_save = false
+    vim.cmd("AutoSession save weekly notes")
+    local named = root .. "weekly%20notes.vim"
+    assert.equals(named, vim.v.this_session)
+    assert.is_true(session.manually_named_session)
+    local during_post
+    config.post_delete_cmds = {
+      function()
+        during_post = session.manually_named_session
+      end,
+    }
+    vim.cmd("AutoSession delete weekly notes")
+    assert.is_nil(vim.uv.fs_lstat(named))
+    assert.equals("", vim.v.this_session)
+    assert.is_false(session.manually_named_session)
+    assert.is_false(during_post)
+    assert.is_false(config.auto_save)
+  end)
+
+  it("resolves relative picker paths before a pre-delete hook changes directories", function()
+    local cwd = vim.fn.getcwd(-1, -1)
+    local other = vim.fn.tempname()
+    vim.fn.mkdir(other, "p")
+    assert(vim.uv.fs_copyfile(path, other .. "/Example.vim"))
+    config.pre_delete_cmds = {
+      function()
+        vim.cmd.cd(other)
+      end,
+    }
+    vim.cmd.cd(root)
+    local ok, result = pcall(session.delete_session_file, "Example.vim", "Example")
+    vim.cmd.cd(cwd)
+    assert.is_true(ok, result)
+    assert.is_true(result)
+    assert.equals("", vim.v.this_session)
+    assert.is_nil(vim.uv.fs_stat(path))
+    assert.equals(1, vim.fn.filereadable(other .. "/Example.vim"))
+  end)
+
+  if vim.fn.has("linux") == 1 then
+    it("leaves a rewritten review alone when a hook restores its mtime", function()
+      local review = path .. ".diffview.json"
+      assert(vim.uv.fs_utime(review, 100000, 100000))
+      config.pre_delete_cmds = {
+        function()
+          vim.uv.sleep(10)
+          vim.fn.writefile({ '{"version":2,"views":[]}' }, review)
+          assert(vim.uv.fs_utime(review, 100000, 100000))
+        end,
+      }
+      assert.is_true(session.delete_session("Example"))
+      assert.same({ '{"version":2,"views":[]}' }, vim.fn.readfile(review))
+    end)
+
+    it("rejects a same-size rewrite even when pre-delete restores mtime", function()
+      assert(vim.uv.fs_utime(path, 100000, 100000))
+      local old = vim.uv.fs_stat(path)
+      config.pre_delete_cmds = {
+        function()
+          vim.uv.sleep(10)
+          vim.fn.writefile({ string.rep("a", old.size) }, path, "b")
+          assert(vim.uv.fs_utime(path, 100000, 100000))
+        end,
+      }
+      assert.is_false(session.delete_session("Example"))
+      local now = vim.uv.fs_stat(path)
+      assert.equals(old.ino, now.ino)
+      assert.equals(old.size, now.size)
+      assert.same(old.mtime, now.mtime)
+      assert.are_not.same(old.ctime, now.ctime)
+      assert.equals(path, vim.v.this_session)
+      assert.is_true(config.auto_save)
+    end)
+  end
+
   it("does not detach a different active session with the same filename", function()
     local other = vim.fn.tempname()
     vim.fn.mkdir(other, "p")
     other = other .. "/Example.vim"
     assert.equals(0, vim.fn.writefile({ "another session" }, other))
     vim.v.this_session = other
+    session.manually_named_session = true
     assert.is_true(session.delete_session_file(path, "Example"))
     assert.equals(other, vim.v.this_session)
+    assert.is_true(session.manually_named_session)
     assert.same({ "another session" }, vim.fn.readfile(other))
     assert.is_true(config.auto_save)
   end)
@@ -182,6 +288,50 @@ describe("auto-session deletion", function()
     for _, file in ipairs(temps) do
       assert.same({ "staged" }, vim.fn.readfile(file))
     end
+  end)
+
+  it("keeps metadata out of a resumed picker and restores the alternate name", function()
+    local previous_control = config.session_lens.session_control
+    local ok, err = pcall(function()
+      config.auto_save = false
+      config.session_lens.session_control =
+        { control_dir = root, control_filename = "control.json" }
+      assert.is_true(session.save_session("weekly notes"))
+      local alternate = vim.v.this_session
+      vim.v.this_session = path
+      vim.fn.writefile(
+        { vim.json.encode({ current = path, alternate = alternate }) },
+        root .. "control.json"
+      )
+      for _, suffix in ipairs({ ".tmp", ".aBC456" }) do
+        vim.fn.writefile({ "metadata" }, path .. ".diffview.json" .. suffix)
+      end
+      local function check_picker()
+        prompt = vim.api.nvim_get_current_buf()
+        local picker = require("telescope.actions.state").get_current_picker(prompt)
+        assert.is_true(vim.wait(3000, function()
+          return picker:get_selection() ~= nil
+        end))
+        local rows = {}
+        for row in picker.manager:iter() do
+          rows[row.path] = true
+        end
+        assert.same({ [path] = true, [alternate] = true }, rows)
+      end
+      vim.cmd("AutoSession search")
+      check_picker()
+      require("telescope.actions").close(prompt)
+      require("telescope.builtin").resume()
+      check_picker()
+      vim.cmd.startinsert()
+      vim.api.nvim_feedkeys(vim.keycode("<C-u><C-s>"), "mx", false)
+      assert.is_true(vim.wait(3000, function()
+        return vim.v.this_session == alternate
+      end))
+      assert.is_true(session.manually_named_session)
+    end)
+    config.session_lens.session_control = previous_control
+    if not ok then error(err) end
   end)
 
   local function check_retry(resume)
