@@ -86,28 +86,82 @@ describe("Diffview+ Git reviews", function()
     end
   end)
 
+  local function spawn(phase)
+    return vim.system({
+      vim.v.progpath,
+      "--headless",
+      "-u",
+      "NONE",
+      "-i",
+      "NONE",
+      "-n",
+      "-l",
+      "tests/fixtures/git_review_session.lua",
+      repo,
+      phase,
+    }, { text = true })
+  end
+
+  local function child(phase)
+    local result = spawn(phase):wait(15000)
+    assert.equals(0, result.code, phase .. ": " .. result.stderr)
+  end
+
   it("restores a working review in a fresh editor without a spare tab", function()
     write("a.txt", "working copy")
-    for _, phase in ipairs({ "save", "restore" }) do
-      local result = vim
-        .system({
-          vim.v.progpath,
-          "--headless",
-          "-u",
-          "NONE",
-          "-i",
-          "NONE",
-          "-n",
-          "-l",
-          "tests/fixtures/git_review_session.lua",
-          repo,
-          phase,
-        }, { text = true })
-        :wait(15000)
-      assert.equals(0, result.code, phase .. ": " .. result.stderr)
-    end
+    child("save")
+    child("restore")
     assert.same({ "working copy" }, vim.fn.readfile(repo .. "/a.txt"))
     assert.equals("base", git("show", ":a.txt"))
+  end)
+
+  it("preserves a review through failed replacement and shutdown with its panels closed", function()
+    write("a.txt", "working copy")
+    child("save")
+    local path = repo .. "/.git/sessions/Review.vim"
+    local script = vim.fn.readfile(path, "b")
+    local review = vim.fn.readfile(path .. ".diffview.json", "b")
+    child("fail")
+    assert.same(script, vim.fn.readfile(path, "b"))
+    assert.same(review, vim.fn.readfile(path .. ".diffview.json", "b"))
+    child("restore")
+  end)
+
+  for _, phase in ipairs({ "ordinary", "reuse" }) do
+    it(
+      "does not resurrect a review after a fresh editor saves an ordinary layout via " .. phase,
+      function()
+        write("a.txt", "working copy")
+        child("save")
+        child(phase)
+        child("read-ordinary")
+      end
+    )
+  end
+
+  local function overlap(older, newer)
+    write("a.txt", "working copy")
+    local job = spawn(older)
+    local ok, err = xpcall(function()
+      wait_for(function()
+        return vim.fn.filereadable(repo .. "/.git/ready") == 1
+      end)
+      child(newer)
+    end, debug.traceback)
+    write(".git/go", "go")
+    local result = job:wait(10000)
+    assert.equals(0, result.code, older .. ": " .. result.stderr)
+    assert.is_true(ok, tostring(err))
+  end
+
+  it("ignores an old review editor exiting after an ordinary save", function()
+    overlap("hold-review", "ordinary")
+    child("read-ordinary")
+  end)
+
+  it("keeps the newer review while an earlier post-write callback finishes", function()
+    overlap("hold-ordinary", "save")
+    child("restore")
   end)
 
   it("returns to the exact split after moving a tab and refuses a dirty index pane", function()
