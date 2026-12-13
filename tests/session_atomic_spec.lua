@@ -262,7 +262,7 @@ describe("session replacement", function()
     end
   ]=]
 
-  local function spawn(action)
+  local function spawn(action, fixture)
     return vim.system({
       vim.v.progpath,
       "--headless",
@@ -272,7 +272,7 @@ describe("session replacement", function()
       "-u",
       "NONE",
       "-l",
-      child,
+      fixture or child,
       dir,
       vim.fn.stdpath("config"),
       require("lazy.core.config").plugins["auto-session"].dir,
@@ -454,6 +454,10 @@ describe("session replacement", function()
     finish(job)
     job = nil
     restored("C", "replace")
+  end)
+
+  it("runs one writer per save and protects unsaved edits across a global cd", function()
+    finish(spawn("switch", "tests/fixtures/session_transition.lua"))
   end)
 
   it("preserves the live global and window-local argument lists", function()
