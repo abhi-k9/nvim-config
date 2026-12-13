@@ -444,8 +444,10 @@ include this setting. A runtime toggle takes precedence until you exit Neovim.
   Scoper rules, search results, open buffers, or clangd configuration.
 
 Filtering uses Scoper's cached predicates on items Neo-tree has already scanned.
-A small isolated adapter wraps Neo-tree's exported `renderer.show_nodes` function
-because Neo-tree has no configurable membership predicate. It copies the item
+Neo-tree has no configurable membership predicate. Only while filtering is
+enabled, the host wraps Neo-tree's exported `renderer.show_nodes` function.
+Turning the filter off releases the hook and leaves later customizations
+intact. Markers alone use the name component. The filter copies the item
 structure before pruning; included nested files survive an excluded nesting
 parent. Predicate failures leave the incoming tree unchanged. After a temporary
 snapshot failure, toggle the filter or markers off and on to retry. Compatibility
