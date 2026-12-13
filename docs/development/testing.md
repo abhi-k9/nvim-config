@@ -667,13 +667,16 @@ python3 scripts/update-ci-actions.py
 # To move one action to a new major explicitly:
 python3 scripts/update-ci-actions.py --ref actions/checkout=v8
 make ci
-git diff -- .github/workflows/ci.yml
+git diff -- .github/workflows/
 ```
 
 Commit and push the reviewed diff when ready. `--check` and `make check-actions`
-work offline. The updater supports block-style `uses` scalars in this workflow;
-it rejects unsupported forms and retains the file if resolution fails or a
-concurrent edit is detected. This pins the action source, while tools downloaded
+work offline. They check block-style `uses` entries in every `.yml` and `.yaml`
+workflow, including the scheduled dependency report. Workflows sharing an
+action repository and update tag must agree on the commit. The updater
+resolves each pair once, checks for concurrent edits before writing, then
+replaces each changed file atomically. If interrupted, inspect the diff and
+rerun the check. This pins the action source, while tools downloaded
 by actions, Mason and parser versions keep their existing update policies.
 
 What the suite covers:
