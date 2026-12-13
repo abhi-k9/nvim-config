@@ -218,6 +218,18 @@ jobs:
           py=$(command -v python3 || command -v python)
           "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -l tests/run_scoper.lua
 
+      - name: Native Git and Diffview+ path handling
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          py=$(command -v python3 || command -v python)
+          plugin="$RUNNER_TEMP/diffview-plus.nvim"
+          pin=$("$py" -c 'import json; print(json.load(open("lazy-lock.json"))["diffview-plus.nvim"]["commit"])')
+          git init -q "$plugin"
+          git -C "$plugin" fetch -q --depth=1 https://github.com/dlyongemallo/diffview-plus.nvim.git "$pin"
+          git -C "$plugin" checkout -q --detach FETCH_HEAD
+          "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -i NONE -l tests/fixtures/git_review_paths.lua "$plugin"
+
       - name: Native Windows DAP, image, window-context and session fixtures
         if: runner.os == 'Windows'
         timeout-minutes: 2
