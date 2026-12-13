@@ -76,6 +76,15 @@ return {
     event = "VeryLazy",
     dependencies = { "nvim-tree/nvim-web-devicons" },
     opts = function()
+      -- A global bar spans every split. Drop secondary sections before
+      -- Neovim truncates the filename and unsaved-change flag in the middle.
+      local function full()
+        return vim.o.columns >= 80
+      end
+      local function compact()
+        return not full()
+      end
+
       return {
         options = {
           icons_enabled = icons.enabled,
@@ -94,9 +103,10 @@ return {
         sections = {
           lualine_a = { "mode" },
           lualine_b = {
-            "branch",
+            { "branch", cond = full },
             {
               "diff",
+              cond = full,
               symbols = icons.git,
               -- gitsigns already counts the hunks; without a source lualine
               -- runs its own `git diff` job on every BufEnter and write.
@@ -107,14 +117,16 @@ return {
             },
           },
           lualine_c = {
-            { "diagnostics", symbols = icons.diagnostics },
+            { "diagnostics", symbols = icons.diagnostics, cond = full },
             {
               "filetype",
+              cond = full,
               icon_only = icons.enabled,
               separator = "",
               padding = { left = 1, right = 0 },
             },
-            { "filename", path = 1 }, -- relative path
+            { "filename", path = 1, cond = full }, -- relative path
+            { "filename", path = 0, cond = compact },
           },
           lualine_x = {
             -- Redraws must never discover databases, build a matcher or load
@@ -154,6 +166,7 @@ return {
             -- vim.lsp.status() on redraw would consume pending messages.
             {
               "lsp_status",
+              cond = full,
               icon = "",
               symbols = {
                 spinner = settings.get("ui.reduced_motion", false) and { "." }
@@ -162,10 +175,10 @@ return {
                 done = icons.enabled and "✓" or "done",
               },
             },
-            "encoding",
-            "fileformat",
+            { "encoding", cond = full },
+            { "fileformat", cond = full },
           },
-          lualine_y = { "progress" },
+          lualine_y = { { "progress", cond = full } },
           lualine_z = { "location" },
         },
         -- stylua: ignore start

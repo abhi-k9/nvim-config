@@ -21,6 +21,14 @@ that a later change undid is marked *(Reverted in …)* where it appears.
   objects. Use `aI` / `iI` (capital I) for indentation with / without border
   lines. Counts still select outer blocks, including `y2iI` for the parent.
 
+## 2026-12-13 — Compact statusline
+
+### Changed
+
+- Below 80 editor columns, Lualine hides secondary details to make room
+  for the filename and unsaved-change flag. Split widths alone do not
+  trigger the compact layout.
+
 ## 2026-12-13 — Folding shortcuts and previews
 
 ### Docs

@@ -154,7 +154,7 @@
       <code>nvim-ufo</code> plugin (LSP folding ranges, falling back to treesitter, or to indent
       where the language has no treesitter folds), not by the LSP setup directly.
       See the Folding (ufo) card on the keymaps cheatsheet.</td></tr>
-    <tr><td colspan="2" class="note">Lualine shows attached servers, a spinner while busy
+    <tr><td colspan="2" class="note">At 80 columns or more, Lualine shows attached servers, a spinner while busy
       (a dot with reduced motion) and a check mark or <code>done</code> on completion.</td></tr>
   </table>
 </div>
@@ -526,8 +526,10 @@
   <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2>UI Suite</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Statusline (lualine)</td></tr>
-    <tr><td colspan="2" class="note">Global statusline (laststatus=3). Sections: mode · git branch + diff ·
-      diagnostics · filetype · filename · active Scoper scope (100+ columns, click for panel) · macro indicator · encoding · pos.</td></tr>
+    <tr><td colspan="2" class="note">Global statusline (<code>laststatus=3</code>). Below 80 columns, look for mode,
+      filename, modified flag, macro recording and cursor position. At 80+ columns, the bar adds
+      the relative path, Git branch and diff, diagnostics, filetype, LSP progress, encoding,
+      line endings and position percentage. At 100+ columns, click the active Scoper scope for its panel.</td></tr>
     <tr class="divider"><td colspan="2">Bufferline</td></tr>
     <tr><td colspan="2" class="note">Tabs per buffer. Slant separators with icons, thin separators without. Severity colors apply to badges.
       Auto-hides when only one buffer is open. Shifts when neo-tree opens. Loads at startup, so pinned

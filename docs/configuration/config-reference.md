@@ -77,7 +77,7 @@ Each is documented in its file and easy to remove if you don't want it.
 |-----------------------------------|--------------------------------------------------------------|-------------------|
 | `saghen/blink.cmp`                | Completion engine. LSP without one is half-useful.           | `completion.lua`  |
 | `mason-org/mason-lspconfig.nvim`  | Standard glue between Mason and lspconfig.                   | `lsp.lua`         |
-| `nvim-lualine/lualine.nvim` | Statusline with LSP progress and the active Scoper project. | `ui.lua` |
+| `nvim-lualine/lualine.nvim` | Global statusline with a compact layout below 80 columns, LSP progress at 80+ and the active Scoper scope at 100+. | `ui.lua` |
 | `abhi-k9/scope.nvim`              | Per-tab buffer groups for Bufferline and session restore. | `ui.lua`          |
 | `abhi-k9/scoper-lua`             | Named search scopes and compilation database selection for clangd. | `scoper.lua`      |
 | `nvim-mini/mini.surround`         | `gzaiw"`, `gzrb)`, etc. — surround verbs on the `gz` prefix (moved off `s`, which flash owns — keeps flash jumps delay-free). | `editor.lua`      |
