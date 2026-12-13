@@ -111,9 +111,12 @@ describe("Diffview+ Git reviews", function()
   local function child(phase)
     local result = spawn(phase):wait(15000)
     assert.equals(0, result.code, phase .. ": " .. result.stderr)
+    if phase == "shutdown" or phase == "shutdown-ordinary" then
+      assert.same({ "writer" }, vim.fn.readfile(repo .. "/.git/exit-writers"))
+    end
   end
 
-  for _, phase in ipairs({ "delete-fork", "delete-host" }) do
+  for _, phase in ipairs({ "delete", "delete-file" }) do
     it(
       "preserves real review, extra and ShaDa bytes on failure and retries via " .. phase,
       function()
@@ -122,6 +125,16 @@ describe("Diffview+ Git reviews", function()
       end
     )
   end
+
+  it("reports review write failures after publication and allows a retry", function()
+    write("a.txt", "working copy")
+    child("review-error")
+  end)
+
+  it("leaves native mksession review writes outside managed saves", function()
+    write("a.txt", "working copy")
+    child("native")
+  end)
 
   it("restores a working review in a fresh editor without a spare tab", function()
     write("a.txt", "working copy")
@@ -166,8 +179,9 @@ describe("Diffview+ Git reviews", function()
   end
 
   if vim.fn.has("linux") == 1 then
-    for _, mode in ipairs({ "review", "ordinary" }) do
-      it("restores the outgoing editor's " .. mode .. " tabs after a delayed ZR save", function()
+    for _, mode in ipairs({ "review", "ordinary", "timeout", "draft" }) do
+      local outcome = (mode == "timeout" or mode == "draft") and "skips restore" or "restores tabs"
+      it(outcome .. " after a delayed ZR save (" .. mode .. ")", function()
         write("a.txt", "working copy")
         local init = vim.fn.fnamemodify("tests/fixtures/session_restart.lua", ":p")
         local result = vim
@@ -193,9 +207,9 @@ describe("Diffview+ Git reviews", function()
           end),
           result.stderr
         )
-        assert.same({ "restored" }, vim.fn.readfile(report))
+        assert.same({ "passed" }, vim.fn.readfile(report))
         assert.same(
-          { "SessionWritePre", "SessionWritePost" },
+          { "writer", "SessionWritePre", "SessionWritePost" },
           vim.fn.readfile(repo .. "/.git/events")
         )
       end)
@@ -234,7 +248,7 @@ describe("Diffview+ Git reviews", function()
   end)
 
   it("never recreates a deleted review from a delayed writer", function()
-    overlap("hold-publishing-review", "delete")
+    overlap("hold-publishing-review", "remove")
     local path = repo .. "/.git/sessions/Review.vim"
     assert.is_nil(vim.uv.fs_stat(path))
     assert.is_nil(vim.uv.fs_stat(path .. ".diffview.json"))

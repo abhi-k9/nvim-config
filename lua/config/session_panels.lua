@@ -1,4 +1,4 @@
--- One pair of hooks per plugin setup. A later setup must not inherit a
+-- One snapshot per plugin setup. A later setup must not inherit a
 -- pending reopen from a previous save or load debugger modules at startup.
 local function active_debug_session()
   local dap = package.loaded.dap
@@ -172,7 +172,7 @@ return function()
       -- Only close the windows showing [dap-*] buffers — mksession
       -- records windows, and these buffers are unlisted/terminal ones
       -- it doesn't recreate otherwise — and reopen the UI afterwards
-      -- (post_save_cmds).
+      -- on save completion, including a veto or a failed write.
       for _, win in ipairs(vim.api.nvim_list_wins()) do
         -- Closing one panel can synchronously close another via WinClosed.
         if vim.api.nvim_win_is_valid(win) and is_dap_buf(vim.api.nvim_win_get_buf(win)) then
@@ -213,14 +213,16 @@ return function()
     if not vim.api.nvim_win_is_valid(win) then win = fallback end
     if vim.api.nvim_win_is_valid(win) then vim.api.nvim_set_current_win(win) end
   end
-  local function finish(failed)
+  -- A companion can fail after the layout is published. Restore the UI
+  -- on any failure and leave file recovery to the session owner.
+  local function complete(result)
     local saved = trees
     trees = nil
     local ok, err = pcall(reopen_debugger)
     if not ok then vim.notify(tostring(err), vim.log.levels.WARN) end
     if saved and vim.v.exiting == vim.NIL then
       for _, tree in ipairs(saved) do
-        ok, err = pcall(restore_tree, tree, failed)
+        ok, err = pcall(restore_tree, tree, not result.success)
         if not ok then vim.notify(tostring(err), vim.log.levels.WARN) end
       end
     end
@@ -229,11 +231,6 @@ return function()
     prepare_autosave = prepare_autosave,
     close_explorers = close_explorers,
     close = close,
-    reopen = function()
-      finish(false)
-    end,
-    recover = function()
-      finish(true)
-    end,
+    complete = complete,
   }
 end

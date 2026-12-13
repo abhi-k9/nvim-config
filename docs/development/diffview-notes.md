@@ -203,23 +203,34 @@ autosave with the file panel open and closed. At least one virtual pane must
 survive so Lazy loads Diffview before `SessionLoadPost`. Loading the plugin
 early by itself can leave an extra ordinary tab.
 
-The integration revision registers closures for `SessionWritePost` and
-`VimLeave`. Comparing the callback to `review.save` misses those handlers.
-The adapter guards the original handlers in `diffview_session` and checks
-the published script generation under the same lock as other managed
-writers. A digest alone cannot disambiguate a delayed writer that reads the
-replacement script and signs an older review with its digest.
+The [host review integration](../../lua/config/session_review.lua) runs when
+Lazy loads Diffview+. It preserves the complete callbacks in the
+`diffview_session` group, including any closure that advances the plugin's
+restore generation. AutoSession's `with_current_save` checks the published
+layout under its shared lock. Keep the callback synchronous. A true result
+means the callback ran. A false result means ownership was lost or the
+update failed. Only `nil` permits the normal native `:mksession` path.
+Managed saves request nested events, so the host skips the duplicate
+`VimLeave` callback for scripts in the session directory.
 
-AutoSession filters session discovery before opening the picker. Review
-metadata and its temporary files stay out of live and resumed searches.
-The host still owns `.vim.diffview.json`. A picker copy checks for a stale
-review under the destination lock before invoking the fork's exclusive
-copy. Deletion snapshots the review before pre-delete hooks and removes
-it only if the primary deletion succeeds and the review is unchanged.
+At `fc4438a`, Diffview+ returns no status for a failed metadata rename.
+While holding the lock, the host checks the pinned plugin's
+`_session_record` on live views and verifies that a review was published
+or cleared. It also refuses to reuse an occupied `.diffview.json.tmp`.
+An error reaches AutoSession completion even when the layout was already
+published. The regression fails the first rename and a later replacement,
+then checks a successful retry. Revisit this check if Diffview+ reports
+write results directly or changes how it records views.
+
+AutoSession filters picker entries and manages the registered
+`.diffview.json` suffix for deletion, expiry and copy conflicts. When
+Diffview+ is unloaded, the host requests cleanup on publication. When
+loaded, Diffview+ owns the contents. A failed primary deletion leaves
+the review alone. A successful deletion removes only unchanged companions.
 
 Pause one editor in `SessionWritePost` before the review handler. In a second
 editor, save a review over an ordinary layout, save an ordinary layout over a
 review, or delete the layout. Resume the first editor. The newer review must
 still restore in the first case. No companion should exist in the other two.
 Recheck all three cases before removing the guard. Native writes by other
-tools do not participate in the config's lock.
+tools do not participate in AutoSession's lock.

@@ -78,6 +78,7 @@ Each is documented in its file and easy to remove if you don't want it.
 | `saghen/blink.cmp`                | Completion engine. LSP without one is half-useful.           | `completion.lua`  |
 | `mason-org/mason-lspconfig.nvim`  | Standard glue between Mason and lspconfig.                   | `lsp.lua`         |
 | `nvim-lualine/lualine.nvim` | Statusline with LSP progress and the active Scoper project. | `ui.lua` |
+| `abhi-k9/auto-session` | Atomic session writes, validation and restart coordination. [Session settings](search-session-configuration.md#sessions-and-global-buffers) | `session.lua` |
 | `abhi-k9/scope.nvim`              | Per-tab buffer groups for Bufferline and session restore. | `ui.lua`          |
 | `abhi-k9/scoper-lua`             | Named search scopes and compilation database selection for clangd. | `scoper.lua`      |
 | `nvim-mini/mini.surround`         | `gzaiw"`, `gzrb)`, etc. — surround verbs on the `gz` prefix (moved off `s`, which flash owns — keeps flash jumps delay-free). | `editor.lua`      |
@@ -269,6 +270,6 @@ Useful single-plugin variants:
 |----------------------|-------------|----------------------|
 | `:Undotree` (after `:packadd nvim.undotree`) | atone.nvim (`<leader>u`) | Diff preview of each undo state and persistent node marks; the built-in is a plain tree you move through. |
 | `:DiffTool {left} {right}` (after `:packadd nvim.difftool`) | diffview-plus.nvim (`<leader>gd`) | Git-aware: working tree vs index or any revision, file and line-range history, the merge-conflict view. For two plain files or directories `:DiffTool` and `:DiffviewDiffFiles` / `:DiffviewDiffDirs` overlap; either works. |
-| `:restart` | auto-session (`ZR` runs `:restart!`) | Per-directory sessions saved on exit. `!` skips Neovim's own session save/restore, so the two don't fight. |
+| `:restart` | auto-session (`ZR` runs `:restart!`) | `!` skips Neovim's own session. AutoSession [waits up to five seconds](../workflows/state-files.md#sessions) for the outgoing editor before restoring. |
 | Progress in the default statusline (`vim.ui.progress_status()`) | lualine.nvim | Lualine’s `lsp_status` component listens to `LspProgress` for servers attached to the current buffer. |
 | Incremental selection: `an` / `in`, `]n` / `[n` | — | Used as is; no plugin for it. |

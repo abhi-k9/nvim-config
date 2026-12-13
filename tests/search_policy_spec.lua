@@ -396,44 +396,30 @@ describe("search and session policies", function()
     assert.equals(vim.fn.getcwd(), contexts[1].cwd)
   end)
 
-  it("vetoes automatic saves before cleanup and preserves manual save calls", function()
-    local policy = require("config.session")
-    local calls = 0
-    local original = function(name, opts)
-      calls = calls + 1
-      assert.equals("sample", name)
-      return opts.is_autosave ~= true
-    end
-    local session = { save_session = original }
+  it("vetoes directory and named autosaves before cleaning up virtual panes", function()
+    local contexts = {}
     Settings.configure({
       sessions = {
-        suppress = function()
+        suppress = function(ctx)
+          contexts[#contexts + 1] = ctx
           return true
         end,
       },
     })
-    assert.is_true(policy.attach(session))
-    local wrapper = session.save_session
-    assert.is_true(policy.attach(session))
-    assert.equals(wrapper, session.save_session)
-    assert.is_false(session.save_session("sample", { is_autosave = true }))
-    assert.equals(0, calls)
-    assert.is_true(session.save_session("sample", {}))
-    assert.equals(1, calls)
-    policy.detach(session)
-    assert.equals(original, session.save_session)
-  end)
-
-  it("leaves later user save overrides intact when detaching the policy", function()
-    local policy = require("config.session")
-    local session = { save_session = function() end }
-    policy.attach(session)
-    local custom = function()
-      return "custom"
-    end
-    session.save_session = custom
-    policy.detach(session)
-    assert.equals(custom, session.save_session)
+    local opts = dofile(previous .. "/lua/plugins/session.lua").opts
+    vim.cmd.vnew()
+    vim.bo.buftype = "nowrite"
+    local win = vim.api.nvim_get_current_win()
+    vim.cmd.lcd(vim.fn.fnameescape(root .. "/other"))
+    local cwd = vim.fn.getcwd(0, 0)
+    local prepare = opts.pre_autosave_cmds[1]
+    assert.is_false(prepare(vim.fn.getcwd(-1, -1)))
+    assert.is_false(prepare("weekly notes"))
+    assert.same({ { cwd = cwd }, { cwd = cwd, session_name = "weekly notes" } }, contexts)
+    assert.is_true(vim.api.nvim_win_is_valid(win))
+    Settings.reset()
+    prepare("weekly notes")
+    assert.is_false(vim.api.nvim_win_is_valid(win))
   end)
 
   it("keeps manual scope serialization safe when automatic saves are suppressed", function()

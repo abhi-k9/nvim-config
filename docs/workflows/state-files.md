@@ -133,11 +133,17 @@ the previous review. An editor that exits without saving the layout leaves
 the saved review alone. If you see a stale review from an older version,
 back up the pair and save the intended layout again with the review closed.
 
-On `ZR` with automatic restore enabled, the new editor waits up to five
-seconds for the outgoing editor to finish its exit save. If the wait times
-out, it skips restore and disables autosave in the new editor. Check the old
-editor and the session files before running `:AutoSession restore`. Reopen
-Neovim to return to the configured autosave setting.
+`ZR` runs `:restart!` so Neovim skips its own session. Plain `:restart`
+uses Neovim's session too. `9ZR` forces the outgoing editor to quit and can
+discard unsaved text. With automatic restore enabled, AutoSession waits
+after `VimEnter` for up to five seconds for the previous process to exit.
+Autosave pauses during the wait. Process exit alone cannot prove that the
+save succeeded.
+
+If the wait expires or the incoming editor has modified buffers, AutoSession
+skips restore and disables autosave. Check the old editor, save any drafts
+and inspect the session files. Run `:AutoSession restore` when ready, then
+`:AutoSession enable` to resume autosaving.
 
 After a crash, try `:AutoSession restore` (or `:AutoSession restore NAME`
 for a named layout). The last complete `.vim` script survives an interrupted
@@ -158,19 +164,18 @@ genuine extra-commands file with its original session. If `Layoutx.vim` holds
 extra commands for `Layout.vim`, `:AutoSession delete Layoutx` refuses to
 delete them as a separate session.
 
-Editors using this config coordinate short writes and deletions with a
-hidden `.save-*.lock` directory. A busy writer can cause a save to fail.
-Retry when the other save finishes. If a crash leaves a lock or a `.save-*`
-staging directory behind, close **all** editors using the folder before
-removing that leftover directory. Do not source staging files.
+AutoSession locks final writes and deletions with a hidden `.save-*.lock`
+directory. Retry a busy save when the other editor finishes. After a crash,
+close **all** editors using that folder. Check the exact path in the error
+before removing an abandoned empty lock. Never source hidden `.auto-session-*`
+staging files. If a `.vim.diffview.json.tmp` blocks a review save, back it up
+and move it aside only after confirming no writer is using it.
 
-The layout and its extra commands are staged and renamed separately. An
-interrupted extra-command write leaves the last complete commands in place.
-A delayed writer discards its commands if another editor replaced the layout.
-After a crash or a follow-up error, extra commands, Diffview and optional
-session ShaDa may still belong to an older save. Check the files before
-restoring. If the editor is still open, fix the error and save again. A power loss or an interrupted copy on a
-filesystem without atomic replacement still calls for a backup.
+The layout, extra commands, optional per-session ShaDa and review metadata
+are separate files. Each can be complete but belong to a different save
+after an interruption. A delayed writer that loses ownership reports
+failure. Check which layout is current before retrying or restoring. Keep
+backups for power loss and filesystems without atomic rename.
 
 - Current project: `<leader>wD` or `:AutoSession delete`.
   Deleting the active session also disables auto-saving for the rest of that

@@ -776,10 +776,13 @@ describe("keymaps", function()
     vim.cmd = function(c)
       ran[#ran + 1] = c
     end
-    local ok, err = pcall(rhs)
+    local ok, err = pcall(function()
+      rhs()
+      vim.api.nvim_feedkeys("9ZR", "mx", false)
+    end)
     vim.cmd = orig
     assert.is_true(ok, err)
-    assert.are.same({ "restart!" }, ran)
+    assert.are.same({ "restart!", "restart! +qall!" }, ran)
   end)
 
   it("K with no fold and no hover client runs 'keywordprg' (:help in Vim script)", function()

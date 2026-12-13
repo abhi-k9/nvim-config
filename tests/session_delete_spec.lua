@@ -202,7 +202,7 @@ describe("auto-session deletion", function()
       end,
     }
     local ok, err = pcall(vim.cmd, "AutoSession delete Example")
-    if not ok then assert.is_truthy(tostring(err):find("Session delete failed", 1, true)) end
+    if not ok then assert.is_truthy(tostring(err):find("Failed to delete session", 1, true)) end
     assert.same({ "pre" }, hooks)
     assert.equals(1, attempts())
     assert.same(before, contents())

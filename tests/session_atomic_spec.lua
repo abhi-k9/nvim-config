@@ -11,10 +11,8 @@ describe("session replacement", function()
     vim.o.sessionoptions = "buffers,curdir,tabpages"
     local session = require("auto-session")
     local posts, events = {}, {}
-    -- Exercise the shipped registration order. The command captures the
-    -- function that is installed when setup runs.
     local spec = dofile(host .. "/lua/plugins/session.lua")
-    spec.config(spec,{
+    session.setup(vim.tbl_extend("force", spec.opts, {
       root_dir = operation == "relative-root" and "sessions/" or root .. "/sessions/",
       auto_save = false,
       auto_restore = false,
@@ -22,7 +20,7 @@ describe("session replacement", function()
       post_save_cmds = {function(name)
         table.insert(posts,{name, vim.v.this_session})
       end},
-    })
+    }))
     local name = "Example"
     local path = session.get_root_dir() .. name .. ".vim"
     local function layout()
@@ -54,7 +52,7 @@ describe("session replacement", function()
       check_file()
       vim.uv.fs_read = read
       assert(reached == 1)
-      assert(vim.deep_equal(requests, {{128,0}, {1024,vim.fn.getfsize(check)-1024}}),vim.inspect(requests))
+      assert(vim.deep_equal(requests, {{64,0}, {1024,vim.fn.getfsize(check)-1024}}),vim.inspect(requests))
       vim.fn.writefile({"let g:CustomSession = 1"}, check)
       check_file()
       assert(reached == 2)
@@ -253,7 +251,7 @@ describe("session replacement", function()
     if operation == "reenter" then
       assert(nested == false and not vim.uv.fs_stat(session.get_root_dir() .. "Nested.vim"))
     end
-    if operation == "fail-extra" or operation == "readonly-extra"
+    if operation == "fail-extra" or operation == "readonly-extra" or operation == "delay-extra"
         or operation == "extra-error" or operation == "shada-error" then
       assert(saved == false and #events == 1 and #posts == 0 and vim.v.this_session == path)
       return
@@ -489,12 +487,19 @@ describe("session replacement", function()
     assert.same(original, vim.fn.readfile(base .. "x.vim"))
   end)
 
-  it("protects adjacent sessions with alternate SessionLoad spacing", function()
+  it("protects adjacent layouts with unusual or interrupted SessionLoad assignments", function()
     local base = dir .. "/sessions/Example"
-    local legacy = { "let SessionLoad=1", "unlet SessionLoad" }
-    vim.fn.writefile(legacy, base .. "x.vim")
-    finish(spawn("collision"))
-    assert.same(legacy, vim.fn.readfile(base .. "x.vim"))
+    local original = vim.fn.readfile(base .. ".vim", "b")
+    for _, legacy in ipairs({
+      { "let SessionLoad=1", "unlet SessionLoad" },
+      { 'let SessionLoad = 1 " annotated', "unlet SessionLoad" },
+      { "let SessionLoad =" },
+    }) do
+      vim.fn.writefile(legacy, base .. "x.vim")
+      finish(spawn("collision"))
+      assert.same(original, vim.fn.readfile(base .. ".vim", "b"))
+      assert.same(legacy, vim.fn.readfile(base .. "x.vim"))
+    end
   end)
 
   it("lets the backend delete a legacy layout without deleting a second layout", function()

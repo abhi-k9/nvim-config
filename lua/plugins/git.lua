@@ -221,8 +221,8 @@ return {
       vim.keymap.set("n", "<leader>gD", close_review, { desc = "Close review and return" })
     end,
     opts = function()
-      local store = package.loaded["config.session_store"]
-      if store then store.guard_diffview() end
+      -- Lazy has sourced Diffview's plugin file and registered its listeners.
+      require("config.session_review")()
       local review = require("config.git_review")
       return {
         keymaps = review_keys(),

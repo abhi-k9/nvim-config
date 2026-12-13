@@ -1,6 +1,8 @@
 -- Both sides of a real :restart! use this init. Neither process receives
--- the other's Lua state. The new one must auto-restore the completed save.
-local review = vim.env.RESTART_MODE == "review"
+-- the other's Lua state. Restore only when the handoff is safe.
+local mode = vim.env.RESTART_MODE
+local review = mode == "review"
+local skip = mode == "timeout" or mode == "draft"
 local restarted = vim.v.startreason == "restart!"
 local root = vim.fn.getcwd() .. "/.git/"
 vim.env.AUTOSESSION_UNIT_TESTING, vim.env.NVIM = "1", nil
@@ -8,7 +10,35 @@ local tests = vim.fs.dirname(vim.fs.dirname(debug.getinfo(1, "S").source:sub(2))
 dofile(tests .. "/minimal_init.lua")
 local config = require("auto-session.config")
 config.root_dir, config.suppressed_dirs = root .. "sessions/", {}
-config.auto_save, config.auto_restore = not restarted, true
+config.auto_save, config.auto_restore = not restarted or skip, true
+assert(config.restart_wait_ms == 5000)
+
+local skipped, blocked
+if restarted and skip then
+  -- Keep the outgoing delay real. Shorten only the wait under test.
+  if mode == "timeout" then config.restart_wait_ms = 25 end
+  config.auto_delete_empty_sessions = false
+  config.no_restore_cmds = {
+    function(startup)
+      skipped = startup
+    end,
+  }
+  -- Run after AutoSession.start, before its scheduled wait.
+  vim.api.nvim_create_autocmd("VimEnter", {
+    once = true,
+    callback = function()
+      if mode == "draft" then vim.api.nvim_buf_set_lines(0, 0, -1, false, { "draft text" }) end
+      blocked = require("auto-session").auto_save_session() == false
+    end,
+  })
+end
+
+local atomic = require("auto-session.atomic")
+local save = atomic.save
+atomic.save = function(...)
+  vim.fn.writefile({ "writer" }, root .. "events", "a")
+  return save(...)
+end
 
 local function ready()
   local lib = package.loaded["diffview.lib"]
@@ -16,6 +46,14 @@ local function ready()
 end
 
 local function run()
+  if restarted and skip then
+    assert(blocked and skipped and not config.auto_save, "unprotected restart")
+    assert(vim.v.this_session == "" and #vim.api.nvim_list_tabpages() == 1)
+    if mode == "draft" then
+      assert(vim.bo.modified and vim.api.nvim_get_current_line() == "draft text")
+    end
+    return
+  end
   if restarted then
     assert(#vim.api.nvim_list_tabpages() == 2, "missing second tab")
     if review then
@@ -58,7 +96,7 @@ vim.api.nvim_create_autocmd("VimEnter", {
   callback = vim.schedule_wrap(function()
     local ok, err = pcall(run)
     if restarted or not ok then
-      vim.fn.writefile({ ok and "restored" or tostring(err) }, root .. "restarted")
+      vim.fn.writefile({ ok and "passed" or tostring(err) }, root .. "restarted")
       vim.cmd("qa!")
     end
   end),

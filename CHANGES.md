@@ -6,6 +6,24 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — AutoSession owns persistence and restart coordination
+
+### Changed
+
+- Updated `abhi-k9/auto-session` to `38ae867`. Run `:Lazy restore auto-session`
+  and restart. Roll back the config and pin together.
+- Retired the host writer, method overrides and restart wait. The fork
+  publishes each file separately, locks changes across editors and reports
+  a failed save if a newer layout takes ownership. The config uses one
+  completion hook for Neo-tree and debugger recovery.
+- On `ZR`, an incoming draft or a five-second timeout skips automatic
+  restore and disables autosave. See [recovery steps](docs/workflows/state-files.md#sessions).
+
+### Fixed
+
+- Report a failed Diffview+ review write even after the layout was saved.
+  Leave existing review staging files untouched.
+
 ## 2026-12-13 — Folding shortcuts and previews
 
 ### Docs
