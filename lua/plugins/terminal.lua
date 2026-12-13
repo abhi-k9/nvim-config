@@ -8,6 +8,13 @@ local Settings = require("config.settings")
 -- killed merely because the editor moves to another project.
 local lazygit_terms = {}
 
+-- A Git review tab can belong to a linked worktree while the editor's
+-- global cwd still names the original project. Resolve this on every use.
+local function terminal_project()
+  local review = vim.t.git_review
+  return review and review.root or Settings.project_root()
+end
+
 local function toggle(direction)
   return function()
     -- Resolve the literal active cwd at invocation, including window-local
@@ -52,17 +59,13 @@ return {
       { "<leader>ts", "<cmd>TermSelect<cr>", desc = "Select an existing terminal" },
       { "<leader>tm", "<cmd>TermManage<cr>", desc = "Manage terminals" },
       { "<leader>tp", function()
-          require("toggleterm").select({ project = Settings.project_root() })
+          require("toggleterm").select({ project = terminal_project() })
         end, desc = "Select a project terminal" },
       { "<leader>th", toggle("horizontal"), desc = "Horizontal terminal" },
       { "<leader>tv", toggle("vertical"),   desc = "Vertical terminal" },
       { "<leader>tg", function()                                  -- lazygit in a float
-          -- A linked worktree review has its own tab cwd but shares the
-          -- editor's global project. Respect the session-wide default.
-          local key = "session"
-          if Settings.get("terminal.lazygit_per_project", false) then
-            key = vim.t.git_review and vim.t.git_review.root or Settings.project_root()
-          end
+          local key = Settings.get("terminal.lazygit_per_project", false)
+              and terminal_project() or "session"
           local lazygit_term = lazygit_terms[key]
           -- A manual :bwipeout can remove the job before its exit callback.
           -- Recheck ownership so a later mapping cannot revive a stale handle.

@@ -175,7 +175,7 @@ describe("terminal policy", function()
     assert.equals(1, #terms)
   end)
 
-  it("uses the project root only for the project picker and does not load early", function()
+  it("uses the active worktree for project selection without eager command loading", function()
     local previous = package.loaded.toggleterm
     local options
     package.loaded.toggleterm = {
@@ -185,12 +185,17 @@ describe("terminal policy", function()
     }
     local ok, err = pcall(function()
       for _, key in ipairs(spec.keys) do
-        if key[1] == "<leader>tp" then key[2]() end
+        if key[1] == "<leader>tp" then
+          key[2]()
+          assert.same({ project = "/project-a" }, options)
+          vim.t.git_review = { root = "/linked tree" }
+          key[2]()
+        end
       end
     end)
     package.loaded.toggleterm = previous
     assert(ok, err)
-    assert.same({ project = "/project-a" }, options)
+    assert.same({ project = "/linked tree" }, options)
     assert.is_nil(spec.cmd)
   end)
 

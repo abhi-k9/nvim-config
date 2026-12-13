@@ -362,7 +362,7 @@ or a literal `$NAME`. Reopening a shell keeps its directory and environment.
 | Normal-mode shortcut or command | What it does |
 | --- | --- |
 | `<leader>ts` or `:TermSelect` | Pick by ID, name, shell or command, running or exited state, exit status, visibility and last known directory. |
-| `<leader>tp` | Find shells at or below the current [project root](../../lua/config/settings.lua). Results group by directory, then ID. |
+| `<leader>tp` | Find shells at or below the current [project root](../../lua/config/settings.lua). In a Git review tab this uses the selected worktree. Results group by directory, then ID. |
 | `:TermSelect .` or `:TermSelect git_dir` | Limit results to the active directory or Git worktree. To return to another project, supply its path, for example `:TermSelect /work/api`. |
 | `<leader>tm` or `:TermManage` | Focus, rename, hide a visible window or confirm a restart of an exited process. Cancel the picker to leave the terminal alone. |
 | `:TermSelect!` or `:TermManage!` | Include hidden helpers such as LazyGit. A regular shell with its window closed still appears without `!`. |
