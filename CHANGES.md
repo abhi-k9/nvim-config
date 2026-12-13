@@ -6,6 +6,25 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Project switches and offline release checks
+
+### Fixed
+
+- Neo-tree now observes a global project switch before filtering or showing
+  the root marker. Promoting a tab directory with `:cd` could otherwise
+  reuse the previous project's Scoper decisions until the next idle event.
+- With Git installed, the offline seed builder detects staged and unstaged
+  plugin edits and rejects missing checkouts inside a parent repository.
+  Back up local changes before restoring the locked plugins.
+
+### Changed
+
+- Diffview+ stays on `dlyongemallo/diffview-plus.nvim` at `fc4438a` during
+  `:Lazy update`. The lockfile and all plugin revisions are unchanged.
+- Native checks verify Telescope's filtered results and focus on cancel,
+  then exercise the configured Bufferline diagnostic cache across Scope
+  restores. The redraw probe counts both diagnostic reads and count calls.
+
 ## 2026-12-13 — Scoper project switches and four plugin updates
 
 ### Fixed
