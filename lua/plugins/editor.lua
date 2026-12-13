@@ -173,7 +173,9 @@ return {
 
   -- -------------------------------------------------------------------------
   -- todo-comments — highlights TODO/FIXME/HACK/NOTE/WARN/PERF and lets you
-  -- list and jump between them. Use `]t` / `[t` to navigate (they replace
+  -- list and jump between them. Only highlighting reliably filters out
+  -- strings. Jumps and ripgrep results may include literal examples.
+  -- Use `]t` / `[t` to navigate (they replace
   -- Neovim's default :tnext / :tprevious; the commands still work);
   -- `<leader>xt` opens the Trouble panel showing all of them; `<leader>fT`
   -- is the Telescope variant.
@@ -188,12 +190,12 @@ return {
         function()
           require("todo-comments").jump_next()
         end,
-        desc = "Next todo comment",
+        desc = "Next TODO marker",
       },
       -- stylua: ignore start
-      { "[t", function() require("todo-comments").jump_prev() end, desc = "Previous todo comment" },
-      { "<leader>xt", "<cmd>Trouble todo toggle<cr>",              desc = "Todo (Trouble)" },
-      { "<leader>fT", "<cmd>TodoTelescope<cr>",                    desc = "Todo (Telescope)" },
+      { "[t", function() require("todo-comments").jump_prev() end, desc = "Previous TODO marker" },
+      { "<leader>xt", "<cmd>Trouble todo toggle<cr>",              desc = "TODO markers (Trouble)" },
+      { "<leader>fT", "<cmd>TodoTelescope<cr>",                    desc = "TODO markers (Telescope)" },
       -- stylua: ignore end
     },
     opts = {},

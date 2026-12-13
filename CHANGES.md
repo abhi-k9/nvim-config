@@ -6,6 +6,13 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — TODO marker discovery
+
+### Docs
+
+- Clarified that `]t` / `[t` and project searches can find markers in
+  strings, even when only comments are highlighted.
+
 ## 2026-12-13 — Undo preview dismissal
 
 ### Fixed
