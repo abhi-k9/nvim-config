@@ -101,8 +101,14 @@ end)
 
 describe("session saves preserve debugger layout tabs", function()
   local dapui, first, second, original_win
+  local session, config = require("auto-session"), require("auto-session.config")
+  local dir, path, root, previous, manual, pre
 
   before_each(function()
+    root, previous, manual, pre =
+      config.root_dir, vim.v.this_session, session.manually_named_session, config.pre_save_cmds
+    dir = vim.fn.tempname() .. "/"
+    config.root_dir, path = dir, dir .. "Panels.vim"
     require("lazy.core.loader").load("nvim-dap-ui", { cmd = "spec" })
     dapui = require("dapui")
     dapui.close()
@@ -116,6 +122,10 @@ describe("session saves preserve debugger layout tabs", function()
   end)
 
   after_each(function()
+    config.root_dir, vim.v.this_session, session.manually_named_session, config.pre_save_cmds =
+      root, previous, manual, pre
+    if vim.uv.fs_stat(path) then vim.fn.setfperm(path, "rw-------") end
+    vim.fn.delete(dir, "rf")
     dapui.close()
     if vim.api.nvim_tabpage_is_valid(second) then
       vim.api.nvim_set_current_tabpage(second)
@@ -129,6 +139,47 @@ describe("session saves preserve debugger layout tabs", function()
       if vim.api.nvim_win_is_valid(win) then return vim.api.nvim_win_get_tabpage(win) end
     end
   end
+
+  it("restores both tabs after a late read-only failure and on the next save", function()
+    assert.is_true(session.save_session("Panels"))
+    local script = vim.fn.readfile(path, "b")
+    assert.equals(first, layout_tab(1))
+    assert.equals(second, layout_tab(2))
+    vim.api.nvim_create_autocmd("SessionWritePre", {
+      once = true,
+      callback = function()
+        assert.equals(1, vim.fn.setfperm(path, "r--r--r--"))
+      end,
+    })
+    assert.is_false(session.save_session("Panels"))
+    assert.same(script, vim.fn.readfile(path, "b"))
+    local failed = { layout_tab(1), layout_tab(2), vim.api.nvim_get_current_win() }
+    assert.equals(1, vim.fn.setfperm(path, "rw-------"))
+    assert.is_true(session.save_session("Panels"))
+    local retried = { layout_tab(1), layout_tab(2), vim.api.nvim_get_current_win() }
+    local expected = { first, second, original_win }
+    assert.same({ expected, expected }, { failed, retried })
+  end)
+
+  it(
+    "returns focus to a post-mortem panel after a veto and keeps the other layout hidden",
+    function()
+      dapui.close({ layout = 2 })
+      local win = require("dapui.windows").layouts[1].opened_wins[2]
+      vim.api.nvim_set_current_win(win)
+      local buf = vim.api.nvim_get_current_buf()
+      config.pre_save_cmds = vim.list_extend(vim.list_slice(pre), {
+        function()
+          return false
+        end,
+      })
+      assert.is_false(session.save_session("Panels", { is_autosave = true }))
+      assert.is_nil(vim.uv.fs_stat(path))
+      assert.equals(first, layout_tab(1))
+      assert.is_nil(layout_tab(2))
+      assert.equals(buf, vim.api.nvim_get_current_buf())
+    end
+  )
 
   it(
     "restores separate layouts in their original tabs without relocating earlier layouts",

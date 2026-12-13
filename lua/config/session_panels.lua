@@ -16,21 +16,21 @@ local dap_filetypes = {
 
 return function()
   -- Only layouts that a mid-session save actually closed are reopened.
-  local reopen_dapui_after_save
+  local pending
   local function close()
     -- An unused debugger must stay unloaded during save/quit.
     local dapui, dap = package.loaded.dapui, package.loaded.dap
     local ok_ui = type(dapui) == "table" and type(dapui.close) == "function"
     local session = active_debug_session()
     local quitting = vim.v.exiting ~= vim.NIL
-    reopen_dapui_after_save = nil
+    pending = nil
     if ok_ui and not quitting then
       -- There is no public visibility getter. Guard the pinned layout
       -- state and use public open({layout=...}) to restore the exact
       -- subset, including post-mortem panels with no active session.
       local windows = package.loaded["dapui.windows"]
       local layouts = type(windows) == "table" and windows.layouts
-      local opened = {}
+      local saved = { layouts = {}, session = session, win = vim.api.nvim_get_current_win() }
       for i, layout in ipairs(type(layouts) == "table" and layouts or {}) do
         local ok, visible = pcall(function()
           return layout:is_open()
@@ -38,16 +38,16 @@ return function()
         if ok and visible then
           local tab = vim.api.nvim_get_current_tabpage()
           local wins = type(layout.opened_wins) == "table" and layout.opened_wins or {}
-          for _, win in ipairs(wins) do
+          for index, win in ipairs(wins) do
             if vim.api.nvim_win_is_valid(win) then
               tab = vim.api.nvim_win_get_tabpage(win)
-              break
+              if win == saved.win then saved.focus = { layout = layout, index = index } end
             end
           end
-          opened[#opened + 1] = { layout = i, tab = tab }
+          saved.layouts[#saved.layouts + 1] = { layout = i, tab = tab }
         end
       end
-      reopen_dapui_after_save = { layouts = opened, session = session }
+      pending = saved
     end
     local function is_dap_buf(buf)
       -- A regular file can legitimately contain "[dap-" in its path.
@@ -82,26 +82,36 @@ return function()
     end
   end
   local function reopen()
-    local saved = reopen_dapui_after_save
-    reopen_dapui_after_save = nil
-    if not saved then return end
+    local saved = pending
+    pending = nil
+    if not saved or #saved.layouts == 0 then return end
+    local function owns_layouts()
+      return vim.v.exiting == vim.NIL and active_debug_session() == saved.session
+    end
+    if not owns_layouts() then return end
     local dapui = package.loaded.dapui
     if type(dapui) ~= "table" or type(dapui.open) ~= "function" then return end
-    local previous_win = vim.api.nvim_get_current_win()
+    local fallback = vim.api.nvim_get_current_win()
     -- Opening a higher-index layout makes dapui rebuild lower ones in
     -- the current tab. Restore in reverse order to preserve their tabs.
     for i = #saved.layouts, 1, -1 do
-      if active_debug_session() ~= saved.session then break end
+      if not owns_layouts() then break end
       local entry = saved.layouts[i]
       if vim.api.nvim_tabpage_is_valid(entry.tab) then
         pcall(function()
           vim.api.nvim_set_current_tabpage(entry.tab)
           -- TabEnter hooks can also change the focused debug session.
-          if active_debug_session() == saved.session then dapui.open({ layout = entry.layout }) end
+          if owns_layouts() then dapui.open({ layout = entry.layout }) end
         end)
       end
     end
-    if vim.api.nvim_win_is_valid(previous_win) then vim.api.nvim_set_current_win(previous_win) end
+    -- A focused debugger split has a new window ID after open().
+    local win = saved.win
+    if saved.focus and owns_layouts() then
+      win = saved.focus.layout.opened_wins[saved.focus.index] or win
+    end
+    if not vim.api.nvim_win_is_valid(win) then win = fallback end
+    if vim.api.nvim_win_is_valid(win) then vim.api.nvim_set_current_win(win) end
   end
   return { close = close, reopen = reopen }
 end

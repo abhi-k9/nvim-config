@@ -78,11 +78,17 @@ local function save(session, requested, opts)
 end
 
 local saving = false
-function M.save(session, name, opts)
+function M.save(session, name, opts, recover)
   -- Do not let a hook re-enter the same save and clobber its pending layout.
   if saving then return false end
   saving = true
   local ok, result = pcall(save, session, name, opts or {})
+  -- A late veto, a failed publish or a failed companion bypasses post_save.
+  -- Unwind only the panel snapshot, with the reentrancy guard still held.
+  if recover and (not ok or not result) then
+    local restored, err = pcall(recover)
+    if not restored then vim.notify(tostring(err), vim.log.levels.WARN) end
+  end
   saving = false
   if ok then return result end
   vim.notify("Session save failed: " .. tostring(result), vim.log.levels.ERROR)

@@ -80,7 +80,7 @@ return {
     local session = require("auto-session")
     -- Setup captures save_session for :AutoSession save and <leader>wS.
     -- Install the same atomic writer used by autosave before registration.
-    session_policy.attach(session, require("config.session_store"))
+    session_policy.attach(session, require("config.session_store"), panels.reopen)
     session.setup(opts)
   end,
   keys = {
