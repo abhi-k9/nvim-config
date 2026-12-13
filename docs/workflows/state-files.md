@@ -114,6 +114,13 @@ launches skip automatic restore and save only after reaching the configured
 file/tab thresholds. Manual names and local policy can change these rules;
 see [session policy](../configuration/search-session-configuration.md#sessions-and-global-buffers).
 
+**Closing the last file.** Quitting with only blank, unnamed, unmodified
+listed buffers can delete the saved layout and its unchanged companions.
+This applies only when automatic saving is allowed and the active script
+still matches the version this editor saved or restored. Suppression,
+a different directory target or a newer save from another editor protects
+the layout. Run `:AutoSession disable` before quitting to keep it for later.
+
 Sessions keep file names, argument lists, window/tab layout and selected local
 state. Save unsaved text separately. Running terminals and debuggees cannot be
 recovered from a session. Sessions are executable Vim scripts, so do
@@ -135,9 +142,9 @@ and companion until you have checked the new layout.
 
 Saving an ordinary layout over the same name retires the old review, even
 in a fresh editor that never loaded Diffview+. A failed script write keeps
-the previous review. An editor that exits without saving the layout leaves
-the saved review alone. If you see a stale review from an older version,
-back up the pair and save the intended layout again with the review closed.
+the previous review. A filtered exit leaves the saved review alone. If you
+see a stale review from an older version, back up the pair and save the
+intended layout again with the review closed.
 
 `ZR` runs `:restart!` so Neovim skips its own session. Plain `:restart`
 uses Neovim's session too. `9ZR` forces the outgoing editor to quit and can
@@ -159,6 +166,18 @@ through the standard `let SessionLoad = 1` header, or a recognized generated
 session missing its closing `unlet SessionLoad`. It cancels the restore before
 closing your windows in those cases. Restore a trusted backup or rebuild and save the
 layout. These checks cannot detect every kind of script damage.
+
+If another editor replaces the script or its extra commands during restore,
+inspect the open windows and `:ls!` before retrying. A failure after cleanup
+begins can leave a partial layout with autosave disabled. Save any drafts,
+verify the intended layout and use `:AutoSession enable` to resume autosaving.
+
+When restoring an older filename, AutoSession migrates its commands, ShaDa
+and Diffview metadata with the layout. An occupied destination or a filesystem
+without hard links can block migration. Close other writers and back up the
+entire sessions folder. Check both sets of names before moving anything.
+Never attach an unrelated command file to the layout. If manual migration
+is necessary, move the matching companions first and the script last.
 
 If Neovim reports a session name conflict, close editors using that folder
 and back up the whole sessions folder. Neovim runs `Layoutx.vim` when

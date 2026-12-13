@@ -194,7 +194,21 @@ describe("session saves preserve debugger layout tabs", function()
           return false
         end,
       })
-      assert.is_false(session.save_session("Panels", { is_autosave = true }))
+      local results = {}
+      local hooks = config.save_complete_cmds
+      config.save_complete_cmds = vim.list_extend(vim.list_slice(hooks), {
+        function(result)
+          results[#results + 1] = result
+        end,
+      })
+      local ok, saved = pcall(session.save_session, "Panels", { is_autosave = true })
+      config.save_complete_cmds = hooks
+      assert.is_true(ok, saved)
+      assert.is_false(saved)
+      assert.equals(1, #results)
+      assert.equals("veto", results[1].reason)
+      assert.is_false(results[1].published)
+      assert.is_false(results[1].success)
       assert.is_nil(vim.uv.fs_stat(path))
       assert.equals(first, layout_tab(1))
       assert.is_nil(layout_tab(2))
@@ -208,7 +222,8 @@ describe("session saves preserve debugger layout tabs", function()
       assert.equals(first, layout_tab(1))
       assert.equals(second, layout_tab(2))
       local spec = dofile(vim.fn.getcwd() .. "/lua/plugins/session.lua")
-      require("auto-session.lib").close_ignored_filetypes(spec.opts.close_filetypes_on_save)
+      assert.same({ "checkhealth" }, config.close_filetypes_on_save)
+      require("auto-session.lib").close_ignored_filetypes(config.close_filetypes_on_save)
       spec.opts.pre_save_cmds[2]()
       spec.opts.save_complete_cmds[1]({ success = true })
       assert.equals(first, layout_tab(1))

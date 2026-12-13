@@ -58,7 +58,7 @@ local scope_restore_failed = false
 return {
   "abhi-k9/auto-session",
   branch = "main",
-  commit = "38ae867274666fe977e3f2e6fc26557447dabc50",
+  commit = "eb95fa83192eb81c79b981b74f8aaee8ae9afe67",
   lazy = false, -- must hook into VimEnter early
   keys = {
     -- stylua: ignore start
@@ -124,14 +124,14 @@ return {
       picker_opts = { previewer = true },
     },
 
-    -- Filter automatic requests before touching any windows. Preserve the
-    -- predicate's nil name for an ordinary global-directory autosave.
-    pre_autosave_cmds = {
-      function(name)
-        if name == vim.fn.getcwd(-1, -1) then name = nil end
-        if session_policy.suppressed(name) then return false end
-        panels.prepare_autosave()
-      end,
+    -- Filter both writes and empty-session deletion before preparation.
+    -- Allow the fork to clean up an unchanged layout this editor still owns.
+    should_autosave = function(name, _empty)
+      return not session_policy.suppressed(name)
+    end,
+    close_unsupported_windows = {
+      preserve_buftypes = { "" },
+      preserve_window = panels.preserve_window,
     },
     -- pre_save_cmds runs right before auto-session writes the session
     -- file. We use it to close anything that can't survive a round-trip:
@@ -181,10 +181,5 @@ return {
         if persistence then persistence.load_breakpoints() end
       end,
     },
-
-    -- prepare_autosave keeps review panes and modified drafts.
-    -- The backend's type filters cannot distinguish individual review panes.
-    close_unsupported_windows = false,
-    close_filetypes_on_save = { "checkhealth" },
   },
 }

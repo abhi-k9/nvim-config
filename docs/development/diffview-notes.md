@@ -210,6 +210,10 @@ restore generation. AutoSession's `with_current_save` checks the published
 layout under its shared lock. Keep the callback synchronous. A true result
 means the callback ran. A false result means ownership was lost or the
 update failed. Only `nil` permits the normal native `:mksession` path.
+The `redirect` fixture changes `v:this_session` with a native write before
+the managed listener runs. The layout is already on disk. Expect one
+completion with `published = true` and `success = false`, and no review
+written to either destination by that listener.
 Managed saves request nested events, so the host skips the duplicate
 `VimLeave` callback for scripts in the session directory.
 

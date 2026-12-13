@@ -242,6 +242,20 @@ describe("auto-session deletion", function()
     if not ok then error(err) end
   end)
 
+  for _, suffix in ipairs({ "x.vim", ".vim.diffview.json" }) do
+    it("refuses to migrate a legacy layout over an existing " .. suffix, function()
+      local lib = require("auto-session.lib")
+      local name = "legacy/project"
+      local old = root .. lib.legacy_escape_session_name(name) .. ".vim"
+      vim.fn.writefile(vim.fn.readfile(path), old)
+      vim.fn.writefile({ "let g:OrphanRan = 1" }, root .. lib.escape_session_name(name) .. suffix)
+      local before = contents()
+      assert.is_false(session.restore_session(name))
+      assert.is_nil(vim.g.OrphanRan)
+      assert.same(before, contents())
+    end)
+  end
+
   it("deletes a legacy name by its resolved path and keeps an adjacent layout", function()
     local name = "legacy/project"
     local filename = require("auto-session.lib").legacy_escape_session_name(name)

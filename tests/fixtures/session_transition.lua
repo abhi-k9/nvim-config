@@ -47,29 +47,29 @@ vim.api.nvim_create_autocmd("SessionWritePost", {
 })
 local function check(count)
   assert(fork_calls == count and posts == count, vim.inspect({ fork_calls, posts }))
-  -- The first attempt is vetoed. Filtered requests do not dispatch completion.
-  assert(#results == count + 1, vim.inspect(results))
+  -- Filtered requests never enter preparation or dispatch completion.
+  assert(#results == count, vim.inspect(results))
+  if count == 0 then return end
   local result = results[#results]
-  assert(result.success == (count > 0) and result.published == result.success)
-  assert(result.reason == (result.success and "success" or "veto"))
-  assert(result.is_autosave == (count == 0 or count >= 4))
+  assert(result.success and result.published and result.reason == "success")
+  assert(result.is_autosave == (count >= 4))
 end
--- An automatic veto must precede the writer, even when a manual save is allowed.
+-- Policy runs before automatic work and never blocks a manual save.
 local settings = require("config.settings")
-local vetoes = 0
+local filters = 0
 settings.configure({
   sessions = {
     suppress = function(ctx)
-      if ctx.session_name == nil then vetoes = vetoes + 1 end
+      if ctx.session_name == nil then filters = filters + 1 end
       return true
     end,
   },
 })
 assert(not session.auto_save_session())
-assert(vetoes == 1)
+assert(filters == 1)
 check(0)
 assert(session.save_session())
-assert(vetoes == 1)
+assert(filters == 1)
 settings.reset()
 check(1)
 vim.cmd("AutoSession save")
