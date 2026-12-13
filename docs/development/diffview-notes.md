@@ -210,6 +210,13 @@ the published script generation under the same lock as other managed
 writers. A digest alone cannot disambiguate a delayed writer that reads the
 replacement script and signs an older review with its digest.
 
+AutoSession filters session discovery before opening the picker. Review
+metadata and its temporary files stay out of live and resumed searches.
+The host still owns `.vim.diffview.json`. A picker copy checks for a stale
+review under the destination lock before invoking the fork's exclusive
+copy. Deletion snapshots the review before pre-delete hooks and removes
+it only if the primary deletion succeeds and the review is unchanged.
+
 Pause one editor in `SessionWritePost` before the review handler. In a second
 editor, save a review over an ordinary layout, save an ordinary layout over a
 review, or delete the layout. Resume the first editor. The newer review must

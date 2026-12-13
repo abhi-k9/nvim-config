@@ -25,13 +25,19 @@ membership, filename resolution and visibility. Inspect it with
 `require("scope").buffers(tab)` or `require("scope").snapshot()`. See
 `:help scope-lua-api`. `config.session_panels` tracks Neo-tree and DAP
 layouts. `config.session_store` handles naming, hooks and companion data.
-`config.session_script` validates scripts and coordinates file replacement.
+`config.session_script` coordinates file replacement.
 
-| Configuration | Primary writer | Deletion and recovery |
+The [maintained fork](https://github.com/abhi-k9/auto-session/blob/6335baecf89e634d9e18e09aa67814a483fdf156/docs/architecture.md)
+at `6335bae` requires Neovim 0.12. The complete config requires 0.13. Read
+the fork's lifecycle notes before replacing any of these boundaries.
+
+| Operation | AutoSession | Host integration |
 |---|---|---|
-| Upstream `02a5588` with the previous adapter | Host | A custom picker action kept a session visible after deletion failed. |
-| [Maintained fork](https://github.com/abhi-k9/auto-session) `f7bb6a3` with the host adapter | Host | The fork returns the deletion result to Telescope. The host checks file versions, exact paths and adjacent names. |
-| Fork with direct `atomic_save = true` | Fork | Primary replacement survives interruption. Extra commands can be truncated, failed saves can leave panels closed and nested saves omit session events. |
+| Discovery and commands | Filters metadata and temporary files, resolves legacy names, handles spaces and passes deletion results to Telescope | Supplies mappings and picker preferences. No picker-specific filename filter or retry override. |
+| Save | Chooses eligible automatic saves and supplies the native script validator | Stops on the first hook exception, serializes once, stages both scripts separately and checks ownership under a shared lock. Recovers panels on failure. |
+| Restore | Validates the primary before clearing windows, honors restore options and restores the previous naming mode on failure | Checks adjacent paths, protects modified buffers and temporarily disables `'confirm'` when necessary. |
+| Delete and copy | Resolves names, dispatches file operations and creates copies exclusively | Locks mutations involving Diffview companions. Rechecks deletion snapshots after hooks and rejects a copy that could inherit an old review. |
+| Exit and restart | Requests an automatic save at `VimLeavePre` | Emits `SessionWritePost` during nested saves, guards Diffview's exit fallback and coordinates `ZR` with the outgoing editor. |
 
 Keep one writer. Setting `atomic_save` alone leaves the host interceptor in
 place. For a comparison, use a disposable checkout and separate `HOME` and XDG
@@ -39,9 +45,15 @@ roots. Keep the suppression check in `config.session.attach`, bypass only
 `store.save` and set `opts.atomic_save = true` before setup. Count calls to
 `config.session_script.publish` and `auto-session.atomic.save`. Check Lua,
 `:AutoSession save`, automatic saves, an opt-in directory switch, `ZR` and
-exit. Expect one writer per eligible request. Verify both session events,
-especially inside `DirChangedPre` and `VimLeavePre`. The shipped config
-leaves directory switching off.
+exit. Expect one writer per eligible request. The direct fork writer protects
+the primary but lacks cross-editor locking, atomic extra-command replacement
+and a general UI recovery hook. Check `SessionWritePost` inside `DirChangedPre`
+and `VimLeavePre` because the direct writer suppresses nested events. Emit
+`SessionWritePre` only when supported. Neovim 0.12.0 lacks that event.
+
+The shipped config leaves directory switching off. The isolated
+`tests/fixtures/session_transition.lua` enables it, counts writer calls and
+checks that unsaved edits prevent an incoming restore and a later autosave.
 
 Run `make test` or select a file with
 `nvim --headless --noplugin -u NONE -l tests/run.lua tests/session_atomic_spec.lua`.
@@ -49,6 +61,8 @@ Run `make test` or select a file with
 - `session_atomic_spec.lua` interrupts child editors through Lua, the command
   and the mapping. It covers competing writers, hook failures, argument
   lists, truncated restores, symlinks and collisions with extra commands.
+  The large-script case checks that only the fork reads the primary header
+  and footer before restore hooks run.
 - `session_delete_spec.lua` checks the exact callback result and two Ctrl-D
   attempts in one live or resumed picker. `git_review_spec.lua` also exercises
   direct and guarded deletion with real extra commands, ShaDa and a review.
