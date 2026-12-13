@@ -82,11 +82,17 @@ function M.worktrees(view, entries)
   end
 end
 
+-- expand() follows 'shellslash' on Windows. Compare its result in the
+-- same form as Git and Diffview, preserving literal backslashes on POSIX.
+local function git_separators(path)
+  if vim.fn.has("win32") == 1 then path = path:gsub("\\", "/") end
+  return path
+end
+
 local function current_file()
   local name = api.nvim_buf_get_name(0)
   if require("config.util").is_file_buffer(0) and not name:match("^%a[%w+.-]+://") then
-    if vim.fn.has("win32") == 1 then name = name:gsub("\\", "/") end
-    return name
+    return git_separators(name)
   end
 end
 
@@ -95,7 +101,8 @@ end
 local function literal(path)
   if path:find("[\r\n\\]") then return end
   local escaped = vim.fn.fnameescape(path)
-  if vim.deep_equal(vim.fn.expand(escaped, false, true), { path }) then return escaped end
+  local expanded = vim.fn.expand(escaped, false, true)
+  if #expanded == 1 and git_separators(expanded[1]) == path then return escaped end
 end
 
 -- Walk literal parent names (including $NAME). A .git file identifies
@@ -164,7 +171,7 @@ local function context(file)
     root = checkout(file or current_file())
   end
   if not root then return warn("Open a file or directory in a Git worktree") end
-  if vim.fn.has("win32") == 1 then root = root:gsub("\\", "/") end
+  root = git_separators(root)
   local dir = literal(root)
   if not dir then return warn("Diffview cannot represent this worktree path literally") end
   return root, { "--adapter=git", "-C=" .. dir }
