@@ -35,7 +35,9 @@ gh workflow run ci.yml --ref main -f stress=true
 ```
 
 A separate Windows job on the same dispatch builds a small C++ executable with
-MSVC and a full PDB. It checks two Scoper reloads against live clangd and two
+MSVC and a full PDB. It switches a live clangd between Debug and Release
+and back, verifies duplicate retained commands and checks that warm automatic
+refreshes preserve the client. It then tests two
 CodeLLDB launches against a source breakpoint, including normal process exit.
 It uses the lockfile revision of nvim-dap and a checksum-pinned CodeLLDB archive.
 This eight-minute job runs even with stress disabled. Its small fixture checks
