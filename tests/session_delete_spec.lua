@@ -31,6 +31,12 @@ describe("auto-session deletion", function()
     vim.fn.delete(root, "rf")
   end)
 
+  it("does not treat another layout's extra commands as a deletable session", function()
+    local before = contents()
+    assert.is_false(session.delete_session("Examplex"))
+    assert.same(before, contents())
+  end)
+
   it("disables autosave for the deleted session and keeps its neighbour", function()
     vim.fn.writefile({ "other" }, root .. "Other.vim")
     assert.is_true(session.delete_session("Example"))

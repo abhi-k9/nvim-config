@@ -52,6 +52,14 @@ local function extra_file(stem)
   return path, info, info and (info.type ~= "file" or inspect(path, true))
 end
 
+local function parent_session(stem)
+  local suffix = stem:sub(-1)
+  if suffix == "x" or (suffix == "X" and vim.o.fileignorecase) then
+    local parent = stem:sub(1, -2) .. ".vim"
+    if stat(parent) and inspect(parent, true) then return parent end
+  end
+end
+
 -- :mksession scripts automatically source <stem>x.vim. A second session
 -- at that path would replace the first layout during restore. Check both
 -- naming directions, including sessions created before this guard.
@@ -62,11 +70,8 @@ function M.companion(path)
       "Session name conflicts with " .. other .. ". Back up both files and use a different name."
     )
   end
-  local suffix = stem:sub(-1)
-  if suffix == "x" or (suffix == "X" and vim.o.fileignorecase) then
-    local parent = stem:sub(1, -2) .. ".vim"
-    if stat(parent) and inspect(parent, true) then conflict(parent) end
-  end
+  local parent = parent_session(stem)
+  if parent then conflict(parent) end
   local extra, info, reserved = extra_file(stem)
   if reserved then conflict(extra) end
   return extra, info
@@ -110,6 +115,8 @@ end
 function M.delete(path, version)
   local stem = assert(path:match("^(.*)%.vim$"), "Expected a .vim session: " .. path)
   return M.if_current(path, version, function()
+    -- Explicit names can bypass the picker's filter for extra commands.
+    if parent_session(stem) and not inspect(path, true) then return false end
     local extra, existing, reserved = extra_file(stem)
     local review, shada = path .. ".diffview.json", path .. ".shada"
     local files = { [review] = stat(review), [shada] = stat(shada) }
