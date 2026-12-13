@@ -8,8 +8,8 @@
 #      does not type-check Neovim APIs or detect every misspelled vim field.
 #   2. `stylua --check` on the staged *.lua files. Aligned blocks are
 #      protected with `-- stylua: ignore start/end`; see the Makefile header.
-#   3. the doc-sync guards (scripts/check-docs.sh) — the docs must still
-#      match the code. Pure POSIX shell, no Neovim, runs in a blink.
+#   3. the shell doc-sync guards and the offline plugin inventory from
+#      make check-docs. Neither starts Neovim or downloads plugins.
 #
 # This hook is version-controlled (git's real hooks live in .git/hooks/,
 # which isn't tracked). Enable it once per clone by pointing git at this
@@ -24,7 +24,7 @@
 #     real path, so the staged .luacheckrc / stylua.toml and per-path overrides still apply.
 #   * The tools use the staged configuration files. Gate 3 compares a
 #     temporary checkout of the entire index, including documentation-only edits.
-#   * If luacheck or stylua isn't installed, the hook WARNS and skips that
+#   * If luacheck, stylua or Python is missing, the hook WARNS and skips that
 #     gate rather than blocking work on a missing tool. CI still enforces it.
 #   * Any gate failing BLOCKS the commit (exit non-zero). Bypass a specific
 #     commit with `git commit --no-verify` if you really mean to.
@@ -69,6 +69,11 @@ fi
 
 # -- 3. doc-sync guards (always; fast, no Neovim) ----------------------------
 (cd "$snapshot" && sh scripts/check-docs.sh) || status=1
+if py=$(command -v python3 || command -v python); then
+  (cd "$snapshot" && "$py" scripts/audit-dependencies.py offline --check-docs) || status=1
+else
+  echo "pre-commit: Python not found, skipping plugin inventory. CI will still check it." >&2
+fi
 
 if [ "$status" -ne 0 ]; then
   printf '%s\n' "pre-commit: a check failed -- commit aborted." \

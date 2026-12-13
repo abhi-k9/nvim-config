@@ -1,4 +1,4 @@
-# Local test targets and prerequisites are documented in README.md (Testing).
+# Local test targets and prerequisites are documented in docs/development/testing.md.
 
 name: CI
 
@@ -35,7 +35,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
@@ -65,17 +66,10 @@ jobs:
         timeout-minutes: 3
         run: python3 scripts/ci-run.py make check
 
-      # `make check-docs` = the doc-sync guards listed in scripts/check-docs.sh
-      # (README tree, keymaps, user commands, plugins vs lazy-lock.json,
-      # version floor, template pairs). Pure POSIX shell, no Neovim — runs
-      # here in the fast job.
-      - name: Doc-sync guards
-        timeout-minutes: 2
-        run: python3 scripts/ci-run.py make check-docs
-
-      - name: Immutable action pins and offline dependency checks
-        timeout-minutes: 2
-        run: python3 scripts/ci-run.py make check-actions check-dependencies
+      # Run together so the docs and dependency gates share one inventory.
+      - name: Documentation, immutable action pins and dependency checks
+        timeout-minutes: 4
+        run: python3 scripts/ci-run.py make check-docs check-actions check-dependencies
 
   test:
     if: github.event_name != 'workflow_dispatch'
@@ -85,11 +79,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        nvim: [v0.13.0]
+        nvim: &nvim-versions [v0.13.0]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
+      - *checkout
 
       # Keep the real-config toolchain available for plugin setup and health
       # checks. Specs disable automatic parser provisioning and exercise the
@@ -112,12 +104,16 @@ jobs:
 
       # The pinned installer renames from os.tmpdir() into os.homedir().
       # Stage beside the destination: /tmp can be a separate filesystem.
-      - name: Locate Neovim staging filesystem
+      - &nvim-staging
+        name: Locate Neovim staging filesystem
+        if: runner.os != 'Windows'
         id: nvim-temp
         shell: bash
         run: printf 'directory=%s\n' "$HOME" >> "$GITHUB_OUTPUT"
 
-      - name: Set up Neovim
+      - &setup-neovim
+        name: Set up Neovim
+        if: runner.os != 'Windows'
         uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7 # v1
         env:
           TMPDIR: ${{ steps.nvim-temp.outputs.directory }}
@@ -125,9 +121,16 @@ jobs:
           neovim: true
           version: ${{ matrix.nvim }}
 
-      # Real-config smoke test + leader-key duplicate detector. First run
-      # clones the plugin set via lazy.nvim (slow once; the plugin cache is
-      # keyed below so later runs are fast).
+      # Hash resolved checkout identities before restoring any plugin code.
+      - &plugin-inventory
+        name: Fingerprint locked plugin checkouts
+        id: inventory
+        shell: bash
+        run: |
+          py=$(command -v python3 || command -v python)
+          digest=$("$py" scripts/audit-dependencies.py offline --cache-key)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
       - name: Cache Neovim plugins
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
@@ -135,7 +138,7 @@ jobs:
           # Exact matches only: Lazy setup does not restore already-installed
           # plugins to lockfile revisions. A fallback can load an old upstream
           # checkout after switching to a fork. The cache contains test dependencies only.
-          key: nvim-test-deps-v4-${{ runner.os }}-${{ matrix.nvim }}-${{ hashFiles('lua/plugins/**/*.lua', 'lazy-lock.json') }}
+          key: nvim-test-deps-v5-${{ runner.os }}-${{ runner.arch }}-${{ matrix.nvim }}-${{ steps.inventory.outputs.digest }}
 
       - name: Test config (smoke, leader maps, behaviour specs)
         timeout-minutes: 10
@@ -152,18 +155,11 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        nvim: [v0.13.0]
+        nvim: *nvim-versions
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
+      - *checkout
 
-      # Keep Linux extraction on the install destination's filesystem.
-      - name: Locate Neovim staging filesystem
-        if: runner.os == 'Linux'
-        id: nvim-temp
-        shell: bash
-        run: printf 'directory=%s\n' "$HOME" >> "$GITHUB_OUTPUT"
+      - *nvim-staging
 
       # The Windows runner image can lack the unzip executable required by the
       # setup action. Extract the same official release with native PowerShell.
@@ -181,14 +177,7 @@ jobs:
           & (Join-Path $bin 'nvim.exe') --version
           $bin >> $env:GITHUB_PATH
 
-      - name: Set up Neovim
-        if: runner.os != 'Windows'
-        uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7 # v1
-        env:
-          TMPDIR: ${{ steps.nvim-temp.outputs.directory }}
-        with:
-          neovim: true
-          version: ${{ matrix.nvim }}
+      - *setup-neovim
 
       # Both platforms exercise the real ripgrep picker fixtures.
       - name: Install ripgrep on Linux
@@ -256,9 +245,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
+      - *checkout
 
       # Runner Python and its bundled pip/distlib launcher resource on Windows:
       # no Neovim (the completeness check runs a fake nvim), no network.
@@ -279,40 +266,30 @@ jobs:
     name: manual native smoke (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
+    env:
+      NVIM_RELEASE: ${{ matrix.nvim }}
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
+        nvim: *nvim-versions
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
+      - *checkout
 
-      # The installer renames into the home directory. Keep its extraction
-      # on that filesystem on macOS too; Windows uses its native TEMP/TMP.
-      - name: Locate Neovim staging filesystem
-        if: runner.os == 'macOS'
-        id: nvim-temp
-        shell: bash
-        run: printf 'directory=%s\n' "$HOME" >> "$GITHUB_OUTPUT"
+      - *nvim-staging
 
       - *setup-windows-neovim
 
-      - name: Set up Neovim
-        if: runner.os != 'Windows'
-        uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7 # v1
-        env:
-          TMPDIR: ${{ steps.nvim-temp.outputs.directory }}
-        with:
-          neovim: true
-          version: v0.13.0
+      - *setup-neovim
+
+      - *plugin-inventory
 
       - name: Cache dedicated smoke-test plugins
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           # stdpath("data") uses nvim-data on Windows and nvim on macOS.
           path: ${{ runner.temp }}/portable-nvim-data/*/lazy
-          key: portable-nvim-plugins-v2-${{ runner.os }}-${{ hashFiles('lazy-lock.json', 'lua/plugins/**/*.lua', 'scripts/portable-smoke.py') }}
+          key: portable-nvim-plugins-v3-${{ runner.os }}-${{ runner.arch }}-${{ matrix.nvim }}-${{ steps.inventory.outputs.digest }}-${{ hashFiles('scripts/portable-smoke.py') }}
 
       - name: Install test-only UI transport
         timeout-minutes: 1
@@ -353,9 +330,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
+      - *checkout
       - *setup-windows-neovim
       - name: Prepare native tools and exercise repeated launches
         shell: bash

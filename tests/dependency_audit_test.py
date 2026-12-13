@@ -1,6 +1,7 @@
 """Offline controls for inventory discovery and advisory GitHub results."""
 
 import importlib.util
+import io
 import os
 from pathlib import Path
 import tempfile
@@ -32,6 +33,41 @@ class AuditTests(unittest.TestCase):
         rows, errors = self.inventory({"alias": {"branch": "v1.x", "commit": SHA}})
         self.assertEqual([], errors)
         self.assertEqual(["one/repo"], [row["repo"] for row in rows])
+        self.assertEqual("alias", rows[0]["name"])
+
+    def test_checkout_identity_is_order_independent_and_sensitive_to_same_sha_forks(self):
+        base = dict(name="alias", repo="one/repo", branch="main", commit=SHA)
+        other = dict(name="other", repo="two/other", branch="dev", commit=SHA)
+        key = audit.cache_key([base, other])
+        self.assertEqual(key, audit.cache_key([other, dict(base, explicit=True)]))
+        for field, value in (("name", "new"), ("repo", "fork/repo"), ("branch", "next"),
+                             ("commit", "b" * 40)):
+            with self.subTest(field=field):
+                self.assertNotEqual(key, audit.cache_key([{**base, field: value}, other]))
+
+    def test_bad_pin_cannot_emit_cache_key_or_start_remote_checks(self):
+        with patch.object(audit, "inventory", return_value=([], ["bad pin"])), \
+                patch.object(audit, "GitHub", side_effect=AssertionError), \
+                patch("sys.stdout", new_callable=io.StringIO) as output, \
+                patch("sys.stderr", new_callable=io.StringIO) as errors, \
+                patch("sys.argv", ["audit", "offline", "--cache-key"]):
+            with self.assertRaises(SystemExit) as failed:
+                audit.main()
+            self.assertEqual(2, failed.exception.code)
+            self.assertIn("bad pin", errors.getvalue())
+            self.assertEqual("", output.getvalue())
+
+    def test_documented_sources_must_be_actual_specs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            reference = root / "docs/configuration/config-reference.md"
+            reference.parent.mkdir(parents=True)
+            reference.write_text("| `one/repo` | example |\n| `old/repo` | retired |\n",
+                                 encoding="utf-8")
+            rows, errors = self.inventory({"alias": {"branch": "v1.x", "commit": SHA}})
+            self.assertEqual([], errors)
+            self.assertEqual(["configuration reference lists undeclared plugin old/repo"],
+                             audit.check_reference(root, rows))
 
     def test_lock_integrity(self):
         for lock, reason in [

@@ -13,8 +13,8 @@
 #   3. Host commands are named in the README, a guide or a cheatsheet.
 #      Scoper commands in the guides appear on the plugin sheet. The host
 #      suite checks that sheet against the commands registered at startup.
-#   4. Plugin specs in lua/plugins <-> lazy-lock.json, and every plugin row
-#      in the configuration reference's "Notable extras" table is a spec.
+#   4. Plugin table and lock integrity run together in audit-dependencies.py
+#      via make check-docs and the staged pre-commit hook.
 #   5. Version floor: MIN_NVIM in init.lua == the README's "Neovim ≥ X" and
 #      `nvim --version` notes == health.lua's fallback, and the CI matrix
 #      tests nothing older.
@@ -163,43 +163,6 @@ only_in "$tmp2" "$tmp1" | while IFS= read -r c; do
   report "docs name :$c, but it is missing from the plugin sheet"
 done
 
-# ── Guard 4: plugin specs <-> lazy-lock.json ────────────────────────────────
-# A spec string is an "owner/repo" literal that opens a line or a table, or
-# follows `dependencies =` or a comma. lazy.nvim locks it under the repo
-# name, or under `name = "…"` when that is the very next line.
-find lua/plugins -type f -name '*.lua' -exec cat {} + 2>/dev/null \
-  | grep -vE '^[[:space:]]*--' | awk '
-    pending != "" && /^[[:space:]]*name[[:space:]]*=[[:space:]]*"/ {
-      v = $0; sub(/^[^"]*"/, "", v); sub(/".*/, "", v); lock[pending] = v
-    }
-    { pending = "" }
-    {
-      line = $0; first = 1
-      while (match(line, /(^[[:space:]]*\{?[[:space:]]*|dependencies[[:space:]]*=[[:space:]]*\{?[[:space:]]*|,[[:space:]]*)"[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+"/)) {
-        s = substr(line, RSTART, RLENGTH)
-        line = substr(line, RSTART + RLENGTH)
-        sub(/^[^"]*"/, "", s); sub(/"$/, "", s)
-        if (!(s in lock)) { r = s; sub(/.*\//, "", r); lock[s] = r }
-        if (first && s ~ /./) pending = s
-        first = 0
-      }
-    }
-    END { for (s in lock) print lock[s] }' | sort -u >"$tmp1"
-grep -oE '^[[:space:]]*"[^"]+":' lazy-lock.json 2>/dev/null \
-  | sed 's/^[[:space:]]*"//; s/":$//' | grep -vx 'lazy.nvim' | sort -u >"$tmp2" || :
-only_in "$tmp1" "$tmp2" | while IFS= read -r p; do
-  report "plugin $p has a spec in lua/plugins but no lazy-lock.json entry"
-done
-only_in "$tmp2" "$tmp1" | while IFS= read -r p; do
-  report "lazy-lock.json pins $p, but no spec in lua/plugins installs it"
-done
-bt=$(printf '\140') # a backtick, kept out of quoted patterns
-grep -oE "^\| ${bt}[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+${bt}" "$config_ref" 2>/dev/null \
-  | sed "s/^| ${bt}//; s/${bt}\$//" | while IFS= read -r s; do
-    find lua/plugins -type f -name '*.lua' -exec grep -qF -- "\"$s\"" {} + ||
-      report "configuration reference plugin table lists $s, but no spec in lua/plugins uses it"
-  done
-
 # ── Guard 5: one Neovim version floor everywhere ────────────────────────────
 min=$(sed -n 's/^local MIN_NVIM = "\([0-9.]*\)".*/\1/p' init.lua)
 if [ -z "$min" ]; then
@@ -334,5 +297,5 @@ if [ -s "$errfile" ]; then
   echo "check-docs: fix the above (or update the docs) and re-run." >&2
   exit 1
 fi
-echo "check-docs: docs in sync (layout tree, keymaps, commands, plugins, version floor, templates, health, retired APIs)."
+echo "check-docs: docs in sync (layout tree, keymaps, commands, version floor, templates, health, retired APIs)."
 exit 0

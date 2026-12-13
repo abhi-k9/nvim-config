@@ -19,7 +19,16 @@ local function check(path, staged, working, broken_export)
   end
   write("scripts/check-docs.sh", 'test "$(cat guide.txt)" = documented')
   write("guide.txt", "documented")
-  assert.equals(0, run({ git, "-C", dir, "add", "scripts", "guide.txt" }).code)
+  -- Use the real offline inventory so a stale lock in the index cannot
+  -- pass because the working tree already contains the corrected pin.
+  assert(
+    vim.uv.fs_copyfile("scripts/audit-dependencies.py", dir .. "/scripts/audit-dependencies.py")
+  )
+  write("lua/config/lazy.lua", "")
+  write("lua/plugins/example.lua", 'return { "example/repo" }')
+  write("docs/configuration/config-reference.md", "| `example/repo` | example |")
+  write("lazy-lock.json", vim.json.encode({ repo = { branch = "main", commit = ("a"):rep(40) } }))
+  assert.equals(0, run({ git, "-C", dir, "add", "." }).code)
   write(path, staged)
   assert.equals(0, run({ git, "-C", dir, "add", "--", path }).code)
   if working then write(path, working) end
@@ -75,6 +84,15 @@ describe("pre-commit staged file handling", function()
   it("checks documentation drift in the index in both directions", function()
     assert.equals(1, check("guide.txt", "drift", "documented").code)
     assert.equals(0, check("guide.txt", "documented", "drift").code)
+  end)
+
+  it("checks the staged plugin source even when both repositories share a lock name", function()
+    local file = "lua/plugins/example.lua"
+    local valid, stale = 'return { "example/repo" }', 'return { "other/repo" }'
+    local rejected = check(file, stale, valid)
+    assert.equals(1, rejected.code)
+    assert.is_truthy(rejected.stderr:find("undeclared plugin example/repo", 1, true))
+    assert.equals(0, check(file, valid, stale).code)
   end)
 
   it("propagates a failed index checkout", function()
