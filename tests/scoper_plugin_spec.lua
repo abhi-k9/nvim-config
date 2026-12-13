@@ -23,6 +23,14 @@ describe("Scoper integration", function()
     assert.equals(require("config.settings").project_root(), config.project.root())
   end)
 
+  it("opens the installed Scoper panel from the workspace mapping", function()
+    assert.equals("<cmd>scopershow<cr>", vim.fn.maparg("<leader>wp", "n"):lower())
+    vim.cmd.ScoperShow()
+    assert.equals("scoper", vim.bo.filetype)
+    assert.is_function(vim.fn.maparg("b", "n", false, true).callback)
+    vim.fn.maparg("q", "n", false, true).callback()
+  end)
+
   it("registers exactly the Scoper commands advertised on the plugin sheet", function()
     local sheet = table.concat(vim.fn.readfile("docs/cheatsheets/plugins.html"), "\n")
     local documented, registered = {}, {}

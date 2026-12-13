@@ -6,6 +6,16 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Scoper workspace and build selection
+
+### Changed
+
+- Pin Scoper to [bd2e37b](https://github.com/abhi-k9/scoper-lua/commit/bd2e37b0039be6a7054f8122bf188c0c214379ad) in the spec, lock and test bootstrap.
+- Open the Scoper panel with `<leader>wp` or click the active scope in the
+  statusline. WorkspaceInfo reports decisive rules, worker progress and
+  recovery hints. Neo-tree reuses file decisions until the scope changes.
+- Verify filtered rows and client reuse across native clangd build switches.
+
 ## 2026-12-13 — Buffer navigation, focus and redraw costs
 
 ### Changed

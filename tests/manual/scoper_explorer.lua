@@ -21,12 +21,18 @@ state.set_enabled(true)
 require("scoper")
 
 local tree = { name = "filesystem", path = root }
+local files = arg[2] == "files"
 local rows = { { type = "directory", path = root } }
 for i = 1, 5000 do
   local parent = i % 10 == 0 and "/packages/vendor/" or "/packages/"
   local name = "pkg" .. i
-  rows[i + 1] =
-    { type = "directory", path = root .. parent .. name, name = name, id = i, level = 1 }
+  rows[i + 1] = {
+    type = files and "file" or "directory",
+    path = root .. parent .. name,
+    name = name,
+    id = i,
+    level = 1,
+  }
 end
 local function runner(file)
   local renderer = {

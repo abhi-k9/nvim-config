@@ -15,13 +15,14 @@
 --   <leader>d...  → debug (DAP)
 --   <leader>t...  → terminal
 --   <leader>b...  → buffer
---   <leader>w...  → window / session  (pure prefix — save lives on <C-s>)
+--   <leader>w...  → window / workspace / session  (pure prefix — save lives on <C-s>)
 --   <leader>1..9  → jump to bufferline position N (matches superscript on tab)
 --   <leader>0     → jump to last bufferline buffer
 --   <leader>?     → which-key buffer-local keys
 
 local map = vim.keymap.set
 map("n", "<leader>h", "<cmd>ConfigHelp<cr>", { desc = "Workflow guides" })
+map("n", "<leader>wp", "<cmd>ScoperShow<cr>", { desc = "Scoper panel" })
 map("n", "<leader>wi", "<cmd>WorkspaceInfo<cr>", { desc = "Workspace summary" })
 local settings = require("config.settings")
 local navigation = settings.boolean("mappings.navigation", true)

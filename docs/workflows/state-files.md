@@ -186,7 +186,7 @@ original editor before changing anything.
 An unset `SCOPER_STATE_DIR` is normal. If you already use a custom location,
 keep it consistent across launches. Changing the variable alone does not move
 files. If you explicitly migrated storage with the standalone CLI, follow
-[Scoper's migration and rollback instructions](https://github.com/abhi-k9/scoper-lua/blob/f680b42a42712de9b59c6aa419418cad97689144/docs/interface.md#state-migration).
+[Scoper's migration and rollback instructions](https://github.com/abhi-k9/scoper-lua/blob/bd2e37b0039be6a7054f8122bf188c0c214379ad/docs/interface.md#state-migration).
 
 Back up the scope files before resetting a profile. The generated clangd
 databases under `stdpath('cache')/scoper/` can be rebuilt. They contain
