@@ -358,7 +358,7 @@
     <tr><td><kbd class="lavender">&lt;CR&gt;</kbd></td><td>Revert buffer to node under cursor</td></tr>
     <tr><td><kbd class="lavender">u</kbd> <kbd class="lavender">&lt;C-r&gt;</kbd></td><td>Undo / redo one step in the attached buffer</td></tr>
     <tr><td><kbd class="lavender">=</kbd></td><td>Pin the highlighted undo state as the diff base. Move to another state to compare.</td></tr>
-    <tr><td><kbd class="lavender">gd</kbd></td><td>Toggle a centred floating diff window</td></tr>
+    <tr><td><kbd class="lavender">gd</kbd></td><td>Preview the selected node in a centred diff. Press <kbd>q</kbd> to dismiss just the preview.</td></tr>
     <tr class="divider"><td colspan="2">Node marks (bookmark important states)</td></tr>
     <tr><td><kbd class="lavender">m</kbd></td><td>Set mark — type <code>N</code> or <code>N:name</code> (slot 0–9)</td></tr>
     <tr><td><kbd class="lavender">x</kbd> <kbd class="lavender">X</kbd></td><td>Delete mark on node under cursor</td></tr>
@@ -368,7 +368,7 @@
     <tr class="divider"><td colspan="2">Pane controls</td></tr>
     <tr><td><kbd class="lavender">&lt;F1&gt;</kbd> <kbd class="lavender">?</kbd> <kbd class="lavender">g?</kbd></td><td>Show native in-pane help</td></tr>
     <tr><td><kbd class="lavender">q</kbd> <kbd class="lavender">&lt;Esc&gt;</kbd> <kbd class="lavender">&lt;C-c&gt;</kbd> in help</td><td>Close only the help; no undo node is restored</td></tr>
-    <tr><td><kbd class="lavender">q</kbd> <kbd class="lavender">&lt;C-c&gt;</kbd></td><td>Close all atone windows</td></tr>
+    <tr><td><kbd class="lavender">q</kbd> <kbd class="lavender">&lt;C-c&gt;</kbd></td><td>Close all Atone windows from the tree</td></tr>
     <tr><td colspan="2" class="note">Diff preview is TreeSitter-syntax-highlighted with word-level
       inline diff. Pairs with <code>undofile = true</code> in <code>options.lua</code>
       — yesterday's undo states are visible too.</td></tr>

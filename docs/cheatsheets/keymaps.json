@@ -46,7 +46,7 @@
   {"keys": "<leader>u", "desc": "Toggle undo tree pane (atone.nvim)", "context": "Windows & Buffers / History"},
   {"keys": "<CR>", "desc": "Revert the attached buffer to the selected undo node", "context": "Windows & Buffers / Inside the Atone undo tree"},
   {"keys": "m x", "desc": "Set / clear a node mark", "context": "Windows & Buffers / Inside the Atone undo tree"},
-  {"keys": "gd", "desc": "Toggle the floating diff for the selected node", "context": "Windows & Buffers / Inside the Atone undo tree"},
+  {"keys": "gd", "desc": "Preview the selected node in a floating diff. Press q to return to the tree.", "context": "Windows & Buffers / Inside the Atone undo tree"},
   {"keys": "? g? <F1>", "desc": "Show Atone keymap help", "context": "Windows & Buffers / Inside the Atone undo tree"},
   {"keys": "j k", "desc": "Next / previous undo node", "context": "Windows & Buffers / Inside the Atone undo tree"},
   {"keys": "u <C-r>", "desc": "Undo / redo one step in the attached buffer", "context": "Windows & Buffers / Inside the Atone undo tree"},

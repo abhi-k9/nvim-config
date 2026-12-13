@@ -267,7 +267,7 @@ Useful single-plugin variants:
 
 | Neovim built-in | Plugin kept | Why the plugin stays |
 |----------------------|-------------|----------------------|
-| `:Undotree` (after `:packadd nvim.undotree`) | atone.nvim (`<leader>u`) | Diff preview of each undo state and persistent node marks; the built-in is a plain tree you move through. |
+| `:Undotree` (after `:packadd nvim.undotree`) | atone.nvim (`<leader>u`) | Atone previews changes and keeps node marks. Moving in the bundled tree changes the attached buffer immediately. |
 | `:DiffTool {left} {right}` (after `:packadd nvim.difftool`) | diffview-plus.nvim (`<leader>gd`) | Git-aware: working tree vs index or any revision, file and line-range history, the merge-conflict view. For two plain files or directories `:DiffTool` and `:DiffviewDiffFiles` / `:DiffviewDiffDirs` overlap; either works. |
 | `:restart` | auto-session (`ZR` runs `:restart!`) | Per-directory sessions saved on exit. `!` skips Neovim's own session save/restore, so the two don't fight. |
 | Progress in the default statusline (`vim.ui.progress_status()`) | lualine.nvim | Lualine’s `lsp_status` component listens to `LspProgress` for servers attached to the current buffer. |
