@@ -6,6 +6,25 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Session recovery, plugin boundaries and CI
+
+### Fixed
+
+- Stop replaying Bufferline pins and order after Scope fails. A session
+  change during pin restoration also stops the old order from applying.
+  Breakpoints refresh independently.
+- Skip reopening debugger panels when DAP UI replaces its layouts during a
+  save. The same layout number can refer to a different panel after a resize.
+- Keep Mason installation independent of Tree-sitter options. Health and
+  offline checks still inspect all declared requirements.
+
+### Changed
+
+- Use Scoper's public snapshots for search roots, workspace reports,
+  diagnostics and Neo-tree. Reuse one Lazy inventory per health check.
+- Share the plugin inventory across documentation and dependency checks.
+  CI can reuse locked checkouts across mapping and option edits.
+
 ## 2026-12-13 — Large-file redraw
 
 ### Fixed

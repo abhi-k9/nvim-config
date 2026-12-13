@@ -13,11 +13,16 @@ is still used at runtime need human review.
 ```sh
 make check-dependencies
 python3 scripts/audit-dependencies.py offline --json
+python3 scripts/audit-dependencies.py offline --cache-key
 python3 scripts/audit-dependencies.py all
 python3 scripts/audit-dependencies.py maintained
 python3 scripts/audit-dependencies.py forks
 python3 scripts/audit-dependencies.py updates --json
 ```
+
+Both `make check-docs` and `make check-dependencies` run `make check-inventory`.
+This checks the documented plugin sources against the same inventory used
+for the lock. Run both targets in one Make invocation to share the check.
 
 The online modes use public GitHub metadata. Set `GH_TOKEN` or `GITHUB_TOKEN`
 in the environment for larger scans. The weekly **Dependency report** workflow
@@ -106,6 +111,8 @@ helper only for decisions that must stay identical across consumers.
 | Buffer placement and closing | [Bufferline adapter](../../lua/config/bufferline.lua) | Resolves the current editor window and close policy when the action runs. Safe deletion stays in `config.util`. |
 | Centered undo preview | [Atone spec](../../lua/plugins/atone.lua) | After plugin setup, a displayed float can borrow an unmapped `q`. `config.mapping_owner` releases it on hide and preserves later remaps. |
 | `[q` and `]q` | [Trouble spec](../../lua/plugins/trouble.lua) | Register during `init` so quickfix navigation can run before Trouble loads. An open list takes precedence in its own tab. |
+| Search roots and Scoper status | [Workspace report](../../lua/config/workspace.lua) | One public `status_snapshot()` supplies the scope root and clangd details. Ordinary actions read `snapshot()` when invoked. Neither needs to load Scoper. |
+| DAP UI visibility | [Layout adapter](../../lua/config/dap_ui_layout.lua) | The pinned UI lacks a public visibility query. Keep layout access here and discard saved indices when the UI replaces its layout list. |
 | Statusline | [UI spec](../../lua/plugins/ui.lua) | Read Git counts from the buffer, Trouble mode from the window and the active scope from an already loaded Scoper. A redraw must never start a plugin. |
 | LSP attach and format-on-save | [Buffer predicates](../../lua/config/util.lua) | Both accept ordinary drafts and skip large or virtual buffers. Formatting adds write checks. Named-file consumers keep their own size and draft rules. |
 
@@ -195,12 +202,16 @@ Keep identical sources, viewport and tool settings on both sides.
   by `j0.` on two lines containing `ab cde`. Both should become `e`.
   A subsequent repeat on a line with no later match must preserve its text.
 - **Plugin management.** `config.plugin_spec` uses Lazy's public plugin
-  list for help, image availability and named option lookups. Only this
-  module reads Lazy's private installed flag and option resolver. Run
+  list for help, image availability, diagnostic dumps and option lookups.
+  Keep private installation and load flags and the merged option resolver
+  inside this module. Run
   `tests/plugin_spec_spec.lua` after manager updates. Build hooks need
   inherited and function-valued options before setup. Seed preflight must
   fail when it cannot inspect installed plugins. Tool declarations still
-  come from `config.tool_intent.resolved()`.
+  come from `config.tool_intent.resolved()`. It takes a fresh list per
+  inventory. Mason installers already receive their own resolved options
+  and query only the other installer for conflicts. A broken parser override
+  must never block either installer.
   A two-plugin `vim.pack` trial supported exact pins, explicit ordering,
   updates and `PackChanged` builds. Switching the source left the original
   checkout active until an update. Filetype, key, command and event dispatch
@@ -235,7 +246,7 @@ options to the fork's normal setup. No host method overrides are needed.
 | Select | Resolves names, filters picker rows and dispatches commands | Supplies shortcuts, picker preferences, suppression and file-argument thresholds |
 | Prepare | Traverses windows safely, skips modified buffers, terminals and readable files, then closes ignored filetypes | Exempts ordinary windows and specific panes, snapshots and closes Neo-tree and DAP panels, serializes Scope |
 | Publish | Validates and atomically replaces each file, locks mutations and rejects stale writers | Registers the review suffix and wraps Diffview's synchronous listener with `with_current_save` |
-| Complete | Calls success or failure hooks, then `save_complete_cmds` once under the recursion guard | `config.session_panels` restores only the saved panels still owned by the same tabs and debug session |
+| Complete | Calls success or failure hooks, then `save_complete_cmds` once under the recursion guard | `config.session_panels` checks the debug session and shutdown state. `config.dap_ui_layout` restores visible panels in their original tabs if the layout list still belongs to the same UI. |
 | Restore | Checks script edges, revalidates layout and commands across hooks and guards preserved edits during sourcing | Preserves modified buffers, restores Scope membership, reconciles filetypes, Bufferline order and pins, and persistent breakpoints |
 | Delete and copy | Rechecks generations after delete hooks, removes unchanged companions after primary deletion and refuses occupied copy destinations | Supplies the Diffview suffix and cleanup policy |
 | Exit and restart | Emits nested write events, waits after `VimEnter` on `:restart!` and skips an unsafe restore | Maps `ZR` and `9ZR`, keeps panels closed on exit and guards Diffview's exit callback |
@@ -340,7 +351,7 @@ spec pins alongside the lockfile using the
 | --- | --- | --- |
 | Scope tab membership | The fork handles session groups and repair. The host selects file buffers, drafts and Git exclusions. Exercise real auto-session and background reads after updating the Scope lock entry. | `tests/session_scope_spec.lua`, `tests/session_nested_restore_b09_spec.lua`, `tests/session_draft_b09_spec.lua` |
 | Bufferline diagnostic cache | The host enables the fork’s cache. Check a silent diagnostic change on a reused buffer, then fire `SessionLoadPost` and check the count again. | `tests/bufferline_diagnostics_spec.lua` |
-| Bufferline pins and ordering | Bufferline stores and resolves pins and order. The post-restore hooks in `lua/plugins/session.lua` wait for scope to recreate hidden buffers before asking Bufferline to restore them. | `tests/session_scope_spec.lua` |
+| Bufferline pins and ordering | Bufferline stores and resolves pins and order. The single `config.session.restore_buffers` hook waits for Scope to restore hidden buffers and reconcile membership. AutoSession isolates hook failures, so only independent work such as breakpoint loading belongs in a separate hook. | `tests/session_scope_spec.lua` |
 | Debugger panels | DAP UI manages its controls. `lua/plugins/dap.lua` decides when sessions share or release the panels. `lua/config/dap_ui_layout.lua` preserves fixed editor-column widths around layout changes. | `tests/dap_ui_lifecycle_spec.lua`, `tests/dap_sidebar_width_spec.lua` |
 | Breakpoint mappings | The host collects the condition, hit count or log message. The persistence fork saves changes and handles conflicts. Exercise cancellation as well as a save and reload. | `tests/breakpoint_lifecycle_spec.lua` |
 
@@ -464,7 +475,8 @@ make format       # stylua, host sources and tests, in place
 make check        # luacheck + stylua --check on this repository
 make check-docs   # layout, keymaps, commands, plugin pins, local links, anchors and templates
 make check-actions # offline CI action pin guard and updater tests (Python)
-make ci           # check + check-docs + check-actions + test + test-scoper + test-seed
+make check-dependencies # validate plugin pins and exercise the offline auditor
+make ci           # check + check-docs + check-actions + check-dependencies + test + test-scoper + test-seed
 make hooks        # enable the tracked pre-commit hook (one-time per clone)
 ```
 
@@ -582,14 +594,11 @@ before publishing. A partial upload needs inspection before retrying.
 
 ### Enforcement: CI + pre-commit hook
 
-These checks are now *enforced*, not just available:
-
-- **CI** — `.github/workflows/ci.yml` runs `make check` (luacheck + stylua)
-  and `make check-docs` (the doc-sync guards) in one fast job, plus the
-  plenary specs: the full-config suite
-  (`make test`) on Ubuntu, and the locked Scoper suite on **both Ubuntu and
-  Windows** — the cheapest way to exercise `scoper/path.lua`'s drive-letter /
-  UNC / backslash handling on a real Windows box. `make test-seed` runs on
+- **CI** runs `make check` and then
+  `make check-docs check-actions check-dependencies` in one job.
+  Separate jobs run the full config on Ubuntu and the locked Scoper suite
+  on Ubuntu and Windows. The latter exercises drive letters, UNC paths
+  and backslashes on Windows. `make test-seed` runs on
   Ubuntu, Windows and macOS with the runner's own Python. Both spec jobs run on
   Neovim `v0.13.0`, the minimum version accepted by `init.lua`. CI runs the same targets as `make ci`
   but not in the same environment (hosted runners with pinned StyLua and runner-specific
@@ -613,9 +622,9 @@ These checks are now *enforced*, not just available:
   ```bash
   make hooks     # == git config core.hooksPath .githooks
   ```
-  If luacheck or stylua isn't installed, the hook says so and skips that
-  gate (CI still catches it); any gate *failing* blocks the commit (bypass
-  a one-off with `git commit --no-verify`).
+  If luacheck, StyLua or Python is missing, the hook warns and skips the
+  affected check. Python runs the offline plugin inventory. The other docs
+  guards use the shell. CI requires all checks. A failing check blocks the commit.
 - **Formatting**: the tree is stylua-formatted and `make check` / CI
   enforce it. Hand-aligned blocks are fenced with
   `-- stylua: ignore start` / `-- stylua: ignore end`; put new columnar
@@ -714,6 +723,14 @@ path relative to the plugin root, for example
 
 ### Verify test dependencies after a fork update
 
+CI keys the host and native smoke caches separately by OS, architecture,
+Neovim version and the digest from `offline --cache-key`. The digest covers
+every checkout's Lazy name, repository, branch and commit. Switching forks
+at a shared commit changes it. Editing mappings, comments or plugin options
+leaves it alone. The portable key also covers the smoke script. Bump the
+relevant cache prefix in `.github/workflows/ci.yml` when a build change
+requires recreating untracked artifacts at unchanged pins.
+
 The host runner compares installed Git revisions against the checkout’s
 `lazy-lock.json` before loading the test cache and checks new installs again
 before running specs. `tests/plugin_revisions.lua` overlaps at most four local
@@ -756,6 +773,11 @@ luacheck init.lua lua scripts tests
 stylua --check init.lua lua scripts tests
 ```
 
-For the equivalent of `make check-docs`, run `sh scripts/check-docs.sh`
-with a POSIX shell such as Git Bash, then run
-`python -m unittest discover -s tests -p "docs_guard_test.py"` from the repository root.
+For the equivalent of `make check-docs`, run these commands in a POSIX
+shell such as Git Bash from the repository root.
+
+```sh
+python scripts/audit-dependencies.py offline --check-docs
+sh scripts/check-docs.sh
+python -m unittest discover -s tests -p "docs_guard_test.py"
+```

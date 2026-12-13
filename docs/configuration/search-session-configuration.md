@@ -158,7 +158,9 @@ section also explains whether the source file is in scope. An exclusion
 takes precedence over a matching include.
 Use `:ScoperExplain <path>` to check another file without opening it.
 For ordinary Find, Grep and Replace, the report shows the configured root policy
-and resolved path. A search-root callback appears as `computed on invocation`
+and resolved path. Actions using the `scope` policy share the same Scoper
+snapshot as the build details. The root can differ from the window's
+working directory. A search-root callback appears as `computed on invocation`
 and runs when you use the command. If the resolved Replace root differs from
 the window cwd, the report tells you to change cwd before opening grug-far.
 Debug context includes the next launch root/file and the active session's name,
@@ -482,8 +484,9 @@ A manual save temporarily closes debugger panels without stopping the
 debuggee. On success, failure or a late autosave veto, the visible layouts
 return to their original tabs and focus returns to the editor or panel you
 were using. This includes panels left open after debugging. Hidden layouts
-stay hidden. Recovery stops if another debug session takes over or Neovim
-is shutting down.
+stay hidden. Recovery stops during shutdown, when another debug session
+takes over or when DAP UI rebuilds its layouts. After a layout change,
+use `<leader>du` to toggle the current panels.
 
 `sessions.auto_save` and `auto_restore` default to `true`. Set both to `false`
 for manual sessions. Use JSON booleans without quotes. A string such as
@@ -625,10 +628,12 @@ off here because auto-session already runs the following hooks.
    drafts and skips one-shot Git messages. Bufferline pins and order are
    restored after this step.
 
-A restore can be superseded by a tab change or nested session. The host
-stops subsequent membership and Bufferline steps when Scope reports a
-cancellation. Scope keeps edits made during an interrupted file lookup
-reachable and avoids relisting files that keep their tab membership.
+A tab change or nested session can interrupt a restore. If Scope cancels
+or raises an error, the config skips the remaining membership and Bufferline
+steps. If restoring pins changes the session, the old buffer order is
+discarded. Saved breakpoints still refresh independently. Scope keeps edits
+made during an interrupted lookup reachable and avoids relisting files
+that keep their tab membership.
 Malformed metadata warns before changing visibility. Inspect
 the layout with `:ScopeList` and save it with `:AutoSession save` once it
 looks correct. When Scope is unavailable, ordinary sessions still work and
