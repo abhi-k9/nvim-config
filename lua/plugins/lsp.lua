@@ -1,114 +1,7 @@
--- lua/plugins/lsp.lua
---
--- LSP: language-server config + Mason (the package manager that installs
--- LSP servers, formatters, linters, and DAP adapters for you).
---
--- Architecture:
---   * mason.nvim          – installs binaries (e.g. `lua-language-server`)
---   * mason-lspconfig     – bridges Mason's package names to lspconfig's
---                           server names so a server you install via Mason
---                           is auto-configured and enabled
---   * nvim-lspconfig      – the configs themselves; we use the modern
---                           `vim.lsp.config()` API for per-server tweaks
-
+-- Client configuration also works with servers supplied on PATH.
+-- The optional Mason bridge depends on this spec so it can activate
+-- installed servers only after these settings and capabilities are ready.
 return {
-  -- -------------------------------------------------------------------------
-  -- mason.nvim — UI-driven installer. Run `:Mason` to manage.
-  -- -------------------------------------------------------------------------
-  {
-    "mason-org/mason.nvim",
-    cmd = "Mason",
-    -- Before Mason can install anything: on Windows, make sure `tar` is
-    -- Windows' own bsdtar (see util.windows_tar_shim for the failure).
-    config = function(_, opts)
-      require("config.util").windows_tar_shim()
-      require("mason").setup(opts)
-    end,
-    keys = { { "<leader>cm", "<cmd>Mason<cr>", desc = "Mason" } },
-    build = function(plugin)
-      if not require("config.tooling").mason_download_ready() then return end
-      -- Lazy runs function builds before loading the plugin on a fresh install.
-      -- Use its configured setup (including the Windows tar shim) to register :MasonUpdate.
-      require("lazy").load({ plugins = { plugin.name } })
-      vim.cmd.MasonUpdate()
-    end,
-    opts = {
-      ui = {
-        icons = {
-          -- stylua: ignore start
-          package_installed   = "✓",
-          package_pending     = "➜",
-          package_uninstalled = "✗",
-          -- stylua: ignore end
-        },
-      },
-    },
-  },
-
-  -- -------------------------------------------------------------------------
-  -- mason-lspconfig — auto-installs/registers LSP servers listed below.
-  -- mason-lspconfig 2.x dropped `automatic_installation` and `handlers`
-  -- entirely; the new behaviour is: `ensure_installed` drives installation,
-  -- and `automatic_enable = true` (the default) calls vim.lsp.enable() on
-  -- every installed server. Per-server tweaks go through vim.lsp.config()
-  -- in the nvim-lspconfig spec below.
-  -- -------------------------------------------------------------------------
-  {
-    "mason-org/mason-lspconfig.nvim",
-    -- FileType as well: a buffer that never touches a file (`:enew`, then
-    -- `:set ft=lua`, or a scratch buffer a plugin creates) fires neither
-    -- BufReadPre nor BufNewFile, so the LSP stack would never load for it.
-    -- lazy.nvim replays the triggering FileType after loading, which is
-    -- what vim.lsp.enable() attaches on.
-    event = { "BufReadPre", "BufNewFile", "FileType" },
-    -- Configure overrides and completion capabilities BEFORE setup() can
-    -- automatically enable installed servers. vim.lsp.enable() immediately
-    -- activates existing buffers, so configuring after it is too late for
-    -- the first client. Keep the dependency one-way to avoid a cycle.
-    dependencies = { "mason-org/mason.nvim", "neovim/nvim-lspconfig" },
-    opts = {
-      -- stylua is installed by Mason for conform (formatting.lua), but it
-      -- ALSO has an lspconfig server definition, so automatic_enable was
-      -- starting it as a second language server on every Lua buffer — a
-      -- duplicate formatter that bypassed conform's per-file condition.
-      automatic_enable = { exclude = { "stylua" } },
-      -- Selected servers are installed automatically when prerequisites
-      -- are available, then enabled when usable (config.tooling gates both).
-      -- Remove languages you do not need through tools.servers.
-      ensure_installed = require("config.tool_intent").option("servers", {
-        "lua_ls", -- Lua
-        "bashls", -- Bash
-        "clangd", -- C / C++ / Objective-C
-        "pyright", -- Python: types + completion (see pyright/ruff split below)
-        "ruff", -- Python: lint diagnostics + import sorting (ruff LSP).
-        -- Installed HERE (not via mason-tool-installer in
-        -- formatting.lua, which lists the other formatters):
-        -- ruff is BOTH an LSP and conform's Python formatter,
-        -- and listing the same Mason package in two
-        -- ensure_installed sets can collide on a fresh install
-        -- ("Package is already installing"). One owner: this
-        -- one. The one `ruff` binary serves the LSP here AND
-        -- conform's ruff_format / ruff_organize_imports.
-        "ts_ls", -- TypeScript / JavaScript (formerly tsserver)
-        "rust_analyzer", -- Rust
-        --"gopls",          -- Go
-        "jsonls", -- JSON
-        "yamlls", -- YAML
-        "html",
-        "cssls",
-        "marksman", -- Markdown
-        "taplo", -- TOML
-      }),
-    },
-    config = function(_, opts)
-      require("config.tool_intent").validate_installation("servers", opts)
-      require("mason-lspconfig").setup(require("config.tooling").configure_servers(opts))
-    end,
-  },
-
-  -- -------------------------------------------------------------------------
-  -- nvim-lspconfig — the actual LSP setup.
-  -- -------------------------------------------------------------------------
   {
     "neovim/nvim-lspconfig",
     -- FileType as well: a buffer that never touches a file (`:enew`, then
@@ -118,7 +11,6 @@ return {
     -- what vim.lsp.enable() attaches on.
     event = { "BufReadPre", "BufNewFile", "FileType" },
     dependencies = {
-      "mason-org/mason.nvim",
       "saghen/blink.cmp", -- so completion capabilities are advertised to servers
     },
     config = function()

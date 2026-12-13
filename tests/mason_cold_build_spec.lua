@@ -12,7 +12,7 @@ if arg and arg[1] == "cold-build" then
     updates = updates + 1
     callback(true, {})
   end
-  local spec = require("plugins.lsp")[1]
+  local spec = dofile("tests/fixtures/mason_specs.lua").mason
   spec.dir = mason_dir
   vim.go.loadplugins = true
   require("lazy").setup({ spec }, {

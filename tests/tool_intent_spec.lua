@@ -324,10 +324,8 @@ describe("installer requirement validation", function()
     settings.configure({
       tools = { servers = native and {} or servers, packages = native and {} or packages },
     })
-    local specs = {
-      dofile(vim.fn.getcwd() .. "/lua/plugins/lsp.lua")[2],
-      dofile(vim.fn.getcwd() .. "/lua/plugins/formatting.lua")[2],
-    }
+    local mason = dofile("tests/fixtures/mason_specs.lua")
+    local specs = { mason.servers, mason.tools }
     if native then
       specs[#specs + 1] = {
         "mason-org/mason-lspconfig.nvim",

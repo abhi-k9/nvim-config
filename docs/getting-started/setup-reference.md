@@ -93,13 +93,12 @@ prerequisites, and each language can work independently of the others.
 | Go       | Go toolchain     | `gopls` is optional: select it in `tools.servers` | (none configured) |
 | Markdown | (none)            | `marksman` (LSP); `prettierd` (formatter) | (no DAP)         |
 
-The `mason-tool-installer` spec in `lua/plugins/formatting.lua` installs
+The `mason-tool-installer` spec in `lua/plugins/mason.lua` installs
 `stylua`, `clang-format`, `shfmt`, `prettierd` and `shellcheck` (provides bashls's
 ShellCheck lint diagnostics), plus the four debug adapters `debugpy`,
 `codelldb`, `cpptools` and `bash-debug-adapter`. `ruff` and `taplo` arrive
-with their language servers (mason-lspconfig's list in
-`lua/plugins/lsp.lua`), and `rustfmt` rides along with the rustup
-toolchain and is found on `PATH`. For other tools, use the server/package
+with their language servers through mason-lspconfig. The rustup
+toolchain supplies `rustfmt` on `PATH`. For other tools, use the server/package
 selection in `local.lua` or run `:MasonInstall <name>` once. Installing a package
 alone does not define an LSP configuration, formatter mapping or debug adapter.
 

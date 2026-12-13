@@ -32,8 +32,8 @@ return {
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `tools.servers` | Existing `mason-lspconfig.nvim` list in `lua/plugins/lsp.lua` | Replace the requested installation list, using lspconfig server names. `name@version` preserves a Mason server pin. |
-| `tools.packages` | Existing `mason-tool-installer.nvim` list in `lua/plugins/formatting.lua` | Replace the requested non-server Mason package list. Strings or Mason installer entries are accepted. A pin may use `name@version` or `{ "name", version = "version" }`. |
+| `tools.servers` | Existing `mason-lspconfig.nvim` list in `lua/plugins/mason.lua` | Replace the requested installation list, using lspconfig server names. `name@version` preserves a Mason server pin. |
+| `tools.packages` | Existing `mason-tool-installer.nvim` list in `lua/plugins/mason.lua` | Replace the requested non-server Mason package list. Strings or Mason installer entries are accepted. A pin may use `name@version` or `{ "name", version = "version" }`. |
 | `tools.parsers` | Existing parser list in `lua/plugins/treesitter.lua` | Replace startup parser requirements. An empty list disables this config's automatic parser builds, including first use and update hooks. Installed/bundled parsers can still highlight. |
 | `tools.parsers_on_demand` | `true` | With a nonempty parser list, also install supported parsers when opening additional languages. Set `false` to keep automatic provisioning to the startup list. |
 | `tools.formatters` | No overrides | Merge filetype keys into Conform defaults; each filetype value replaces its formatter list/options. `{}` disables that filetype's formatter list. |
@@ -83,10 +83,11 @@ cross-installer pin validation. Prerequisite checks cover the shipped known
 packages; other selections retain Mason's upstream installer behavior.
 
 Use `:MasonToolsInstall` for missing tools or `:MasonToolsUpdate` to also
-update eligible unpinned tools. The installer checks prerequisites before
-refreshing Mason's registry. An installed version matching an exact pin can
-skip the Python probe. An unpinned tool still needs the check because a
-refresh can reveal a newer version.
+update eligible unpinned tools. The installer evaluates package eligibility
+before refreshing the registry. It checks installation prerequisites only
+after version resolution identifies pending work. A current installation
+needs no Python probe, including for unpinned tools. See the
+[Python checks and upgrade behavior](#python-installation-checks).
 
 **Preview cleanup first.** After restoring the maintained installer and
 restarting Neovim, run `:MasonToolsClean --dry-run`. Review the names in
@@ -235,14 +236,16 @@ tree-sitter/CMake retain their own Visual Studio discovery behavior. For a
 nonstandard installation their native environment/toolchain setup is still
 required. No third-party discovery implementation is patched.
 
+### Python installation checks
+
 `tools.executables.python` chooses an additional runtime health probe. Mason's
 PyPI installer independently resolves canonical `python`/`python3` names on PATH;
 an arbitrary custom interpreter path does not override that interface. The
 installer readiness gate checks the same PATH candidates and venv/ensurepip
-with a bounded subprocess. The installer evaluates `condition` before registry
-refresh. It calls `install_condition(name)` only for pending work, so current
-packages need no Python process. A custom readiness callback must also pass
-the host prerequisite checks. Health still checks requested tools explicitly.
+with a bounded subprocess. Use `condition` to select packages and
+`install_condition(name)` for extra readiness checks on pending work. Both
+the custom readiness check and the host checks must pass. Health still
+checks requested tools explicitly.
 Until `:Lazy restore mason-tool-installer.nvim` and a restart, an older
 checkout checks prerequisites earlier and may still launch Python.
 

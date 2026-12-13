@@ -198,8 +198,8 @@ list.
 ## Keeping a seed current
 
 Rebuild the seed after anything that changes what gets downloaded:
-`lazy-lock.json` (plugin updates), the Mason lists (`lua/plugins/lsp.lua`,
-`lua/plugins/formatting.lua`) or the parser list (`lua/plugins/treesitter.lua`).
+`lazy-lock.json` (plugin updates), the Mason lists (`lua/plugins/mason.lua`)
+or the parser list (`lua/plugins/treesitter.lua`).
 Doc or keymap changes don't need a new seed. A new lockfile gives the seed a
 new name, so an old seed next to a new config is easy to spot.
 

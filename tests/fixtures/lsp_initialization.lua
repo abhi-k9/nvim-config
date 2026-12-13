@@ -19,7 +19,12 @@ require("config.settings").configure({
     },
   },
 })
-package.loaded["mason"] = { setup = function() end }
+local mason_started = false
+package.loaded["mason"] = {
+  setup = function()
+    mason_started = true
+  end,
+}
 package.loaded["mason-lspconfig"] = {
   setup = function()
     observed = {
@@ -33,7 +38,12 @@ package.loaded["mason-lspconfig"] = {
 }
 vim.go.loadplugins = true
 require("lazy").setup({
-  spec = dofile("lua/plugins/lsp.lua"),
+  spec = {
+    dofile("lua/plugins/lsp.lua"),
+    dofile("lua/plugins/mason.lua"),
+    -- Isolate the bridge from the eager non-server installation pass.
+    { "abhi-k9/mason-tool-installer.nvim", enabled = false },
+  },
   root = vim.fn.stdpath("data") .. "/lazy",
   install = { missing = false },
   checker = { enabled = false },
@@ -41,7 +51,18 @@ require("lazy").setup({
   rocks = { enabled = false },
   performance = { rtp = { reset = false } },
 })
-require("lazy.core.loader").load("mason-lspconfig.nvim", { cmd = "spec" })
+if arg[1] == "client-only" then
+  require("lazy").load({ plugins = { "nvim-lspconfig" } })
+  assert(not mason_started, "loading client settings also ran the package manager")
+  assert(not observed, "loading client settings enabled Mason servers")
+  assert(vim.lsp.config.lua_ls.settings.Lua.telemetry.enable == false)
+  require("scoper.lsp").dispose()
+  vim.fn.delete(root, "rf")
+  io.stdout:write("independent LSP settings ready\n")
+  return
+end
+require("lazy").load({ plugins = { "mason-lspconfig.nvim" } })
+assert(mason_started, "bridge loaded before Mason")
 assert(observed, "Mason's LSP setup did not run")
 assert(
   vim.tbl_get(observed.settings, "Lua", "telemetry", "enable") == false,

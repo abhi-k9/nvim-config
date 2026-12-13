@@ -275,7 +275,7 @@ function M.setup()
   -- -----------------------------------------------------------------------
   -- These are the shipped `type` registrations; debug.adapters and other
   -- plugin/user code can add more. Mason installs the selected binaries
-  -- (the defaults are in lua/plugins/formatting.lua).
+  -- (the defaults are in lua/plugins/mason.lua).
   --
   -- Mason's Windows bin/ entries are .cmd shims. nvim-dap uses uv.spawn,
   -- which cannot execute batch files directly. Use the package's native

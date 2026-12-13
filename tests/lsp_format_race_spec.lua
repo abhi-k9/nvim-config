@@ -71,7 +71,7 @@ describe("asynchronous LSP formatting", function()
     vim.notify = function(message)
       messages[#messages + 1] = message
     end
-    dofile(vim.fn.getcwd() .. "/lua/plugins/lsp.lua")[3].config()
+    dofile(vim.fn.getcwd() .. "/lua/plugins/lsp.lua")[1].config()
     vim.api.nvim_exec_autocmds("LspAttach", {
       group = "user_lsp_attach",
       buf = buf,
