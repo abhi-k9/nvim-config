@@ -1,7 +1,7 @@
 describe("auto-session deletion", function()
   local session = require("auto-session")
   local config = require("auto-session.config")
-  local root, path, extra, previous, delete, prompt, post, manual
+  local root, path, extra, previous, delete, prompt, pre, post, manual
   local function contents()
     local files = {}
     for _, suffix in ipairs(vim.fn.readdir(root)) do
@@ -24,7 +24,8 @@ describe("auto-session deletion", function()
     config.root_dir, config.auto_save, vim.v.this_session = root, true, path
     vim.fn.writefile({ "let SessionLoad = 1", "unlet SessionLoad" }, path)
     write_companions()
-    delete, post, manual = vim.fn.delete, config.post_delete_cmds, session.manually_named_session
+    pre, post = config.pre_delete_cmds, config.post_delete_cmds
+    delete, manual = vim.fn.delete, session.manually_named_session
   end)
 
   after_each(function()
@@ -32,7 +33,8 @@ describe("auto-session deletion", function()
       require("telescope.actions").close(prompt)
     end
     prompt = nil
-    vim.fn.delete, config.post_delete_cmds, session.manually_named_session = delete, post, manual
+    config.pre_delete_cmds, config.post_delete_cmds = pre, post
+    vim.fn.delete, session.manually_named_session = delete, manual
     config.root_dir, config.auto_save, vim.v.this_session = unpack(previous)
     vim.fn.delete(root, "rf")
   end)
@@ -56,10 +58,14 @@ describe("auto-session deletion", function()
   end)
 
   it("does not detach a different active session with the same filename", function()
-    local other = vim.fn.tempname() .. "/Example.vim"
+    local other = vim.fn.tempname()
+    vim.fn.mkdir(other, "p")
+    other = other .. "/Example.vim"
+    assert.equals(0, vim.fn.writefile({ "another session" }, other))
     vim.v.this_session = other
     assert.is_true(session.delete_session_file(path, "Example"))
     assert.equals(other, vim.v.this_session)
+    assert.same({ "another session" }, vim.fn.readfile(other))
     assert.is_true(config.auto_save)
   end)
 
@@ -78,12 +84,85 @@ describe("auto-session deletion", function()
   end
 
   it("keeps every byte when the command cannot remove the main script", function()
-    local before, attempts = contents(), fail_once()
-    vim.cmd("silent! AutoSession delete Example")
+    local before, attempts, hooks = contents(), fail_once(), {}
+    config.pre_delete_cmds = {
+      function()
+        table.insert(hooks, "pre")
+      end,
+    }
+    config.post_delete_cmds = {
+      function()
+        table.insert(hooks, "post")
+      end,
+    }
+    local ok, err = pcall(vim.cmd, "AutoSession delete Example")
+    if not ok then assert.is_truthy(tostring(err):find("Session delete failed", 1, true)) end
+    assert.same({ "pre" }, hooks)
     assert.equals(1, attempts())
     assert.same(before, contents())
     assert.equals(path, vim.v.this_session)
     assert.is_true(config.auto_save)
+    vim.cmd("AutoSession delete Example")
+    assert.same({ "pre", "pre", "post" }, hooks)
+    assert.equals(2, attempts())
+    assert.same({}, contents())
+  end)
+
+  it("passes an exact boolean to the picker for a failed deletion and retry", function()
+    local state = require("telescope.actions.state")
+    local original, decision = state.get_current_picker, nil
+    local entry = {
+      path = path,
+      display = function()
+        return "Example"
+      end,
+    }
+    local attempts = fail_once()
+    local function choose_entry(_, choose)
+      decision = choose(entry)
+    end
+    state.get_current_picker = function()
+      return { delete_selection = choose_entry }
+    end
+    local ok, err = pcall(function()
+      local action = require("auto-session.pickers.telescope_actions").delete_session
+      action(0)
+      assert.is_false(decision)
+      action(0)
+      assert.is_true(decision)
+      assert.equals(2, attempts())
+    end)
+    state.get_current_picker = original
+    if not ok then error(err) end
+  end)
+
+  it("deletes a legacy name by its resolved path and keeps an adjacent layout", function()
+    local name = "legacy/project"
+    local filename = require("auto-session.lib").legacy_escape_session_name(name)
+    local legacy = root .. filename .. ".vim"
+    local adjacent = root .. filename .. "x.vim"
+    local layout = vim.fn.readfile(path)
+    vim.fn.writefile(layout, legacy)
+    vim.fn.writefile(layout, adjacent)
+    vim.v.this_session = legacy
+    assert.is_true(session.delete_session(name))
+    assert.is_nil(vim.uv.fs_stat(legacy))
+    assert.same(layout, vim.fn.readfile(adjacent))
+    assert.equals("", vim.v.this_session)
+    assert.is_false(config.auto_save)
+  end)
+
+  it("does not unlink a review replaced inside a delayed pre-delete callback", function()
+    local review = path .. ".diffview.json"
+    config.pre_delete_cmds = {
+      function()
+        local stage = review .. ".tmp"
+        assert.equals(0, vim.fn.writefile({ "new owner" }, stage))
+        assert(vim.uv.fs_rename(stage, review))
+      end,
+    }
+    assert.is_true(session.delete_session("Example"))
+    assert.same({ "new owner" }, vim.fn.readfile(review))
   end)
 
   it("ignores review staging files without deleting them or hiding ordinary sessions", function()
@@ -109,7 +188,12 @@ describe("auto-session deletion", function()
     assert.is_true(session.save_session("Example"))
     -- A normal layout intentionally retires old companions.
     write_companions()
-    local before, attempts, posts = contents(), fail_once(), 0
+    local before, attempts, pres, posts = contents(), fail_once(), 0, 0
+    config.pre_delete_cmds = {
+      function()
+        pres = pres + 1
+      end,
+    }
     assert.equals(4, vim.tbl_count(before))
     config.post_delete_cmds = {
       function()
@@ -139,7 +223,7 @@ describe("auto-session deletion", function()
     -- The .vim.diffview.json file must never become a second session.
     assert.equals(1, picker.manager:num_results())
     assert.is_true(selected())
-    local remove = vim.fn.maparg("<C-d>", "i", false, true).callback
+    assert.is_function(vim.fn.maparg("<C-d>", "i", false, true).callback)
     -- Observe the decision at Telescope's boundary. Nil also removes a row.
     local decision, delete_selection = nil, picker.delete_selection
     function picker:delete_selection(choose)
@@ -154,7 +238,9 @@ describe("auto-session deletion", function()
     end)
     local function ctrl_d()
       refreshed = false
-      remove()
+      -- Exercise the installed insert-mode mapping, including after :Telescope resume.
+      vim.cmd.startinsert()
+      vim.api.nvim_feedkeys(vim.keycode("<C-u><C-d>"), "mx", false)
       assert.is_true(vim.wait(3000, function()
         return refreshed
       end))
@@ -162,6 +248,7 @@ describe("auto-session deletion", function()
     ctrl_d()
     assert.equals(1, attempts())
     assert.is_false(decision)
+    assert.equals(1, pres)
     assert.equals(0, posts)
     assert.same(before, contents())
     assert.equals(path, vim.v.this_session)
@@ -177,6 +264,7 @@ describe("auto-session deletion", function()
     assert.same({}, contents())
     assert.equals("", vim.v.this_session)
     assert.is_false(config.auto_save)
+    assert.equals(2, pres)
     assert.equals(1, posts)
   end
 

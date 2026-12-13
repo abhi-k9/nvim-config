@@ -1,8 +1,5 @@
--- Adapter for auto-session 02a5588. The backend opens the live script with
--- :mksession! before SessionWritePre. Even killing the editor in that event
--- can leave a zero-byte session. Keep the backend's naming and hook APIs,
--- but publish a completed script with one same-filesystem rename. Remove
--- this adapter once the pinned backend offers an atomic writer.
+-- The fork's atomic writer protects the primary script. The host also needs
+-- a shared lock, generation checks and SessionWritePost inside VimLeavePre.
 local M = {}
 local script = require("config.session_script")
 local lib = require("auto-session.lib")
@@ -72,15 +69,30 @@ function M.guard_diffview()
   end
 end
 
+-- The backend logs hook errors and drops their results. During a save this
+-- could publish a half-prepared layout or interpret missing data as a request
+-- to remove the previous commands. Let the save boundary handle errors.
+local function collect(cmds, name)
+  local results = {}
+  for _, cmd in ipairs(cmds or {}) do
+    if type(cmd) == "function" then
+      results[#results + 1] = cmd(name)
+    else
+      results[#results + 1] = vim.cmd(cmd)
+    end
+  end
+  return results
+end
+
 -- Preserve auto-session's optional companions. Each is independent of the
 -- script, and none may be touched if the main write fails.
-local function companions(session, path, name, version)
+local function companions(path, name, version)
   if config.save_and_restore_shada then
     script.if_current(path, version, function()
       vim.cmd("wshada! " .. vim.fn.fnameescape(path .. ".shada"))
     end)
   end
-  local lines = lib.flatten_table_and_split_strings(session.run_cmds("save_extra"))
+  local lines = lib.flatten_table_and_split_strings(collect(config.save_extra_cmds))
   local data = config.save_extra_data and config.save_extra_data(name)
   if data then
     local literal = string.format("%q", data):gsub("\\\n", "\\n")
@@ -97,29 +109,21 @@ local function save(session, requested, opts, prepare_autosave)
   script.check_destination(path)
   if opts.is_autosave and prepare_autosave then prepare_autosave() end
   lib.close_ignored_filetypes(config.close_filetypes_on_save)
-  local results = session.run_cmds("pre_save", name) or {}
+  local results = collect(config.pre_save_cmds, name)
   if opts.is_autosave and vim.tbl_contains(results, false) then return false end
-  local version, review = script.publish(dir, path)
+  local version, review = script.publish(path)
   session.manually_named_session = manual or config.single_session_mode
-  local ok, err = pcall(function()
-    -- Without the plugin there is no SessionWritePost listener to retire
-    -- the old review. Do this before hooks can write a new companion.
-    if review and not package.loaded["diffview.session"] then
-      script.clear_review(path, version, review)
-    end
-    saving.path, saving.version = path, version
-    vim.api.nvim_exec_autocmds("SessionWritePost", { modeline = false })
-    saving.version = nil
-    companions(session, path, name, version)
-    session.run_cmds("post_save", name)
-  end)
-  if not ok then
-    vim.notify(
-      "Session script saved, but follow-up failed: " .. tostring(err),
-      vim.log.levels.ERROR
-    )
-    return false
+  saving.path = path
+  -- Without the plugin there is no SessionWritePost listener to retire
+  -- the old review. Do this before hooks can write a new companion.
+  if review and not package.loaded["diffview.session"] then
+    script.clear_review(path, version, review)
   end
+  saving.version = version
+  vim.api.nvim_exec_autocmds("SessionWritePost", { modeline = false })
+  saving.version = nil
+  companions(path, name, version)
+  session.run_cmds("post_save", name)
   if opts.show_message ~= false then
     vim.notify("Saved session: " .. lib.get_session_display_name(filename))
   end
@@ -131,6 +135,8 @@ function M.save(session, name, opts, recover, prepare_autosave)
   if saving then return false end
   saving = {}
   local ok, result = pcall(save, session, name, opts or {}, prepare_autosave)
+  local published = saving.path ~= nil
+  saving.version = nil
   -- A late veto, a failed publish or a failed companion bypasses post_save.
   -- Unwind only the panel snapshot, with the reentrancy guard still held.
   if recover and (not ok or not result) then
@@ -139,17 +145,18 @@ function M.save(session, name, opts, recover, prepare_autosave)
   end
   saving = nil
   if ok then return result end
-  vim.notify("Session save failed: " .. tostring(result), vim.log.levels.ERROR)
+  local reason = published and "Session script saved, but follow-up failed: "
+    or "Session save failed: "
+  vim.notify(reason .. tostring(result), vim.log.levels.ERROR)
   return false
 end
 
--- The pinned delete_session_file removes companions even when delete()
--- returns -1. Keep backend name resolution (including legacy sessions)
--- and picker selection, replacing only the shared file operation.
+-- The fork propagates errors to pickers. We still need exact path identity,
+-- adjacent-name protection and generation checks across pre-delete hooks.
 function M.delete(session, path, name)
-  local version = vim.uv.fs_lstat(path)
-  session.run_cmds("pre_delete", name)
-  local ok, deleted = pcall(script.delete, path, version)
+  local ok, deleted = pcall(script.delete, path, function()
+    session.run_cmds("pre_delete", name)
+  end)
   if not ok or not deleted then
     vim.notify(
       "Session delete failed: " .. (ok and path or tostring(deleted)),

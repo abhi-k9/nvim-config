@@ -137,6 +137,25 @@ describe("session replacement", function()
       end
       error("missing session mapping")
     end
+    local nested
+    if operation == "extra-error" then
+      require("auto-session.config").save_extra_cmds = {function() error("could not collect extra commands") end}
+    elseif operation == "shada-error" then
+      require("auto-session.config").save_and_restore_shada = true
+      local cmd = vim.cmd
+      vim.cmd = function(s)
+        if s:match("^wshada!") then error("injected ShaDa failure") end
+        return cmd(s)
+      end
+    elseif operation == "reenter" then
+      vim.api.nvim_create_autocmd("SessionWritePre", {once=true,callback=function()
+        nested = session.save_session("Nested")
+      end})
+    elseif operation == "symlink" then
+      assert(session.save_session(name) == false and vim.v.this_session == initial)
+      assert(#posts == 0 and #events == 0)
+      return
+    end
     if operation == "stop-extra" or operation == "fail-extra" or operation == "delay-extra" then
       local write = vim.fn.writefile
       vim.fn.writefile = function(lines, file, ...)
@@ -150,8 +169,12 @@ describe("session replacement", function()
       end
     end
     local saved = session.save_session(name)
-    if operation == "fail-extra" or operation == "readonly-extra" then
-      assert(not saved and #events == 1 and #posts == 0)
+    if operation == "reenter" then
+      assert(nested == false and not vim.uv.fs_stat(session.get_root_dir() .. "Nested.vim"))
+    end
+    if operation == "fail-extra" or operation == "readonly-extra"
+        or operation == "extra-error" or operation == "shada-error" then
+      assert(saved == false and #events == 1 and #posts == 0 and vim.v.this_session == path)
       return
     end
     if operation == "fail" then assert(vim.deep_equal({"A","B","C"}, vim.fn.argv())) end
@@ -277,6 +300,37 @@ describe("session replacement", function()
     restored("C", "replace")
     assert.same({ "Example.vim", "Examplex.vim" }, vim.fn.readdir(dir .. "/sessions"))
   end)
+
+  for _, operation in ipairs({ "extra-error", "shada-error" }) do
+    it("reports " .. operation .. " after publication and preserves prior commands", function()
+      local extra = dir .. "/sessions/Examplex.vim"
+      local previous = vim.fn.readfile(extra, "b")
+      finish(spawn(operation))
+      assert.same(previous, vim.fn.readfile(extra, "b"))
+      restored("C", "first")
+    end)
+  end
+
+  it("rejects reentrant saves without losing the outer publication", function()
+    finish(spawn("reenter"))
+    restored("C", "reenter")
+  end)
+
+  if vim.fn.has("win32") == 0 then
+    it("preserves private layout permissions and refuses to write through a symlink", function()
+      local path = dir .. "/sessions/Example.vim"
+      assert.equals(1, vim.fn.setfperm(path, "rw-------"))
+      finish(spawn("replace"))
+      assert.equals("rw-------", vim.fn.getfperm(path))
+      local target = dir .. "/saved.vim"
+      assert(vim.uv.fs_rename(path, target))
+      assert(vim.uv.fs_symlink(target, path))
+      local before = vim.fn.readfile(target, "b")
+      finish(spawn("symlink"))
+      assert.equals(target, vim.uv.fs_readlink(path))
+      assert.same(before, vim.fn.readfile(target, "b"))
+    end)
+  end
 
   it("rejects a partial script even when the editor command returned normally", function()
     finish(spawn("partial"))

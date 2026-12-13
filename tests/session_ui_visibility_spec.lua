@@ -140,6 +140,27 @@ describe("session saves preserve debugger layout tabs", function()
     end
   end
 
+  it("restores both layouts after a throwing pre-save or extra-command hook", function()
+    local function fail()
+      error("interrupted session hook")
+    end
+    config.pre_save_cmds = vim.list_extend(vim.list_slice(pre), { fail })
+    assert.is_false(session.save_session("Panels"))
+    assert.is_nil(vim.uv.fs_stat(path))
+    assert.same({ first, second }, { layout_tab(1), layout_tab(2) })
+
+    config.pre_save_cmds = pre
+    local extra = config.save_extra_cmds
+    config.save_extra_cmds = { fail }
+    local ok, result = pcall(session.save_session, "Panels")
+    config.save_extra_cmds = extra
+    assert.is_true(ok, result)
+    assert.is_false(result)
+    assert.equals(1, vim.fn.filereadable(path))
+    assert.same({ first, second }, { layout_tab(1), layout_tab(2) })
+    assert.equals(original_win, vim.api.nvim_get_current_win())
+  end)
+
   it("restores both tabs after a late read-only failure and on the next save", function()
     assert.is_true(session.save_session("Panels"))
     local script = vim.fn.readfile(path, "b")

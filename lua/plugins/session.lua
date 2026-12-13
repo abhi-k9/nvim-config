@@ -73,32 +73,10 @@ local session_policy = require("config.session")
 local panels = require("config.session_panels")()
 local scope_restore_failed = false
 
--- auto-session 02a5588 drops the delete result. Telescope interprets nil
--- as success. Use its action API only for the lifetime of this picker.
-local function install_delete_action(picker)
-  picker.session_delete_retry = true
-  require("auto-session.pickers.telescope_actions").delete_session:replace(function(prompt)
-    local current = require("telescope.actions.state").get_current_picker(prompt)
-    current:delete_selection(function(entry)
-      return require("auto-session").delete_session_file(entry.path, entry.display())
-    end)
-  end)
-end
-
-local function enable_delete_retry(picker)
-  if picker.session_delete_retry then return end
-  install_delete_action(picker)
-  -- Resume clears action replacements and reuses attach_mappings without
-  -- running on_complete for the cached results. Keep the backend's bindings.
-  local attach = picker.attach_mappings
-  picker.attach_mappings = function(prompt, map)
-    install_delete_action(require("telescope.actions.state").get_current_picker(prompt))
-    return attach(prompt, map)
-  end
-end
-
 return {
-  "rmagatti/auto-session",
+  "abhi-k9/auto-session",
+  branch = "main",
+  commit = "f7bb6a3ee0cb808788aeb4e9475d5e7d9d68f3eb",
   lazy = false, -- must hook into VimEnter early
   config = function(_, opts)
     local session = require("auto-session")
@@ -110,6 +88,27 @@ return {
       panels.recover,
       panels.prepare_autosave
     )
+    -- :restart! starts the new server before VimLeavePre saves the old
+    -- layout. Return from VimEnter first so the old server can finish.
+    if vim.v.startreason == "restart!" and opts.auto_restore ~= false then
+      local parent, start = vim.uv.os_getppid(), session.start
+      session.start = vim.schedule_wrap(function()
+        session.start = start
+        local function exited()
+          local _, _, code = vim.uv.kill(parent, 0) -- existence check only
+          return code == "ESRCH"
+        end
+        if parent > 1 and not vim.wait(5000, exited, 10, true) then
+          session.disable_auto_save()
+          vim.notify(
+            "Restart still pending. Check the previous editor before :AutoSession restore.",
+            vim.log.levels.WARN
+          )
+          return
+        end
+        start()
+      end)
+    end
     session.setup(opts)
   end,
   keys = {
@@ -169,7 +168,6 @@ return {
           "%.vim%.diffview%.json%.tmp$",
           "%.vim%.diffview%.json%." .. string.rep("%w", 6) .. "$",
         },
-        on_complete = { enable_delete_retry },
       },
     },
 

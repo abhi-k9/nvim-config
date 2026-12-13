@@ -492,21 +492,27 @@ explicit manual save/restore. The automatic save check runs before the backend's
 ignored-filetype cleanup and the config's debugger cleanup, so a suppressed save
 leaves the visible debugger layout intact.
 
-`config.session` wraps the backend before setup registers commands.
-Detaching restores only functions the host still owns. `config.session_store`
-keeps the backend's naming, pre-save veto and hook order. `config.session_script`
-checks paths and publishes the file. `SessionWritePost` and post-save hooks
-see the final path after a successful write. A failed script write triggers
-neither hook. A veto or failure during a mid-session save restores the
-Neo-tree sources and debugger layouts the save closed. On success the active
-tab's explorer stays closed and explorers in other tabs reopen. Panels stay
-closed on exit. The command
-and picker share a file-level deletion guard that checks the selected script
-again after pre-delete hooks. If another editor replaced it, review the new
-layout before retrying. The restore guard rejects empty scripts and generated sessions
-missing their closing command before closing windows. Automatic restore still
-uses the backend's pre-restore hook for policy. Explicit saves retain debugger and explorer cleanup and scope
-serialization.
+`config.session` wraps the maintained fork before setup registers commands.
+Detaching restores only functions the host still owns. The host remains the
+sole [session writer](../development/testing.md#checking-an-auto-session-upgrade).
+A pre-save error aborts publication. `SessionWritePost` sees the final path
+once the script is published, even at shutdown. Post-save hooks run after
+the companion writes succeed. A failed extra-command hook keeps the previous
+commands and reports a follow-up error.
+
+A veto or failure during a mid-session save restores the Neo-tree sources
+and debugger layouts the save closed. On success the active tab's explorer
+stays closed and explorers in other tabs reopen. Panels stay closed on exit.
+
+The command and picker check the selected script and its companions across
+pre-delete hooks. If another editor replaced the script, review the new
+layout before retrying. A failed deletion leaves the row available for
+another Ctrl-D in the same picker.
+
+The restore guard rejects empty scripts and generated sessions missing
+their closing command before closing windows. Automatic restore still
+uses the backend's pre-restore hook for policy. Explicit saves retain
+debugger and explorer cleanup and scope serialization.
 
 Restoring a different session in the same editor keeps modified buffers,
 including hidden ones. During restore with unsaved edits the adapter temporarily
@@ -589,9 +595,9 @@ Backend contracts were checked against the installed locked sources:
 [Telescope](https://github.com/nvim-telescope/telescope.nvim),
 [fzf-lua](https://github.com/ibhagwan/fzf-lua),
 [Neo-tree](https://github.com/nvim-neo-tree/neo-tree.nvim),
-[auto-session](https://github.com/rmagatti/auto-session), and
+[auto-session](https://github.com/abhi-k9/auto-session), and
 [grug-far](https://github.com/MagicDuck/grug-far.nvim).
-The pinned [session path matcher](https://github.com/rmagatti/auto-session/blob/02a5588f677970a9bc784115c62bef9e5855499b/lua/auto-session/lib.lua#L615),
+The pinned [session path matcher](https://github.com/abhi-k9/auto-session/blob/f7bb6a3ee0cb808788aeb4e9475d5e7d9d68f3eb/lua/auto-session/lib.lua#L620),
 [native fzf syntax](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/b25b749b9db64d375d782094e2b9dce53ad53a40/README.md), and
 [fzf filename-first formatter](https://github.com/ibhagwan/fzf-lua/blob/ab9617d6f61075aec53d648416d61aa9c0b1f8cf/lua/fzf-lua/defaults.lua#L403)
 explain the matching boundaries described above.
