@@ -494,8 +494,13 @@ uses the backend's pre-restore hook for policy. Explicit saves retain debugger a
 serialization.
 
 Restoring a different session in the same editor keeps modified buffers,
-including hidden ones. Session files store names and layout. Save edited
-contents before quitting or keep the swap file for recovery. Session files are
+including hidden ones. During restore with unsaved edits the adapter temporarily
+disables `'confirm'` so a silent session script cannot accept a write prompt.
+If the script tries to re-edit a modified file, Neovim may report E37 and
+auto-session may disable autosave after restoring only part of the layout.
+Check `:ls!` and resolve the draft before retrying. Session files store names
+and layout. Save edited contents before quitting or keep the swap file for
+recovery. Session files are
 executable Vim scripts, so restore only files you trust. Session naming uses auto-session's global-cwd contract, even
 when a search or the suppression predicate observes a window-local directory.
 
