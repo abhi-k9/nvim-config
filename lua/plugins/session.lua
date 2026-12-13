@@ -73,18 +73,28 @@ local session_policy = require("config.session")
 local panels = require("config.session_panels")()
 local scope_restore_failed = false
 
--- auto-session 02a5588 drops the delete result. Telescope treats nil as
--- success and removes the row. Replace only the session action, once the
--- picker has a selection. Telescope clears action replacements on next open.
-local function enable_delete_retry(picker)
-  if picker.session_delete_retry then return end
+-- auto-session 02a5588 drops the delete result. Telescope interprets nil
+-- as success. Use its action API only for the lifetime of this picker.
+local function install_delete_action(picker)
+  picker.session_delete_retry = true
   require("auto-session.pickers.telescope_actions").delete_session:replace(function(prompt)
     local current = require("telescope.actions.state").get_current_picker(prompt)
     current:delete_selection(function(entry)
       return require("auto-session").delete_session_file(entry.path, entry.display())
     end)
   end)
-  picker.session_delete_retry = true
+end
+
+local function enable_delete_retry(picker)
+  if picker.session_delete_retry then return end
+  install_delete_action(picker)
+  -- Resume clears action replacements and reuses attach_mappings without
+  -- running on_complete for the cached results. Keep the backend's bindings.
+  local attach = picker.attach_mappings
+  picker.attach_mappings = function(prompt, map)
+    install_delete_action(require("telescope.actions.state").get_current_picker(prompt))
+    return attach(prompt, map)
+  end
 end
 
 return {

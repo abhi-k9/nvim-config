@@ -86,7 +86,7 @@ describe("auto-session deletion", function()
     assert.is_true(config.auto_save)
   end)
 
-  it("keeps a failed deletion selected and accepts a retry in the same picker", function()
+  local function check_retry(resume)
     assert.is_true(session.save_session("Example"))
     -- A normal layout intentionally retires old companions.
     write_companions()
@@ -99,8 +99,11 @@ describe("auto-session deletion", function()
     }
     vim.cmd("AutoSession search")
     assert.equals("TelescopePrompt", vim.bo.filetype)
-    prompt = vim.api.nvim_get_current_buf()
-    local picker = require("telescope.actions.state").get_current_picker(prompt)
+    local function active_picker()
+      prompt = vim.api.nvim_get_current_buf()
+      return require("telescope.actions.state").get_current_picker(prompt)
+    end
+    local picker = active_picker()
     local function selected()
       local row = picker:get_selection()
       return row and row.path == path
@@ -108,6 +111,12 @@ describe("auto-session deletion", function()
     assert.is_true(vim.wait(3000, function()
       return picker:get_selection() ~= nil
     end))
+    if resume then
+      require("telescope.actions").close(prompt)
+      require("telescope.builtin").resume()
+      picker = active_picker()
+      assert.is_true(vim.wait(3000, selected))
+    end
     -- The .vim.diffview.json file must never become a second session.
     assert.equals(1, picker.manager:num_results())
     assert.is_true(selected())
@@ -150,5 +159,13 @@ describe("auto-session deletion", function()
     assert.equals("", vim.v.this_session)
     assert.is_false(config.auto_save)
     assert.equals(1, posts)
+  end
+
+  it("keeps a failed deletion selected and accepts a retry in the same picker", function()
+    check_retry(false)
+  end)
+
+  it("keeps the retry action when Telescope resumes cached results", function()
+    check_retry(true)
   end)
 end)
