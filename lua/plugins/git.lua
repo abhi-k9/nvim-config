@@ -193,45 +193,27 @@ return {
       "DiffviewLog",
     },
     init = function()
-      -- Cancellation, invalid inputs and closing outside a view should
-      -- leave Diffview unloaded. Its Lua API triggers Lazy on success.
-      -- Validate the filename and preserve the Visual endpoints before
-      -- crossing Lazy's command loader on a first history request.
-      vim.keymap.set("n", "<leader>gh", function()
-        require("config.git_review").history(false, false)
-      end, { desc = "File history (current file)" })
-      vim.keymap.set("x", "<leader>gh", function()
-        require("config.git_review").history(false, true)
-      end, { desc = "File history (selected lines)" })
-      vim.keymap.set("n", "<leader>gl", function()
-        require("config.git_review").history(true, false)
-      end, { desc = "File history vs working copy" })
-      vim.keymap.set("n", "<leader>gf", function()
-        require("config.git_review").compare(true)
-      end, { desc = "Compare file with revision" })
-      vim.keymap.set("n", "<leader>gm", function()
-        require("config.git_review").compare(false)
-      end, { desc = "Review HEAD from merge base" })
-      vim.keymap.set("n", "<leader>gi", function()
-        require("config.git_review").staged()
-      end, { desc = "Review staged vs HEAD" })
-      vim.keymap.set("n", "<leader>gw", function()
-        -- The overview's bare-repo fallback spawns Git even when adapter
-        -- discovery has already found that the executable is missing.
-        if vim.fn.executable("git") == 0 then
-          vim.notify("Git is not on PATH", vim.log.levels.WARN)
-          return
-        end
-        vim.cmd.DiffviewWorktreeOverview()
-      end, { desc = "Git worktrees overview" })
+      -- Validate paths before Lazy loads the provider, and capture Visual
+      -- endpoints in the source buffer. The public API or command loads
+      -- Diffview only when there is a valid request to dispatch.
+      local function map(mode, lhs, desc, action)
+        vim.keymap.set(mode, lhs, function()
+          action(require("config.git_review"))
+        end, { desc = desc })
+      end
+      -- stylua: ignore start
+      map("n", "<leader>gd", "Toggle working tree diff",       function(r) r.toggle() end)
+      map("n", "<leader>gh", "File history (current file)",    function(r) r.history(false, false) end)
+      map("x", "<leader>gh", "File history (selected lines)",  function(r) r.history(false, true) end)
+      map("n", "<leader>gl", "File history vs working copy",   function(r) r.history(true, false) end)
+      map("n", "<leader>gH", "File history (repo)",            function(r) r.repo_history() end)
+      map("n", "<leader>gf", "Compare file with revision",     function(r) r.compare(true) end)
+      map("n", "<leader>gm", "Review HEAD from merge base",    function(r) r.compare(false) end)
+      map("n", "<leader>gi", "Review staged vs HEAD",          function(r) r.staged() end)
+      map("n", "<leader>gw", "Git worktrees overview",         function(r) r.overview() end)
+      -- stylua: ignore end
       vim.keymap.set("n", "<leader>gD", close_review, { desc = "Close review and return" })
     end,
-    keys = {
-      -- stylua: ignore start
-      { "<leader>gd", function() require("config.git_review").toggle() end, desc = "Toggle working tree diff" },
-      { "<leader>gH", "<cmd>DiffviewFileHistory<cr>",              desc = "File history (repo)" },
-      -- stylua: ignore end
-    },
     opts = function()
       local store = package.loaded["config.session_store"]
       if store then store.guard_diffview() end

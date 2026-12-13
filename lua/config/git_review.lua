@@ -56,12 +56,6 @@ local function open(args)
   end
 end
 
-function M.toggle()
-  pending = nil
-  if vim.t.git_review then return M.close() end
-  open({})
-end
-
 local function warn(text)
   vim.notify(text, vim.log.levels.WARN, { title = "Git review" })
 end
@@ -94,7 +88,26 @@ local function ambiguous(path)
   return path:find("[%*%?%[$`{\r\n]") or (vim.fn.has("win32") == 0 and path:find("\\", 1, true))
 end
 
+-- Even a path obtained from the current buffer can be re-expanded by
+-- Diffview's path library when a whole component is an environment name.
+-- This second expansion happens after command-line escaping.
+local function env_component(path)
+  if not path:find("$", 1, true) then return false end
+  for part in path:gmatch("[^/]+") do
+    local name = part:match("^%$(%S+)$")
+    if name and os.getenv(name) ~= nil then return true end
+  end
+  return false
+end
+
 local function path_warning(path)
+  if env_component(path) then
+    return warn(
+      "Diffview may expand an environment variable in "
+        .. path
+        .. ". Use Git directly in the intended checkout."
+    )
+  end
   warn("Worktree path may expand: " .. path .. ". Open a file there and use <leader>gd instead.")
 end
 
@@ -144,6 +157,33 @@ local function current_file()
   end
 end
 
+local function safe_source(path)
+  path = path or current_file() or git_separators(vim.fn.getcwd())
+  if env_component(path) then
+    path_warning(path)
+    return false
+  end
+  return true
+end
+
+function M.toggle()
+  pending = nil
+  if vim.t.git_review then return M.close() end
+  if safe_source() then open({}) end
+end
+
+function M.repo_history()
+  pending = nil
+  if safe_source() then api.nvim_cmd({ cmd = "DiffviewFileHistory", args = {} }, {}) end
+end
+
+function M.overview()
+  pending = nil
+  -- The overview's bare-repo fallback otherwise spawns a missing executable.
+  if vim.fn.executable("git") == 0 then return warn("Git is not on PATH") end
+  if safe_source() then vim.cmd.DiffviewWorktreeOverview() end
+end
+
 -- Diffview expands both -C and path arguments with expand(). Quote at that
 -- boundary, then use Git's literal pathspec so [ab] never selects a sibling.
 local function literal(path)
@@ -179,6 +219,7 @@ function M.history(pin_local, selection)
   pending = nil
   local path = current_file()
   if not path then return warn("Current-file history requires an ordinary named file buffer") end
+  if not safe_source(path) then return end
   local args = pin_local and { "--pin-local" } or {}
   local range
   local special = path:find("[%*%?%[]") or path:find("/:", 1, true)
@@ -216,7 +257,9 @@ local function context(file)
   if review then
     root = review.root
   else
-    root = checkout(file or current_file())
+    local source = file or current_file()
+    if not safe_source(source) then return end
+    root = checkout(source)
   end
   if not root then return warn("Open a file or directory in a Git worktree") end
   root = git_separators(root)

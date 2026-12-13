@@ -41,7 +41,13 @@ describe("Diffview+ Git reviews", function()
   before_each(function()
     notify, input = vim.notify, vim.ui.input
     env = {}
-    for _, name in ipairs({ "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR" }) do
+    for _, name in ipairs({
+      "REVIEW_TEST",
+      "GIT_DIR",
+      "GIT_WORK_TREE",
+      "GIT_INDEX_FILE",
+      "GIT_COMMON_DIR",
+    }) do
       env[name] = vim.env[name] or false
       vim.env[name] = nil
     end
@@ -448,7 +454,8 @@ describe("Diffview+ Git reviews", function()
   it("blocks every overview activation of ambiguous paths and keeps safe rows usable", function()
     local linked = root .. "/tree [ab]"
     git("worktree", "add", "-qb", "brackets", linked)
-    local sibling, dollar = root .. "/tree a", root .. "/tree $REVIEW_TEST"
+    local sibling, dollar = root .. "/tree a", root .. "/$REVIEW_TEST"
+    vim.env.REVIEW_TEST = "tree a"
     git("worktree", "add", "-qb", "sibling", sibling)
     git("worktree", "add", "-qb", "variable", dollar)
     local function snapshot(path)
@@ -465,7 +472,7 @@ describe("Diffview+ Git reviews", function()
     local original = snapshot(repo)
     local warned
     vim.notify = function(message)
-      if message:find("<leader>gd", 1, true) then warned = message end
+      if message:find(root, 1, true) then warned = message end
     end
     keys("<leader>gw")
     wait_for(function()
@@ -504,6 +511,7 @@ describe("Diffview+ Git reviews", function()
     warned = nil
     keys("<CR>")
     assert.is_truthy(warned and warned:find(linked, 1, true))
+    assert.is_truthy(warned:find("<leader>gd", 1, true))
     select_row("sibling")
     keys("<CR>")
     wait_for(function()
@@ -517,6 +525,19 @@ describe("Diffview+ Git reviews", function()
     assert.is_true(vim.bo[draft].modified)
     for path, before_entry in pairs(snapshots) do
       assert.same(before_entry, snapshot(path))
+    end
+    api.nvim_cmd(
+      { cmd = "edit", args = { dollar .. "/a.txt" }, magic = { file = false, bar = false } },
+      {}
+    )
+    assert.equals("variable", vim.fn.getline(1))
+    for _, lhs in ipairs({ "gd", "gh", "gl", "gH", "gi", "gm", "gf", "gw" }) do
+      warned = nil
+      keys("<leader>" .. lhs)
+      assert.equals(source, api.nvim_get_current_tabpage())
+      assert.is_truthy(warned and warned:find("Use Git directly", 1, true), lhs)
+      assert.same(snapshots[dollar], snapshot(dollar))
+      assert.same(snapshots[sibling], snapshot(sibling))
     end
     api.nvim_cmd(
       { cmd = "edit", args = { linked .. "/a.txt" }, magic = { file = false, bar = false } },
