@@ -120,7 +120,7 @@ On Linux/macOS, substitute the actual directory, such as `/home/me/project` or
 
 | Operation | Directory scope | Scoper project with shipped defaults |
 | --- | --- | --- |
-| `:cd PATH` | Global; clears local cwd for the current window and tab | Switches to that directory's saved state/build selection |
+| `:cd PATH` | Global; clears local cwd for the current window and tab | Switches on a global directory change event (see below) |
 | `:tcd PATH` | Current tab; clears the current window's local cwd | Unchanged |
 | `:lcd PATH` | Current window | Unchanged |
 | Neo-tree `.` / Backspace | Set selected directory as tree root / navigate up; sidebar cwd is tab-local | Unchanged |
@@ -130,6 +130,15 @@ tabs/windows can retain their own local directories after a global change.
 `:pwd` shows the active directory; `:verbose pwd` identifies its scope.
 `:lua print(vim.fn.getcwd(-1, -1))` prints global cwd, and `:ScoperShow` shows
 Scoper's actual project/database state.
+
+**Check the root when promoting a local directory.** On Neovim 0.13,
+`:tcd B` followed by `:cd B` can change global cwd without firing a global
+`DirChanged` event. Scoper can still target A. `:WorkspaceInfo` flags a
+difference between existing configured and active project directories.
+Separate project overrides can also make this intentional. With the defaults,
+preserve any unsaved scope edits, run `:cd` with the original absolute path
+to A and then the absolute path to B, and verify `:ScoperShow` before editing
+scopes or switching builds. `:ScoperReload` alone reloads the active project.
 
 `<leader>wi` / `:WorkspaceInfo` collects these distinctions in a read-only report:
 source file, window/tab/global cwd, configured project root, visible current-tab

@@ -226,6 +226,24 @@ at most its first 8,192 file rows, including nested children. Later rows still
 use the matcher on a miss. This keeps an oversized scan from evicting its own
 first rows. On a scope change the host discards the entire cache.
 
+### Check Scoper with two worktrees and live clangd clients
+
+Run from the repository root with Git, Neovim and clangd on PATH. The probe
+uses the pinned Scoper test checkout and creates a temporary Git repository,
+two worktrees with spaces in their names and four compilation databases.
+
+```sh
+nvim --headless --noplugin -u NONE -i NONE -l tests/manual/scoper_worktrees.lua 10000
+```
+
+The argument is rows per database (3 by default, up to 500000). Allow room
+for all four source files. Each retains two commands for the same file.
+The probe checks tab-local review context, switches global cwd from a
+different directory to trigger `DirChanged`, and changes each project's build
+explicitly with file watching disabled. It verifies filtered flags, both
+client roots and that the other project's client keeps its ID. This tests
+isolation with sparse matches. It does not measure high-retention workloads.
+
 ### Package a release
 
 After CI passes, create and push an annotated version tag on the tested

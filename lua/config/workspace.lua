@@ -119,6 +119,19 @@ function M.snapshot(win, source_buf)
     if not data.scope_error and type(data.scope) ~= "table" then
       data.scope, data.scope_error = nil, "status snapshot unavailable"
     end
+    -- Promoting the current tab's cwd with :cd can change global cwd
+    -- without a DirChanged event. Compare the two project authorities,
+    -- never the local cwd. Resolve differing spellings only on inspection.
+    local active = data.scope and data.scope.root
+    if
+      type(active) == "string"
+      and type(data.project_root) == "string"
+      and active ~= data.project_root
+    then
+      local expected = vim.uv.fs_realpath(data.project_root)
+      local actual = vim.uv.fs_realpath(active)
+      data.scope_root_mismatch = expected and actual and expected ~= actual
+    end
     -- Ask Scoper for the decisive rule only when inspecting a real file.
     -- Report refresh runs from a different window than the original query.
     if
@@ -210,6 +223,10 @@ function M.lines(data)
       "  Project: " .. text(scope.root),
       "  Scope: " .. text(scope.scope) .. " (filter " .. (scope.enabled and "ON" or "OFF") .. ")",
     })
+    if data.scope_root_mismatch then
+      lines[#lines + 1] =
+        "  Configured and active Scoper roots differ. Check the project before changing scope or build."
+    end
     if data.membership or data.membership_error then
       lines[#lines + 1] = "  Source file: " .. text(data.membership or data.membership_error)
     end
