@@ -40,9 +40,11 @@ hunk. `<leader>gr` discards a hunk.
 - In the files panel, `w` marks a file or Visual selection, `H` hides or
   reveals marked entries and `C` clears marks. Marks last for that review.
   Marking does not stage anything. Clear marks before using a bulk action.
-  Review the targets before using `s` / `-` to stage or unstage. Avoid
-  `S`, `U` and `X` during inspection. They can stage all, unstage all or
-  restore content.
+  In Normal mode `s` / `-` stages or unstages the selection. Check the
+  targets first. Avoid `S` (stage all), `U` (unstage all) and `X` (restore)
+  during inspection. The history panel also uses `X` to restore an entry.
+  Visual `w` marks files. Use Visual `<leader>gh` in a source file to see
+  the history of selected lines.
 - Check both sections for a partially staged file. Renames show old and new
   paths where Git detects them. A deleted or newly added file has one empty
   side. Binary panes may be blank. Inspect the path and status in the panel.
@@ -77,11 +79,23 @@ commits, Diffview can open a branch comparison. Otherwise it can show the
 working tree. Check the headers. Use `<leader>gi` for that checkout's index
 and close each nested review to return to the list.
 
-**Check paths containing wildcards before choosing a worktree.** The pinned
-overview can expand a name such as `tree [ab]` to `tree a`. If warned,
-open a file in the intended directory directly and use `<leader>gd`.
-Check `:pwd` before editing. The review uses a tab-local directory, leaving
-the original project's directory alone.
+**Literal worktree names.** The pinned overview can expand a name such as
+`tree [ab]` to a sibling called `tree a`. The configured Enter, `o`, `l` and
+double-click actions refuse ambiguous rows, including paths with brackets,
+wildcards, dollar signs or backticks. Safe rows still open normally. Press
+`R` after changing worktrees. A custom binding that calls the plugin action
+directly bypasses this check.
+
+For a bracketed name, open a file in the intended checkout directly and
+use `<leader>gd`. Check `:pwd` and the pane labels before editing. The review
+uses a tab-local directory and leaves the original project's directory alone.
+
+If the warning mentions an **environment variable**, use Git directly in
+the intended checkout. For example, run `git status` and `git diff` from a
+shell there. A whole path component like `$PROJECT` can be expanded even
+when the current file was opened literally. The host review shortcuts
+refuse that case when the variable is set. Raw Diffview commands still
+use the plugin's own path rules.
 
 `<leader>tg` opens LazyGit for committing, fetching or continuing a merge.
 A running process keeps its old directory. Check the repository before
@@ -103,15 +117,36 @@ worktrees, enable [per-project LazyGit](../configuration/debug-terminal-configur
    `<leader>cb` and `<leader>cB` give guidance because the usual Git
    conflict markers contain no BASE text.
 4. Uppercase `cO`, `cT`, `cA` after the leader and `dX` affect **every
-   conflict**. `<leader>cso`, `<leader>cst` and `<leader>csb` replace the
-   **entire file**, including cleanly merged edits. Check F1 before using
-   them. The shorter `<leader>cs` swaps parameters when Tree-sitter
-   text objects are active, so pausing after `s` can run an edit.
-   For a modify/delete conflict, explicitly choose whether to keep the file.
+   conflict**. A whole-file replacement also discards cleanly merged lines
+   and unsaved edits in LOCAL. Use the [whole-file choices](#replace-the-whole-result)
+   only if you intend that. For a modify/delete conflict, decide explicitly
+   whether to keep the file.
 5. Inspect LOCAL, save it when ready and verify the diff. Stage the reviewed
    result explicitly in LazyGit or Git. Check the staged diff before you
    commit or continue the interrupted operation. A marker count of zero
    alone does not mean Git considers the path resolved.
+
+### Replace the whole result
+
+In a merge pane in Normal mode, press `<leader>cs` and pause to see the
+choices in which-key. The prefix leaves the result alone even after the
+mapping timeout. Press Esc to cancel or finish with one letter.
+
+| Shortcut | Replace LOCAL with | Required layout |
+| --- | --- | --- |
+| `<leader>cso` | Entire OURS file | Three or four panes |
+| `<leader>cst` | Entire THEIRS file | Three or four panes |
+| `<leader>csb` | Entire BASE file | Four panes |
+
+Use `g<C-x>` to show the required side. The pinned plugin lists all three
+choices even when a source pane is absent. A missing side leaves LOCAL
+unchanged. Choosing an available side changes the buffer in memory. Check
+the result before saving or staging. Use `u` immediately to undo a mistake.
+
+In an ordinary editing tab, including one displaying the same file,
+`<leader>cs` swaps the next parameter and `<leader>cS` swaps the previous
+one. A custom buffer-local mapping takes priority. Inspect it with
+`:verbose nmap <leader>cs`. The whole-file actions are Normal-mode only.
 
 ## Compare files outside Git
 

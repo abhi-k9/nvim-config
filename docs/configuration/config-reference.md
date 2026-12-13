@@ -113,6 +113,13 @@ To disable one locally, add `{ "owner/repository", enabled = false }` under
 | `<leader>?`    | show buffer-local keymaps                |
 | `<leader>h`    | workflow guides (`:ConfigHelp [topic]`)   |
 
+In Normal mode, `<leader>cs` swaps the next parameter in an editor. In a
+Diffview merge pane it opens [whole-file choices](../workflows/git-review.md#replace-the-whole-result)
+after a pause. Esc cancels. Use `<leader>cso` / `<leader>cst` / `<leader>csb`
+to replace the entire result with OURS / THEIRS / BASE. BASE requires four
+panes. In a review, `<leader>e` focuses the files panel and `<leader>gt`
+toggles it. Buffer shortcuts under `<leader>b` remain available.
+
 Save lives on **`<C-s>`** (works in normal, insert, and visual mode) so
 `<leader>w` can stay a pure prefix — chording `<leader>w` no longer
 incurs the which-key disambiguation delay. `<leader>W` still saves all.

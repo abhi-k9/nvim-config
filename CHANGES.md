@@ -6,6 +6,26 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Git review shortcut safety
+
+### Fixed
+
+- Pausing after `<leader>cs` in a merge pane opens whole-file choices without
+  swapping parameters. Esc cancels. The same file keeps its editing shortcut
+  in a normal tab.
+- The worktree overview blocks ambiguous paths on Enter, `o`, `l` and
+  double-click. This prevents a literal name like `tree [ab]` from opening
+  the sibling `tree a` through the configured shortcuts. Review shortcuts
+  also refuse paths containing an expandable `$NAME` component.
+- Invalid file history requests leave Diffview unloaded. First-use Visual
+  history passes the selected lines to Git.
+
+### Docs
+
+- The Git review guide, keymap search and printable sheets distinguish
+  individual conflicts, all conflicts and whole-file replacement. BASE
+  replacement requires the four-pane layout.
+
 ## 2026-12-13 — Session companions and debugger recovery
 
 ### Fixed

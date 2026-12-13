@@ -3,8 +3,27 @@
 Reproduced on Linux with Neovim 0.13.0, Git 2.56.1 and
 [Diffview+ fc4438a](https://github.com/dlyongemallo/diffview-plus.nvim/tree/fc4438ab0be5a9c0f7d7e739be065a6ba73e0d39).
 The examples use the plugin's default mappings in an isolated editor.
-This config guards the first issue and warns before worktree selection.
+The host guards missing BASE markers and ambiguous worktree activation.
+The reproductions below describe the underlying plugin behavior.
 See [Git reviews](../workflows/git-review.md) for the user workflow.
+
+## Merge prefix and keyboard timing
+
+The pinned plugin attaches complete side mappings to the result buffer
+while its review tab is active. The same Lua file can also be open in an
+editing tab. A global `<leader>cs` with no context check used to swap
+`add(alpha, beta)` after the 400 ms timeout, then a late `o` opened a line.
+
+The Tree-sitter callback checks the active review tab and live buffer-local
+side mappings. On timeout it opens the which-key group. Direct chords still
+invoke Diffview. This avoids installing a temporary shorter map, which could
+swallow longer mappings with `nowait` or overwrite an existing local binding.
+The one-pane merge layout also needs this check even with diff mode off.
+
+`tests/git_review_keys_spec.lua` drives the real input loop in a child process.
+It compares each complete result with the corresponding Git stage and checks
+that the bytes on disk and all index entries stay unchanged. It also tests
+cancellation, tab changes, layout cycling and native help.
 
 ## BASE without ancestor markers
 
@@ -66,6 +85,20 @@ Press Enter on `brackets`. The LOCAL pane shows `sibling` instead of
 `literal`. In `WorktreeOverviewView:enter_selected` the path from Git is
 appended to `-C=`, then `diffview_open` asks the argument parser to expand it.
 The lifecycle hook is a notification and cannot veto the dispatch.
+
+The host uses the public refresh hook and the configured bare-row visibility
+to track ambiguous rows per tab. It guards all four default activation keys
+before invoking the native action. If the row count disagrees with the last
+refresh, it asks for a refresh. This assumes the pinned overview displays
+entries in the order supplied by the hook. Recheck that contract on upgrades.
+Direct plugin dispatch still needs an upstream fix.
+
+A second reproduction uses sibling directories named literally `$REVIEW_TEST`
+and `other`. Set `REVIEW_TEST=other`, open the literal file with filename
+expansion disabled and call Diffview's ordinary open action. Its path
+library expands the whole component even with no explicit `-C`. The host
+checks for defined variable components before opening a review, including
+from a real file buffer. Raw plugin commands still need upstream handling.
 
 Pass the already resolved worktree path as a literal directory through the
 internal API, bypassing command-line expansion for this caller. Preserve

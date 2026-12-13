@@ -27,6 +27,10 @@
 :3TermHide / :3TermFocus Hide shell 3 or return to it without restarting.
 
 :ConfigHelp git          Review staged changes, branches and conflicts.
+<leader>cs              Swap the next parameter in ordinary editing.
+                        In a merge pane, pause for whole-file choices.
+                        Esc cancels. o, t or b takes OURS, THEIRS or BASE.
+                        Use g<C-x> for four panes before choosing BASE.
 :ConfigHelp diffview.txt Load Diffview+ and open its native help.
 :ConfigHelp dap-adapter  Load the debugger and open its native help.
 :verbose nmap <leader>lh Check which Normal mapping is active in this file.

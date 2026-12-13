@@ -153,6 +153,7 @@
     <tr><td><kbd class="red">&lt;leader&gt;gw</kbd></td><td>Choose a worktree with j / k and Enter. Verify the path with <code>:pwd</code>.</td></tr>
     <tr><td colspan="2" class="note"><code>:DiffviewOpen HEAD</code> includes the staged changes too. Use <kbd class="red">]c</kbd>/<kbd class="red">[c</kbd> to walk diffs, <kbd class="red">do</kbd>/<kbd class="red">dp</kbd> to "obtain"/"put".
       In the file panel, <kbd class="red">w</kbd> marks a file reviewed and <kbd class="red">H</kbd> hides the reviewed ones.</td></tr>
+    <tr><td><kbd class="red">&lt;leader&gt;gw</kbd></td><td>Inspect worktrees. For brackets open the intended file directly and use <kbd>&lt;leader&gt;gd</kbd>. For a variable warning use Git directly.</td></tr>
     <tr class="divider"><td colspan="2">Who wrote this?</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gb</kbd></td><td>Blame current line (full)</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gh</kbd></td><td>File history of current file <span class="note">select lines first for the history of just those</span></td></tr>
@@ -163,7 +164,8 @@
     <tr><td><span class="step">2</span><kbd class="red">&lt;leader&gt;gd</kbd></td><td>diffview opens; conflicted files listed</td></tr>
     <tr><td><span class="step">3</span></td><td>Open a conflicted file → OURS | THEIRS side by side, above the result you edit (cycle with <kbd>g&lt;C-x&gt;</kbd> to see BASE, then <kbd>1do</kbd> in LOCAL obtains a BASE hunk)</td></tr>
     <tr><td><span class="step">4</span></td><td>Walk conflict regions with <kbd class="red">]x</kbd>/<kbd class="red">[x</kbd></td></tr>
-    <tr><td><span class="step">5</span></td><td>Pick a side per region with diffview's defaults: <kbd class="red">&lt;leader&gt;co</kbd> ours · <kbd class="red">&lt;leader&gt;ct</kbd> theirs · <kbd class="red">&lt;leader&gt;cb</kbd> BASE guidance · <kbd class="red">&lt;leader&gt;ca</kbd> all · <kbd class="red">dx</kbd> none <span class="note">capital letters affect all conflicts except cB, which explains BASE; <kbd>&lt;leader&gt;cso</kbd>/<kbd>&lt;leader&gt;cst</kbd>/<kbd>&lt;leader&gt;csb</kbd> replace the whole result with one side</span></td></tr>
+    <tr><td><span class="step">5</span></td><td>Resolve one region with <kbd class="red">&lt;leader&gt;co</kbd> OURS, <kbd class="red">&lt;leader&gt;ct</kbd> THEIRS, <kbd class="red">&lt;leader&gt;ca</kbd> all or <kbd class="red">dx</kbd> none. Uppercase applies to every conflict. Both cb and cB after the leader explain BASE.</td></tr>
+    <tr><td>Whole file</td><td>Pause after <kbd>&lt;leader&gt;cs</kbd> for choices. Esc cancels. Finish with o or t for OURS or THEIRS, or b for BASE in four panes. This replaces clean merges and unsaved edits too. Review the result.</td></tr>
     <tr><td><span class="step">6</span></td><td>Save the file. Then either <code>git add</code> in a terminal or use lazygit (<kbd class="red">&lt;leader&gt;tg</kbd>) to mark resolved &amp; commit.</td></tr>
   </table>
 </div>
