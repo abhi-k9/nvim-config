@@ -15,7 +15,7 @@ describe("session replacement", function()
     -- function that is installed when setup runs.
     local spec = dofile(host .. "/lua/plugins/session.lua")
     spec.config(spec,{
-      root_dir = root .. "/sessions/",
+      root_dir = operation == "relative-root" and "sessions/" or root .. "/sessions/",
       auto_save = false,
       auto_restore = false,
       save_extra_cmds = {function() return "let g:SavedBy = '" .. operation .. "'" end},
@@ -87,6 +87,13 @@ describe("session replacement", function()
         assert(event ~= "SessionWritePre", "unsupported SessionWritePre")
         return exec(event, opts)
       end
+    end
+    if operation == "relative-root" then
+      assert(session.save_session("weekly notes"))
+      assert(vim.v.this_session == vim.fn.fnamemodify("sessions/weekly%20notes.vim", ":p"))
+      assert(session.delete_session("weekly notes"))
+      assert(vim.v.this_session == "" and not session.manually_named_session)
+      return
     end
     if operation == "named-data" then
       local config = require("auto-session.config")
@@ -392,6 +399,10 @@ describe("session replacement", function()
   it("still publishes and runs post hooks when SessionWritePre is unavailable", function()
     finish(spawn("no-pre-event"))
     restored("C", "no-pre-event")
+  end)
+
+  it("tracks the full active path for a relative session directory", function()
+    finish(spawn("relative-root"))
   end)
 
   it("passes a spaced name to extra collectors and restores multiline data", function()

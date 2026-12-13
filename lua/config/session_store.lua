@@ -40,7 +40,7 @@ local function save_review(callback, ev)
   if ev.event == "VimLeave" and path ~= "" then
     -- We emit SessionWritePost even at shutdown. The fallback has no
     -- generation to check and could resurrect a deleted review.
-    local root = vim.fs.normalize(config.root_dir, { plain = true })
+    local root = vim.fs.normalize(vim.fn.fnamemodify(config.root_dir, ":p"), { plain = true })
     if vim.fs.dirname(path) == root then return end
   end
   return callback(ev) -- Native :mksession outside the adapter.
@@ -104,7 +104,8 @@ local function save(session, requested, opts, prepare_autosave)
   local dir = lib.validate_root_dir(session.get_root_dir())
   local name, manual = names(session, requested)
   local filename = lib.escape_session_name(name) .. ".vim"
-  local path = dir .. filename
+  -- Freeze relative roots before hooks can change the working directory.
+  local path = vim.fn.fnamemodify(dir .. filename, ":p")
   script.check_destination(path)
   if opts.is_autosave and prepare_autosave then prepare_autosave() end
   lib.close_ignored_filetypes(config.close_filetypes_on_save)
