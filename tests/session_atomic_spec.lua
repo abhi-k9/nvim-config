@@ -34,6 +34,38 @@ describe("session replacement", function()
       end
       return table.concat(names, "|")
     end
+    if operation == "no-pre-event" then
+      -- Simulate the event set of Neovim 0.12.0 on the host CI runtime.
+      local exists, exec = vim.fn.exists, vim.api.nvim_exec_autocmds
+      vim.fn.exists = function(query)
+        if query == "##SessionWritePre" then return 0 end
+        return exists(query)
+      end
+      vim.api.nvim_exec_autocmds = function(event, opts)
+        assert(event ~= "SessionWritePre", "unsupported SessionWritePre")
+        return exec(event, opts)
+      end
+    end
+    if operation == "named-data" then
+      local config = require("auto-session.config")
+      local payload = "first line\nsecond line\n'quoted' \\ end"
+      local received, restored
+      config.save_extra_cmds = {function(logical)
+        received = logical
+        return {"let g:LineOne = 1\nlet g:LineTwo = 2"}
+      end}
+      config.save_extra_data = function(logical) assert(logical == "weekly notes"); return payload end
+      config.restore_extra_data = function(logical, data) restored = {logical, data} end
+      vim.cmd.edit("A")
+      vim.cmd("AutoSession save weekly notes")
+      assert(received == "weekly notes", vim.inspect(received))
+      vim.cmd.edit("B")
+      vim.cmd("AutoSession restore weekly notes")
+      assert(vim.fn.expand("%:t") == "A")
+      assert(vim.g.LineOne == 1 and vim.g.LineTwo == 2)
+      assert(vim.deep_equal(restored, {"weekly notes",payload}), vim.inspect(restored))
+      return
+    end
     if operation == "restore" then
       assert(session.restore_session(name))
       vim.fn.writefile({layout(),vim.g.SavedBy},"result")
@@ -310,6 +342,15 @@ describe("session replacement", function()
       restored("C", "first")
     end)
   end
+
+  it("still publishes and runs post hooks when SessionWritePre is unavailable", function()
+    finish(spawn("no-pre-event"))
+    restored("C", "no-pre-event")
+  end)
+
+  it("passes a spaced name to extra collectors and restores multiline data", function()
+    finish(spawn("named-data"))
+  end)
 
   it("rejects reentrant saves without losing the outer publication", function()
     finish(spawn("reenter"))

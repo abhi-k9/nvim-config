@@ -69,9 +69,8 @@ function M.guard_diffview()
   end
 end
 
--- The backend logs hook errors and drops their results. During a save this
--- could publish a half-prepared layout or interpret missing data as a request
--- to remove the previous commands. Let the save boundary handle errors.
+-- The fork reports hook errors after running the entire list. Stop at the
+-- first exception so later hooks cannot act on a half-prepared layout.
 local function collect(cmds, name)
   local results = {}
   for _, cmd in ipairs(cmds or {}) do
@@ -92,7 +91,7 @@ local function companions(path, name, version)
       vim.cmd("wshada! " .. vim.fn.fnameescape(path .. ".shada"))
     end)
   end
-  local lines = lib.flatten_table_and_split_strings(collect(config.save_extra_cmds))
+  local lines = lib.flatten_table_and_split_strings(collect(config.save_extra_cmds, name))
   local data = config.save_extra_data and config.save_extra_data(name)
   if data then
     local literal = string.format("%q", data):gsub("\\\n", "\\n")

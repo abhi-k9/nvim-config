@@ -237,7 +237,9 @@ function M.publish(path)
   local previous = vim.v.this_session
   local review
   local version = staged(path, "session.vim", function(file)
-    vim.api.nvim_exec_autocmds("SessionWritePre", { modeline = false })
+    if vim.fn.exists("##SessionWritePre") == 1 then
+      vim.api.nvim_exec_autocmds("SessionWritePre", { modeline = false })
+    end
     -- Let :mksession serialize the actual argument lists without changing
     -- the user's current argument, local lists or shared global list.
     vim.cmd("noautocmd mksession! " .. vim.fn.fnameescape(file))
