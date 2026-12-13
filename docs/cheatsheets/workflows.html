@@ -472,7 +472,12 @@
     <tr><td><kbd class="green">&lt;Esc&gt;&lt;Esc&gt;</kbd></td><td>Leave term mode <span class="note">a single <kbd>&lt;Esc&gt;</kbd> goes to the program</span></td></tr>
     <tr class="divider"><td colspan="2">Run an ad-hoc command</td></tr>
     <tr><td><code>:TermExec cmd="npm test"</code></td><td>Opens a terminal and runs it</td></tr>
-    <tr class="divider"><td colspan="2">Persistent named terminals</td></tr>
+    <tr class="divider"><td colspan="2">Return to a running shell</td></tr>
+    <tr><td><code>:2TermExec cmd="echo hello world" open=0</code></td><td>Start in the background without moving focus</td></tr>
+    <tr><td><code>:2ToggleTermSetName build</code></td><td>Name shell 2 for later</td></tr>
+    <tr><td><kbd class="green">&lt;leader&gt;tp</kbd> / <kbd class="green">&lt;leader&gt;ts</kbd></td><td>Find it in this project / across projects</td></tr>
+    <tr><td><kbd class="green">&lt;leader&gt;tm</kbd></td><td>Focus, rename, hide or restart an exited job</td></tr>
+    <tr><td><code>:2TermHide</code> / <code>:2TermFocus</code></td><td>Hide the window / return to the same shell</td></tr>
     <tr><td><code>:1ToggleTerm</code></td><td>Terminal #1 (separate buffer per number)</td></tr>
     <tr><td><code>:2ToggleTerm</code></td><td>Terminal #2</td></tr>
   </table>

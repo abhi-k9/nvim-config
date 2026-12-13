@@ -73,6 +73,26 @@ Run a single host regression from the repository root. This command exercises th
 nvim --headless --noplugin -u NONE -l tests/run.lua tests/dap_sidebar_width_spec.lua
 ```
 
+### Checking terminal integration
+
+After `make ci`, run `python3 scripts/portable-smoke.py --stress` with the
+optional `msgpack` transport installed. The runner uses an attached UI and
+disposable state. It starts a numbered job from a one-line buffer before
+loading Toggleterm, then checks 25 focus/hide cycles, stable job identity,
+unlisted buffers and handler counts. It checks that Scope's serialized
+state excludes terminals and that an independent PTY survives shutdown
+of the managed shell. On Windows it also asks cmd.exe to
+report its working directory. The CI workflow's manual stress option runs
+these checks on Windows and macOS.
+
+To check session exclusion, project switches and simultaneous windows,
+run `python3 scripts/terminal-parity.py --plugin-root /path/to/test/lazy --backend toggleterm`.
+Use a disposable plugin directory with the locked revisions. When changing
+command registration, keep the shared command definitions in the fork and
+the Lazy loading callback in `lua/plugins/terminal.lua`. Run the fork's
+`nvim -u NONE -i NONE -l tests/lifecycle.lua` from its checkout for process,
+exit status, retained output and shutdown checks.
+
 ### Checking search backends
 
 Run `tests/search_policy_spec.lua` after changing search flags or Telescope.

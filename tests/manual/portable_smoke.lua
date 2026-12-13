@@ -36,6 +36,87 @@ if phase == "prepare" then
 end
 
 assert(#vim.api.nvim_list_uis() > 0, "smoke workflows require the runner UI")
+-- A native crash can close the RPC channel before a Lua traceback arrives.
+-- Send progress through the embedded UI channel. Windows can lose stderr
+-- on a native exit, even after flushing the stream.
+local function checkpoint(action)
+  vim.rpcnotify(1, "portable_smoke_stage", action)
+end
+checkpoint("start numbered background shell")
+local terminal_cycles = phase == "stress" and 25 or 1
+do
+  -- Exercise actual lazy dispatch before loading the UI stack. A range stub
+  -- would reject this ID in a one-line buffer before the plugin ever loads.
+  assert(not package.loaded.toggleterm, "Toggleterm loaded during startup")
+  assert(vim.api.nvim_buf_line_count(0) == 1)
+  local original = vim.api.nvim_get_current_win()
+  -- A marker from the child distinguishes executed input from PTY echo.
+  -- Use a relative path inside the disposable config, including on Windows.
+  vim.cmd(
+    [[37TermExec cmd="echo cold-start > cold.txt" open=0 name="background shell" direction=horizontal]]
+  )
+  local terminals = require("toggleterm.terminal")
+  local shell = assert(terminals.get(37))
+  local channel = shell.job_id
+  assert(shell.display_name == "background shell" and not shell:is_open())
+  assert(vim.api.nvim_get_current_win() == original)
+  assert(
+    vim.wait(10000, function()
+      return vim.fn.filereadable("cold.txt") == 1
+        and vim.trim(vim.fn.readfile("cold.txt")[1] or "") == "cold-start"
+    end, 10),
+    "the background command did not run in the project"
+  )
+  checkpoint("open external PTY and cycle terminal focus")
+  -- Model a debugger or external runner with its own, unmanaged PTY.
+  -- An external terminal must keep its channel and native mappings.
+  local other = vim.api.nvim_create_buf(false, true)
+  local external = vim.api.nvim_buf_call(other, function()
+    return vim.fn.jobstart({
+      vim.v.progpath,
+      "--headless",
+      "-u",
+      "NONE",
+      "-i",
+      "NONE",
+      "-c",
+      "lua vim.wait(30000)",
+      "-c",
+      "qa!",
+    }, { term = true })
+  end)
+  assert(external > 0 and not vim.b[other].toggle_number)
+  for _, map in ipairs(vim.api.nvim_buf_get_keymap(other, "t")) do
+    assert(map.lhs ~= "<C-H>", "Toggleterm took over an external terminal")
+  end
+  local function hooks()
+    return #vim.api.nvim_get_autocmds({ group = "ToggleTermCommands" })
+      + #vim.api.nvim_get_autocmds({ group = "ToggleTermBuffer" })
+  end
+  local registered = hooks()
+  for _ = 1, terminal_cycles do
+    vim.cmd("37TermFocus")
+    assert(shell:is_focused() and not vim.bo[shell.bufnr].buflisted)
+    vim.cmd("37TermHide")
+    assert(shell.job_id == channel and vim.api.nvim_get_current_win() == original)
+  end
+  assert(not vim.tbl_contains(require("scope").buffers(), shell.bufnr))
+  require("config.session").save_scopes()
+  assert(not assert(vim.g.ScopeState):find("term://", 1, true), "session included a terminal")
+  assert(hooks() == registered, "focus and hide duplicated Toggleterm handlers")
+  assert(vim.fn.jobwait({ channel }, 0)[1] == -1, "toggle replaced or terminated the shell")
+  checkpoint("shut down managed shell")
+  shell:shutdown()
+  assert(vim.fn.jobwait({ channel }, 5000)[1] ~= -1, "shell survived shutdown")
+  assert(not terminals.get(37) and not vim.api.nvim_buf_is_valid(shell.bufnr))
+  assert(vim.fn.jobwait({ external }, 0)[1] == -1, "managed shutdown stopped an external job")
+  checkpoint("stop external PTY")
+  vim.fn.jobstop(external)
+  assert(vim.fn.jobwait({ external }, 5000)[1] ~= -1)
+  if vim.api.nvim_buf_is_valid(other) then vim.api.nvim_buf_delete(other, { force = true }) end
+end
+
+checkpoint("load editor integrations")
 lazy.load({
   plugins = {
     "mason-lspconfig.nvim",
@@ -45,7 +126,6 @@ lazy.load({
     "trouble.nvim",
     "conform.nvim",
     "gitsigns.nvim",
-    "toggleterm.nvim",
   },
 })
 local path = vim.fn.getcwd() .. "/sample % # [x].txt"
@@ -56,6 +136,7 @@ assert(vim.api.nvim_buf_get_lines(source, 0, 1, false)[1] == "portable smoke")
 assert(vim.fn.exists(":WorkspaceInfo") == 2 and vim.fn.exists(":ScoperToggle") == 2)
 assert(require("config.workspace").snapshot().launch_file, "workspace inspection failed")
 if vim.fn.has("win32") == 1 then
+  checkpoint("verify cmd.exe working directory")
   -- Drive the configured terminal through its normal mapping and read the
   -- child shell's own cwd from disk. This also exercises ConPTY input.
   local cwd = vim.fn.getcwd()
@@ -89,6 +170,7 @@ if vim.fn.has("win32") == 1 then
   assert(vim.uv.chdir(cwd))
   vim.cmd.lcd(".")
 end
+checkpoint("exercise sessions, pickers and debugger UI")
 local session = require("config.session")
 session.save_scopes()
 assert(session.restore_scopes(), "real scope.nvim session bridge failed")
@@ -289,6 +371,7 @@ sample("after_close")
 vim.api.nvim_exec_autocmds("SafeState", {})
 sample("after_safe_state")
 return {
+  terminal_cycles = terminal_cycles,
   ungrouped_growth = checkpoints,
   phase = phase,
   cycles = cycles,

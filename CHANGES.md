@@ -6,6 +6,30 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Project terminal picker and reliable shell management
+
+### Fixed
+
+- Numbered commands work on first use in a one-line buffer, including
+  quoted background commands. A wiped LazyGit buffer no longer leaves a
+  stale handle behind. A late callback cannot close a replacement job.
+
+### Changed
+
+- Updated Toggleterm to `8f8229c52bc2b7c4c3b68e2209f2081cc77b0713`.
+  The fork now supplies the lazy command definitions. LazyGit uses direct
+  arguments and has a name in the helper list.
+- Use `<leader>tp` for project shells and `<leader>tm` to manage terminals.
+  `<leader>ts` still lists regular terminals across projects. `:TermHide`
+  preserves jobs and `:TermManage!` includes helpers.
+- The native smoke check now exercises cold command dispatch and repeated
+  focus and hide operations with a live shell.
+
+### Docs
+
+- Updated the terminal guide, keymap search, printable shortcuts, workflows
+  and native test instructions.
+
 ## 2026-12-13 — Git review and conflict safety
 
 ### Changed
