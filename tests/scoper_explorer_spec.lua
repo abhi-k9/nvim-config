@@ -255,6 +255,78 @@ describe("optional Scoper explorer decoration", function()
     )
   end
 
+  it("admits new files after capacity without churning a larger repeated scan", function()
+    local calls = 0
+    package.loaded.scoper.matcher = function()
+      return function(path)
+        calls = calls + 1
+        return path:match("%.cpp$") ~= nil
+      end
+    end
+    Adapter.configure(opts, true, true)
+    local rows = {}
+    for i = 1, 8192 do
+      rows[i] = { type = "file", path = root .. "/a/" .. i .. ".cpp" }
+    end
+    local entries = {
+      { type = "directory", path = root .. "/a", children = rows },
+      { type = "file", path = root .. "/overflow.h" },
+    }
+    for _ = 1, 2 do
+      local result = filtered(nil, nil, entries)
+      assert.equals(1, #result)
+      assert.equals(8192, #result[1].children)
+    end
+    assert.equals(8194, calls)
+    local later = {
+      { type = "file", path = root .. "/b/shown.cpp" },
+      { type = "file", path = root .. "/b/hidden.h" },
+    }
+    for _ = 1, 2 do
+      assert.same({ later[1] }, filtered(nil, root .. "/b", later))
+      assert.equals("- name", render("file", later[2].path).text)
+    end
+    assert.equals(8196, calls)
+    -- Eviction must release old keys, even while the same scope stays active.
+    render("file", rows[1].path)
+    assert.equals(8197, calls)
+    scope_changed()
+    filtered(nil, root .. "/b", later)
+    assert.equals(8199, calls)
+  end)
+
+  it("keeps repeated large scans warm when markers also visit the overflow", function()
+    local calls = 0
+    package.loaded.scoper.matcher = function()
+      return function()
+        calls = calls + 1
+        return true
+      end
+    end
+    Adapter.configure(opts, true, true)
+    local rows = {}
+    for i = 1, 8193 do
+      rows[i] = { type = "file", path = root .. "/" .. i }
+    end
+    filtered(nil, nil, rows)
+    render("file", rows[8193].path)
+    calls = 0
+    filtered(nil, nil, rows)
+    assert.equals(1, calls)
+  end)
+
+  it("discards a filtered scan or marker invalidated inside a file predicate", function()
+    package.loaded.scoper.matcher = function()
+      return function()
+        scope_changed()
+        return false
+      end
+    end
+    Adapter.configure(opts, true, true)
+    assert.same(items(), filtered())
+    assert.same(decorations, render("file", root .. "/changed.h"))
+  end)
+
   for _, step in ipairs({ "snapshot", "matcher", "excluded_directory_matcher" }) do
     it("discards a capture invalidated inside " .. step, function()
       local api = package.loaded.scoper

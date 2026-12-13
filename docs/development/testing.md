@@ -214,6 +214,17 @@ from 8f4a7ab with this change, repeated file filtering fell from 5.49 to
 1.48 ms median (6.19 to 1.65 ms p95). Directory filtering stayed near
 3.3 ms. These measure warm decisions on synthetic rows, excluding drawing.
 
+To check cache turnover, use `git show 20ca4c3:lua/config/scoper_explorer.lua`
+as the baseline above and pass `switch` after its path. This fills 8,192 file
+decisions, changes the tree without changing scope and redraws 1,000 other
+files, retaining 900. It also reports the total time to filter 32 batches of
+1,000 new paths. Keep that last number separate from warm redraw latency.
+
+The host retains up to 8,192 decisions in insertion order. Each scan admits
+at most its first 8,192 file rows, including nested children. Later rows still
+use the matcher on a miss. This keeps an oversized scan from evicting its own
+first rows. On a scope change the host discards the entire cache.
+
 ### Package a release
 
 After CI passes, create and push an annotated version tag on the tested

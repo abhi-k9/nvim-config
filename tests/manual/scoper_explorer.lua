@@ -21,12 +21,19 @@ state.set_enabled(true)
 require("scoper")
 
 local tree = { name = "filesystem", path = root }
-local files = arg[2] == "files"
+-- "switch" fills the original cache, then visits a different subtree
+-- without a scope edit. Both adapters see the same ordered input.
+local switch = arg[2] == "switch"
+local files = switch or arg[2] == "files"
 local rows = { { type = "directory", path = root } }
-for i = 1, 5000 do
+if switch then
+  tree.path = root .. "/packages"
+  rows = {}
+end
+for i = 1, switch and 1000 or 5000 do
   local parent = i % 10 == 0 and "/packages/vendor/" or "/packages/"
   local name = "pkg" .. i
-  rows[i + 1] = {
+  rows[#rows + 1] = {
     type = files and "file" or "directory",
     path = root .. parent .. name,
     name = name,
@@ -51,14 +58,26 @@ local function runner(file)
     false,
     true
   )
-  return function()
-    return renderer.show_nodes(rows, tree)
+  if switch then
+    local prior = {}
+    for i = 1, 8192 do
+      prior[i] = { type = "file", path = root .. "/packages/old/" .. i }
+    end
+    assert(
+      #renderer.show_nodes(prior, { name = "filesystem", path = root .. "/packages/old" }) == #prior
+    )
+  end
+  return function(entries)
+    return renderer.show_nodes(entries or rows, tree)
   end
 end
 
 local run = { runner(baseline), runner(repo .. "/lua/config/scoper_explorer.lua") }
 local expected = run[1]()
-assert(#expected == 4501 and vim.deep_equal(expected, run[2]()), "different filtered entries")
+assert(
+  #expected == (switch and 900 or 4501) and vim.deep_equal(expected, run[2]()),
+  "different filtered entries"
+)
 local times = { {}, {} }
 for round = 1, 46 do
   for _, index in ipairs(round % 2 == 1 and { 1, 2 } or { 2, 1 }) do
@@ -90,6 +109,25 @@ for index, sample in ipairs(times) do
       count
     )
   )
+end
+-- Exercise sustained misses separately. Warm timings can hide an expensive
+-- eviction policy when the tree changes on every redraw.
+if switch then
+  local totals = { 0, 0 }
+  for batch = 1, 32 do
+    local fresh = {}
+    for i = 1, 1000 do
+      fresh[i] = { type = "file", path = tree.path .. "/batch" .. batch .. "/" .. i }
+    end
+    for _, index in ipairs(batch % 2 == 1 and { 1, 2 } or { 2, 1 }) do
+      collectgarbage("collect")
+      local start = vim.uv.hrtime()
+      local out = run[index](fresh)
+      totals[index] = totals[index] + (vim.uv.hrtime() - start) / 1e6
+      assert(#out == #fresh)
+    end
+  end
+  print(("32,000 new paths: before %.2f ms, after %.2f ms"):format(totals[1], totals[2]))
 end
 vim.api.nvim_set_current_dir(repo)
 vim.fn.delete(base, "rf")
