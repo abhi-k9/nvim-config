@@ -74,13 +74,23 @@ end
 -- Filtering and decorating can visit the same file in a single redraw.
 -- The matcher belongs to one ScoperChanged generation. Preserve both true
 -- and false results, but let failed/unknown decisions be retried.
+local FILE_LIMIT = 8192
+
 local function file_decisions(matcher)
-  local files, count = {}, 0
-  return function(path)
-    if files[path] ~= nil then return files[path] end
+  -- A FIFO ring keeps lookup cheap and lets a newly visited subtree displace
+  -- old entries without retaining every path seen since the last scope edit.
+  local files, order, slot = {}, {}, 1
+  return function(path, keep_existing)
+    local known = files[path]
+    if known ~= nil then return known end
     local result = matcher(path)
-    if count < 8192 and type(result) == "boolean" then
-      files[path], count = result, count + 1
+    if type(result) == "boolean" and (not keep_existing or not order[slot]) then
+      local oldest = order[slot]
+      -- Insert first. At exactly 8192 live keys, deleting first can make
+      -- LuaJIT rebuild a full hash table on every replacement.
+      order[slot], files[path] = path, result
+      if oldest then files[oldest] = nil end
+      slot = slot % FILE_LIMIT + 1
     end
     return result
   end
@@ -164,14 +174,18 @@ end
 
 -- Only prune proven exclusions. Keep the tree root and uncertain directories so
 -- navigation works without recursively discovering descendants on disk.
-local function filter_items(items, scope, tree_path)
+local function filter_items(items, scope, tree_path, scan)
   local result = {}
   for _, item in ipairs(items) do
     local path = item.path or item.id
     local keep = true
     if type(path) == "string" then
       if item.type == "file" then
-        keep = scope.matches(path) ~= false
+        -- Limit admissions across the whole traversal, including children.
+        -- Otherwise the tail of a large scan evicts its own head, and the
+        -- next identical scan can miss on every file.
+        scan.files = scan.files + 1
+        keep = scope.matches(path, scan.files > FILE_LIMIT) ~= false
       elseif item.type == "directory" and scope.excluded_directory then
         keep = tree_root(scope, path, tree_path) or not scope.excluded_directory(path)
       end
@@ -183,11 +197,11 @@ local function filter_items(items, scope, tree_path)
       for key, value in pairs(item) do
         copy[key] = value
       end
-      if item.children then copy.children = filter_items(item.children, scope, tree_path) end
+      if item.children then copy.children = filter_items(item.children, scope, tree_path, scan) end
       result[#result + 1] = copy
     elseif item.type == "file" and item.children then
       -- An excluded nesting parent must not hide included nested files.
-      for _, child in ipairs(filter_items(item.children, scope, tree_path)) do
+      for _, child in ipairs(filter_items(item.children, scope, tree_path, scan)) do
         child.is_nested = false
         result[#result + 1] = child
       end
@@ -208,8 +222,9 @@ local function install_filter()
       local scope = capture()
       local tree_key = scope.root and related_tree_key(scope, state.path)
       if tree_key then
-        local ok, filtered = pcall(filter_items, items, scope, tree_key)
-        if ok then items = filtered end -- Fail open if an optional predicate fails.
+        local ok, filtered = pcall(filter_items, items, scope, tree_key, { files = 0 })
+        -- A predicate can synchronously invalidate the scope mid-scan.
+        if ok and cached == scope and owner == package.loaded.scoper then items = filtered end
       end
     end
     return original(items, state, parent, callback)
@@ -233,7 +248,15 @@ function M.decorate(original, options)
       local path = node:get_id()
       if type(path) ~= "string" then return result end
       local directory = node.type == "directory"
-      local ok, value = pcall(directory and scope.excluded_directory or scope.matches, path)
+      local ok, value
+      if directory then
+        ok, value = pcall(scope.excluded_directory, path)
+      else
+        -- When filtering owns admission, drawing an overflow row must not
+        -- evict the first row just before the next scan.
+        ok, value = pcall(scope.matches, path, filter_enabled)
+      end
+      if cached ~= scope or owner ~= package.loaded.scoper then return result end
       if ok and (directory and value == true or not directory and value == false) then
         result = vim.tbl_extend("force", {}, result)
         local marker = options.marker or "-"

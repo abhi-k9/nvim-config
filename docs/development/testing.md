@@ -30,8 +30,9 @@ backend opens the final script before the first write event.
 Run `tests/session_atomic_spec.lua` when updating auto-session. Setup captures
 the save callback, so the adapter must attach before command registration.
 The spec interrupts child editors through the Lua API, `:AutoSession save`
-and `<leader>wS`. It also checks competing writers, argument lists, destination
-changes, truncated restores and legacy name collisions. Compare hook order
+and `<leader>wS`. It also interrupts an extra-command write, replaces the
+layout while those commands are being staged and checks competing writers,
+argument lists, destination changes, truncated restores and legacy name collisions. Compare hook order
 and companion handling against the backend before retiring the adapter.
 
 Run `tests/session_delete_spec.lua` for command and Telescope deletion
@@ -190,6 +191,22 @@ use a disposable project with clangd and Neovim on PATH.
 )
 ```
 
+### Measure Bufferline redraws under diagnostic load
+
+In a disposable terminal UI, start `nvim -u NONE -i NONE --noplugin` from
+this checkout. Supply the absolute plugin path and run the probe once.
+
+```vim
+:lua arg = { "native", "/path/to/bufferline.nvim", "500" }
+:lua vim.print(dofile("tests/manual/bufferline_compare.lua"))
+:qa!
+```
+
+Use a new process at the same screen size for each count (default 100,
+range 2–1,000). Each buffer owns 100 diagnostics. The probe measures 25
+tabline generations after three warm-ups, then counts diagnostic calls
+separately. These timings exclude terminal drawing and file reads.
+
 ### Measure Scoper explorer filtering
 
 Use a trusted earlier adapter from this repository. The comparison runs both
@@ -213,6 +230,35 @@ On Linux with Neovim 0.13.0 and Scoper bd2e37b, comparing the adapter
 from 8f4a7ab with this change, repeated file filtering fell from 5.49 to
 1.48 ms median (6.19 to 1.65 ms p95). Directory filtering stayed near
 3.3 ms. These measure warm decisions on synthetic rows, excluding drawing.
+
+To check cache turnover, use `git show 20ca4c3:lua/config/scoper_explorer.lua`
+as the baseline above and pass `switch` after its path. This fills 8,192 file
+decisions, changes the tree without changing scope and redraws 1,000 other
+files, retaining 900. It also reports the total time to filter 32 batches of
+1,000 new paths. Keep that last number separate from warm redraw latency.
+
+The host retains up to 8,192 decisions in insertion order. Each scan admits
+at most its first 8,192 file rows, including nested children. Later rows still
+use the matcher on a miss. This keeps an oversized scan from evicting its own
+first rows. On a scope change the host discards the entire cache.
+
+### Check Scoper with two worktrees and live clangd clients
+
+Run from the repository root with Git, Neovim and clangd on PATH. The probe
+uses the pinned Scoper test checkout and creates a temporary Git repository,
+two worktrees with spaces in their names and four compilation databases.
+
+```sh
+nvim --headless --noplugin -u NONE -i NONE -l tests/manual/scoper_worktrees.lua 10000
+```
+
+The argument is rows per database (3 by default, up to 500000). Allow room
+for all four source files. Each retains two commands for the same file.
+The probe checks tab-local review context, switches global cwd from a
+different directory to trigger `DirChanged`, and changes each project's build
+explicitly with file watching disabled. It verifies filtered flags, both
+client roots and that the other project's client keeps its ID. This tests
+isolation with sparse matches. It does not measure high-retention workloads.
 
 ### Package a release
 

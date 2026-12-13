@@ -148,9 +148,7 @@ function M.check_restore(path)
   M.companion(path)
 end
 
-function M.check_destination(path)
-  M.companion(path)
-  local current = stat(path)
+local function check_writable(path, current)
   -- Respect mode 0222 even when a privileged editor can bypass it.
   if
     current
@@ -163,6 +161,43 @@ function M.check_destination(path)
     error("Cannot replace non-regular or read-only session: " .. path)
   end
   return current
+end
+
+function M.check_destination(path)
+  M.companion(path)
+  return check_writable(path, stat(path))
+end
+
+-- The layout and its extra commands have separate public names. A crash
+-- between their renames may leave the previous commands, but must never
+-- expose partially written Vimscript or hold a lock during the write.
+function M.publish_extra(path, version, lines)
+  if #lines == 0 then
+    M.if_current(path, version, function()
+      local extra, existing = M.companion(path)
+      if existing then remove(extra, existing) end
+    end)
+    return
+  end
+  local stage = assert(uv.fs_mkdtemp(vim.fs.joinpath(vim.fs.dirname(path), ".save-XXXXXX")))
+  local file = vim.fs.joinpath(stage, "extra.vim")
+  local ok, published = pcall(function()
+    assert(vim.fn.writefile(lines, file) == 0, "Cannot write " .. file)
+    return M.if_current(path, version, function()
+      -- A hook or another editor may have created a colliding layout.
+      local extra, existing = M.companion(path)
+      check_writable(extra, existing)
+      if existing and vim.fn.has("win32") == 0 then
+        assert(uv.fs_chmod(file, existing.mode % 512))
+      end
+      assert(uv.fs_rename(file, extra))
+      return true
+    end)
+  end)
+  -- A newer layout may have won before publication. Drop only our stage.
+  if not ok or not published then uv.fs_unlink(file) end
+  uv.fs_rmdir(stage)
+  if not ok then error(published) end
 end
 
 function M.publish(dir, path)

@@ -86,15 +86,7 @@ local function companions(session, path, name, version)
     local literal = string.format("%q", data):gsub("\\\n", "\\n")
     lines[#lines + 1] = "lua require('auto-session').restore_extra_data(" .. literal .. ")"
   end
-  -- Post-save callbacks can create a colliding session too.
-  script.if_current(path, version, function()
-    local extra, existing = script.companion(path)
-    if #lines > 0 then
-      assert(vim.fn.writefile(lines, extra) == 0, "Cannot write " .. extra)
-    elseif existing then
-      assert(vim.uv.fs_unlink(extra))
-    end
-  end)
+  script.publish_extra(path, version, lines)
 end
 
 local function save(session, requested, opts, prepare_autosave)

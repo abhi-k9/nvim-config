@@ -120,7 +120,7 @@ On Linux/macOS, substitute the actual directory, such as `/home/me/project` or
 
 | Operation | Directory scope | Scoper project with shipped defaults |
 | --- | --- | --- |
-| `:cd PATH` | Global; clears local cwd for the current window and tab | Switches to that directory's saved state/build selection |
+| `:cd PATH` | Global; clears local cwd for the current window and tab | Switches on a global directory change event (see below) |
 | `:tcd PATH` | Current tab; clears the current window's local cwd | Unchanged |
 | `:lcd PATH` | Current window | Unchanged |
 | Neo-tree `.` / Backspace | Set selected directory as tree root / navigate up; sidebar cwd is tab-local | Unchanged |
@@ -130,6 +130,15 @@ tabs/windows can retain their own local directories after a global change.
 `:pwd` shows the active directory; `:verbose pwd` identifies its scope.
 `:lua print(vim.fn.getcwd(-1, -1))` prints global cwd, and `:ScoperShow` shows
 Scoper's actual project/database state.
+
+**Check the root when promoting a local directory.** On Neovim 0.13,
+`:tcd B` followed by `:cd B` can change global cwd without firing a global
+`DirChanged` event. Scoper can still target A. `:WorkspaceInfo` flags a
+difference between existing configured and active project directories.
+Separate project overrides can also make this intentional. With the defaults,
+preserve any unsaved scope edits, run `:cd` with the original absolute path
+to A and then the absolute path to B, and verify `:ScoperShow` before editing
+scopes or switching builds. `:ScoperReload` alone reloads the active project.
 
 `<leader>wi` / `:WorkspaceInfo` collects these distinctions in a read-only report:
 source file, window/tab/global cwd, configured project root, visible current-tab
@@ -434,8 +443,10 @@ The writer stages the script beside the destination, checks the generated
 header and closing command, then rechecks the destination before renaming.
 It refuses to replace a symlink, a non-regular file or a read-only file.
 A failed rename leaves the previous layout available. If two editors save
-the same name, the last successful rename wins. Optional companion files are
-written separately.
+the same name, the last successful layout rename wins. Extra commands
+are written to a private file and published only while that layout is
+current. Each file is replaced separately, so an interruption can leave
+a newer layout paired with older commands.
 
 Avoid naming two layouts `Layout` and `Layoutx`. Neovim automatically sources
 `Layoutx.vim` as extra commands for `Layout.vim`. The config blocks a save

@@ -156,11 +156,14 @@ Editors using this config coordinate short writes and deletions with a
 hidden `.save-*.lock` directory. A busy writer can cause a save to fail.
 Retry when the other save finishes. If a crash leaves a lock or a `.save-*`
 staging directory behind, close **all** editors using the folder before
-removing that leftover directory. Do not source staging files. A successful
-rename replaces only the main script.
-Diffview, ShaDa when enabled per session, and extra commands have separate
-files. A follow-up error can leave them older than the script. Check the error
-and save again after fixing it. A power loss or an interrupted copy on a
+removing that leftover directory. Do not source staging files.
+
+The layout and its extra commands are staged and renamed separately. An
+interrupted extra-command write leaves the last complete commands in place.
+A delayed writer discards its commands if another editor replaced the layout.
+After a crash or a follow-up error, extra commands, Diffview and optional
+session ShaDa may still belong to an older save. Check the files before
+restoring. If the editor is still open, fix the error and save again. A power loss or an interrupted copy on a
 filesystem without atomic replacement still calls for a backup.
 
 - Current project: `<leader>wD` or `:AutoSession delete`.

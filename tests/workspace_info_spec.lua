@@ -43,6 +43,26 @@ describe("workspace context inspection", function()
     assert.is_nil(package.loaded.dap)
     assert.equals(root, vim.fn.getcwd(-1, -1))
   end)
+  it(
+    "flags a stale Scoper project without changing it or mistaking a local cwd for a switch",
+    function()
+      package.loaded.scoper = {
+        status_snapshot = function()
+          return { root = root, scope = "api", enabled = false }
+        end,
+      }
+      local function report()
+        return table.concat(module.lines(module.snapshot(current)), "\n")
+      end
+      local hint = "Configured and active Scoper roots differ"
+      vim.cmd.tcd(root .. "/local")
+      assert.is_nil(report():find(hint, 1, true))
+      vim.cmd.cd(root .. "/local")
+      assert.is_truthy(report():find(hint, 1, true))
+      assert.equals(root .. "/local", vim.fs.normalize(vim.fn.getcwd(-1, -1)))
+      assert.equals(root, module.snapshot(current).scope.root)
+    end
+  )
   it("reads an inactive source window's cwd and launch root from another tab", function()
     vim.cmd.lcd(root .. "/local")
     vim.cmd.tabnew()
