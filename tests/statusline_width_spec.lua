@@ -37,6 +37,16 @@ describe("global statusline width", function()
     return api.nvim_eval_statusline(format, { maxwidth = width }).str
   end
 
+  it("does not load Trouble just to render a matching filetype", function()
+    local scratch = api.nvim_create_buf(false, true)
+    api.nvim_set_current_buf(scratch)
+    vim.bo.filetype = "trouble"
+    assert.is_nil(package.loaded.trouble)
+    render(100)
+    api.nvim_buf_delete(scratch, { force = true })
+    assert.is_nil(package.loaded.trouble)
+  end)
+
   it("lets a crowded bar truncate Git details before the filename and file flags", function()
     vim.bo[buf].readonly = true
     vim.b.gitsigns_status_dict = { added = 1234, changed = 2345, removed = 3456 }

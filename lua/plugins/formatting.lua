@@ -67,24 +67,9 @@ local function register_save_policy(plugin)
     callback = function(event)
       local buf = event.buf
       if not enabled() or blocked(buf) then return end
+      if not require("config.util").is_tooling_buffer(buf) then return end
       local bo = vim.bo[buf]
-      if
-        bo.buftype ~= ""
-        or bo.readonly
-        or bo.binary
-        or bo.filetype == "diff"
-        or not bo.modifiable
-        or vim.b[buf].big_file
-      then
-        return
-      end
-      -- Keep the first write of an unnamed draft eligible, while leaving
-      -- provider-owned paths (for example, a diff view) alone.
-      if
-        vim.api.nvim_buf_get_name(buf) ~= "" and not require("config.util").is_file_buffer(buf)
-      then
-        return
-      end
+      if bo.readonly or bo.binary or bo.filetype == "diff" or not bo.modifiable then return end
       local ok, err = pcall(function()
         if not custom_save() then
           require("conform").format({ bufnr = buf, async = false, timeout_ms = 500 })

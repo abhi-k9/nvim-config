@@ -541,7 +541,7 @@
     <tr><td><kbd>&lt;leader&gt;bs</kbd> · <code>:BufferLineSelect</code></td><td>Choose by name within the current scope. Clicking either hidden count opens the same list.
       The picker marks pinned and modified buffers and adds directory names and buffer IDs to distinguish duplicates.</td></tr>
     <tr><td colspan="2" class="note"><strong>Mouse</strong> — left = focus tab · middle = no-op · right = context
-      menu (open in split/vsplit, copy path / filename, toggle pin, close, close others). Open the same menu for the current buffer with <kbd>&lt;leader&gt;bm</kbd>. Press
+      menu (open in split/vsplit, copy path / filename, toggle pin, close, close others). Open the same menu for the current buffer with <kbd>&lt;leader&gt;bm</kbd>. A newer menu cancels a pending selection. Press
       <kbd>1</kbd>..<kbd>8</kbd> to jump straight to an action, or <kbd>j</kbd>/<kbd>k</kbd>
       + <kbd>&lt;CR&gt;</kbd>. <kbd>q</kbd> or <kbd>&lt;Esc&gt;</kbd> closes.</td></tr>
     <tr><td colspan="2" class="note"><strong>Scrolling</strong> — bufferline auto-scrolls to keep the active tab
@@ -584,7 +584,7 @@
     <tr><td colspan="2" class="note">Highlights <code>TODO/FIXME/HACK/NOTE/WARN/PERF</code>.
       Jump with <kbd class="yellow">]t</kbd> / <kbd class="yellow">[t</kbd>.
       Jumps may include unhighlighted strings. Trouble, Telescope and <code>:TodoQuickFix</code>
-      search saved text with ripgrep, including examples in strings.</td></tr>
+      search saved text with ripgrep, including examples in strings. If Trouble is disabled, <kbd>&lt;leader&gt;xt</kbd> uses quickfix.</td></tr>
     <tr class="divider"><td colspan="2">mini.surround</td></tr>
     <tr><td colspan="2" class="note">Verbs <code>gza / gzd / gzr / gzf / gzF / gzh / gzn</code>. Order
       is action → object → char. Lives on the <code>gz</code> prefix (not mini's default

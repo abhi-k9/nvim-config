@@ -79,6 +79,7 @@ Each is documented in its file and easy to remove if you don't want it.
 | `mason-org/mason-lspconfig.nvim`  | Standard glue between Mason and lspconfig.                   | `lsp.lua`         |
 | `nvim-lualine/lualine.nvim` | Global statusline with a compact layout below 80 columns, LSP progress at 80+ and the active Scoper scope at 100+. | `ui.lua` |
 | `abhi-k9/auto-session` | Atomic session writes, validation and restart coordination. [Session settings](search-session-configuration.md#sessions-and-global-buffers) | `session.lua` |
+| `abhi-k9/trouble.nvim` | List panels. `[q` / `]q` use the open list in this tab or navigate quickfix without loading Trouble. | `trouble.lua` |
 | `abhi-k9/scope.nvim`              | Per-tab buffer groups for Bufferline and session restore. | `ui.lua`          |
 | `abhi-k9/scoper-lua`             | Named search scopes and compilation database selection for clangd. | `scoper.lua`      |
 | `nvim-mini/mini.surround`         | `gzaiw"`, `gzrb)`, etc. — surround verbs on the `gz` prefix (moved off `s`, which flash owns — keeps flash jumps delay-free). | `editor.lua`      |
@@ -156,7 +157,7 @@ A few standalone motions worth knowing right away:
 - `]e` / `[e` — next / previous error in this buffer. For example, `2]e` jumps forward two errors.
 - `]f` / `[f` — next / prev function (treesitter)
 - `]k` / `[k` — next / prev class (treesitter; `]c`/`[c` are left to Vim's diff-mode)
-- `gd` / `gr` — go to definition (direct jump) / references (opens the Trouble panel)
+- `gd` / `gr` — go to definition (direct jump) / references (opens the Trouble panel or uses native LSP references if Trouble is disabled)
 - `K` — peek a closed fold, else LSP hover, else Vim's own `K` ('keywordprg')
 - `<C-\>` — toggle floating terminal
 - `<C-o>` / `<C-i>` — jumplist back / forward (browser-style stack: a new jump after `<C-o>` discards the forward entries; see `jumpoptions` in options.lua)

@@ -19,6 +19,25 @@ that a later change undid is marked *(Reverted in …)* where it appears.
 - Update UFO to request folds on the next editor turn after window setup,
   removing the fixed startup delay.
 
+## 2026-12-13 — Buffer actions and optional panels
+
+### Fixed
+
+- A queued buffer action can no longer take focus from a newer menu or
+  split a window that has switched buffers.
+- Atone's centered preview borrows `q` only while displayed and leaves
+  custom mappings intact.
+- A pending LSP detach for a virtual buffer no longer disconnects a later
+  attachment to a regular file in the same buffer.
+- When Trouble is disabled, `gr` uses native LSP references and `<leader>xt`
+  sends TODO markers to quickfix.
+
+### Changed
+
+- `[q` and `]q` navigate quickfix without loading Trouble. An open Trouble
+  list in the current tab still takes precedence. Rendering a statusline
+  for a buffer with the Trouble filetype also leaves the plugin unloaded.
+
 ## 2026-12-13 — Fold updates and previews
 
 ### Fixed

@@ -177,8 +177,8 @@ return {
   -- strings. Jumps and ripgrep results may include literal examples.
   -- Use `]t` / `[t` to navigate (they replace
   -- Neovim's default :tnext / :tprevious; the commands still work);
-  -- `<leader>xt` opens the Trouble panel showing all of them; `<leader>fT`
-  -- is the Telescope variant.
+  -- `<leader>xt` uses Trouble when available or the same search in
+  -- quickfix. `<leader>fT` is the Telescope variant.
   -- -------------------------------------------------------------------------
   {
     "folke/todo-comments.nvim",
@@ -192,9 +192,15 @@ return {
         end,
         desc = "Next TODO marker",
       },
+      {
+        "<leader>xt",
+        function()
+          vim.cmd(vim.fn.exists(":Trouble") == 2 and "Trouble todo toggle" or "TodoQuickFix")
+        end,
+        desc = "TODO markers (Trouble or quickfix)",
+      },
       -- stylua: ignore start
       { "[t", function() require("todo-comments").jump_prev() end, desc = "Previous TODO marker" },
-      { "<leader>xt", "<cmd>Trouble todo toggle<cr>",              desc = "TODO markers (Trouble)" },
       { "<leader>fT", "<cmd>TodoTelescope<cr>",                    desc = "TODO markers (Telescope)" },
       -- stylua: ignore end
     },

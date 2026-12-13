@@ -16,37 +16,29 @@ return {
     { "<leader>xL", "<cmd>Trouble loclist toggle<cr>",                                desc = "Location list" },
     { "<leader>xq", "<cmd>Trouble qflist toggle<cr>",                                 desc = "Quickfix list" },
     -- stylua: ignore end
-
-    -- Smart [q / ]q: jump to next/prev item in whatever Trouble list is
-    -- open, falling back to quickfix. The quickfix fallback is wrapped in
-    -- pcall because :cnext/:cprev raise E42 ("No Errors") when the qflist
-    -- is empty, which makes the keymap feel broken.
-    {
-      "[q",
-      function()
-        if require("trouble").is_open() then
-          require("trouble").prev({ jump = true })
-        else
-          -- vim.v.count1: `3[q` moves three entries, like :3cprev.
-          local ok, err = pcall(vim.cmd.cprev, { count = vim.v.count1 })
-          if not ok then vim.notify(err, vim.log.levels.INFO) end
-        end
-      end,
-      desc = "Previous trouble/quickfix item",
-    },
-    {
-      "]q",
-      function()
-        if require("trouble").is_open() then
-          require("trouble").next({ jump = true })
-        else
-          local ok, err = pcall(vim.cmd.cnext, { count = vim.v.count1 })
-          if not ok then vim.notify(err, vim.log.levels.INFO) end
-        end
-      end,
-      desc = "Next trouble/quickfix item",
-    },
   },
+  -- Lazy's keys table loads the plugin before the callback runs. Install
+  -- these here so ordinary quickfix jumps never need to open a panel.
+  init = function()
+    local function map(lhs, command, action, desc)
+      -- Replace only the stock Neovim jump. A local spec may already have
+      -- installed its own Lazy mapping before init runs.
+      local existing = vim.fn.maparg(lhs, "n", false, true)
+      if existing.lhs and existing.desc ~= ":" .. command then return end
+      vim.keymap.set("n", lhs, function()
+        local trouble = package.loaded.trouble
+        if trouble and trouble.is_open() then
+          trouble[action]({ jump = true })
+          return
+        end
+        -- Empty lists and end-of-list jumps are informational.
+        local ok, err = pcall(vim.cmd[command], { count = vim.v.count1 })
+        if not ok then vim.notify(err, vim.log.levels.INFO) end
+      end, { desc = desc })
+    end
+    map("[q", "cprevious", "prev", "Previous trouble/quickfix item")
+    map("]q", "cnext", "next", "Next trouble/quickfix item")
+  end,
   -- Gutter icons come from vim.diagnostic's sign config (lsp.lua). The
   -- preview keeps trouble's default: the main editor window, with an
   -- ephemeral buffer that stays out of :ls.
