@@ -120,6 +120,24 @@ Run a single host regression from the repository root. This command exercises th
 nvim --headless --noplugin -u NONE -l tests/run.lua tests/dap_sidebar_width_spec.lua
 ```
 
+### Checking folding changes
+
+Run `tests/fold_interaction_spec.lua` for Python block headers, manual ranges,
+`zR`, `zr` and nested `K` previews. Run `tests/fold_view_freshness_spec.lua`
+and `tests/fold_split_write_b04_spec.lua` for saved views and split ownership.
+
+Check late LSP attachment separately with two fresh Neovim processes sharing
+a temporary `viewdir` and the same unmodified file.
+
+1. Create four unindented lines of plain text. Have a folding server supply
+   just one range, lines 2–3 (zero-based `startLine = 1` and `endLine = 2`).
+   Wait for the range, close it with `:2foldclose` and save with `:mkview!`.
+2. Reopen the file without the server, place the cursor on line 4 and trigger
+   `:doautocmd CursorHold`. Only then attach the server and return its range.
+3. After the provider applies the range, run `:echo foldclosed(2) line('.')`.
+   Expect `2 4`. A result of `-1 4` means the cursor survived but the fold
+   reopened. Check the closed state as well as the presence of a fold.
+
 ### Checking terminal integration
 
 After `make ci`, run `python3 scripts/portable-smoke.py --stress` with the
