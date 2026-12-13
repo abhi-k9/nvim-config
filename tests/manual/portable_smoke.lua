@@ -60,6 +60,27 @@ do
     end, 10),
     "the background command did not run in the project"
   )
+  -- Model a debugger or external runner with its own, unmanaged PTY.
+  -- An external terminal must keep its channel and native mappings.
+  local other = vim.api.nvim_create_buf(false, true)
+  local external = vim.api.nvim_buf_call(other, function()
+    return vim.fn.jobstart({
+      vim.v.progpath,
+      "--headless",
+      "-u",
+      "NONE",
+      "-i",
+      "NONE",
+      "-c",
+      "lua vim.wait(30000)",
+      "-c",
+      "qa!",
+    }, { term = true })
+  end)
+  assert(external > 0 and not vim.b[other].toggle_number)
+  for _, map in ipairs(vim.api.nvim_buf_get_keymap(other, "t")) do
+    assert(map.lhs ~= "<C-H>", "Toggleterm took over an external terminal")
+  end
   local function hooks()
     return #vim.api.nvim_get_autocmds({ group = "ToggleTermCommands" })
       + #vim.api.nvim_get_autocmds({ group = "ToggleTermBuffer" })
@@ -71,11 +92,18 @@ do
     vim.cmd("37TermHide")
     assert(shell.job_id == channel and vim.api.nvim_get_current_win() == original)
   end
+  assert(not vim.tbl_contains(require("scope").buffers(), shell.bufnr))
+  require("config.session").save_scopes()
+  assert(not assert(vim.g.ScopeState):find("term://", 1, true), "session included a terminal")
   assert(hooks() == registered, "focus and hide duplicated Toggleterm handlers")
   assert(vim.fn.jobwait({ channel }, 0)[1] == -1, "toggle replaced or terminated the shell")
   shell:shutdown()
   assert(vim.fn.jobwait({ channel }, 5000)[1] ~= -1, "shell survived shutdown")
   assert(not terminals.get(37) and not vim.api.nvim_buf_is_valid(shell.bufnr))
+  assert(vim.fn.jobwait({ external }, 0)[1] == -1, "managed shutdown stopped an external job")
+  vim.fn.jobstop(external)
+  assert(vim.fn.jobwait({ external }, 5000)[1] ~= -1)
+  if vim.api.nvim_buf_is_valid(other) then vim.api.nvim_buf_delete(other, { force = true }) end
 end
 
 lazy.load({

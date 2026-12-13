@@ -70,7 +70,9 @@ After `make ci`, run `python3 scripts/portable-smoke.py --stress` with the
 optional `msgpack` transport installed. The runner uses an attached UI and
 disposable state. It starts a numbered job from a one-line buffer before
 loading Toggleterm, then checks 25 focus/hide cycles, stable job identity,
-unlisted buffers and handler counts. On Windows it also asks cmd.exe to
+unlisted buffers and handler counts. It checks that Scope's serialized
+state excludes terminals and that an independent PTY survives shutdown
+of the managed shell. On Windows it also asks cmd.exe to
 report its working directory. The CI workflow's manual stress option runs
 these checks on Windows and macOS.
 
