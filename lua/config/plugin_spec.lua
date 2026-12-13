@@ -2,27 +2,36 @@
 -- integrations must work before setup and after a failed bootstrap.
 local M = {}
 
-function M.find(name)
+-- A caller inspecting several plugins can share one list for that operation.
+-- Do not cache it across setup, Lazy reloads or configuration changes.
+function M.list()
   local lazy = package.loaded.lazy
   if type(lazy) ~= "table" or type(lazy.plugins) ~= "function" then return end
-  for _, spec in ipairs(lazy.plugins()) do
+  return lazy.plugins()
+end
+
+function M.find(name, list)
+  for _, spec in ipairs(list or M.list() or {}) do
     if spec.name == name then return spec end
   end
 end
 
 -- Lazy has no public resolver for inherited and function-valued options.
 -- Build and init hooks already have the exact spec being configured.
-function M.options(spec)
-  if type(spec) == "string" then spec = M.find(spec) end
+function M.options(spec, list)
+  if type(spec) == "string" then spec = M.find(spec, list) end
   if not spec then return {} end
   return require("lazy.core.plugin").values(spec, "opts", false)
+end
+
+function M.is_loaded(spec)
+  return not not (spec._ and spec._.loaded)
 end
 
 -- Unlike optional help, offline preflight must fail if it cannot inspect
 -- the installation. Directory existence alone misses incomplete checkouts.
 function M.missing()
-  local lazy = assert(package.loaded.lazy, "Lazy is unavailable")
-  local specs = lazy.plugins()
+  local specs = assert(M.list(), "Lazy is unavailable")
   assert(#specs > 0, "Lazy reported no plugin specifications")
   local missing = {}
   for _, spec in ipairs(specs) do
