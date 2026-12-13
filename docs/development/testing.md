@@ -34,6 +34,19 @@ and `<leader>wS`. It also checks competing writers, argument lists, destination
 changes, truncated restores and legacy name collisions. Compare hook order
 and companion handling against the backend before retiring the adapter.
 
+Run `tests/session_delete_spec.lua` for command and Telescope deletion
+failures. The pinned backend at `02a5588` can remove extra commands and ShaDa
+after a failed script deletion. Keep the guard at `delete_session_file`
+while that behavior persists. Run `tests/session_ui_visibility_spec.lua` and
+`tests/debug_first_launch_spec.lua` for late write errors and a live adapter.
+
+For Diffview+ upgrades, run `tests/git_review_spec.lua`. At `fc4438a` the
+plugin registers its save function for both `SessionWritePost` and
+`VimLeave`. Check that the adapter still recognizes those callbacks.
+It guards the former against a newer script and skips the duplicate exit
+write for managed sessions. The tests use separate editors for review
+creation, replacement, deletion and restore, including overlapping writers.
+
 ### Updating keymap help
 
 Edit the key and description cells in [the printable guide](../cheatsheets/keymaps.html),

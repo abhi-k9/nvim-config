@@ -122,6 +122,12 @@ against the current repository. Save any index edits separately. If the
 reviewed file was already open, you may see an [extra file tab](../development/diffview-notes.md#shared-file-after-session-restore).
 Check its contents before closing it with `:tabclose`.
 
+Saving an ordinary layout over the same name retires the old review, even
+in a fresh editor that never loaded Diffview+. A failed script write keeps
+the previous review. An editor that exits without saving the layout leaves
+the saved review alone. If you see a stale review from an older version,
+back up the pair and save the intended layout again with the review closed.
+
 After a crash, try `:AutoSession restore` (or `:AutoSession restore NAME`
 for a named layout). The last complete `.vim` script survives an interrupted
 overwrite. This protects the layout only. For unsaved text, follow
@@ -137,11 +143,16 @@ restoring `Layout.vim`. If **both** are generated sessions, move one layout
 and its associated files out of the folder, then restore the other. To keep
 both, give the moved session a distinct name such as `Alternate.vim` and
 update the matching companion filenames before moving them back. Leave a
-genuine extra-commands file with its original session.
+genuine extra-commands file with its original session. If `Layoutx.vim` holds
+extra commands for `Layout.vim`, `:AutoSession delete Layoutx` refuses to
+delete them as a separate session.
 
-A stopped writer can leave a hidden `.save-*` directory under the sessions
-folder. Close all editors using that folder before removing a leftover directory.
-Do not source staging files. A successful rename replaces only the main script.
+Editors using this config coordinate short writes and deletions with a
+hidden `.save-*.lock` directory. A busy writer can cause a save to fail.
+Retry when the other save finishes. If a crash leaves a lock or a `.save-*`
+staging directory behind, close **all** editors using the folder before
+removing that leftover directory. Do not source staging files. A successful
+rename replaces only the main script.
 Diffview, ShaDa when enabled per session, and extra commands have separate
 files. A follow-up error can leave them older than the script. Check the error
 and save again after fixing it. A power loss or an interrupted copy on a
@@ -151,7 +162,9 @@ filesystem without atomic replacement still calls for a backup.
   Deleting the active session also disables auto-saving for the rest of that
   Neovim instance, so it is not immediately recreated on exit.
 - Other projects: `<leader>wf` lists the saved sessions; `<CR>` loads the
-  highlighted one, `<C-d>` deletes it.
+  highlighted one, `<C-d>` deletes it. The picker and command remove the
+  review, extra commands and optional session ShaDa only after deleting the
+  script. If deletion fails, reopen the picker to refresh its list.
 - Projects that no longer exist: delete their files from the sessions
   folder. Each file name contains the project path, so they are easy to
   spot. A `<name>.vim.diffview.json` next to a session belongs to it

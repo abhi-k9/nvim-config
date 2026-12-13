@@ -46,6 +46,15 @@ describe("session replacement", function()
       assert(layout() == "A|B")
       return
     end
+    local function pause()
+      vim.fn.writefile({"ready"}, "ready")
+      assert(vim.wait(20000, function() return vim.fn.filereadable("go") == 1 end))
+    end
+    if operation == "slow-delete" then
+      require("auto-session.config").pre_delete_cmds = { pause }
+      assert(session.delete_session(name) == false, "deleted a replacement layout")
+      return
+    end
     if operation == "delete" then
       vim.cmd("AutoSession delete " .. name)
       return
@@ -90,10 +99,7 @@ describe("session replacement", function()
       events[#events+1] = vim.v.this_session
     end})
     if operation == "slow" or operation == "command" or operation == "mapping" then
-      vim.api.nvim_create_autocmd("SessionWritePre",{once=true,callback=function()
-        vim.fn.writefile({"ready"}, "ready")
-        assert(vim.wait(20000, function() return vim.fn.filereadable("go") == 1 end))
-      end})
+      vim.api.nvim_create_autocmd("SessionWritePre",{once=true,callback=pause})
     elseif operation == "partial" then
       local command = vim.cmd
       vim.cmd = function(cmd)
@@ -237,6 +243,15 @@ describe("session replacement", function()
     finish(job)
     job = nil
     restored("D", "slow")
+  end)
+
+  it("cancels deletion if another editor replaced the script during pre_delete", function()
+    pause_writer("slow-delete")
+    finish(spawn("replace"))
+    vim.fn.writefile({ "go" }, dir .. "/go")
+    finish(job)
+    job = nil
+    restored("C", "replace")
   end)
 
   it("preserves the live global and window-local argument lists", function()

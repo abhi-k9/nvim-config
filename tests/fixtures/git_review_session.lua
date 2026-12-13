@@ -1,11 +1,13 @@
--- Run twice from git_review_spec.lua. Loading Diffview in the writer must
+-- Run in separate editors from git_review_spec.lua. Loading Diffview in the writer must
 -- not hide a missing lazy trigger in the reader.
 local repo, phase = unpack(arg)
 vim.go.loadplugins = true
 dofile("tests/minimal_init.lua")
 vim.api.nvim_set_current_dir(repo)
 local session = require("auto-session")
-require("auto-session.config").root_dir = repo .. "/.git/sessions/"
+local config = require("auto-session.config")
+config.root_dir, config.auto_save = repo .. "/.git/sessions/", false
+local path = config.root_dir .. "Review.vim"
 assert(not package.loaded["diffview.lib"])
 
 local function review_ready()
@@ -21,16 +23,71 @@ local function review_ready()
   return false
 end
 
-if phase == "save" then
+local function pause()
+  vim.fn.writefile({ "ready" }, ".git/ready")
+  assert(vim.wait(20000, function()
+    return vim.fn.filereadable(".git/go") == 1
+  end))
+end
+
+if phase == "save" or phase == "hold-review" then
   vim.cmd.edit("b.txt")
   vim.cmd.DiffviewOpen()
   assert(vim.wait(4000, review_ready), "review never opened")
   assert(session.save_session("Review"))
   assert(vim.fn.filereadable(vim.v.this_session .. ".diffview.json") == 1)
+  if phase == "hold-review" then
+    pause()
+    vim.cmd("qall!")
+  end
+elseif phase == "hold-ordinary" then
+  vim.cmd.edit("b.txt")
+  -- This callback runs before the plugin's own save handler.
+  vim.api.nvim_create_autocmd("SessionWritePost", { once = true, callback = pause })
+  require("lazy").load({ plugins = { "diffview-plus.nvim" } })
+  assert(session.save_session("Review"))
+  vim.cmd("qall!")
+elseif phase == "ordinary" or phase == "reuse" then
+  if phase == "reuse" then
+    assert(session.delete_session("Review"))
+    assert(not vim.uv.fs_stat(path .. ".diffview.json"), "delete left stale review")
+  end
+  vim.cmd.edit("b.txt")
+  assert(session.save_session("Review"))
+  assert(not package.loaded["diffview.session"], "ordinary save loaded Diffview")
+elseif phase == "read-ordinary" then
+  require("lazy").load({ plugins = { "diffview-plus.nvim" } })
+  assert(package.loaded["diffview.session"])
+  assert(session.restore_session("Review"))
+  -- Diffview cleans up after SessionLoadPost, then restores on the next tick.
+  local done = false
+  vim.schedule(function()
+    vim.schedule(function()
+      done = true
+    end)
+  end)
+  assert(vim.wait(4000, function()
+    return done
+  end))
+  assert(#vim.api.nvim_list_tabpages() == 1, "reopened stale review")
+  assert(vim.fn.expand("%:t") == "b.txt")
+  assert(not vim.uv.fs_stat(path .. ".diffview.json"), "stale review file")
 else
   assert(session.restore_session("Review"))
   assert(vim.wait(4000, review_ready), "inert review after restore")
   assert(#vim.api.nvim_list_tabpages() == 2, "orphaned review tab")
   require("config.git_review").close()
   assert(vim.fn.expand("%:t") == "b.txt", "lost the source file")
+  if phase == "fail" then
+    vim.api.nvim_create_autocmd("SessionWritePre", {
+      once = true,
+      callback = function()
+        assert(vim.fn.setfperm(path, "r--r--r--") == 1)
+      end,
+    })
+    local result = session.save_session("Review")
+    assert(vim.fn.setfperm(path, "rw-------") == 1)
+    assert(result == false)
+    vim.cmd("qall!")
+  end
 end

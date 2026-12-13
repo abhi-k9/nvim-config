@@ -212,6 +212,8 @@ return {
       -- stylua: ignore end
     },
     opts = function()
+      local store = package.loaded["config.session_store"]
+      if store then store.guard_diffview() end
       local review = require("config.git_review")
       return {
         keymaps = review_keys(),
