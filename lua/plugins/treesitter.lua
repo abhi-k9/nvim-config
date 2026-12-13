@@ -379,8 +379,12 @@ return {
       -- ---- Swap parameters (<leader>cs / <leader>cS) ----
       local swap = require("nvim-treesitter-textobjects.swap")
       vim.keymap.set("n", "<leader>cs", function()
+        -- A LOCAL merge pane can share this buffer with an editing tab.
+        -- Leave the map itself alone so user overrides and other tabs survive.
+        local review = package.loaded["config.git_review"]
+        if review and review.side_prefix() then return review.show_sides() end
         swap.swap_next("@parameter.inner")
-      end, { desc = "Swap parameter forward" })
+      end, { desc = "Swap parameter forward outside merge panes" })
       vim.keymap.set("n", "<leader>cS", function()
         swap.swap_previous("@parameter.inner")
       end, { desc = "Swap parameter backward" })

@@ -68,6 +68,16 @@ describe("Git review requests", function()
     assert.is_nil(package.loaded.diffview)
   end)
 
+  it("keeps invalid Normal and Visual history requests cold", function()
+    vim.api.nvim_buf_set_name(buf, "")
+    for _, chord in ipairs({ "<leader>gh", "<leader>gl", "V<leader>gh<Esc>" }) do
+      vim.api.nvim_feedkeys(vim.keycode(chord), "mx", false)
+      assert.is_nil(package.loaded.diffview)
+      assert.is_truthy(notices[#notices]:find("ordinary named file", 1, true))
+    end
+    assert.equals(3, #notices)
+  end)
+
   it("passes one argv revision, reports failures, and bounds slow probes", function()
     local ref = "bad | echo 'unsafe' $HOME"
     compare("gf", ref)

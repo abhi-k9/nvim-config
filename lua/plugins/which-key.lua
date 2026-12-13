@@ -81,6 +81,19 @@ return {
         { "^Previous ", "Prev " },
         -- Keep action names intact in help and search. These substitutions
         -- apply only to the rendered cells, including two-column layouts.
+        {
+          "^Swap parameter forward outside merge panes$",
+          function()
+            local review = package.loaded["config.git_review"]
+            if review and review.side_prefix() then return "Replace entire result" end
+            return "Swap parameter forward"
+          end,
+        },
+        { "^Replace the MERGED buffer with the entire (%u+) side$", "Replace entire file with %1" },
+        { "^Choose the (%u+) version of a conflict for the whole file$", "All conflicts: %1" },
+        { "^Choose the (%u+) version of a conflict$", "This conflict: %1" },
+        { "^Choose all the versions of a conflict for the whole file$", "All conflicts: combine" },
+        { "^Choose all the versions of a conflict$", "This conflict: combine" },
         { "^Exception breakpoints %(toggle filters%)$", "Exception filters" },
         { "^Toggle diagnostic virtual text / lines$", "Diagnostic text / lines" },
         { "^Toggle DAP UI auto%-close on exit$", "Auto-close DAP UI" },

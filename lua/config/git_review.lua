@@ -66,20 +66,68 @@ local function warn(text)
   vim.notify(text, vim.log.levels.WARN, { title = "Git review" })
 end
 
--- The native overview expands its -C argument again. Its public hooks
--- cannot veto a dispatch, so warn before the user chooses an ambiguous row.
+-- Let Diffview own its complete mappings. Detect them in this pane, including
+-- a one-window merge layout where 'diff' alone is not a reliable indicator.
+local sides = { "<leader>cso", "<leader>cst", "<leader>csb" }
+function M.side_prefix()
+  if not vim.t.git_review then return false end
+  for _, lhs in ipairs(sides) do
+    if vim.fn.maparg(lhs, "n", false, true).buffer == 1 then return true end
+  end
+  return false
+end
+
+-- Only a timed-out prefix reaches the shorter global mapping. Keep waiting
+-- for a deliberate choice, otherwise a late "o" would start a new line.
+function M.show_sides()
+  local ok, wk = pcall(require, "which-key")
+  if ok then
+    wk.show({ keys = "<leader>cs", mode = "n" })
+  else
+    warn("Use cso, cst or csb after the leader to replace the entire merge result.")
+  end
+end
+
+-- The pinned overview passes an unescaped -C value through expand(). Never
+-- call expand() to test an untrusted name, particularly one with backticks.
+local function ambiguous(path)
+  return path:find("[%*%?%[$`{\r\n]") or (vim.fn.has("win32") == 0 and path:find("\\", 1, true))
+end
+
+local function path_warning(path)
+  warn("Worktree path may expand: " .. path .. ". Open a file there and use <leader>gd instead.")
+end
+
 function M.worktrees(view, entries)
-  if view.tabpage ~= api.nvim_get_current_tabpage() then return end
+  -- The refresh hook supplies rows in display order, including hidden bare
+  -- repositories. Keep only ambiguous rows, scoped to this overview tab.
+  if not api.nvim_tabpage_is_valid(view.tabpage) then return end
+  local include_bare = require("diffview.config").get_config().worktree_overview.include_bare
+  local rows = { count = 0 }
+  local first
   for _, entry in ipairs(entries) do
-    if entry.path:find("[%*%?%[$`]") then
-      warn(
-        "Enter may expand this worktree path: "
-          .. entry.path
-          .. ". Open a file there and use <leader>gd instead."
-      )
-      return
+    if include_bare or not entry.is_bare then
+      rows.count = rows.count + 1
+      if not entry.is_bare and ambiguous(entry.path) then
+        rows[tostring(rows.count)] = entry.path
+        first = first or entry.path
+      end
     end
   end
+  vim.t[view.tabpage].git_review_rows = rows
+  if first and view.tabpage == api.nvim_get_current_tabpage() then path_warning(first) end
+end
+
+function M.enter_worktree()
+  -- worktree_overview_entered is a notification, too late to veto dispatch.
+  -- Intercept the public action instead. Fail closed during initial loading.
+  local rows = vim.t.git_review_rows
+  if not rows or rows.count ~= vim.fn.line("$") then
+    return warn("Worktree list unavailable. Refresh with R before choosing a worktree.")
+  end
+  local path = rows[tostring(vim.fn.line("."))]
+  if path then return path_warning(path) end
+  require("diffview.actions").worktree_overview_enter()
 end
 
 -- expand() follows 'shellslash' on Windows. Compare its result in the

@@ -36,7 +36,20 @@ local function review_keys()
       end
     end
   end
-  local toggle = require("diffview.actions").toggle_files
+  local actions = require("diffview.actions")
+  -- Guard every activation key, including double-click. Keep the plugin's
+  -- description, mode and normal dispatch for unambiguous rows.
+  for _, mapping in ipairs(require("diffview.config").defaults.keymaps.worktree_overview) do
+    if mapping[3] == actions.worktree_overview_enter then
+      table.insert(keys.worktree_overview, {
+        mapping[1],
+        mapping[2],
+        require("config.git_review").enter_worktree,
+        mapping[4],
+      })
+    end
+  end
+  local toggle = actions.toggle_files
   for _, group in ipairs({ "view", "file_panel", "file_history_panel" }) do
     keys[group] = keys[group] or {}
     -- Free the buffer prefix even in panels with nowait mappings.
@@ -182,6 +195,17 @@ return {
     init = function()
       -- Cancellation, invalid inputs and closing outside a view should
       -- leave Diffview unloaded. Its Lua API triggers Lazy on success.
+      -- Validate the filename and preserve the Visual endpoints before
+      -- crossing Lazy's command loader on a first history request.
+      vim.keymap.set("n", "<leader>gh", function()
+        require("config.git_review").history(false, false)
+      end, { desc = "File history (current file)" })
+      vim.keymap.set("x", "<leader>gh", function()
+        require("config.git_review").history(false, true)
+      end, { desc = "File history (selected lines)" })
+      vim.keymap.set("n", "<leader>gl", function()
+        require("config.git_review").history(true, false)
+      end, { desc = "File history vs working copy" })
       vim.keymap.set("n", "<leader>gf", function()
         require("config.git_review").compare(true)
       end, { desc = "Compare file with revision" })
@@ -205,10 +229,7 @@ return {
     keys = {
       -- stylua: ignore start
       { "<leader>gd", function() require("config.git_review").toggle() end, desc = "Toggle working tree diff" },
-      { "<leader>gh", function() require("config.git_review").history(false, false) end, desc = "File history (current file)" },
-      { "<leader>gh", function() require("config.git_review").history(false, true) end, mode = "x", desc = "File history (selected lines)" },
       { "<leader>gH", "<cmd>DiffviewFileHistory<cr>",              desc = "File history (repo)" },
-      { "<leader>gl", function() require("config.git_review").history(true, false) end, desc = "File history vs working copy" },
       -- stylua: ignore end
     },
     opts = function()

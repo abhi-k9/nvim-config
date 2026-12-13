@@ -445,22 +445,79 @@ describe("Diffview+ Git reviews", function()
     assert.same({ "draft" }, vim.fn.readfile(root .. "/output"))
   end)
 
-  it("warns before the native overview can expand a bracketed worktree to a sibling", function()
+  it("blocks every overview activation of ambiguous paths and keeps safe rows usable", function()
     local linked = root .. "/tree [ab]"
     git("worktree", "add", "-qb", "brackets", linked)
-    git("worktree", "add", "-qb", "sibling", root .. "/tree a")
+    local sibling, dollar = root .. "/tree a", root .. "/tree $REVIEW_TEST"
+    git("worktree", "add", "-qb", "sibling", sibling)
+    git("worktree", "add", "-qb", "variable", dollar)
+    local function snapshot(path)
+      return { vim.fn.readfile(path .. "/a.txt", "B"), git("-C", path, "ls-files", "--stage") }
+    end
+    local snapshots = {}
+    for path, text in pairs({ [linked] = "literal", [sibling] = "sibling", [dollar] = "variable" }) do
+      vim.fn.writefile({ text }, path .. "/a.txt")
+      snapshots[path] = snapshot(path)
+    end
     edit("a.txt")
+    local draft = api.nvim_get_current_buf()
+    api.nvim_buf_set_lines(draft, 0, -1, false, { "unsaved original" })
+    local original = snapshot(repo)
     local warned
     vim.notify = function(message)
-      if message:find(linked, 1, true) then warned = message end
+      if message:find("<leader>gd", 1, true) then warned = message end
     end
     keys("<leader>gw")
     wait_for(function()
       return warned
     end)
-    assert.is_truthy(warned:find("<leader>gd", 1, true))
+    local overview = api.nvim_get_current_tabpage()
+    local function select_row(branch)
+      keys("gg")
+      assert.is_true(vim.fn.search(branch, "wc") > 0)
+    end
+    for branch, path in pairs({ brackets = linked, variable = dollar }) do
+      select_row(branch)
+      for _, lhs in ipairs({ "<CR>", "o", "l", "<2-LeftMouse>" }) do
+        warned = nil
+        if lhs == "<2-LeftMouse>" then
+          vim.fn.maparg(lhs, "n", false, true).callback()
+        else
+          keys(lhs)
+        end
+        assert.equals(overview, api.nvim_get_current_tabpage())
+        assert.is_truthy(warned and warned:find(path, 1, true), lhs)
+        assert.same(snapshots[path], snapshot(path))
+        assert.same(snapshots[sibling], snapshot(sibling))
+        assert.same(original, snapshot(repo))
+        assert.same({ "unsaved original" }, api.nvim_buf_get_lines(draft, 0, -1, false))
+        assert.is_true(vim.bo[draft].modified)
+      end
+    end
+    -- A newly sorted entry shifts the unsafe rows. Rebuild the guard on R.
+    git("worktree", "add", "-qb", "earlier", root .. "/aaa")
+    keys("R")
+    wait_for(function()
+      return vim.fn.line("$") == 5
+    end)
+    select_row("brackets")
+    warned = nil
+    keys("<CR>")
+    assert.is_truthy(warned and warned:find(linked, 1, true))
+    select_row("sibling")
+    keys("<CR>")
+    wait_for(function()
+      return vim.t.git_review.root == sibling and window("/:0:/a.txt$")
+    end)
+    keys("<leader>gD")
+    assert.equals(overview, api.nvim_get_current_tabpage())
     keys("q")
-    vim.fn.writefile({ "literal" }, linked .. "/a.txt")
+    assert.equals(source, api.nvim_get_current_tabpage())
+    assert.same({ "unsaved original" }, api.nvim_buf_get_lines(draft, 0, -1, false))
+    assert.is_true(vim.bo[draft].modified)
+    for path, before_entry in pairs(snapshots) do
+      assert.same(before_entry, snapshot(path))
+    end
     api.nvim_cmd(
       { cmd = "edit", args = { linked .. "/a.txt" }, magic = { file = false, bar = false } },
       {}
