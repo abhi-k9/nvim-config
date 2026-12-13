@@ -19,19 +19,14 @@ local function hl_fg(name)
   return fg and { fg = ("#%06x"):format(fg) } or nil
 end
 
--- Preserve the end of a long filename, including its extension. Split on
--- character boundaries so a narrow menu never cuts through a UTF-8 sequence.
-local function menu_title(prompt, width)
-  if vim.fn.strdisplaywidth(prompt) + 2 <= width then return " " .. prompt .. " " end
-  local chars = vim.fn.split(prompt, [[\zs]])
-  local space = width - vim.fn.strdisplaywidth(" … ")
-  local start = #chars + 1
-  while start > 1 do
-    space = space - vim.fn.strdisplaywidth(chars[start - 1])
-    if space < 0 then break end
-    start = start - 1
-  end
-  return " …" .. table.concat(chars, "", start) .. " "
+-- The bundled Trouble extension requires trouble.config during redraw,
+-- even for a restored filetype with no live panel. Read the mode published
+-- on the panel window and leave unrelated scratch buffers blank.
+local function trouble_mode()
+  local panel = vim.w.trouble
+  local mode = type(panel) == "table" and panel.mode
+  if type(mode) ~= "string" then return "" end
+  return (mode:gsub("%W", " "):gsub("%f[%w]%l", string.upper))
 end
 
 return {
@@ -186,8 +181,8 @@ return {
         },
         -- stylua: ignore start
         extensions = {
-          "lazy", "mason", "trouble", "toggleterm", "quickfix",
-          "neo-tree", "nvim-dap-ui",
+          "lazy", "mason", "toggleterm", "quickfix", "neo-tree", "nvim-dap-ui",
+          { filetypes = { "trouble", "Trouble" }, sections = { lualine_a = { trouble_mode } } },
         },
         -- stylua: ignore end
       }
@@ -222,8 +217,7 @@ return {
       {
         "<leader>bm",
         function()
-          local menu = require("config.util").buffer_menu
-          if menu then menu() end
+          require("config.buffer_menu")()
         end,
         desc = "Buffer tab menu (right-click menu)",
       },
@@ -268,231 +262,7 @@ return {
       -- stylua: ignore end
     },
     opts = function()
-      -- Mouse and keyboard invocations share one menu. Track both handles so
-      -- cleanup can distinguish the original menu from a repurposed window.
       local buffers = require("config.bufferline")
-      local current_menu_win, current_menu_buf, menu_request
-
-      -- `anchor` selects where the float opens: "mouse" (default, for
-      -- right-click — the pointer is where the user's attention is) or
-      -- "cursor" (for the <leader>bm keyboard entry point). getmousepos()
-      -- is useless from the keyboard: it returns wherever the pointer
-      -- last was — (0,0) if it never moved.
-      local function show_menu(actions, prompt, anchor, target)
-        local request = {}
-        menu_request = request
-        -- Tear down any stale menu before opening a new one.
-        if
-          current_menu_win
-          and vim.api.nvim_win_is_valid(current_menu_win)
-          and vim.api.nvim_win_get_buf(current_menu_win) == current_menu_buf
-        then
-          pcall(vim.api.nvim_win_close, current_menu_win, true)
-        end
-        current_menu_win, current_menu_buf = nil, nil
-        local source_win = vim.api.nvim_get_current_win()
-        local source_tab = vim.api.nvim_get_current_tabpage()
-
-        -- Reserve a cell on each side for the rounded border. Short
-        -- screens scroll the actions, keeping all number keys available.
-        prompt = vim.fn.strtrans(prompt)
-        local width = math.max(28, vim.fn.strdisplaywidth(prompt) + 4)
-        local lines = {}
-        for i, item in ipairs(actions) do
-          lines[i] = string.format("  %d. %s", i, item[1])
-          width = math.max(width, vim.fn.strdisplaywidth(lines[i]) + 1)
-        end
-        local rows = vim.o.lines - vim.o.cmdheight
-        local height = math.max(1, math.min(#lines, rows - 2))
-        width = math.max(1, math.min(width, vim.o.columns - 2))
-
-        local buf = vim.api.nvim_create_buf(false, true)
-        vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-        -- stylua: ignore start
-        vim.bo[buf].modifiable = false
-        vim.bo[buf].buftype    = "nofile"
-        vim.bo[buf].bufhidden  = "wipe"
-        -- stylua: ignore end
-
-        -- Position at the point of attention: the actual mouse click for
-        -- right-click invocations, the text cursor for keyboard ones.
-        -- Both sources yield screen coordinates suitable for
-        -- relative="editor" (screenrow()/screencol() describe the cursor
-        -- in the same coordinate space getmousepos() uses for the
-        -- pointer). Nudge the menu down by 1 row so it doesn't cover the
-        -- row the user clicked / the cursor line.
-        local row, col
-        if anchor == "cursor" then
-          row, col = vim.fn.screenrow(), vim.fn.screencol()
-        else
-          local mp = vim.fn.getmousepos()
-          row, col = mp.screenrow, mp.screencol
-        end
-        -- Keep the menu on-screen: if it would overflow the bottom or
-        -- right edge, flip / shift it.
-        if row + height + 2 > rows then row = math.max(0, row - height - 2) end
-        col = math.max(0, math.min(col, vim.o.columns - width - 2))
-
-        local win = vim.api.nvim_open_win(buf, true, {
-          -- stylua: ignore start
-          relative   = "editor",
-          row        = row,
-          col        = col,
-          width      = width,
-          height     = height,
-          style      = "minimal",
-          title      = menu_title(prompt, width),
-          title_pos  = "center",
-          border     = "rounded",
-          footer     = " q / Esc: close ",
-          footer_pos = "right",
-          -- stylua: ignore end
-        })
-        current_menu_win, current_menu_buf = win, buf
-        -- stylua: ignore start
-        vim.wo[win].wrap            = false
-        vim.wo[win].cursorline      = true
-        vim.wo[win].number          = false
-        vim.wo[win].relativenumber  = false
-        -- stylua: ignore end
-        vim.api.nvim_win_set_cursor(win, { 1, 0 })
-
-        local function close()
-          if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == buf then
-            vim.api.nvim_win_close(win, true)
-          end
-          if current_menu_win == win then
-            current_menu_win, current_menu_buf = nil, nil
-          end
-        end
-        local function pick(idx)
-          if
-            current_menu_win ~= win
-            or not vim.api.nvim_win_is_valid(win)
-            or vim.api.nvim_win_get_buf(win) ~= buf
-          then
-            return
-          end
-          close()
-          if actions[idx] and actions[idx][2] then
-            -- Schedule so the window is fully torn down before the
-            -- action runs (some actions open new windows / pickers).
-            vim.schedule(function()
-              local function valid()
-                return request == menu_request
-                  and vim.api.nvim_buf_is_valid(target)
-                  and vim.bo[target].buflisted
-                  and vim.api.nvim_win_is_valid(source_win)
-                  and vim.api.nvim_win_get_tabpage(source_win) == source_tab
-                  and vim.api.nvim_get_current_tabpage() == source_tab
-              end
-              local ok, err = pcall(function()
-                if valid() then vim.api.nvim_set_current_win(source_win) end
-                -- Window-entry hooks can remove the target or change tabs too.
-                if not valid() or vim.api.nvim_get_current_win() ~= source_win then
-                  vim.notify(
-                    "Buffer action cancelled: its buffer, window or tab changed",
-                    vim.log.levels.INFO
-                  )
-                  return
-                end
-                actions[idx][2]()
-              end)
-              if not ok then
-                vim.notify("Buffer action failed: " .. tostring(err), vim.log.levels.WARN)
-              end
-            end)
-          end
-        end
-
-        -- 1..9 keys jump straight to that item.
-        for i = 1, math.min(#actions, 9) do
-          vim.keymap.set("n", tostring(i), function()
-            pick(i)
-          end, { buf = buf, nowait = true, silent = true, desc = actions[i][1] })
-        end
-        vim.keymap.set("n", "<CR>", function()
-          pick(vim.api.nvim_win_get_cursor(win)[1])
-        end, {
-          buf = buf,
-          nowait = true,
-          silent = true,
-          desc = "Run selected buffer action",
-        })
-        -- stylua: ignore start
-        vim.keymap.set("n", "q",     close, { buf = buf, nowait = true, silent = true, desc = "Close buffer menu" })
-        vim.keymap.set("n", "<Esc>", close, { buf = buf, nowait = true, silent = true, desc = "Close buffer menu" })
-        -- stylua: ignore end
-
-        -- Also close the menu if the user clicks anywhere outside it.
-        vim.api.nvim_create_autocmd({ "BufLeave", "WinLeave" }, {
-          buf = buf,
-          once = true,
-          callback = close,
-        })
-      end
-
-      local function buffer_context_menu(bufnum, anchor)
-        if not vim.api.nvim_buf_is_valid(bufnum) or not vim.bo[bufnum].buflisted then
-          vim.notify("This buffer is no longer available", vim.log.levels.INFO)
-          return
-        end
-        local name = vim.api.nvim_buf_get_name(bufnum)
-        local short = name ~= "" and vim.fn.fnamemodify(name, ":t") or "[No Name]"
-
-        -- Copy when the queued action runs. A rename can make the menu title stale.
-        local function copy_path(modifier)
-          return function()
-            local current_name = vim.api.nvim_buf_get_name(bufnum)
-            if current_name == "" then
-              vim.notify("This buffer has no filename to copy", vim.log.levels.INFO)
-              return
-            end
-            local p = vim.fn.fnamemodify(current_name, modifier)
-            vim.fn.setreg("+", p)
-            vim.notify("Copied: " .. p, vim.log.levels.INFO)
-          end
-        end
-
-        local line = require("bufferline")
-        local pin_action = line.is_pinned(bufnum) and "Unpin buffer" or "Pin buffer"
-        local actions = {
-          -- stylua: ignore start
-          { "Open in vsplit", function() buffers.open(bufnum, "vertical") end },
-          { "Open in hsplit", function() buffers.open(bufnum, "horizontal") end },
-          { "Copy absolute path", copy_path(":p") },
-          { "Copy relative path", copy_path(":.") },
-          { "Copy filename", copy_path(":t") },
-          { pin_action, function() line.toggle_pin(bufnum) end },
-          { "Close", function() line.close(bufnum) end },
-          -- stylua: ignore end
-          {
-            "Close others",
-            function()
-              if buffers.open(bufnum) then line.close_others() end
-            end,
-          },
-        }
-
-        show_menu(actions, "Buffer: " .. short, anchor, bufnum)
-      end
-
-      -- Expose the menu to the keyboard (<leader>bm above) for the
-      -- *current* buffer; bufferline itself calls buffer_context_menu on
-      -- right-click. Registered on config.util because these functions are
-      -- locals of this opts closure.
-      require("config.util").buffer_menu = function()
-        local cur = vim.api.nvim_get_current_buf()
-        if not vim.bo[cur].buflisted then
-          -- e.g. invoked from neo-tree, a terminal, or a help window —
-          -- there's no bufferline tab for it, so the menu would act on a
-          -- buffer the user can't see in the strip. Bail with a hint.
-          vim.notify("No bufferline tab for this buffer", vim.log.levels.WARN)
-          return
-        end
-        buffer_context_menu(cur, "cursor")
-      end
-
       local sym = icons.diagnostics
       return {
         options = {
@@ -521,7 +291,9 @@ return {
           -- Menu and keyboard closes both dispatch through close_command.
           open_buffer = buffers.open,
           left_mouse_command = buffers.open,
-          right_mouse_command = buffer_context_menu,
+          right_mouse_command = function(buf, anchor)
+            require("config.buffer_menu")(buf, anchor)
+          end,
           close_command = buffers.close_buffer,
           show_buffer_close_icons = false,
           show_close_icon = false,

@@ -165,7 +165,9 @@ close by letter. Esc cancels.
 
 `<leader>1` through `<leader>9` match the superscripts. `<leader>0` goes
 to the last entry. Use H and L to cycle. Right-click or press `<leader>bm`
-for the action menu. Pinning keeps focus in the original window. Opening a
+for the action menu. A newer menu supersedes a pending action. If the source
+window changes buffers before the action runs, reopen the menu to try again.
+Pinning keeps focus in the original window. Opening a
 file from a sidebar or floating preview uses an editor window in the same tab.
 The icon-free profile uses thin separators and ordinary < and > arrows.
 

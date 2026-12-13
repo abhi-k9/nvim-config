@@ -44,5 +44,35 @@ return {
         help = { quit_help = { "<C-c>", "q", "<Esc>" } },
       },
     },
+    config = function(_, opts)
+      require("atone").setup(opts)
+      -- Atone creates its scratch buffers before mapping the tree, side
+      -- diff and help. Wait for display so those panes have first refusal.
+      vim.api.nvim_create_autocmd("BufWinEnter", {
+        group = require("config.util").augroup("atone_preview"),
+        callback = function(ev)
+          local bo = vim.bo[ev.buf]
+          if bo.filetype ~= "atone" or bo.buftype ~= "nofile" then return end
+          if
+            vim.api.nvim_win_get_config(0).relative ~= "editor" or vim.fn.maparg("q", "n") ~= ""
+          then
+            return
+          end
+          local owner = require("config.mapping_owner").new(ev.buf)
+          owner.set("n", "q", function()
+            vim.cmd.close()
+          end, "Close window")
+          -- gd reuses this buffer. Release only our mapping on hide, even
+          -- if the user rebound q while the preview was open.
+          vim.api.nvim_create_autocmd("BufWinLeave", {
+            buf = ev.buf,
+            once = true,
+            callback = function()
+              owner.release()
+            end,
+          })
+        end,
+      })
+    end,
   },
 }

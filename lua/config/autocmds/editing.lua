@@ -181,16 +181,8 @@ vim.api.nvim_create_autocmd("FileType", {
     "qf",
     "checkhealth",
     "PlenaryTestPopup",
-    -- Atone installs its own q on the tree, side diff and help after
-    -- FileType. Its centered diff keeps this window-only fallback.
-    "atone",
   },
   callback = function(event)
-    if event.match == "atone" then
-      -- FileType can be replayed or set by hand. Only claim an unmapped
-      -- scratch pane, leaving ordinary buffers and existing actions alone.
-      if vim.bo[event.buf].buftype ~= "nofile" or vim.fn.maparg("q", "n") ~= "" then return end
-    end
     vim.bo[event.buf].buflisted = false
     if event.match == "checkhealth" then
       -- Neovim's q cancels the check and falls back to :bdelete in the

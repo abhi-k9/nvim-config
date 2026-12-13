@@ -154,6 +154,30 @@ describe("buffer menu split placement", function()
     vim.cmd.normal("q")
   end)
 
+  it("keeps a newer keyboard menu in charge after options are evaluated again", function()
+    local pending = queued_action()
+    for _, spec in ipairs(dofile("lua/plugins/ui.lua")) do
+      if spec[1] == "abhi-k9/bufferline.nvim" then spec.opts() end
+    end
+    vim.api.nvim_set_current_win(editor)
+    vim.api.nvim_feedkeys(vim.g.mapleader .. "bm", "xt", false)
+    local menu = vim.api.nvim_get_current_win()
+    assert.are_not.equal("", vim.api.nvim_win_get_config(menu).relative)
+    pending()
+    assert.equals(menu, vim.api.nvim_get_current_win())
+    assert.equals(3, #vim.api.nvim_tabpage_list_wins(fixture_tab))
+    vim.cmd.normal("q")
+  end)
+
+  it("cancels a queued split if the source window was reused", function()
+    local pending = queued_action()
+    vim.api.nvim_win_set_buf(panel, file)
+    vim.api.nvim_set_current_win(editor)
+    pending()
+    assert.equals(editor, vim.api.nvim_get_current_win())
+    assert.equals(2, #vim.api.nvim_tabpage_list_wins(fixture_tab))
+  end)
+
   it("uses the live close handler for a queued menu action", function()
     local pending = queued_action("7")
     local active = require("bufferline.config").get().options
