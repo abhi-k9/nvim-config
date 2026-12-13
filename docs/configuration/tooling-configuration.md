@@ -78,6 +78,22 @@ need local registry metadata to be available for package identity, health and
 cross-installer pin validation. Prerequisite checks cover the shipped known
 packages; other selections retain Mason's upstream installer behavior.
 
+Use `:MasonToolsInstall` for missing tools or `:MasonToolsUpdate` to also
+update eligible unpinned tools. The installer checks prerequisites before
+refreshing Mason's registry. An installed version matching an exact pin can
+skip the Python probe. An unpinned tool still needs the check because a
+refresh can reveal a newer version.
+
+**Preview cleanup first.** After restoring the maintained installer and
+restarting Neovim, run `:MasonToolsClean --dry-run`. Review the names in
+`:messages`. Run `:MasonToolsClean` only if you want to uninstall all the
+listed packages. Declared servers stay protected even when disabled.
+`mason-lspconfig` still owns their installation. Manually installed packages
+outside both lists can appear in the preview. To retain one without installing
+it automatically, include `{ "package-name", condition = false }` in your
+existing `tools.packages` list. An empty list for both servers and tools
+leaves every registered global package eligible for removal.
+
 The existing `globals = { treesitter_auto_install = false }` opt-out also
 removes parser build prerequisites and offline parser requirements, even if a
 nonempty parser list remains configured. This differs from missing compiler or
@@ -252,7 +268,7 @@ Run `make test` and `make test-seed` from the documented test environment.
 Relevant upstream contracts:
 
 - [Mason automatic enable and server installation](https://github.com/mason-org/mason-lspconfig.nvim#configuration)
-- [Mason tool installer conditions and versions](https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim#configuration)
+- [Mason tool installer conditions and versions](https://github.com/abhi-k9/mason-tool-installer.nvim#configuration)
 - [Mason's Python discovery](https://github.com/mason-org/mason.nvim/blob/main/lua/mason-core/installer/managers/pypi.lua)
 - [CMake compiler selection](https://cmake.org/cmake/help/latest/variable/CMAKE_LANG_COMPILER.html)
 - [Telescope native sorter's Makefile](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/main/Makefile)

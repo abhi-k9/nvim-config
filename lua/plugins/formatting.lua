@@ -236,17 +236,10 @@ return {
   -- race ("Package is already installing").
   -- =========================================================================
   {
-    "WhoIsSethDaniel/mason-tool-installer.nvim",
+    "abhi-k9/mason-tool-installer.nvim",
     dependencies = { "mason-org/mason.nvim" },
-    -- NO lazy trigger here on purpose → loads eagerly (this config's
-    -- default, since no event/cmd/keys is set). mason-tool-installer fires
-    -- its install from a VimEnter autocmd registered in its OWN plugin/
-    -- file. If we lazy-load it on VeryLazy (or any event that lands after
-    -- VimEnter), the plugin is sourced AFTER VimEnter has already fired,
-    -- so that autocmd registers too late and never runs — setup() stores
-    -- the list but nothing ever installs it. Eager loading sources the plugin
-    -- before VimEnter, so the hook fires. You can always trigger it by
-    -- hand with :MasonToolsInstall / :MasonToolsUpdate regardless.
+    -- Keep the installer eager so startup checks also run in an empty
+    -- editor. Its VimEnter hook defers the work until setup has completed.
     opts = {
       ensure_installed = require("config.tool_intent").option("packages", {
         "stylua", -- Lua
@@ -275,13 +268,8 @@ return {
         "cpptools",
         "bash-debug-adapter",
       }),
-      -- The list above uses MASON PACKAGE NAMES, so no name translation is
-      -- needed. With the mason-lspconfig integration on (the default),
-      -- setup() does pcall(require, "mason-lspconfig"), and lazy.nvim's
-      -- require hook would turn that into a full plugin load at startup,
-      -- defeating its BufReadPre trigger in lsp.lua (~30 ms of an ~80 ms
-      -- startup, measured with --startuptime). The other two integrations
-      -- belong to plugins this config doesn't install.
+      -- We already supply Mason names. Skip alias lookups so checking
+      -- packages never pulls in the LSP bridge before its own trigger.
       integrations = {
         -- stylua: ignore start
         ["mason-lspconfig"] = false,
@@ -295,7 +283,9 @@ return {
       -- stylua: ignore end
     },
     config = function(_, opts)
-      require("config.tool_intent").validate_installation("packages", opts)
+      local intent = require("config.tool_intent")
+      local tools = require("config.tooling")
+      local server_only = intent.validate_installation("packages", opts)
       opts = vim.deepcopy(opts)
       local supported = false
       local integrations = opts.integrations or {}
@@ -304,14 +294,14 @@ return {
         and integrations["mason-nvim-dap"] == false
       for i, item in ipairs(opts.ensure_installed) do
         local entry = type(item) == "string" and { item } or item
-        local package, pin = require("config.tool_intent").package(entry)
+        local package, pin = intent.package(entry)
+        server_only[package] = nil
         entry[1], entry.version = package, pin
         local condition = entry.condition
-        local enabled = require("config.tool_intent").enabled(entry)
         -- Startup needs one eligible package. The installer checks each
-        -- individual condition after refreshing its registry.
-        if opts.run_on_start ~= false and enabled and not supported then
-          supported = require("config.tooling").install_supported(package)
+        -- individual condition before deciding whether to refresh its registry.
+        if opts.run_on_start ~= false and not supported and intent.enabled(entry) then
+          supported = tools.install_supported(package)
         end
         entry.condition = function()
           local selected = condition == nil
@@ -319,11 +309,23 @@ return {
             or type(condition) == "function" and condition() == true
           if not selected then return false end
           if canonical_names then
-            return require("config.tooling").installer_needs_check(package, pin)
+            return tools.installer_needs_check(package, pin, entry.location)
           end
-          return require("config.tooling").install_supported(package)
+          return tools.install_supported(package)
         end
         opts.ensure_installed[i] = entry
+      end
+      -- Clean considers every unlisted global package disposable. Protect
+      -- the remaining server names even when their installation is disabled.
+      -- Only mason-lspconfig may install these. Use a callback so a checkout
+      -- awaiting its first :Lazy restore can still evaluate the condition.
+      for name in pairs(server_only) do
+        table.insert(opts.ensure_installed, {
+          name,
+          condition = function()
+            return false
+          end,
+        })
       end
       if not supported then opts.run_on_start = false end
       require("mason-tool-installer").setup(opts)

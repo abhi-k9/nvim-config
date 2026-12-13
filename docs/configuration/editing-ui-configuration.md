@@ -84,6 +84,14 @@ check the buffer default with `:setlocal commentstring?`.
 Blink offers friendly-snippets alongside language-server completions. Accept
 with Ctrl-y, then use Tab and Shift-Tab to move between placeholders. Neogen
 uses the same native jumps for `<leader>cd`. Escape ends the snippet session.
+
+Place the cursor on a declaration before pressing `<leader>cd`. In Lua,
+`local greet = function(name) end` gets a parameter annotation and
+`local count = 1` gets a type annotation. Python docstrings describe the
+selected function and omit exceptions and yields from nested definitions.
+Use `:InspectTree` to check the parser and `:Neogen class` to request a
+class annotation explicitly.
+
 See `:help vim.snippet` for the native API. If you use custom LuaSnip snippets
 or mappings, migrate those overrides or configure that engine separately.
 

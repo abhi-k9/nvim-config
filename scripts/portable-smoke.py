@@ -22,7 +22,7 @@ PREFERENCES = """return {
   plugins = {
     { "mason-org/mason.nvim", build = false },
     { "mason-org/mason-lspconfig.nvim", opts = { automatic_enable = false } },
-    { "WhoIsSethDaniel/mason-tool-installer.nvim", opts = { run_on_start = false } },
+    { "abhi-k9/mason-tool-installer.nvim", opts = { run_on_start = false } },
     { "nvim-treesitter/nvim-treesitter", build = false },
     { "nvim-telescope/telescope-fzf-native.nvim", build = false },
   },
