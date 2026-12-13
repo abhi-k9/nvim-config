@@ -7,6 +7,14 @@ The host guards missing BASE markers and ambiguous worktree activation.
 The reproductions below describe the underlying plugin behavior.
 See [Git reviews](../workflows/git-review.md) for the user workflow.
 
+As of 2026-12-13 upstream main is still the pinned revision.
+[BASE protection PR 401](https://github.com/dlyongemallo/diffview-plus.nvim/pull/401)
+is open. All ten review fixes remain outside the upstream default branch.
+After adoption, retest the BASE guard, literal worktree selection, temporary
+sidecar name check and exit fallback separately. Private staging files do
+not establish session ownership. AutoSession still owns the publication
+lock and generation checks.
+
 ## Merge prefix and keyboard timing
 
 The pinned plugin attaches complete side mappings to the result buffer

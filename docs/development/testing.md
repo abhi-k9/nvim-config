@@ -137,6 +137,13 @@ progress state across theme refreshes, clearing it on client exit and
 honoring end events for completed or cancelled work. Verify repeated theme
 changes, independent clients and detach before retiring this note.
 
+Rechecked on 2026-12-13 with two attached test clients. Progress reports
+still reached Neovim after the theme change. A report could not recreate
+the lost begin count. New work on a restarted client displayed correctly.
+Reduced motion with icons disabled reproduced the same reset. The compact
+layout intentionally hides the component. Keep one progress owner upstream.
+Reading `vim.lsp.status()` on each redraw would consume pending messages.
+
 ### Checking TODO marker matches
 
 Use `tests/todo_comments_spec.lua` with real ripgrep. A timestamp such as
