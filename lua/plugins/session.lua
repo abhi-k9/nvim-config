@@ -162,8 +162,13 @@ return {
       load_on_setup = false,
       picker_opts = {
         previewer = true,
-        -- auto-session lists review metadata as if it were a layout.
-        file_ignore_patterns = { "%.vim%.diffview%.json$", "%.vim%.diffview%.json%.tmp$" },
+        -- auto-session lists review metadata and in-flight writes as layouts.
+        -- Ignore both the fixed .tmp name and private mkstemp suffixes.
+        file_ignore_patterns = {
+          "%.vim%.diffview%.json$",
+          "%.vim%.diffview%.json%.tmp$",
+          "%.vim%.diffview%.json%." .. string.rep("%w", 6) .. "$",
+        },
         on_complete = { enable_delete_retry },
       },
     },
