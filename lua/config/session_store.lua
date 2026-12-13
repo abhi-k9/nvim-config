@@ -89,6 +89,32 @@ function M.save(session, name, opts)
   return false
 end
 
+-- The pinned delete_session_file removes companions even when delete()
+-- returns -1. Keep backend name resolution (including legacy sessions)
+-- and picker selection, replacing only the shared file operation.
+function M.delete(session, path, name)
+  session.run_cmds("pre_delete", name)
+  local ok, deleted = pcall(script.delete, path)
+  if not ok or not deleted then
+    vim.notify(
+      "Session delete failed: " .. (ok and path or tostring(deleted)),
+      vim.log.levels.ERROR
+    )
+    return false
+  end
+  if
+    vim.v.this_session ~= ""
+    and vim.fs.normalize(vim.v.this_session, { plain = true })
+      == vim.fs.normalize(path, { plain = true })
+  then
+    vim.v.this_session = ""
+    if config.auto_save then session.disable_auto_save() end
+  end
+  session.run_cmds("post_delete", name)
+  vim.notify("Session deleted: " .. (name or path))
+  return true
+end
+
 function M.restore(original, path, opts)
   -- Validate before the backend closes any windows. A truncated prefix can
   -- be valid Vimscript and silently replace the layout with a blank tab.

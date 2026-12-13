@@ -17,23 +17,30 @@ end
 function M.attach(session, store)
   if type(session.save_session) ~= "function" then return false end
   local owned = owners[session]
-  if owned and session.save_session == owned.wrapper then return true end
-  owned = { original = session.save_session }
-  local function wrapper(name, opts, ...)
-    -- The command can retain this callback even after detach.
-    if owned.detached then return owned.original(name, opts, ...) end
+  if owned and session.save_session == owned.methods.save_session.wrapper then return true end
+  owned = { methods = {} }
+  local function guard(key, handler)
+    local original = session[key]
+    if type(original) ~= "function" or not handler then return end
+    local function wrapper(...)
+      -- The command can retain this callback even after detach.
+      if owned.detached then return original(...) end
+      return handler(original, ...)
+    end
+    owned.methods[key] = { original = original, wrapper = wrapper }
+    session[key] = wrapper
+  end
+  guard("save_session", function(original, name, opts, ...)
     if opts and opts.is_autosave and M.suppressed(name) then return false end
     if store then return store.save(session, name, opts) end
-    return owned.original(name, opts, ...)
-  end
-  owned.wrapper = wrapper
-  session.save_session = wrapper
-  if store and type(session.restore_session_file) == "function" then
-    owned.restore = session.restore_session_file
-    owned.guard = function(path, opts)
-      return store.restore(owned.restore, path, opts)
-    end
-    session.restore_session_file = owned.guard
+    return original(name, opts, ...)
+  end)
+  if store then
+    -- Command and picker paths both dispatch through the file-level API.
+    guard("restore_session_file", store.restore)
+    guard("delete_session_file", function(_, path, name)
+      return store.delete(session, path, name)
+    end)
   end
   owners[session] = owned
   return true
@@ -41,10 +48,10 @@ end
 
 function M.detach(session)
   local owned = owners[session]
-  if owned then owned.detached = true end
-  if owned and session.save_session == owned.wrapper then session.save_session = owned.original end
-  if owned and owned.guard and session.restore_session_file == owned.guard then
-    session.restore_session_file = owned.restore
+  if not owned then return end
+  owned.detached = true
+  for key, entry in pairs(owned.methods) do
+    if session[key] == entry.wrapper then session[key] = entry.original end
   end
   owners[session] = nil
 end

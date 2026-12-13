@@ -45,12 +45,17 @@ local function validate(path, staged)
   end
 end
 
+local function extra_file(stem)
+  local path = stem .. "x.vim"
+  local info = stat(path)
+  return path, info, info and (info.type ~= "file" or inspect(path, true))
+end
+
 -- :mksession scripts automatically source <stem>x.vim. A second session
 -- at that path would replace the first layout during restore. Check both
 -- naming directions, including sessions created before this guard.
 function M.companion(path)
   local stem = assert(path:match("^(.*)%.vim$"), "Expected a .vim session: " .. path)
-  local extra = stem .. "x.vim"
   local function conflict(other)
     error(
       "Session name conflicts with " .. other .. ". Back up both files and use a different name."
@@ -61,9 +66,30 @@ function M.companion(path)
     local parent = stem:sub(1, -2) .. ".vim"
     if stat(parent) and inspect(parent, true) then conflict(parent) end
   end
-  local info = stat(extra)
-  if info and (info.type ~= "file" or inspect(extra, true)) then conflict(extra) end
+  local extra, info, reserved = extra_file(stem)
+  if reserved then conflict(extra) end
   return extra, info
+end
+
+local function remove(path)
+  local info = stat(path)
+  if info and info.type == "file" then
+    local ok, err = uv.fs_unlink(path)
+    if not ok then vim.notify("Session companion cleanup failed: " .. err, vim.log.levels.WARN) end
+  end
+end
+
+-- An adjacent x.vim can itself be a session. It blocks writes to this
+-- name, but deleting the main script must leave that other layout alone.
+function M.delete(path)
+  local stem = assert(path:match("^(.*)%.vim$"), "Expected a .vim session: " .. path)
+  local info = stat(path)
+  if not info or info.type ~= "file" then return false end
+  local extra, existing, reserved = extra_file(stem)
+  if vim.fn.delete(path) ~= 0 then return false end
+  if existing and not reserved then remove(extra) end
+  remove(path .. ".shada")
+  return true
 end
 
 function M.check_restore(path)
