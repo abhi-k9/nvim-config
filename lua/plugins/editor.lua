@@ -246,15 +246,42 @@ return {
     -- no patched font is available. Raw checkbox/link/quote text remains
     -- readable rather than receiving the plugin's built-in font glyphs.
     opts = function()
-      if settings.get("ui.icons", true) ~= false then return {} end
-      return {
+      -- The renderer defaults to 10 MB. Follow the host's per-read limit
+      -- too, including :edit! on an already attached Markdown buffer.
+      local opts = {
+        ignore = function(buf)
+          return vim.b[buf].big_file == true
+        end,
+        on = {
+          attach = function(ctx)
+            local suspended = false
+            vim.api.nvim_create_autocmd("BufReadPost", {
+              buffer = ctx.buf,
+              callback = function()
+                local render = require("render-markdown")
+                if vim.b[ctx.buf].big_file then
+                  if render.get(ctx.buf) then
+                    suspended = true
+                    render.buf_disable()
+                  end
+                elseif suspended then
+                  suspended = false
+                  if render.get() then render.buf_enable() end
+                end
+              end,
+            })
+          end,
+        },
+      }
+      if settings.get("ui.icons", true) ~= false then return opts end
+      return vim.tbl_extend("force", opts, {
         heading = { icons = { "# ", "## ", "### ", "#### ", "##### ", "###### " }, sign = false },
         code = { language_icon = false, sign = false },
         sign = { enabled = false },
         checkbox = { enabled = false },
         link = { enabled = false },
         quote = { enabled = false },
-      }
+      })
     end,
   },
 }
