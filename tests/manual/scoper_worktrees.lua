@@ -141,9 +141,8 @@ vim.cmd.tcd(vim.fn.fnameescape(b))
 local info = require("config.workspace").snapshot()
 assert(same(info.window_cwd, b) and same(info.tab_cwd, b))
 assert(same(info.global_cwd, a) and same(info.project_root, a) and same(info.scope.root, a))
--- Start the global switch from a different effective cwd. A direct :cd B
--- from :tcd B can suppress DirChanged on Neovim 0.13, leaving Scoper on A.
-vim.cmd.tcd(vim.fn.fnameescape(a))
+-- Promote B directly. Neovim can omit DirChanged when the effective cwd
+-- stays the same. The first Scoper query must still observe the global switch.
 open(b)
 local second = client(b)
 verify(b, "-DDEBUG")

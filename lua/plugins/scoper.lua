@@ -10,7 +10,7 @@ return {
   {
     "abhi-k9/scoper-lua",
     main = "scoper",
-    commit = "bd2e37b0039be6a7054f8122bf188c0c214379ad",
+    commit = "692d24e6bfc03ec92cab57ca43df8bd18e4361b5",
     -- Loaded eagerly so :Scoper* commands are registered up front. The
     -- heavy modules inside scoper itself are still lazy-required on demand.
     lazy = false,

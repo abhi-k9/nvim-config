@@ -23,6 +23,28 @@ describe("Scoper integration", function()
     assert.equals(require("config.settings").project_root(), config.project.root())
   end)
 
+  it("follows a tab directory promoted to global cwd without a DirChanged event", function()
+    local scoper = require("scoper")
+    local original = vim.fn.getcwd(-1, -1)
+    local project = vim.fn.tempname()
+    assert.equals(1, vim.fn.mkdir(project, "p"))
+    local function active()
+      return assert(vim.uv.fs_realpath(scoper.status_snapshot().root))
+    end
+    local ok, err = pcall(function()
+      vim.cmd.tcd(vim.fn.fnameescape(project))
+      assert.equals(vim.uv.fs_realpath(original), active())
+      -- Same effective directory. Some versions skip the global event.
+      vim.cmd.cd(vim.fn.fnameescape(project))
+      assert.equals(vim.uv.fs_realpath(project), active())
+      vim.cmd.ScoperReload()
+      assert.equals(vim.uv.fs_realpath(project), active())
+    end)
+    vim.cmd.cd(vim.fn.fnameescape(original))
+    vim.fn.delete(project, "rf")
+    if not ok then error(err) end
+  end)
+
   it("opens the installed Scoper panel from the workspace mapping", function()
     assert.equals("<cmd>scopershow<cr>", vim.fn.maparg("<leader>wp", "n"):lower())
     vim.cmd.ScoperShow()
