@@ -137,6 +137,7 @@ describe("session replacement", function()
       end
       error("missing session mapping")
     end
+    local nested
     if operation == "extra-error" then
       require("auto-session.config").save_extra_cmds = {function() error("could not collect extra commands") end}
     elseif operation == "shada-error" then
@@ -148,8 +149,7 @@ describe("session replacement", function()
       end
     elseif operation == "reenter" then
       vim.api.nvim_create_autocmd("SessionWritePre", {once=true,callback=function()
-        assert(session.save_session("Nested") == false)
-        assert(not vim.uv.fs_stat(session.get_root_dir() .. "Nested.vim"))
+        nested = session.save_session("Nested")
       end})
     elseif operation == "symlink" then
       assert(session.save_session(name) == false and vim.v.this_session == initial)
@@ -169,6 +169,9 @@ describe("session replacement", function()
       end
     end
     local saved = session.save_session(name)
+    if operation == "reenter" then
+      assert(nested == false and not vim.uv.fs_stat(session.get_root_dir() .. "Nested.vim"))
+    end
     if operation == "fail-extra" or operation == "readonly-extra"
         or operation == "extra-error" or operation == "shada-error" then
       assert(saved == false and #events == 1 and #posts == 0 and vim.v.this_session == path)
