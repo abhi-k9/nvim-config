@@ -15,10 +15,21 @@ editing tab. A global `<leader>cs` with no context check used to swap
 `add(alpha, beta)` after the 400 ms timeout, then a late `o` opened a line.
 
 The Tree-sitter callback checks the active review tab and live buffer-local
-side mappings. On timeout it opens the which-key group. Direct chords still
-invoke Diffview. This avoids installing a temporary shorter map, which could
-swallow longer mappings with `nowait` or overwrite an existing local binding.
-The one-pane merge layout also needs this check even with diff mode off.
+side callbacks, including in the one-pane layout with diff mode off. Direct
+chords invoke Diffview. A temporary shorter mapping with `nowait` could
+swallow them or overwrite an existing local binding.
+
+Replaying a delayed chord after a tab switch can run the swap in the source
+tab. The which-key filter excludes only Diffview's three side bindings.
+Its dynamic choices capture the window, buffer, change tick and callback
+and check them again before dispatch. Without which-key, the same actions
+are available through a single-key prompt. Neither path installs a map.
+
+The pinned plugin looks up existing bindings by the exact left-hand side
+reported by Neovim. For example, Neovim reports a space followed by `cso`
+when the configured key is `<leader>cso`. The host supplies the expanded
+key to Diffview and includes the symbolic shortcut in the help description.
+Recheck this workaround when the plugin changes how it restores keymaps.
 
 `tests/git_review_keys_spec.lua` drives the real input loop in a child process.
 It compares each complete result with the corresponding Git stage and checks
@@ -86,8 +97,10 @@ Press Enter on `brackets`. The LOCAL pane shows `sibling` instead of
 appended to `-C=`, then `diffview_open` asks the argument parser to expand it.
 The lifecycle hook is a notification and cannot veto the dispatch.
 
-The host uses the public refresh hook and the configured bare-row visibility
-to track ambiguous rows per tab. It guards all four default activation keys
+The host registers a status provider on the first overview open, as
+documented in `:help diffview-worktree-overview-hooks`. The **BLOCKED**
+column can arrive asynchronously. The guard uses the public refresh hook
+and the configured bare-row visibility to track ambiguous rows per tab. It guards all four default activation keys
 before invoking the native action. If the row count disagrees with the last
 refresh, it asks for a refresh. This assumes the pinned overview displays
 entries in the order supplied by the hook. Recheck that contract on upgrades.

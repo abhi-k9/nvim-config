@@ -6,6 +6,22 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Delayed merge choices and literal worktree paths
+
+### Fixed
+
+- A late `o`, `t` or `b` after `<leader>cs` checks the original pane and
+  buffer before replacing the result. Without which-key a prompt waits
+  for a choice or Esc. Closing the review restores existing local bindings
+  for the three whole-file shortcuts.
+- Git review shortcuts refuse filenames containing line breaks or a
+  literal POSIX backslash that Diffview could interpret as a separator.
+
+### Changed
+
+- The worktree overview marks each ambiguous path **BLOCKED**. The
+  activation guard also works while the status column is loading.
+
 ## 2026-12-13 — Git review shortcut safety
 
 ### Fixed

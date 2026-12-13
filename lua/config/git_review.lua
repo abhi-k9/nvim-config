@@ -60,32 +60,106 @@ local function warn(text)
   vim.notify(text, vim.log.levels.WARN, { title = "Git review" })
 end
 
--- Let Diffview own its complete mappings. Detect them in this pane, including
--- a one-window merge layout where 'diff' alone is not a reliable indicator.
+-- Keep Diffview's complete Normal mappings. Match their callbacks, not a
+-- coincidentally named user mapping or 'diff' (off in the one-pane layout).
 local sides = { "<leader>cso", "<leader>cst", "<leader>csb" }
+local side_callbacks = {}
+function M.register_sides(mappings, overrides)
+  for _, map in ipairs(mappings) do
+    if map[1] == "n" and vim.list_contains(sides, map[2]) then
+      local lhs = vim.keycode(map[2])
+      side_callbacks[map[3]] = lhs
+      -- Diffview restores pre-existing local maps by their literal API lhs.
+      -- Spell the leader the same way and retain the chord in native help.
+      local opts = vim.tbl_extend("force", map[4], { desc = map[4].desc .. " (" .. map[2] .. ")" })
+      table.insert(overrides, { "n", map[2], false })
+      table.insert(overrides, { "n", lhs, map[3], opts })
+    end
+  end
+end
+
+function M.is_side(map)
+  -- maparg reports a local flag, nvim_buf_get_keymap reports the buffer id.
+  local lhs = side_callbacks[map.callback]
+  return lhs ~= nil and map.buffer ~= 0 and map.mode == "n" and map.lhsraw == lhs
+end
+
+local function side(lhs)
+  local map = vim.fn.maparg(lhs, "n", false, true)
+  if M.is_side(map) then return map end
+end
+
 function M.side_prefix()
   if not vim.t.git_review then return false end
   for _, lhs in ipairs(sides) do
-    if vim.fn.maparg(lhs, "n", false, true).buffer == 1 then return true end
+    if side(lhs) then return true end
   end
   return false
 end
 
--- Only a timed-out prefix reaches the shorter global mapping. Keep waiting
--- for a deliberate choice, otherwise a late "o" would start a new line.
+-- which-key normally replays the full chord. A tab switch during getchar
+-- could replay it in ordinary editing, swapping a parameter and inserting
+-- a line. Dynamic choices belong to one popup and never install mappings.
+function M.side_choices()
+  local choices = {}
+  if not vim.t.git_review then return choices end
+  local win, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
+  local tick = api.nvim_buf_get_changedtick(buf)
+  for _, lhs in ipairs(sides) do
+    local map = side(lhs)
+    if map then
+      local function choose()
+        if api.nvim_get_current_win() ~= win or api.nvim_get_current_buf() ~= buf then return end
+        if not vim.t.git_review or api.nvim_buf_get_changedtick(buf) ~= tick then return end
+        local current = side(lhs)
+        if current and current.callback == map.callback then map.callback() end
+      end
+      choices[#choices + 1] = { lhs:sub(-1), choose, desc = map.desc, buf = buf }
+    end
+  end
+  return choices
+end
+
 function M.show_sides()
   local ok, wk = pcall(require, "which-key")
-  if ok then
+  if ok and type(wk) == "table" and type(wk.show) == "function" then
     wk.show({ keys = "<leader>cs", mode = "n" })
-  else
-    warn("Use cso, cst or csb after the leader to replace the entire merge result.")
+    return
   end
+  -- Without the popup a late o must not become Normal-mode open-line.
+  local choices = M.side_choices()
+  api.nvim_echo({ { "Replace entire file?  o OURS   t THEIRS   b BASE   Esc cancel" } }, false, {})
+  local read, key = pcall(vim.fn.getcharstr)
+  api.nvim_echo({}, false, {})
+  if read then
+    for _, choice in ipairs(choices) do
+      if choice[1] == key then return choice[2]() end
+    end
+  end
+end
+
+-- The adapter normalizes separators even on POSIX. A literal backslash
+-- there cannot be recovered by quoting the -C argument.
+local function unsupported(path)
+  return path:find("[\r\n]") or (vim.fn.has("win32") == 0 and path:find("\\", 1, true))
 end
 
 -- The pinned overview passes an unescaped -C value through expand(). Never
 -- call expand() to test an untrusted name, particularly one with backticks.
 local function ambiguous(path)
-  return path:find("[%*%?%[$`{\r\n]") or (vim.fn.has("win32") == 0 and path:find("\\", 1, true))
+  return path:find("[%*%?%[$`{]") or unsupported(path)
+end
+
+-- See :help diffview-worktree-overview-hooks. The column is advisory:
+-- activation must be guarded even while providers are still running.
+local registered
+function M.overview_opened()
+  local overview = require("diffview.scene.views.worktree_overview.worktree_overview_view")
+  if registered == overview then return end
+  overview.register_status_provider(function(entry, done)
+    done(not entry.is_bare and ambiguous(entry.path) and "BLOCKED" or nil)
+  end)
+  registered = overview
 end
 
 -- Even a path obtained from the current buffer can be re-expanded by
@@ -101,6 +175,13 @@ local function env_component(path)
 end
 
 local function path_warning(path)
+  if unsupported(path) then
+    return warn(
+      "Diffview cannot preserve this filename literally: "
+        .. path
+        .. ". Use Git directly in the intended checkout."
+    )
+  end
   if env_component(path) then
     return warn(
       "Diffview may expand an environment variable in "
@@ -108,7 +189,11 @@ local function path_warning(path)
         .. ". Use Git directly in the intended checkout."
     )
   end
-  warn("Worktree path may expand: " .. path .. ". Open a file there and use <leader>gd instead.")
+  warn(
+    "Worktree path may expand: "
+      .. path
+      .. ". For a working tree diff, open a file there and use <leader>gd."
+  )
 end
 
 function M.worktrees(view, entries)
@@ -159,7 +244,7 @@ end
 
 local function safe_source(path)
   path = path or current_file() or git_separators(vim.fn.getcwd())
-  if env_component(path) then
+  if unsupported(path) or env_component(path) then
     path_warning(path)
     return false
   end
@@ -223,7 +308,6 @@ function M.history(pin_local, selection)
   local args = pin_local and { "--pin-local" } or {}
   local range
   local special = path:find("[%*%?%[]") or path:find("/:", 1, true)
-  if path:find("[\r\n\\]") then return unsafe_path() end
   if special then
     -- Only use Git magic when the file belongs to a Git checkout. Other
     -- adapters have different path grammars. -L uses a filename directly.

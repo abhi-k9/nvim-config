@@ -461,8 +461,16 @@ describe("Diffview+ Git reviews", function()
     local function snapshot(path)
       return { vim.fn.readfile(path .. "/a.txt", "B"), git("-C", path, "ls-files", "--stage") }
     end
+    local braces = root .. "/tree {a,b}"
+    git("worktree", "add", "-qb", "braces", braces)
+    local blocked = { brackets = linked, variable = dollar, braces = braces }
     local snapshots = {}
-    for path, text in pairs({ [linked] = "literal", [sibling] = "sibling", [dollar] = "variable" }) do
+    for path, text in pairs({
+      [linked] = "literal",
+      [sibling] = "sibling",
+      [dollar] = "variable",
+      [braces] = "braces",
+    }) do
       vim.fn.writefile({ text }, path .. "/a.txt")
       snapshots[path] = snapshot(path)
     end
@@ -483,8 +491,15 @@ describe("Diffview+ Git reviews", function()
       keys("gg")
       assert.is_true(vim.fn.search(branch, "wc") > 0)
     end
-    for branch, path in pairs({ brackets = linked, variable = dollar }) do
+    local function labelled(branch)
       select_row(branch)
+      wait_for(function()
+        return vim.fn.getline("."):find("BLOCKED", 1, true)
+      end)
+      assert.is_nil(vim.fn.getline("."):find("BLOCKED BLOCKED", 1, true))
+    end
+    for branch, path in pairs(blocked) do
+      labelled(branch)
       for _, lhs in ipairs({ "<CR>", "o", "l", "<2-LeftMouse>" }) do
         warned = nil
         if lhs == "<2-LeftMouse>" then
@@ -505,14 +520,15 @@ describe("Diffview+ Git reviews", function()
     git("worktree", "add", "-qb", "earlier", root .. "/aaa")
     keys("R")
     wait_for(function()
-      return vim.fn.line("$") == 5
+      return vim.fn.line("$") == 6
     end)
-    select_row("brackets")
+    labelled("brackets")
     warned = nil
     keys("<CR>")
     assert.is_truthy(warned and warned:find(linked, 1, true))
     assert.is_truthy(warned:find("<leader>gd", 1, true))
     select_row("sibling")
+    assert.is_nil(vim.fn.getline("."):find("BLOCKED", 1, true))
     keys("<CR>")
     wait_for(function()
       return vim.t.git_review.root == sibling and window("/:0:/a.txt$")
@@ -523,6 +539,13 @@ describe("Diffview+ Git reviews", function()
     assert.equals(source, api.nvim_get_current_tabpage())
     assert.same({ "unsaved original" }, api.nvim_buf_get_lines(draft, 0, -1, false))
     assert.is_true(vim.bo[draft].modified)
+    keys("<leader>gw")
+    wait_for(function()
+      return vim.fn.line("$") == 6
+    end)
+    labelled("brackets")
+    keys("q")
+    assert.equals(source, api.nvim_get_current_tabpage())
     for path, before_entry in pairs(snapshots) do
       assert.same(before_entry, snapshot(path))
     end

@@ -24,7 +24,9 @@ end
 -- merge keys. Do not emulate g? (it could be rebound) or copy a manual.
 local function review_keys()
   local keys = {}
-  for group, mappings in pairs(require("diffview.config").defaults.keymaps) do
+  local defaults = require("diffview.config").defaults.keymaps
+  local review = require("config.git_review")
+  for group, mappings in pairs(defaults) do
     if type(mappings) == "table" then
       for _, mapping in ipairs(mappings) do
         if mapping[1] == "n" and mapping[2] == "g?" then
@@ -39,12 +41,12 @@ local function review_keys()
   local actions = require("diffview.actions")
   -- Guard every activation key, including double-click. Keep the plugin's
   -- description, mode and normal dispatch for unambiguous rows.
-  for _, mapping in ipairs(require("diffview.config").defaults.keymaps.worktree_overview) do
+  for _, mapping in ipairs(defaults.worktree_overview) do
     if mapping[3] == actions.worktree_overview_enter then
       table.insert(keys.worktree_overview, {
         mapping[1],
         mapping[2],
-        require("config.git_review").enter_worktree,
+        review.enter_worktree,
         mapping[4],
       })
     end
@@ -62,6 +64,7 @@ local function review_keys()
   for _, group in ipairs({ "diff1", "diff3", "diff4", "file_panel" }) do
     local help = { desc = "How to inspect BASE safely" }
     if group ~= "file_panel" then
+      review.register_sides(defaults[group], keys[group])
       table.insert(keys[group], { "n", "<leader>cb", base_help, help })
     end
     table.insert(keys[group], { "n", "<leader>cB", base_help, help })
@@ -220,7 +223,11 @@ return {
       local review = require("config.git_review")
       return {
         keymaps = review_keys(),
-        hooks = { view_opened = review.opened, worktree_overview_refreshed = review.worktrees },
+        hooks = {
+          view_opened = review.opened,
+          worktree_overview_opened = review.overview_opened,
+          worktree_overview_refreshed = review.worktrees,
+        },
         large_file_threshold = 20000,
         enhanced_diff_hl = true, -- punchier highlighting for +/- lines
         view = {

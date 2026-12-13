@@ -406,7 +406,7 @@
     <tr><td><code>:DiffviewDiffFiles {a} {b}</code></td><td>Two files, no git needed <span class="note">new</span></td></tr>
     <tr><td><code>:DiffviewDiffDirs {a} {b}</code></td><td>Two directories, no git needed <span class="note">new</span></td></tr>
     <tr><td><code>:DiffviewMergeFiles {out} [{base}] {l} {r}</code></td><td>Merge files on disk, e.g. as git's external <code>mergetool</code> <span class="note">new</span></td></tr>
-    <tr><td><code>:DiffviewWorktreeOverview</code></td><td>List worktrees <span class="note">Enter, o, l and double-click refuse paths that could expand. For brackets open a file directly and use <kbd>&lt;leader&gt;gd</kbd>. For a variable warning use Git directly.</span></td></tr>
+    <tr><td><code>:DiffviewWorktreeOverview</code></td><td>List worktrees <span class="note">Enter, o, l and double-click refuse rows marked BLOCKED. For brackets open a file directly and use <kbd>&lt;leader&gt;gd</kbd>. For a variable warning use Git directly.</span></td></tr>
     <tr class="divider"><td colspan="2">File panel</td></tr>
     <tr><td><kbd class="red">w</kbd></td><td>Mark / unmark a file as reviewed (works on a visual range)</td></tr>
     <tr><td><kbd class="red">H</kbd></td><td>Hide / show the reviewed files</td></tr>
@@ -422,7 +422,7 @@
     <tr><td><kbd class="red">&lt;leader&gt;cb</kbd> <kbd class="red">&lt;leader&gt;ca</kbd></td><td>BASE guidance / keep all marker versions</td></tr>
     <tr><td><kbd class="red">dx</kbd></td><td>Delete the conflict region</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;cO</kbd> <kbd class="red">&lt;leader&gt;cT</kbd> <kbd class="red">&lt;leader&gt;cB</kbd> <kbd class="red">&lt;leader&gt;cA</kbd> · <kbd class="red">dX</kbd></td><td>Every conflict in the file (cB gives BASE guidance)</td></tr>
-    <tr><td><kbd class="red">&lt;leader&gt;cs</kbd></td><td>Pause for whole-file choices in a merge pane. Esc cancels. Ordinary editing keeps the parameter swap.</td></tr>
+    <tr><td><kbd class="red">&lt;leader&gt;cs</kbd></td><td>Pause for whole-file choices in a merge pane. Finish in the same pane or press Esc to cancel. Ordinary editing keeps the parameter swap.</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;cso</kbd> <kbd class="red">&lt;leader&gt;cst</kbd> <kbd class="red">&lt;leader&gt;csb</kbd></td><td>Replace the entire result with OURS / THEIRS / BASE <span class="note">Discards unsaved and cleanly merged edits in memory. Show the source pane first. BASE requires four panes.</span></td></tr>
     <tr><td colspan="2" class="note">These actions are local to merge views. Press <kbd>F1</kbd> to check the focused pane.
       The config replaces both BASE conflict actions with guidance to protect edits when conflict markers lack a BASE section.</td></tr>

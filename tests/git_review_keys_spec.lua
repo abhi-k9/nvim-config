@@ -70,6 +70,8 @@ describe("Git review keyboard input", function()
     eval(
       [[
       vim.o.lines, vim.o.columns = 48, 145
+      -- Exercise a non-first buffer. The keymap API returns its actual id.
+      vim.api.nvim_set_current_buf(vim.api.nvim_create_buf(true, false))
       vim.cmd.edit(...)
       api = vim.api
       source = api.nvim_get_current_tabpage()
@@ -139,6 +141,95 @@ describe("Git review keyboard input", function()
     )
   end
 
+  local function merge_draft()
+    open()
+    eval([[
+      assert(not local_map("cs") and not local_map("cso", "x"))
+      assert(vim.treesitter.get_parser(buf):parse()[1])
+      api.nvim_buf_set_lines(buf, -1, -1, false, { "-- unsaved draft" })
+      saved = content()
+    ]])
+    unchanged()
+  end
+
+  it("cancels a pending whole-file choice when the same buffer changes tabs", function()
+    merge_draft()
+    paused()
+    local tick = eval("return vim.b[buf].changedtick")
+    eval("api.nvim_set_current_tabpage(source); position()")
+    keys("o")
+    eventually([[return not popup("Replace entire file with OURS")]])
+    -- Allow replay of an incorrectly queued prefix to reach its timeout.
+    vim.wait(eval("return vim.o.timeoutlen") + 120, function()
+      return false
+    end)
+    assert.equals(tick, eval("return vim.b[buf].changedtick"))
+    assert.is_true(eval([[return vim.fn.mode() == "n" and not local_map("cso")
+      and vim.bo.modified and vim.deep_equal(saved,content())]]))
+    unchanged()
+  end)
+
+  it("does not replace an edit made while a side choice is pending", function()
+    merge_draft()
+    paused()
+    eval([[api.nvim_buf_set_lines(buf,-1,-1,false,{"-- newer edit"}); saved=content()]])
+    keys("t")
+    eventually([[return not popup("Replace entire file with OURS")]])
+    assert.is_true(eval("return vim.bo.modified and vim.deep_equal(saved, content())"))
+    unchanged()
+  end)
+
+  it("returns pre-existing local choices to the shared editing buffer", function()
+    eval([[
+      mine = function() vim.g.personal = true end
+      vim.keymap.set("n", "<leader>cso", mine, {buf=buf,desc="Personal action"})
+    ]])
+    merge_draft()
+    keys("g<C-x>")
+    eventually([[return require("diffview.lib").get_current_view().cur_layout.name == "diff4_mixed"
+      and api.nvim_get_current_buf() == buf and local_map("csb")]])
+    keys("gt")
+    eventually("return api.nvim_get_current_tabpage() == source")
+    local personal = [[return vim.fn.maparg("<leader>cso","n",false,true).callback == mine]]
+    assert.is_true(eval(personal))
+    keys("gt")
+    eventually([[return vim.t.git_review ~= nil and local_map("cso")
+      and vim.fn.maparg("<leader>cso","n",false,true).callback ~= mine]])
+    keys("<Space>gD")
+    eventually("return api.nvim_get_current_tabpage() == source")
+    assert.is_true(eval(personal))
+    keys("<Space>cso")
+    eventually("return vim.g.personal == true")
+    assert.is_true(eval("return vim.bo.modified and vim.deep_equal(saved, content())"))
+    unchanged()
+  end)
+
+  it("still accepts or cancels a delayed choice without which-key", function()
+    merge_draft()
+    eval([[
+      package.loaded["which-key"] = nil
+      package.preload["which-key"] = function() error("which-key unavailable") end
+    ]])
+    for _, key in ipairs({ "<Esc>", "o" }) do
+      keys("<Space>cs")
+      vim.wait(eval("return vim.o.timeoutlen") + 160, function()
+        return false
+      end)
+      assert.is_true(eval("return vim.deep_equal(saved,content())"))
+      keys(key)
+      if key == "o" then
+        eventually([[return #content() == 4 and vim.fn.mode() == "n"]])
+        assert.equals(
+          git("show", ":2:merge.lua"),
+          eval([[return table.concat(content(), "\n") .. "\n"]])
+        )
+      else
+        eventually([[return vim.fn.mode() == "n" and vim.deep_equal(saved, content())]])
+      end
+      unchanged()
+    end
+  end)
+
   it("loads real Visual line history on first use, then Normal whole-file history", function()
     assert.is_true(eval("return package.loaded.diffview == nil"))
     eval([[api.nvim_buf_set_lines(buf,-1,-1,false,{"-- unsaved draft"});saved=content()]])
@@ -169,15 +260,13 @@ describe("Git review keyboard input", function()
     eventually([[return vim.fn.getline(1) == "local sum = add(beta, alpha)"]])
     assert.is_true(eval("return package.loaded.diffview == nil"))
     unchanged()
-    keys("u")
+    eval("api.nvim_win_set_cursor(0, { 1, 23 })")
+    keys("<Space>cS")
+    eventually([[return vim.fn.getline(1) == "local sum = add(alpha, beta)"]])
+    unchanged()
+    keys("2u")
     eventually([[return not vim.bo.modified]])
-    open()
-    eval([[
-      assert(not local_map("cs") and not local_map("cso", "x"))
-      assert(vim.treesitter.get_parser(buf):parse()[1])
-      api.nvim_buf_set_lines(buf, -1, -1, false, { "-- unsaved draft" })
-      saved = content()
-    ]])
+    merge_draft()
     paused()
     keys("<Esc>")
     eventually([[return not popup("Replace entire file with OURS") and vim.fn.mode() == "n"]])
@@ -192,7 +281,7 @@ describe("Git review keyboard input", function()
       and api.nvim_get_current_buf() == buf and local_map("csb")]])
     for _, help in ipairs({ "<F1>", "g?" }) do
       keys(help)
-      eventually([[return popup("entire OURS") and popup("entire BASE")]])
+      eventually([[return popup("entire OURS") and popup("entire BASE") and popup("<leader>cso")]])
       keys("q")
       eventually([[return api.nvim_get_current_buf() == buf and not popup("entire OURS")]])
       assert.is_true(eval("return vim.deep_equal(saved, content())"))
@@ -218,7 +307,9 @@ describe("Git review keyboard input", function()
     keys("<Esc>gt")
     eventually([[return api.nvim_get_current_tabpage() == source and not local_map("cso")]])
     eval("position()")
-    keys("<Space>cs")
+    keys("<Space>c")
+    eventually([[return popup("Swap parameter forward") and not popup("Replace entire result")]])
+    keys("s")
     eventually([[return vim.fn.getline(1) == "local sum = add(beta, alpha)"]])
     unchanged()
     draft()

@@ -80,22 +80,25 @@ working tree. Check the headers. Use `<leader>gi` for that checkout's index
 and close each nested review to return to the list.
 
 **Literal worktree names.** The pinned overview can expand a name such as
-`tree [ab]` to a sibling called `tree a`. The configured Enter, `o`, `l` and
-double-click actions refuse ambiguous rows, including paths with brackets,
-wildcards, dollar signs or backticks. Safe rows still open normally. Press
+`tree [ab]` to a sibling called `tree a`. Look for **BLOCKED** beside each
+ambiguous path. Examples include brackets, wildcards, braces, dollar signs
+and backticks. Enter, `o`, `l` and double-click refuse those rows even while
+the status column is loading. Safe rows still open normally. Press
 `R` after changing worktrees. A custom binding that calls the plugin action
 directly bypasses this check.
 
 For a bracketed name, open a file in the intended checkout directly and
-use `<leader>gd`. Check `:pwd` and the pane labels before editing. The review
-uses a tab-local directory and leaves the original project's directory alone.
+use `<leader>gd` for a working tree diff. To compare branches, use
+`<leader>gm` and choose the base. Check `:pwd` and the pane labels before
+editing. Each review has its own tab-local directory.
 
 If the warning mentions an **environment variable**, use Git directly in
 the intended checkout. For example, run `git status` and `git diff` from a
 shell there. A whole path component like `$PROJECT` can be expanded even
 when the current file was opened literally. The host review shortcuts
-refuse that case when the variable is set. Raw Diffview commands still
-use the plugin's own path rules.
+refuse that case when the variable is set. Also use Git directly if the
+filename contains a line break or a literal backslash on POSIX. Raw
+Diffview commands still use the plugin's own path rules.
 
 `<leader>tg` opens LazyGit for committing, fetching or continuing a merge.
 A running process keeps its old directory. Check the repository before
@@ -130,7 +133,13 @@ worktrees, enable [per-project LazyGit](../configuration/debug-terminal-configur
 
 In a merge pane in Normal mode, press `<leader>cs` and pause to see the
 choices in which-key. The prefix leaves the result alone even after the
-mapping timeout. Press Esc to cancel or finish with one letter.
+mapping timeout. Press Esc to cancel or finish with one letter. You can
+also type the full shortcut without pausing. Without which-key a prompt
+waits for the same letter or Esc.
+
+Finish a pending choice in the same pane. If you switch windows or tabs,
+or the active buffer changes while the menu is open, the delayed choice
+is ignored. Return to LOCAL, check your edits and start the shortcut again.
 
 | Shortcut | Replace LOCAL with | Required layout |
 | --- | --- | --- |
@@ -145,8 +154,10 @@ the result before saving or staging. Use `u` immediately to undo a mistake.
 
 In an ordinary editing tab, including one displaying the same file,
 `<leader>cs` swaps the next parameter and `<leader>cS` swaps the previous
-one. A custom buffer-local mapping takes priority. Inspect it with
-`:verbose nmap <leader>cs`. The whole-file actions are Normal-mode only.
+one. A custom buffer-local `<leader>cs` takes priority. Inspect it with
+`:verbose nmap <leader>cs`. Diffview borrows the three longer shortcuts for
+the review and restores existing local bindings when it detaches. The
+whole-file actions are Normal-mode only.
 
 ## Compare files outside Git
 

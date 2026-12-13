@@ -57,6 +57,11 @@ return {
   event = "VeryLazy",
   opts = {
     icons = icon_options,
+    -- A static entry would override the guarded choices in expand().
+    filter = function(map)
+      local review = package.loaded["config.git_review"]
+      return not (review and review.is_side(map))
+    end,
     layout = { width = { min = 20, max = 36 } },
     replace = {
       desc = {
@@ -89,7 +94,10 @@ return {
             return "Swap parameter forward"
           end,
         },
-        { "^Replace the MERGED buffer with the entire (%u+) side$", "Replace entire file with %1" },
+        {
+          "^Replace the MERGED buffer with the entire (%u+) side.*$",
+          "Replace entire file with %1",
+        },
         { "^Choose the (%u+) version of a conflict for the whole file$", "All conflicts: %1" },
         { "^Choose the (%u+) version of a conflict$", "This conflict: %1" },
         { "^Choose all the versions of a conflict for the whole file$", "All conflicts: combine" },
@@ -108,6 +116,13 @@ return {
     spec = {
       { "<leader>b", group = "buffer" },
       { "<leader>c", group = "code" },
+      {
+        "<leader>cs",
+        expand = function()
+          local review = package.loaded["config.git_review"]
+          return review and review.side_choices() or {}
+        end,
+      },
       { "<leader>d", group = "debug" },
       { "<leader>f", group = "find" },
       { "<leader>F", group = "fzf-lua" },
