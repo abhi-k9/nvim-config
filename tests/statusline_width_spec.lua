@@ -6,6 +6,9 @@ describe("global statusline width", function()
     columns = vim.o.columns
     dir = vim.fn.tempname()
     vim.fn.mkdir(dir .. "/src", "p")
+    local git =
+      vim.system({ "git", "init", "-q", "-b", "feature/long-branch-for-a-crowded-bar", dir }):wait()
+    assert.equals(0, git.code, git.stderr)
     local path = dir .. "/src/sample.lua"
     vim.fn.writefile({ "local value = 0", "return value" }, path)
     api.nvim_cmd({ cmd = "edit", args = { path } }, {})
@@ -34,14 +37,32 @@ describe("global statusline width", function()
     return api.nvim_eval_statusline(format, { maxwidth = width }).str
   end
 
+  it("lets a crowded bar truncate Git details before the filename and file flags", function()
+    vim.bo[buf].readonly = true
+    vim.b.gitsigns_status_dict = { added = 1234, changed = 2345, removed = 3456 }
+    for _, width in ipairs({ 40, 56, 79, 80, 81, 99, 100, 120 }) do
+      local line = render(width)
+      assert.is_truthy(line:find("sample.lua [+][-]", 1, true), line)
+    end
+  end)
+
+  it("keeps a long Unicode directory valid when its bytes exceed the editor width", function()
+    local parent = "表" .. string.rep("é", 90)
+    api.nvim_buf_set_name(buf, dir .. "/" .. parent .. "/資料.lua")
+    local line = render(180)
+    assert.is_truthy(line:find("資料.lua [+]", 1, true), line)
+    assert.is_truthy(line:find("éééé", 1, true), line)
+  end)
+
   it("keeps the filename and modified flag visible and restores details after widening", function()
     for _, width in ipairs({ 56, 36 }) do
       local line = render(width)
       assert.is_truthy(line:find("sample.lua [+]", 1, true), line)
     end
-    local line = render(180)
+    local line = render(300)
     assert.is_truthy(line:find("src[/\\]sample%.lua %[%+%]"), line)
     assert.is_truthy(line:find("utf-8", 1, true), line)
+    assert.is_truthy(line:find("feature/long-branch", 1, true), line)
     assert.is_truthy(line:find("23", 1, true), line)
   end)
 end)

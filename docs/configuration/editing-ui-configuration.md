@@ -112,7 +112,9 @@ The global statusline uses the full editor width across splits. Below 80 columns
 it prioritizes the mode, filename, modified flag, macro recording and cursor
 position. Widen the editor to restore the relative path, Git and diagnostic
 counts, file details, LSP progress and position percentage. At 100 columns or
-more, click the enabled Scoper scope to open its panel.
+more, click the enabled Scoper scope to open its panel. When space runs out,
+Neovim clips Git details first, then diagnostics and the beginning of long
+paths. Look for `[+]` on modified files and `[-]` on read-only files.
 
 LSP progress follows the servers attached to the current buffer. A spinner
 beside a server name means work is in progress. A check mark or `done` means

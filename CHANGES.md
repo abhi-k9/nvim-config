@@ -29,6 +29,8 @@ that a later change undid is marked *(Reverted in …)* where it appears.
 - Below 80 editor columns, Lualine hides secondary details to make room
   for the filename and unsaved-change flag. Split widths alone do not
   trigger the compact layout.
+- On a crowded full bar, Git details now share the filename section and
+  clip first. Neovim handles long paths without splitting UTF-8 characters.
 
 ## 2026-12-13 — Folding shortcuts and previews
 

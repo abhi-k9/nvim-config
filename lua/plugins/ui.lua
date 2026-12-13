@@ -102,7 +102,10 @@ return {
         },
         sections = {
           lualine_a = { "mode" },
-          lualine_b = {
+          -- Lualine puts Neovim's truncation point before section C.
+          -- Let long branches give way before the filename and its flags.
+          lualine_b = {},
+          lualine_c = {
             { "branch", cond = full },
             {
               "diff",
@@ -115,8 +118,6 @@ return {
                 if g then return { added = g.added, modified = g.changed, removed = g.removed } end
               end,
             },
-          },
-          lualine_c = {
             { "diagnostics", symbols = icons.diagnostics, cond = full },
             {
               "filetype",
@@ -125,7 +126,9 @@ return {
               separator = "",
               padding = { left = 1, right = 0 },
             },
-            { "filename", path = 1, cond = full }, -- relative path
+            -- Neovim clips by display cells. Lualine's path shortener
+            -- slices each directory by byte and can split UTF-8 characters.
+            { "filename", path = 1, shorting_target = 0, cond = full },
             { "filename", path = 0, cond = compact },
           },
           lualine_x = {
