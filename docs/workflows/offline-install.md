@@ -69,10 +69,14 @@ or `python`.
    format), which `build` also prints.
 
    `build` runs the same check as step 2 and stops if it finds gaps or
-   can't run. With Git on PATH, it also stops if a plugin isn't checked out at its
-   `lazy-lock.json` commit (`:Lazy restore` fixes that). Without Git it warns and
-   cannot verify plugin commits; keep Git available on the build machine for
-   that check. It re-reads the finished archive with the installer's entry rules
+   can't run. With Git on PATH, it also checks each plugin against
+   `lazy-lock.json` and stops on staged or unstaged changes to tracked files.
+   Save local edits before running `:Lazy restore` and build from clean checkouts.
+   Untracked files such as compiled modules are included in the seed. Review
+   them before sharing it. Without Git, the builder warns and skips revision
+   and tracked-file checks.
+
+   It re-reads the finished archive with the installer's entry rules
    before publishing it. Platform/lockfile checks, free space and Python repair
    on the destination remain separate installation requirements.
 
@@ -80,7 +84,7 @@ or `python`.
    |--------|--------|
    | `--data-dir DIR` | Read another data folder than this config's `stdpath('data')` |
    | `--only lazy,site` | Pack only some parts (`lazy`, `mason`, `site`) |
-   | `--allow-mismatch` | Allow reported completeness gaps or plugin-commit differences (warns); missing locked plugin directories still fail |
+   | `--allow-mismatch` | Warn and continue on completeness gaps, revision mismatches or tracked plugin edits. Missing locked plugin directories still fail |
    | `--no-check` | Skip the Neovim-based completeness check |
 
 Copy the config zip, the seed **and its `.sha256` file** to the offline

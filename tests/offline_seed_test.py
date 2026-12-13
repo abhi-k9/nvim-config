@@ -569,6 +569,52 @@ sys.exit(1 if mode == "error" else 0)
 """
 
 
+@unittest.skipUnless(shutil.which("git"), "requires Git")
+class PluginRevisions(Base):
+    def setUp(self):
+        super().setUp()
+        self.plugin = self.data / "lazy" / "test-plugin"
+        self.plugin.mkdir(parents=True)
+        self.git("init", "-q")
+        self.source = self.plugin / "init.lua"
+        self.source.write_text("return 1\n")
+        self.git("add", "init.lua")
+        self.git("-c", "user.name=Seed", "-c", "user.email=seed@example.org",
+                 "commit", "--no-gpg-sign", "-qm", "fixture")
+        self.lock = {"test-plugin": {"commit": self.git("rev-parse", "HEAD")}}
+
+    def git(self, *args):
+        return subprocess.check_output(["git", "-C", str(self.plugin), *args], text=True).strip()
+
+    def test_tracked_edits_at_locked_head_require_an_explicit_override(self):
+        # Native builds add files without changing the plugin's tracked source.
+        (self.plugin / "build.so").write_bytes(b"generated")
+        S.collect(self.data, ["lazy"], self.lock, False)
+        self.source.write_text("return 2\n")
+        for state in ("unstaged", "staged"):
+            if state == "staged":
+                self.git("add", "init.lua")
+            with self.subTest(state=state):
+                with self.assertRaisesRegex(SystemExit, "test-plugin .*tracked changes"):
+                    S.collect(self.data, ["lazy"], self.lock, False)
+                with redirect_stderr(io.StringIO()) as warnings_out:
+                    S.collect(self.data, ["lazy"], self.lock, True)
+                self.assertIn("tracked changes", warnings_out.getvalue())
+
+    def test_other_revisions_and_failed_inspections_are_not_clean(self):
+        head = self.lock["test-plugin"]["commit"]
+        self.assertIn(head, S.plugin_problem(self.plugin, "0" * 40))
+        with mock.patch.object(S, "git", return_value=""):
+            self.assertIn("cannot verify", S.plugin_problem(self.plugin, head))
+
+    def test_plugin_directory_cannot_borrow_its_parent_revision(self):
+        # Place the locked name inside another Git checkout.
+        nested = self.plugin / "lazy" / "test-plugin"
+        nested.mkdir(parents=True)
+        with self.assertRaisesRegex(SystemExit, "test-plugin .*checkout"):
+            S.collect(self.plugin, ["lazy"], self.lock, False)
+
+
 class CompletenessCheck(Base):
     def setUp(self):
         super().setUp()

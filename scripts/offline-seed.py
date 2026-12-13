@@ -204,6 +204,26 @@ def cmd_check(args):
     return 0
 
 
+def plugin_problem(path, expected):
+    # Git otherwise walks up to the data directory's own repository. Check
+    # the index and worktree together since the seed copies files, not HEAD.
+    if not (path / ".git").exists():
+        return "missing Git checkout"
+    status = git("--no-optional-locks", "-C", str(path), "status", "--porcelain=v2",
+                 "--branch", "--untracked-files=no")
+    if not status:
+        return "cannot verify Git checkout"
+    lines = status.splitlines()
+    head = next((line.split()[-1] for line in lines if line.startswith("# branch.oid ")), None)
+    if head != expected:
+        return f"have {head or '?'}, lockfile {expected}"
+    # Native builds leave untracked artifacts. Only tracked edits indicate
+    # that the locked plugin sources would differ on the offline machine.
+    if any(line.startswith(("1 ", "2 ", "u ")) for line in lines):
+        return "tracked changes at the locked commit"
+    return None
+
+
 def collect(data_dir, parts, lock, allow_mismatch):
     paths, summary, mismatches = [], [], []
     if "lazy" in parts:
@@ -215,9 +235,9 @@ def collect(data_dir, parts, lock, allow_mismatch):
                 missing.append(name)
                 continue
             if have_git:
-                head = git("-C", str(d), "rev-parse", "HEAD")
-                if head != lock[name]["commit"]:
-                    mismatches.append(f"{name} (have {head or '?'}, lockfile {lock[name]['commit']})")
+                problem = plugin_problem(d, lock[name]["commit"])
+                if problem:
+                    mismatches.append(f"{name} ({problem})")
             paths.append(Path("lazy") / name)
         if missing:
             fail("not installed: " + ", ".join(missing) + ". Install the missing locked plugins and run :Lazy restore first.")
@@ -226,7 +246,7 @@ def collect(data_dir, parts, lock, allow_mismatch):
         if mismatches:
             msg = "checkout differs from lazy-lock.json:\n  " + "\n  ".join(mismatches)
             if not allow_mismatch:
-                fail(msg + "\nRun :Lazy restore (or :Lazy sync and keep the new lockfile), or pass --allow-mismatch.")
+                fail(msg + "\nSave any local plugin edits before :Lazy restore, or pass --allow-mismatch.")
             warn(msg)
         summary.append(f"{len(lock)} plugins")
     mason_pkgs = []
@@ -1170,7 +1190,7 @@ def main():
     b.add_argument("--out-dir", default=".", help="where the archive goes (default: current dir)")
     b.add_argument("--only", help="comma list of lazy,mason,site (default: all)")
     b.add_argument("--allow-mismatch", action="store_true",
-                   help="allow reported completeness gaps or plugin-commit differences")
+                   help="allow reported gaps, plugin-commit differences or tracked plugin edits")
     b.add_argument("--no-check", action="store_true", help="skip the Neovim plugin/Mason/parser completeness check")
     b.set_defaults(func=cmd_build)
 
