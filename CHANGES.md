@@ -6,6 +6,25 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Session restore and compact menus
+
+### Fixed
+
+- Saved Git reviews load Diffview+ when the first virtual pane appears.
+  Diff panes with a window bar no longer get a duplicate floating label.
+- Short fzf selection menus leave room for a single choice, including
+  the only running shell. Guide and workspace footers retain the close
+  shortcut on narrow screens.
+- Session filetype recovery now scans the buffer list once per restore.
+  A 1,000-buffer fixture visited 1,000 entries instead of 1,000,000.
+- Explorer tests send simulated scope changes only to the explorer,
+  preventing unrelated clangd callbacks from running against a test double.
+
+### Docs
+
+- Updated the plugin cheatsheet and upgrade checks. Documented the
+  Diffview+ companion file and the extra tab possible for shared files.
+
 ## 2026-12-13 — Project terminal picker and reliable shell management
 
 ### Fixed

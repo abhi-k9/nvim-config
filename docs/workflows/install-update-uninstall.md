@@ -222,8 +222,11 @@ normally follow, run `git pull --ff-only`. If Git reports a lockfile conflict,
 use the [lockfile recovery steps](#pull-blocked-by-local-lockfile-changes).
 
 Start Neovim, run `:Lazy restore`, wait for it to finish, then restart. This
-uses the plugin revisions shipped with the configuration you pulled. The
-following workflow is for deliberately choosing and publishing newer revisions.
+uses the plugin revisions shipped with the configuration you pulled.
+After restarting, try `<leader>bs` to choose a buffer, `:ScopeList!` to
+inspect tab membership in tab-local mode and `:TermManage` to manage
+existing shells. If a command is missing, check the corresponding plugin
+in `:Lazy` before changing your mappings.
 
 When upgrading from bundled Scoper, Lazy installs `abhi-k9/scoper-lua`.
 Keep the same project root and Neovim profile. Existing scopes and build
@@ -354,6 +357,7 @@ or Scoper commit in `lua/plugins/scoper.lua` together with its entry in
 
 | Dependency | Contract to verify before switching source or removing a workaround |
 |---|---|
+| Scope fork | Check `:ScopeList!` with a shared file and a modified draft. Verify the [session adapter](../configuration/search-session-configuration.md#sessions-and-global-buffers) restores hidden files and leaves global-buffer mode alone. |
 | Bufferline fork | Check numeric labels against jump targets after pinning, `is_pinned(bufnr)`, diagnostic caching, and compact rendering. Restore a session with hidden buffers, a custom order and a pinned filename containing a comma. [Migration and rollback](../configuration/editing-ui-configuration.md#migrating-saved-pins) |
 | Plenary fork | Run `make test` to exercise the host and its runner. |
 | scoper-lua | Run `make test` and `make test-scoper`. Check scoped search, build selection and clangd reloads. |
@@ -361,8 +365,8 @@ or Scoper commit in `lua/plugins/scoper.lua` together with its entry in
 | DAP UI fork | Verify repeated open/close, immediate reopen after a control-buffer wipe and floating-window cleanup. Test the separate fixed-width guard independently. [Lifecycle checks](../configuration/debug-terminal-configuration.md#dap-ui-fork-and-toolbar-lifecycle) |
 | DAP virtual text fork | Check current-frame inline values and the optional all-frames mode. Deliver a delayed variables response after switching sessions and verify the focused session’s values stay visible. |
 | Persistent breakpoints fork | Before switching, verify that the candidate reads existing project stores, preserves all breakpoint fields, rejects stale writes, exports pending edits with `:PBExport`, and reports failed clears. Back up the stores before a trial. [Storage and recovery](breakpoint-persistence.md) |
-| Toggleterm fork | Open horizontal and vertical terminals from a focused popup, reopen a numbered shell after changing project, and verify that closing a terminal tab tolerates an already closed window. |
-| Diffview+ | Check working-copy pinning, worktree overview, selected-line history and help in merge layouts before changing providers. |
+| Toggleterm fork | Start `:3TermFocus` from a one-line buffer before loading Toggleterm. Check `<leader>tp` in a linked worktree, `<leader>tm` with one shell, and [terminal lifecycle tests](../development/testing.md#checking-terminal-integration). |
+| Diffview+ | Check working-copy pinning, worktree overview, selected-line history and merge help. Reopen a saved review in a fresh editor and verify the index pane contains the staged text. |
 | Trouble fork | Run the Trouble lifecycle spec. Check that a single reference stays visible, closing the source window allows reopening the panel, and a late result leaves the reopened list intact. |
 | Neo-tree | The optional Scoper filter wraps the renderer’s `show_nodes`. Replace the wrapper when a supported filter hook can preserve mixed directories, nested files and toggle restoration. Run the Scoper explorer spec against the candidate. |
 

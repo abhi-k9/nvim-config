@@ -104,8 +104,10 @@ worktrees, enable [per-project LazyGit](../configuration/debug-terminal-configur
    conflict markers contain no BASE text.
 4. Uppercase `cO`, `cT`, `cA` after the leader and `dX` affect **every
    conflict**. `<leader>cso`, `<leader>cst` and `<leader>csb` replace the
-   **entire file**, including cleanly merged edits. For a modify/delete
-   conflict, decide explicitly whether to keep or remove the file.
+   **entire file**, including cleanly merged edits. Check F1 before using
+   them. The shorter `<leader>cs` swaps parameters when Tree-sitter
+   text objects are active, so pausing after `s` can run an edit.
+   For a modify/delete conflict, explicitly choose whether to keep the file.
 5. Inspect LOCAL, save it when ready and verify the diff. Stage the reviewed
    result explicitly in LazyGit or Git. Check the staged diff before you
    commit or continue the interrupted operation. A marker count of zero
