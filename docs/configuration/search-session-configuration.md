@@ -443,10 +443,12 @@ or restore when it detects a second session in that slot. See
 [session files and recovery](../workflows/state-files.md#sessions) for
 resolving a conflict or recovering after a crash.
 
-If a session save fails after closing debugger panels, fix the reported save
-error and use `<leader>du` to reopen the panels. Auto-session runs the layout
-restore hook after a successful write. A failed mid-session save can leave
-the panels closed while the debuggee continues running.
+A manual save temporarily closes debugger panels without stopping the
+debuggee. On success, failure or a late autosave veto, the visible layouts
+return to their original tabs and focus returns to the editor or panel you
+were using. This includes panels left open after debugging. Hidden layouts
+stay hidden. Recovery stops if another debug session takes over or Neovim
+is shutting down.
 
 `sessions.auto_save` and `auto_restore` default to `true`. Set both to `false`
 for manual sessions. Use JSON booleans without quotes. A string such as
@@ -483,7 +485,10 @@ Detaching restores only functions the host still owns. `config.session_store`
 keeps the backend's naming, pre-save veto and hook order. `config.session_script`
 checks paths and publishes the file. `SessionWritePost` and post-save hooks
 see the final path after a successful write. A failed script write triggers
-neither hook. The restore guard rejects empty scripts and generated sessions
+neither hook. The panel cleanup has a separate recovery path. The command
+and picker share a file-level deletion guard that checks the selected script
+again after pre-delete hooks. If another editor replaced it, review the new
+layout before retrying. The restore guard rejects empty scripts and generated sessions
 missing their closing command before closing windows. Automatic restore still
 uses the backend's pre-restore hook for policy. Explicit saves retain debugger and explorer cleanup and scope
 serialization.

@@ -6,6 +6,26 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Session companions and debugger recovery
+
+### Fixed
+
+- Saving an ordinary layout or deleting a session retires its Diffview+
+  review without loading the plugin. Delayed hooks and an older editor
+  exiting can no longer replace a newer editor's saved review.
+- Command and picker deletion keep the extra commands, optional ShaDa
+  and review when the main script cannot be removed. Deletion stops if
+  another editor replaces the script during a pre-delete hook. An explicit
+  name can no longer delete another layout's extra commands.
+- A failed save restores visible debugger layouts to their original tabs
+  and returns focus without ending the debug session or opening hidden
+  panels. Shutdown skips panel recovery.
+
+### Docs
+
+- Documented session lock recovery, companion ownership and the pinned
+  plugin checks for failed writes and concurrent editors.
+
 ## 2026-12-13 — Session restore and compact menus
 
 ### Fixed
