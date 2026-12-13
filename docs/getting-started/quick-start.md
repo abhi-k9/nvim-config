@@ -112,7 +112,14 @@ at a time. Choose an unused name and substitute your own source directory.
 `src/generated/` should be absent. The usual `<leader>ff` and `<leader>fg`
 still follow your ordinary search settings.
 
-Use `:ScoperShow` to review the rules. `:ScoperUse render` returns to this
+Press `<leader>wp` for `:ScoperShow`. Read the current file decision first.
+Press `s` to switch scopes, `a` to add paths, `d` to remove includes or
+`e` to exclude. Press `f` to find files, `g` to grep or `q` to close.
+Use `:ScoperExplain src/generated/viewport.cpp` to check another path.
+The statusline shows the enabled scope on screens at least 100 columns
+wide. Click the label to reopen the panel.
+
+`:ScoperUse render` returns to this
 scope later. To stop filtering, toggle it off. The rules stay saved, and
 clangd uses the full selected database with the default settings.
 
