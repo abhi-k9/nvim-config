@@ -43,6 +43,55 @@ local function shutdown()
   vim.cmd("qall!")
 end
 
+if phase == "review-error" or phase == "native" then
+  vim.cmd.edit("b.txt")
+  vim.cmd.DiffviewOpen()
+  assert(vim.wait(4000, review_ready))
+  if phase == "native" then
+    vim.cmd("mksession! .git/native.vim")
+    assert(vim.fn.getfsize(".git/native.vim.diffview.json") > 0)
+    assert(not vim.uv.fs_stat(path))
+    return
+  end
+
+  local review = path .. ".diffview.json"
+  local rename, attempts = vim.uv.fs_rename, 0
+  local results = {}
+  table.insert(config.save_complete_cmds, function(result)
+    results[#results + 1] = result
+  end)
+  local function fail_rename(from, to)
+    if to == review then
+      attempts = attempts + 1
+      return nil, "injected review rename failure"
+    end
+    return rename(from, to)
+  end
+  for attempt = 1, 2 do
+    local before = vim.uv.fs_lstat(review) and vim.fn.readfile(review, "b")
+    vim.uv.fs_rename = fail_rename -- luacheck: ignore 122
+    assert(session.save_session("Review") == false, "reported success after a failed review rename")
+    vim.uv.fs_rename = rename -- luacheck: ignore 122
+    assert(attempts == attempt and vim.fn.filereadable(path) == 1)
+    assert(#results == 2 * attempt - 1)
+    local result = results[#results]
+    assert(not result.success and result.published and result.reason == "error")
+    assert(result.error:find("Diffview", 1, true))
+    if before then
+      assert(vim.deep_equal(before, vim.fn.readfile(review, "b")))
+    else
+      assert(not vim.uv.fs_lstat(review))
+    end
+    assert(session.save_session("Review") and vim.fn.getfsize(review) > 0)
+    assert(#results == 2 * attempt and results[#results].success)
+  end
+  local tmp = review .. ".tmp"
+  assert(vim.fn.writefile({ "other writer" }, tmp) == 0)
+  assert(not session.save_session("Review"))
+  assert(vim.deep_equal({ "other writer" }, vim.fn.readfile(tmp)))
+  return
+end
+
 if phase == "delete" or phase == "delete-file" then
   local function delete_session()
     if phase == "delete-file" then return session.delete_session_file(path) end
@@ -60,7 +109,7 @@ if phase == "delete" or phase == "delete-file" then
   assert(vim.wait(4000, review_ready))
   assert(session.save_session("Review"))
   local review = path .. ".diffview.json"
-  local before, pre, post = {}, 0, 0
+  local before, pre, post, removed = {}, 0, 0, false
   for _, file in ipairs({ path, config.root_dir .. "Reviewx.vim", path .. ".shada", review }) do
     assert(vim.fn.getfsize(file) > 0, file)
     before[file] = vim.fn.readfile(file, "b")
@@ -74,7 +123,7 @@ if phase == "delete" or phase == "delete-file" then
   config.post_delete_cmds = {
     function()
       post = post + 1
-      assert(not vim.uv.fs_lstat(review), "review still present at post-delete")
+      removed = not vim.uv.fs_lstat(review)
     end,
   }
   local delete, attempts = vim.fn.delete, 0
@@ -92,7 +141,7 @@ if phase == "delete" or phase == "delete-file" then
     assert(vim.deep_equal(bytes, vim.fn.readfile(file, "b")), file)
   end
   assert(delete_session() == true)
-  assert(pre == 2 and post == 1 and attempts == 2)
+  assert(pre == 2 and post == 1 and attempts == 2 and removed)
   assert(vim.v.this_session == "" and not config.auto_save)
   for file in pairs(before) do
     assert(not vim.uv.fs_lstat(file), file)

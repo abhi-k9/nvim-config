@@ -126,6 +126,16 @@ describe("Diffview+ Git reviews", function()
     )
   end
 
+  it("reports review write failures after publication and allows a retry", function()
+    write("a.txt", "working copy")
+    child("review-error")
+  end)
+
+  it("leaves native mksession review writes outside managed saves", function()
+    write("a.txt", "working copy")
+    child("native")
+  end)
+
   it("restores a working review in a fresh editor without a spare tab", function()
     write("a.txt", "working copy")
     child("save")
