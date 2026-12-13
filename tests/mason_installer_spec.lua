@@ -28,21 +28,120 @@ if arg and arg[1] == "offline-registry" then
       source = { id = "pkg:generic/" .. name .. "@" .. version, build = { run = "echo installed" } },
     }
   end
+  local function install(seed)
+    require("mason").setup({
+      install_root_dir = root .. "/mason",
+      registries = { "lua:test-registry" },
+      registry_cache = { duration = -1 }, -- force refresh without a wall-clock sleep
+    })
+    local registry = require("mason-registry")
+    local installer = require("mason-tool-installer")
+    installer.setup({ ensure_installed = seed, run_on_start = false, sync_timeout = 20000 })
+    assert(installer.check_install(false, true))
+    assert(#registry.get_installed_package_names() == #seed)
+    return registry, installer
+  end
+
+  if scenario ~= "cleanup" and scenario ~= "update" then
+    local intent = require("config.tool_intent")
+    local spec = require("plugins.formatting")[2]
+    local servers = require("plugins.lsp")[2].opts.ensure_installed
+    local packages = spec.opts.ensure_installed
+    local all = vim.tbl_keys(intent.packages(servers, packages))
+    assert(#servers == 13 and #all == 22)
+    local seed = {}
+    for _, name in ipairs(all) do
+      publish(name, "1.0.0")
+      if scenario ~= "missing" or name ~= "debugpy" and name ~= "clang-format" then
+        table.insert(seed, name)
+      end
+    end
+    publish("unrelated", "1.0.0")
+    local registry, installer = install(seed)
+    if scenario == "pins" then packages = { "debugpy@1.0.0" } end
+    if scenario == "limited" then packages = { "debugpy", "stylua" } end
+    intent.resolved = function()
+      return { servers = servers, packages = packages }
+    end
+    local probes, system, executable = 0, vim.system, vim.fn.executable
+    -- Keep builds real. Control only prerequisite availability in CI.
+    if scenario ~= "bench" then
+      vim.fn.executable = function(bin)
+        if scenario == "limited" and (bin == "python3" or bin == "python") then return 0 end
+        if bin == "curl" or bin == "python3" or bin == "unzip" then return 1 end
+        return executable(bin)
+      end
+    end
+    vim.system = function(cmd, ...)
+      if cmd[3] and cmd[3]:find("ensurepip", 1, true) then
+        probes = probes + 1
+        if scenario ~= "bench" then
+          return {
+            wait = function()
+              return { code = 0 }
+            end,
+          }
+        end
+      end
+      return system(cmd, ...)
+    end
+    local t0 = vim.uv.hrtime()
+    spec.opts.ensure_installed = packages
+    spec.config(nil, spec.opts)
+    local t1 = vim.uv.hrtime()
+    assert(installer.check_install(nil, true))
+    local t2 = vim.uv.hrtime()
+    assert(installer.check_install(true, true))
+    local t3 = vim.uv.hrtime()
+    if scenario == "limited" then
+      publish("debugpy", "2.0.0")
+      publish("stylua", "2.0.0")
+      assert(installer.check_install(true, true))
+      assert(registry.get_package("debugpy"):get_installed_version() == "1.0.0")
+      assert(registry.get_package("stylua"):get_installed_version() == "2.0.0")
+      assert(probes == 0)
+      print("installer verified")
+      return
+    end
+    if scenario == "bench" then
+      print(vim.json.encode({
+        setup = (t1 - t0) / 1e6,
+        first = (t2 - t1) / 1e6,
+        update = (t3 - t2) / 1e6,
+        probes = probes,
+      }))
+      return
+    end
+    assert(probes == (scenario == "missing" and 1 or 0), "unexpected Python probes: " .. probes)
+    assert(#registry.get_installed_package_names() == 22)
+    if scenario == "pins" then
+      spec.opts.ensure_installed = { "debugpy@2.0.0" }
+      spec.config(nil, spec.opts)
+      assert(installer.check_install(false, true))
+      assert(probes == 1 and registry.get_package("debugpy"):get_installed_version() == "2.0.0")
+    else
+      assert(vim.deep_equal({}, installer.clean({ dry_run = true })))
+      installer.register({ "unrelated" })
+      assert(installer.check_install(false, true))
+      spec.config(nil, spec.opts)
+      assert(vim.deep_equal({ "unrelated" }, installer.clean({ dry_run = true })))
+      installer.clean()
+      assert(vim.wait(5000, function()
+        return not registry.is_installed("unrelated")
+      end))
+      for _, name in ipairs(all) do
+        assert(registry.is_installed(name), name)
+      end
+    end
+    print("installer verified")
+    return
+  end
   local tools = { "debugpy", "lua-language-server", "unrelated" }
   for _, name in ipairs(tools) do
     publish(name, "1.0.0")
   end
   publish("ruff", "1.0.0") -- declared server, deliberately absent on disk
-  require("mason").setup({
-    install_root_dir = root .. "/mason",
-    registries = { "lua:test-registry" },
-    registry_cache = { duration = -1 }, -- force refresh without a wall-clock sleep
-  })
-  local registry = require("mason-registry")
-  local installer = require("mason-tool-installer")
-  installer.setup({ ensure_installed = tools, run_on_start = false, sync_timeout = 10000 })
-  assert(installer.check_install(false, true))
-  assert(#registry.get_installed_package_names() == #tools)
+  local registry, installer = install(tools)
 
   -- Resolve the real specs without enabling the LSP bridge. Synthetic builds
   -- need no network, unzip or Python.
@@ -110,6 +209,22 @@ describe("Mason tool installer", function()
     assert.equals(0, result.code, output)
     assert.matches("installer verified", output)
   end
+
+  it("skips Python for 22 current tools and protects all 13 servers", function()
+    verify("current")
+  end)
+
+  it("shares one Python probe across two pending installations", function()
+    verify("missing")
+  end)
+
+  it("updates unrelated packages while Python is unavailable", function()
+    verify("limited")
+  end)
+
+  it("checks Python only when an exact pin needs installation", function()
+    verify("pins")
+  end)
 
   it("protects the server owner's packages in preview and cleanup", function()
     verify("cleanup")

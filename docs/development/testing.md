@@ -548,7 +548,18 @@ exercise controlled tasks instead of competing for shared build directories.
 
 `tests/mason_installer_spec.lua` uses isolated child editors with a local
 Lua registry and disposable receipts. It tests a release published between
-checks, server ownership and cleanup of an unrelated tool. Never run an
+checks, all 22 default packages, the 13 server protections, Python launch
+counts and cleanup of an unrelated tool. For a local provisioning sample,
+set `P` to the disposable Lazy plugin root and run
+
+```sh
+nvim --headless --noplugin -u NONE -i NONE -l tests/mason_installer_spec.lua offline-registry bench "$P/mason.nvim" "$P/mason-tool-installer.nvim"
+```
+
+The last JSON line gives setup, first startup-policy check and explicit update
+in milliseconds plus Python launches. Receipt creation precedes timing. The
+check models the work deferred from VimEnter. It excludes the UI and network.
+Never run an
 uninstall test against a personal Mason directory. `tests/neogen_spec.lua`
 exercises the actual `<leader>cd` mapping with Neovim's bundled Lua parser.
 

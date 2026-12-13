@@ -293,28 +293,15 @@ describe("optional tool prerequisites", function()
     assert.is_true(ok, tostring(err))
   end)
 
-  it("skips Python probes for matching pins and checks unpinned tools before refresh", function()
-    local registry, installer =
-      package.loaded["mason-registry"], package.loaded["mason-tool-installer"]
-    local installed, observed, probes = "1", nil, 0
-    package.loaded["mason-registry"] = {
-      get_package = function()
-        return {
-          is_installed = function()
-            return installed ~= nil
-          end,
-          get_installed_version = function()
-            return installed
-          end,
-        }
-      end,
-    }
+  it("keeps the prerequisite gate on an older installer before Lazy restore", function()
+    local installer = package.loaded["mason-tool-installer"]
+    local observed, probes = nil, 0
     package.loaded["mason-tool-installer"] = {
       setup = function(opts)
         observed = opts
       end,
     }
-    available = { curl = true, unzip = true, python3 = true }
+    available = { curl = true, python3 = true }
     vim.system = function()
       probes = probes + 1
       return {
@@ -325,33 +312,17 @@ describe("optional tool prerequisites", function()
     end
     local ok, err = pcall(function()
       local spec = dofile("lua/plugins/formatting.lua")[2]
-      spec.opts.ensure_installed = { "stylua", "debugpy", "clang-format@1" }
+      spec.opts.ensure_installed = { "debugpy", "clang-format@1" }
       spec.config(nil, spec.opts)
       assert.is_true(observed.run_on_start)
       assert.equals(0, probes)
-      local debugpy, formatter = observed.ensure_installed[2], observed.ensure_installed[3]
-      assert.is_false(formatter.condition())
-      assert.equals(0, probes)
-      assert.is_false(debugpy.condition()) -- explicit update needs Python
+      for _, entry in ipairs(observed.ensure_installed) do
+        assert.is_nil(entry.install_condition)
+        assert.is_false(entry.condition())
+      end
       assert.equals(1, probes)
-      installed = nil
-      assert.is_false(formatter.condition()) -- fresh install uses the cached probe
-      available.python = true
-      vim.fn.exepath = function(bin)
-        return "/bin/" .. bin
-      end
-      vim.system = function()
-        return {
-          wait = function()
-            return { code = 0 }
-          end,
-        }
-      end
-      assert.is_true(formatter.condition())
-      installed = "2"
-      assert.is_true(formatter.condition()) -- install requested pin
     end)
-    package.loaded["mason-registry"], package.loaded["mason-tool-installer"] = registry, installer
+    package.loaded["mason-tool-installer"] = installer
     assert.is_true(ok, tostring(err))
   end)
 

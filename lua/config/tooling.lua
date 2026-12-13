@@ -311,20 +311,6 @@ function M.install_supported(package, probe)
   return M.record("Mason install: " .. package, missing)
 end
 
--- Conditions run BEFORE registry refresh. Only a matching explicit pin
--- is enough to skip a Python probe. Comparing to a cached "latest" here
--- would silently exclude an unpinned package from :MasonToolsUpdate.
-function M.installer_needs_check(package, pin, location)
-  if pin and pypi[package] then
-    local ok, current = pcall(function()
-      local pkg = require("mason-registry").get_package(package)
-      return pkg:is_installed(location) and pkg:get_installed_version(location) == pin
-    end)
-    if ok and current then return false end
-  end
-  return M.install_supported(package)
-end
-
 function M.configure_servers(opts)
   opts = vim.deepcopy(opts)
   local intent = require("config.tool_intent")

@@ -235,7 +235,14 @@ required. No third-party discovery implementation is patched.
 PyPI installer independently resolves canonical `python`/`python3` names on PATH;
 an arbitrary custom interpreter path does not override that interface. The
 installer readiness gate checks the same PATH candidates and venv/ensurepip
-with a bounded subprocess. A working Store-installed Python is accepted; the
+with a bounded subprocess. The installer evaluates `condition` before registry
+refresh. It calls `install_condition(name)` only for pending work, so current
+packages need no Python process. A custom readiness callback must also pass
+the host prerequisite checks. Health still checks requested tools explicitly.
+Until `:Lazy restore mason-tool-installer.nvim` and a restart, an older
+checkout checks prerequisites earlier and may still launch Python.
+
+A working Store-installed Python is accepted; the
 uninstalled App Installer shortcut fails the probe without opening the Store.
 Add the intended Python installation to PATH
 for Mason; use `debug.python` for the debugger's literal custom interpreter.
