@@ -138,10 +138,28 @@ function M.show_sides()
   end
 end
 
+-- The adapter normalizes separators even on POSIX. A literal backslash
+-- there cannot be recovered by quoting the -C argument.
+local function unsupported(path)
+  return path:find("[\r\n]") or (vim.fn.has("win32") == 0 and path:find("\\", 1, true))
+end
+
 -- The pinned overview passes an unescaped -C value through expand(). Never
 -- call expand() to test an untrusted name, particularly one with backticks.
 local function ambiguous(path)
-  return path:find("[%*%?%[$`{\r\n]") or (vim.fn.has("win32") == 0 and path:find("\\", 1, true))
+  return path:find("[%*%?%[$`{]") or unsupported(path)
+end
+
+-- See :help diffview-worktree-overview-hooks. The column is advisory:
+-- activation must be guarded even while providers are still running.
+local registered
+function M.overview_opened()
+  local overview = require("diffview.scene.views.worktree_overview.worktree_overview_view")
+  if registered == overview then return end
+  overview.register_status_provider(function(entry, done)
+    done(not entry.is_bare and ambiguous(entry.path) and "BLOCKED" or nil)
+  end)
+  registered = overview
 end
 
 -- Even a path obtained from the current buffer can be re-expanded by
@@ -157,6 +175,13 @@ local function env_component(path)
 end
 
 local function path_warning(path)
+  if unsupported(path) then
+    return warn(
+      "Diffview cannot preserve this filename literally: "
+        .. path
+        .. ". Use Git directly in the intended checkout."
+    )
+  end
   if env_component(path) then
     return warn(
       "Diffview may expand an environment variable in "
@@ -164,7 +189,11 @@ local function path_warning(path)
         .. ". Use Git directly in the intended checkout."
     )
   end
-  warn("Worktree path may expand: " .. path .. ". Open a file there and use <leader>gd instead.")
+  warn(
+    "Worktree path may expand: "
+      .. path
+      .. ". For a working tree diff, open a file there and use <leader>gd."
+  )
 end
 
 function M.worktrees(view, entries)
@@ -215,7 +244,7 @@ end
 
 local function safe_source(path)
   path = path or current_file() or git_separators(vim.fn.getcwd())
-  if env_component(path) then
+  if unsupported(path) or env_component(path) then
     path_warning(path)
     return false
   end
@@ -279,7 +308,6 @@ function M.history(pin_local, selection)
   local args = pin_local and { "--pin-local" } or {}
   local range
   local special = path:find("[%*%?%[]") or path:find("/:", 1, true)
-  if path:find("[\r\n\\]") then return unsafe_path() end
   if special then
     -- Only use Git magic when the file belongs to a Git checkout. Other
     -- adapters have different path grammars. -L uses a filename directly.

@@ -57,9 +57,12 @@ describe("exact current-file history mappings", function()
       return
     end
     vim.api.nvim_buf_set_name(buffer, root .. "/back\\slash.lua")
-    vim.cmd.normal(vim.g.mapleader .. "gh")
+    for _, key in ipairs({ "gh", "gl", "gd", "gi", "gw", "gH", "gm", "gf" }) do
+      vim.cmd.normal(vim.g.mapleader .. key)
+      assert.is_truthy(notices[#notices]:find("Use Git directly", 1, true), key)
+    end
     assert.same({}, calls)
-    assert.equals(1, #notices)
+    assert.equals(8, #notices)
   end)
 
   it("passes the active visual line range for an ordinary filename", function()
