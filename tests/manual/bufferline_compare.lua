@@ -63,7 +63,7 @@ local setup_ms = (vim.uv.hrtime() - started) / 1e6
 local buffers = {}
 local root = vim.fn.tempname()
 for i = 1, 100 do
-  local b = vim.api.nvim_create_buf(true, false)
+  local b = i == 1 and vim.api.nvim_get_current_buf() or vim.api.nvim_create_buf(true, false)
   vim.api.nvim_buf_set_name(b, root .. "/file_" .. i .. ".txt")
   buffers[#buffers + 1] = b
 end
@@ -80,11 +80,15 @@ end
 local diagnostics = vim.diagnostic.get(nil, { namespace = ns })
 local owners = {}
 for _, diagnostic in ipairs(diagnostics) do
-  owners[diagnostic.bufnr] = true
+  owners[diagnostic.bufnr] = (owners[diagnostic.bufnr] or 0) + 1
 end
 local owner_count = vim.tbl_count(owners)
 assert(#diagnostics == 10000, ("expected 10000 diagnostics, got %d"):format(#diagnostics))
 assert(owner_count == 100, ("expected 100 diagnostic buffers, got %d"):format(owner_count))
+assert(#vim.fn.getbufinfo({ buflisted = 1 }) == 100, "expected exactly 100 listed buffers")
+for _, buf in ipairs(buffers) do
+  assert(owners[buf] == 100, "expected 100 independent diagnostics per buffer")
+end
 vim.wait(25, function()
   return false
 end, 5)
@@ -108,6 +112,26 @@ local report = {
   diagnostic_buffers = owner_count,
   samples = 25,
 }
+-- Count calls separately so instrumentation cannot distort the timed runs.
+if kind == "native" or kind == "cached" then
+  -- Only this probe temporarily replaces and restores the two diagnostic functions.
+  -- luacheck: push ignore 122
+  local get, enabled = vim.diagnostic.get, vim.diagnostic.is_enabled
+  local reads, checks = 0, 0
+  vim.diagnostic.get = function(...)
+    reads = reads + 1
+    return get(...)
+  end
+  vim.diagnostic.is_enabled = function(...)
+    checks = checks + 1
+    return enabled(...)
+  end
+  local ok, err = pcall(redraw)
+  vim.diagnostic.get, vim.diagnostic.is_enabled = get, enabled
+  -- luacheck: pop
+  assert(ok, tostring(err))
+  report.diagnostic_reads, report.enabled_checks = reads, checks
+end
 if kind == "native" then
   local g = require("bufferline.groups")
   local a, b = buffers[1], buffers[2]
