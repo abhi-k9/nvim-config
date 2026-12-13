@@ -115,7 +115,8 @@ To disable one locally, add `{ "owner/repository", enabled = false }` under
 
 In Normal mode, `<leader>cs` swaps the next parameter in an editor. In a
 Diffview merge pane it opens [whole-file choices](../workflows/git-review.md#replace-the-whole-result)
-after a pause. Esc cancels. Use `<leader>cso` / `<leader>cst` / `<leader>csb`
+after a pause. Esc cancels. A delayed choice applies only in the original
+pane with its buffer unchanged. Use `<leader>cso` / `<leader>cst` / `<leader>csb`
 to replace the entire result with OURS / THEIRS / BASE. BASE requires four
 panes. In a review, `<leader>e` focuses the files panel and `<leader>gt`
 toggles it. Buffer shortcuts under `<leader>b` remain available.

@@ -30,7 +30,12 @@
 <leader>cs              Swap the next parameter in ordinary editing.
                         In a merge pane, pause for whole-file choices.
                         Esc cancels. o, t or b takes OURS, THEIRS or BASE.
+                        Stay in the same pane to finish the choice.
                         Use g<C-x> for four panes before choosing BASE.
+<leader>gw              List worktrees. BLOCKED means the name may expand.
+                        For a bracketed path open a file there directly,
+                        then use <leader>gd for the working tree diff.
+                        Use Git directly for variable warnings.
 :ConfigHelp diffview.txt Load Diffview+ and open its native help.
 :ConfigHelp dap-adapter  Load the debugger and open its native help.
 :verbose nmap <leader>lh Check which Normal mapping is active in this file.
