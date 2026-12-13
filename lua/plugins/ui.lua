@@ -19,6 +19,16 @@ local function hl_fg(name)
   return fg and { fg = ("#%06x"):format(fg) } or nil
 end
 
+-- The bundled Trouble extension requires trouble.config during redraw,
+-- even for a restored filetype with no live panel. Read the mode published
+-- on the panel window and leave unrelated scratch buffers blank.
+local function trouble_mode()
+  local panel = vim.w.trouble
+  local mode = type(panel) == "table" and panel.mode
+  if type(mode) ~= "string" then return "" end
+  return (mode:gsub("%W", " "):gsub("%f[%w]%l", string.upper))
+end
+
 return {
   -- -------------------------------------------------------------------------
   -- nvim-web-devicons — file-type icons. Used by lualine, bufferline,
@@ -171,8 +181,8 @@ return {
         },
         -- stylua: ignore start
         extensions = {
-          "lazy", "mason", "trouble", "toggleterm", "quickfix",
-          "neo-tree", "nvim-dap-ui",
+          "lazy", "mason", "toggleterm", "quickfix", "neo-tree", "nvim-dap-ui",
+          { filetypes = { "trouble", "Trouble" }, sections = { lualine_a = { trouble_mode } } },
         },
         -- stylua: ignore end
       }
