@@ -209,9 +209,15 @@ function M.setup()
 
       k("n", "gd", vim.lsp.buf.definition, "Definition")
       k("n", "gD", vim.lsp.buf.declaration, "Declaration")
-      -- References often span files. Lazy-load Trouble for a navigable
-      -- list and keep the other navigation keys as direct jumps.
-      k("n", "gr", "<cmd>Trouble lsp_references toggle focus=true<cr>", "References (Trouble)")
+      -- Lazy registers :Trouble before the plugin loads. Resolve it at
+      -- invocation so disabling the panel leaves references usable.
+      k("n", "gr", function()
+        if vim.fn.exists(":Trouble") == 2 then
+          vim.cmd("Trouble lsp_references toggle focus=true")
+        else
+          vim.lsp.buf.references()
+        end
+      end, "References (Trouble or native)")
       -- Capital I preserves native gi (resume Insert at the last edit).
       k("n", "gI", vim.lsp.buf.implementation, "Implementation")
       k("n", "gy", vim.lsp.buf.type_definition, "Type definition")
