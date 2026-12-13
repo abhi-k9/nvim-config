@@ -79,6 +79,9 @@ def run_ui(nvim, fixture, phase, directory, env):
         def receive():
             try:
                 for packet in msgpack.Unpacker(process.stdout, raw=False, read_size=4096):
+                    if packet[0] == 2 and packet[1] == "portable_smoke_stage":
+                        print(f"Native smoke - {packet[2][0]}", flush=True)
+                        continue
                     # Drain redraw notifications; only responses finish the check.
                     if packet[0] == 1 and (packet[1] == 2 or packet[2] is not None):
                         replies.put(packet)

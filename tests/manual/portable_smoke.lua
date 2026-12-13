@@ -37,10 +37,10 @@ end
 
 assert(#vim.api.nvim_list_uis() > 0, "smoke workflows require the runner UI")
 -- A native crash can close the RPC channel before a Lua traceback arrives.
--- The runner captures stderr separately from the embedded UI protocol.
+-- Send progress through the embedded UI channel. Windows can lose stderr
+-- on a native exit, even after flushing the stream.
 local function checkpoint(action)
-  io.stderr:write("Native smoke — " .. action .. "\n")
-  io.stderr:flush()
+  vim.rpcnotify(1, "portable_smoke_stage", action)
 end
 checkpoint("start numbered background shell")
 local terminal_cycles = phase == "stress" and 25 or 1
