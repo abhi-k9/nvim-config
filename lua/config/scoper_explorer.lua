@@ -96,6 +96,18 @@ local function file_decisions(matcher)
   end
 end
 
+-- Promoting :tcd to :cd can skip DirChanged. Scoper observes the global
+-- directory on access and emits ScoperChanged if its project moved. Let it
+-- do that before consulting the cached matcher or starting a new capture.
+-- Check once per scan or root redraw, never once per file.
+local function observe_project()
+  local state = package.loaded["scoper.state"]
+  if type(state) == "table" and type(state.root) == "function" then
+    local ok = pcall(state.root)
+    if not ok then invalidate() end
+  end
+end
+
 local function capture()
   local scoper = package.loaded.scoper
   if cached and owner == scoper then return cached end
@@ -219,6 +231,7 @@ local function install_filter()
   -- integration isolated and covered against the pinned renderer's item API.
   render_wrapper = function(items, state, parent, callback)
     if id == setup_id and filter_enabled and items and state.name == "filesystem" then
+      observe_project()
       local scope = capture()
       local tree_key = scope.root and related_tree_key(scope, state.path)
       if tree_key then
@@ -238,9 +251,11 @@ function M.decorate(original, options)
     local result = original(config, node, state)
     if type(result) ~= "table" or type(result.text) ~= "string" then return result end
     if id ~= setup_id or enabled == false then return result end
+    local root = node.type == "directory" and node:get_depth() == 1
+    if root then observe_project() end
     local scope = capture()
     if not scope.root or not related_tree_key(scope, state.path) then return result end
-    if node.type == "directory" and node:get_depth() == 1 and options.show_scope ~= false then
+    if root and options.show_scope ~= false then
       result = vim.tbl_extend("force", {}, result)
       result.text = result.text .. " [scope: " .. tostring(scope.scope or "active") .. "]"
     end

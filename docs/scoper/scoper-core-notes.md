@@ -57,6 +57,9 @@ database information. The workspace mapping `<leader>wp` opens it. Press
 the source window's inclusion rule and any exclusion that vetoed it.
 The optional Neo-tree filter and markers share up to 8,192 file decisions
 per captured scope. A scope change or toggle discards the cached decisions.
+A local `:tcd` keeps the current project. If you follow it with a global
+`:cd` to the same directory, Neo-tree checks the project before filtering
+its first scan or drawing the root label, even if Neovim skips `DirChanged`.
 
 ## Search membership
 
