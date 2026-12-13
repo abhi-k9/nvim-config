@@ -16,32 +16,28 @@ local function check()
   end
 
   local Config = require("lazy.core.config")
-  local Plugin = require("lazy.core.plugin")
 
   for name, p in pairs(Config.plugins) do
     if not p._.installed then missing("plugin", name) end
   end
 
-  local function opts_of(name)
-    local p = Config.plugins[name]
-    return p and Plugin.values(p, "opts", false) or {}
-  end
-
+  -- Use the same merged options as startup and health, before host tool
+  -- availability filters out requirements on the machine building a seed.
   local intent = require("config.tool_intent")
+  local declared = intent.resolved()
   local mapping = intent.server_packages
-  local servers = opts_of("mason-lspconfig.nvim").ensure_installed or {}
+  local servers = declared.servers
   if #servers > 0 then
     require("lazy").load({ plugins = { "mason-lspconfig.nvim" } })
     mapping = require("mason-lspconfig").get_mappings().lspconfig_to_package
   end
-  local wanted =
-    intent.packages(servers, opts_of("mason-tool-installer.nvim").ensure_installed or {}, mapping)
+  local wanted = intent.packages(servers, declared.packages, mapping)
   if next(wanted) then
     local registry = require("mason-registry")
     vim.list_extend(out, intent.missing_packages(wanted, registry))
   end
 
-  local parsers = opts_of("nvim-treesitter").parsers or {}
+  local parsers = declared.parsers
   if intent.parser_provisioning(parsers) then
     local installed = {}
     for _, lang in ipairs(require("nvim-treesitter.config").get_installed("parsers")) do
