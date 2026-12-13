@@ -94,7 +94,7 @@ return {
     local session = require("auto-session")
     -- Setup captures save_session for :AutoSession save and <leader>wS.
     -- Install the same atomic writer used by autosave before registration.
-    session_policy.attach(session, require("config.session_store"), panels.reopen)
+    session_policy.attach(session, require("config.session_store"), panels.recover)
     session.setup(opts)
   end,
   keys = {
@@ -164,12 +164,7 @@ return {
     --                  ("No matching buffer for [dap-terminal] Debug…")
     --                  when the original child process is long gone.
     pre_save_cmds = {
-      -- Close neo-tree ONLY if it was ever loaded: a bare "Neotree close"
-      -- would hit lazy.nvim's command stub and LOAD neo-tree (and its
-      -- deps) during quit just to close a tree that was never open.
-      function()
-        if package.loaded["neo-tree"] then pcall(vim.cmd, "Neotree close") end
-      end,
+      panels.close_explorers,
       panels.close,
       -- Serialize scope.nvim's per-tab buffer map into a global so it lands
       -- in the session file (sessionoptions includes "globals"). Runs LAST,
@@ -207,8 +202,9 @@ return {
       end,
     },
 
-    -- Backend cleanup precedes pre_save_cmds. Leave debugger windows in place
-    -- until the save hook records which layouts to reopen in which tabs.
+    -- auto_save_session closes unsupported windows before pre_save_cmds.
+    -- Leave our panels for the hooks so a veto can preserve their layout.
+    close_unsupported_windows = { preserve_filetypes = panels.filetypes },
     close_filetypes_on_save = { "checkhealth" },
   },
 }

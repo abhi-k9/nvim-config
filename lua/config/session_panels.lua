@@ -14,7 +14,80 @@ local dap_filetypes = {
   ["dap-repl"] = true,
 }
 
+local api = vim.api
+
+-- Neo-tree's close command only visits the current tab. Other tabs would
+-- serialize an empty scratch window with a neo-tree filename. Use each
+-- tab's own source state without switching tabs or loading an unused tree.
+local function close_trees(trees)
+  local command = package.loaded["neo-tree.command"]
+  if not command then return end
+  local active = api.nvim_get_current_tabpage()
+  for _, tab in ipairs(api.nvim_list_tabpages()) do
+    local found = false
+    local selected = api.nvim_tabpage_get_win(tab)
+    for _, win in ipairs(api.nvim_tabpage_list_wins(tab)) do
+      local buf = api.nvim_win_get_buf(win)
+      local source = vim.b[buf].neo_tree_source
+      if source and vim.bo[buf].filetype == "neo-tree" then
+        found = true
+        trees[#trees + 1] = {
+          tab = tab,
+          win = win,
+          source = source,
+          position = vim.b[buf].neo_tree_position,
+          active = tab == active,
+          focused = selected == win,
+        }
+      end
+    end
+    if found then
+      local ok, err = pcall(api.nvim_win_call, selected, function()
+        command.execute({ action = "close" })
+      end)
+      if not ok then vim.notify(tostring(err), vim.log.levels.WARN) end
+    end
+  end
+end
+
+local function restore_tree(tree, failed)
+  -- A successful save has always closed the active tab's explorer.
+  if tree.active and not failed then return end
+  if not api.nvim_tabpage_is_valid(tree.tab) then return end
+  local command = package.loaded["neo-tree.command"]
+  if not command then return end
+  local win = api.nvim_tabpage_get_win(tree.tab)
+  if tree.position == "current" then
+    if not api.nvim_win_is_valid(tree.win) then return end
+    win = tree.win
+  end
+  -- A hook may have opened a different source while the save was pending.
+  for _, other in ipairs(api.nvim_tabpage_list_wins(tree.tab)) do
+    local b = vim.b[api.nvim_win_get_buf(other)]
+    if b.neo_tree_position == tree.position or b.neo_tree_source == tree.source then return end
+  end
+  local function show()
+    command.execute({
+      source = tree.source,
+      position = tree.position,
+      reveal = false,
+      action = tree.focused and "focus" or "show",
+    })
+  end
+  if tree.tab == api.nvim_get_current_tabpage() then
+    show()
+  else
+    api.nvim_win_call(win, show)
+  end
+end
+
 return function()
+  local trees
+  local function close_explorers()
+    trees = {}
+    close_trees(trees)
+  end
+
   -- Only layouts that a mid-session save actually closed are reopened.
   local pending
   local function close()
@@ -81,7 +154,7 @@ return function()
       end
     end
   end
-  local function reopen()
+  local function reopen_debugger()
     local saved = pending
     pending = nil
     if not saved or #saved.layouts == 0 then return end
@@ -113,5 +186,27 @@ return function()
     if not vim.api.nvim_win_is_valid(win) then win = fallback end
     if vim.api.nvim_win_is_valid(win) then vim.api.nvim_set_current_win(win) end
   end
-  return { close = close, reopen = reopen }
+  local function finish(failed)
+    local saved = trees
+    trees = nil
+    local ok, err = pcall(reopen_debugger)
+    if not ok then vim.notify(tostring(err), vim.log.levels.WARN) end
+    if saved and vim.v.exiting == vim.NIL then
+      for _, tree in ipairs(saved) do
+        ok, err = pcall(restore_tree, tree, failed)
+        if not ok then vim.notify(tostring(err), vim.log.levels.WARN) end
+      end
+    end
+  end
+  return {
+    filetypes = vim.list_extend({ "neo-tree" }, vim.tbl_keys(dap_filetypes)),
+    close_explorers = close_explorers,
+    close = close,
+    reopen = function()
+      finish(false)
+    end,
+    recover = function()
+      finish(true)
+    end,
+  }
 end

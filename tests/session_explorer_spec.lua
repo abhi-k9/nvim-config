@@ -1,0 +1,148 @@
+describe("session explorer cleanup", function()
+  local api = vim.api
+  local session, config = require("auto-session"), require("auto-session.config")
+  local root, original, first, second, previous, hook, cwd
+
+  local function tree(tab)
+    for _, win in ipairs(api.nvim_tabpage_list_wins(tab)) do
+      local buf = api.nvim_win_get_buf(win)
+      if vim.bo[buf].filetype == "neo-tree" then return vim.b[buf].neo_tree_source, win end
+    end
+  end
+
+  before_each(function()
+    root = vim.fn.tempname()
+    cwd = vim.fn.getcwd(-1, -1)
+    vim.fn.mkdir(root .. "/sub", "p")
+    for _, name in ipairs({ "one", "two" }) do
+      vim.fn.writefile({ name }, root .. "/" .. name)
+    end
+    previous = {
+      config.root_dir,
+      vim.v.this_session,
+      session.manually_named_session,
+      config.pre_save_cmds,
+      config.auto_save,
+      vim.env.AUTOSESSION_UNIT_TESTING,
+    }
+    config.root_dir, config.auto_save = root .. "/sessions/", true
+    api.nvim_set_current_dir(root)
+    original = api.nvim_get_current_tabpage()
+    vim.cmd.tabedit(root .. "/one")
+    first = api.nvim_get_current_tabpage()
+    vim.cmd("Neotree buffers right")
+    vim.cmd.tabedit(root .. "/two")
+    second = api.nvim_get_current_tabpage()
+    require("neo-tree.command").execute({
+      source = "filesystem",
+      position = "left",
+      dir = root .. "/sub",
+      reveal = false,
+    })
+    assert.is_true(vim.wait(3000, function()
+      return tree(first) == "buffers"
+        and tree(second) == "filesystem"
+        and vim.bo.filetype == "neo-tree"
+    end))
+  end)
+
+  after_each(function()
+    if hook then pcall(api.nvim_del_autocmd, hook) end
+    hook = nil
+    config.root_dir, vim.v.this_session, session.manually_named_session, config.pre_save_cmds, config.auto_save, vim.env.AUTOSESSION_UNIT_TESTING =
+      unpack(previous, 1, 6)
+    for _, tab in ipairs({ first, second }) do
+      if api.nvim_tabpage_is_valid(tab) then
+        api.nvim_set_current_tabpage(tab)
+        vim.cmd("Neotree close")
+      end
+    end
+    if api.nvim_tabpage_is_valid(original) then api.nvim_set_current_tabpage(original) end
+    vim.cmd("silent! tabonly!")
+    vim.cmd("silent! %bwipeout!")
+    api.nvim_set_current_dir(cwd)
+    vim.fn.delete(root, "rf")
+  end)
+
+  local function check_recovery()
+    assert.is_true(vim.wait(3000, function()
+      return tree(first) == "buffers"
+        and tree(second) == "filesystem"
+        and vim.bo.filetype == "neo-tree"
+    end))
+    local source, win = tree(second)
+    assert.equals("filesystem", source)
+    assert.equals(win, api.nvim_get_current_win())
+    local state = require("neo-tree.sources.manager").get_state_for_window(win)
+    assert.equals(vim.fs.normalize(root .. "/sub"), vim.fs.normalize(state.path))
+  end
+
+  it(
+    "restores the focused tree and leaves the other tab usable after failed publication",
+    function()
+      local path = config.root_dir .. "Tree.vim"
+      hook = api.nvim_create_autocmd("SessionWritePre", {
+        once = true,
+        callback = function()
+          assert.equals(1, vim.fn.mkdir(path))
+        end,
+      })
+      assert.is_false(session.save_session("Tree"))
+      assert.equals(1, vim.fn.isdirectory(path))
+      check_recovery()
+    end
+  )
+
+  it("takes the snapshot before an actual autosave can discard panels", function()
+    vim.env.AUTOSESSION_UNIT_TESTING = "1"
+    local ran = false
+    config.pre_save_cmds = vim.list_extend(vim.list_slice(config.pre_save_cmds), {
+      function()
+        ran = true
+        return false
+      end,
+    })
+    assert.is_false(session.auto_save_session())
+    assert.is_true(ran)
+    check_recovery()
+  end)
+
+  it("recovers once after the script publishes even if one panel fails to reopen", function()
+    local old = config.save_extra_data
+    config.save_extra_data = function()
+      error("extra data failed")
+    end
+    local command = require("neo-tree.command")
+    local execute = command.execute
+    local attempts, nested = 0, nil
+    command.execute = function(opts)
+      if opts.source == "buffers" and opts.action ~= "close" then
+        attempts = attempts + 1
+        nested = session.save_session("Nested")
+        error("buffers panel failed")
+      end
+      return execute(opts)
+    end
+    local ok, result = pcall(session.save_session, "Tree")
+    command.execute, config.save_extra_data = execute, old
+    assert.is_true(ok, tostring(result))
+    assert.is_false(result)
+    assert.is_false(nested)
+    assert.equals(1, attempts)
+    assert.equals(1, vim.fn.filereadable(config.root_dir .. "Tree.vim"))
+    assert.equals(0, vim.fn.filereadable(config.root_dir .. "Nested.vim"))
+    assert.is_true(vim.wait(3000, function()
+      return tree(second) == "filesystem"
+    end))
+    assert.is_true(session.save_session("Retry"))
+  end)
+
+  it("does not serialize an inert explorer in the inactive tab", function()
+    assert.is_true(session.save_session("Tree"))
+    local contents = table.concat(vim.fn.readfile(vim.v.this_session), "\n")
+    assert.is_nil(contents:find("filetype=neo-tree", 1, true))
+    assert.is_true(vim.wait(3000, function()
+      return tree(first) == "buffers"
+    end))
+  end)
+end)

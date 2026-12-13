@@ -485,7 +485,10 @@ Detaching restores only functions the host still owns. `config.session_store`
 keeps the backend's naming, pre-save veto and hook order. `config.session_script`
 checks paths and publishes the file. `SessionWritePost` and post-save hooks
 see the final path after a successful write. A failed script write triggers
-neither hook. The panel cleanup has a separate recovery path. The command
+neither hook. A veto or failure during a mid-session save restores the
+Neo-tree sources and debugger layouts the save closed. On success the active
+tab's explorer stays closed and explorers in other tabs reopen. Panels stay
+closed on exit. The command
 and picker share a file-level deletion guard that checks the selected script
 again after pre-delete hooks. If another editor replaced it, review the new
 layout before retrying. The restore guard rejects empty scripts and generated sessions
