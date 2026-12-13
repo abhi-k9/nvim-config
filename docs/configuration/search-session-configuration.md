@@ -564,7 +564,10 @@ in this order.
    Filtered requests and recursive saves never start a second cleanup.
 
 A veto or failure during a mid-session save restores the Neo-tree sources
-and debugger layouts the save closed. On success the active tab's explorer
+and debugger layouts the save closed. Each `:Neotree current` view returns
+to its own split, even if a save hook moved focus. If a hook closed the
+split or put another buffer there, recovery leaves that change alone.
+On success the active tab's explorer
 stays closed and explorers in other tabs reopen. Panels stay closed on exit.
 
 The command and picker check the selected script and its companions across

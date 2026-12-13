@@ -34,13 +34,12 @@ local function close_trees(trees)
   if not command then return end
   local active = api.nvim_get_current_tabpage()
   for _, tab in ipairs(api.nvim_list_tabpages()) do
-    local found = false
+    local first = #trees + 1
     local selected = api.nvim_tabpage_get_win(tab)
     for _, win in ipairs(api.nvim_tabpage_list_wins(tab)) do
       local buf = api.nvim_win_get_buf(win)
       local source = vim.b[buf].neo_tree_source
       if source and vim.bo[buf].filetype == "neo-tree" then
-        found = true
         trees[#trees + 1] = {
           tab = tab,
           win = win,
@@ -51,11 +50,19 @@ local function close_trees(trees)
         }
       end
     end
-    if found then
+    if #trees >= first then
       local ok, err = pcall(api.nvim_win_call, selected, function()
         command.execute({ action = "close" })
       end)
       if not ok then vim.notify(tostring(err), vim.log.levels.WARN) end
+      -- A current-position tree swaps buffers instead of closing its split.
+      -- Only reclaim the buffer Neo-tree left behind, never a hook's replacement.
+      for i = first, #trees do
+        local tree = trees[i]
+        if tree.position == "current" and api.nvim_win_is_valid(tree.win) then
+          tree.fallback = api.nvim_win_get_buf(tree.win)
+        end
+      end
     end
   end
 end
@@ -68,13 +75,27 @@ local function restore_tree(tree, failed)
   if not command then return end
   local win = api.nvim_tabpage_get_win(tree.tab)
   if tree.position == "current" then
-    if not api.nvim_win_is_valid(tree.win) then return end
     win = tree.win
-  end
-  -- A hook may have opened a different source while the save was pending.
-  for _, other in ipairs(api.nvim_tabpage_list_wins(tree.tab)) do
-    local b = vim.b[api.nvim_win_get_buf(other)]
-    if b.neo_tree_position == tree.position or b.neo_tree_source == tree.source then return end
+    if
+      not api.nvim_win_is_valid(win)
+      or api.nvim_win_get_tabpage(win) ~= tree.tab
+      or api.nvim_win_get_buf(win) ~= tree.fallback
+    then
+      return
+    end
+    if vim.bo[tree.fallback].filetype == "neo-tree" then return end
+  else
+    -- Sidebars belong to the tab. A hook may already have reopened one.
+    -- Current-position trees are independent even with the same source.
+    for _, other in ipairs(api.nvim_tabpage_list_wins(tree.tab)) do
+      local b = vim.b[api.nvim_win_get_buf(other)]
+      if
+        b.neo_tree_position ~= "current"
+        and (b.neo_tree_position == tree.position or b.neo_tree_source == tree.source)
+      then
+        return
+      end
+    end
   end
   local function show()
     command.execute({
@@ -84,7 +105,7 @@ local function restore_tree(tree, failed)
       action = tree.focused and "focus" or "show",
     })
   end
-  if tree.tab == api.nvim_get_current_tabpage() then
+  if win == api.nvim_get_current_win() then
     show()
   else
     api.nvim_win_call(win, show)

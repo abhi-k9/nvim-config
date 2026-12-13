@@ -241,6 +241,7 @@
       By default, saved when Neovim exits. <code>nvim foo.c</code> skips automatic restore and saves only once 2+ listed named file buffers or 2+ tabs exist.
       The exact home, Downloads, temp paths and filesystem root are suppressed by default; descendants are not automatically suppressed.
       Session names follow global cwd, not a search root. Sessions do not back up unsaved contents or running jobs.
+      If a save fails, <code>:Neotree current</code> returns to its original split unless the split closed or its buffer changed.
       Browse with <kbd class="rosewater">&lt;leader&gt;wf</kbd>; see <a href="../configuration/search-session-configuration.md#sessions-and-global-buffers">manual sessions, suppression and thresholds</a>.</td></tr>
     <tr><td><kbd class="rosewater">&lt;leader&gt;wD</kbd></td><td>Delete current session</td></tr>
   </table>
