@@ -16,30 +16,48 @@ For swaps, `lua/config/autocmds/swap.lua` handles collisions at open time.
 diagnostics. `lua/config/swap_commands.lua` owns explicit confirmation and
 rechecks identity and ownership immediately before deletion.
 
-Session behavior is split across the Lazy spec in `lua/plugins/session.lua`
-and four host modules. `config.session` supplies file filters, suppression
-and cancellation checks. Scope owns membership, filename resolution and
-visibility. Inspect it with `require("scope").buffers(tab)` or
-`require("scope").snapshot()`. Keep integrations on `:help scope-lua-api`.
-`config.session_panels` remembers which debugger layouts to reopen.
-`config.session_store` handles backend naming, hooks and companion writes.
-`config.session_script` checks file types, session headers and footers, and
-companion names before publishing a staged script by rename. The pinned
-backend opens the final script before the first write event.
+### Checking an auto-session upgrade
 
-Run `tests/session_atomic_spec.lua` when updating auto-session. Setup captures
-the save callback, so the adapter must attach before command registration.
-The spec interrupts child editors through the Lua API, `:AutoSession save`
-and `<leader>wS`. It also interrupts an extra-command write, replaces the
-layout while those commands are being staged and checks competing writers,
-argument lists, destination changes, truncated restores and legacy name collisions. Compare hook order
-and companion handling against the backend before retiring the adapter.
+The [session spec](../../lua/plugins/session.lua) attaches the host before
+setup captures the save callback for commands. `config.session` applies
+automatic-save suppression and coordinates tab ownership. Scope handles
+membership, filename resolution and visibility. Inspect it with
+`require("scope").buffers(tab)` or `require("scope").snapshot()`. See
+`:help scope-lua-api`. `config.session_panels` tracks Neo-tree and DAP
+layouts. `config.session_store` handles naming, hooks and companion data.
+`config.session_script` validates scripts and coordinates file replacement.
 
-Run `tests/session_delete_spec.lua` for command and Telescope deletion
-failures. The pinned backend at `02a5588` can remove extra commands and ShaDa
-after a failed script deletion. Keep the guard at `delete_session_file`
-while that behavior persists. Run `tests/session_ui_visibility_spec.lua` and
-`tests/debug_first_launch_spec.lua` for late write errors and a live adapter.
+| Configuration | Primary writer | Deletion and recovery |
+|---|---|---|
+| Upstream `02a5588` with the previous adapter | Host | A custom picker action kept a session visible after deletion failed. |
+| [Maintained fork](https://github.com/abhi-k9/auto-session) `f7bb6a3` with the host adapter | Host | The fork returns the deletion result to Telescope. The host checks file versions, exact paths and adjacent names. |
+| Fork with direct `atomic_save = true` | Fork | Primary replacement survives interruption. Extra commands can be truncated, failed saves can leave panels closed and nested saves omit session events. |
+
+Keep one writer. Setting `atomic_save` alone leaves the host interceptor in
+place. For a comparison, use a disposable checkout and separate `HOME` and XDG
+roots. Keep the suppression check in `config.session.attach`, bypass only
+`store.save` and set `opts.atomic_save = true` before setup. Count calls to
+`config.session_script.publish` and `auto-session.atomic.save`. Check Lua,
+`:AutoSession save`, automatic saves, an opt-in directory switch, `ZR` and
+exit. Expect one writer per eligible request. Verify both session events,
+especially inside `DirChangedPre` and `VimLeavePre`. The shipped config
+leaves directory switching off.
+
+Run `make test` or select a file with
+`nvim --headless --noplugin -u NONE -l tests/run.lua tests/session_atomic_spec.lua`.
+
+- `session_atomic_spec.lua` interrupts child editors through Lua, the command
+  and the mapping. It covers competing writers, hook failures, argument
+  lists, truncated restores, symlinks and collisions with extra commands.
+- `session_delete_spec.lua` checks the exact callback result and two Ctrl-D
+  attempts in one live or resumed picker. `git_review_spec.lua` also exercises
+  direct and guarded deletion with real extra commands, ShaDa and a review.
+- `session_ui_visibility_spec.lua`, `session_debug_owner_b09_spec.lua` and
+  `session_explorer_spec.lua` cover failure recovery and changes in debugger
+  identity. `debug_first_launch_spec.lua` exercises a live adapter.
+- On Linux, `git_review_spec.lua` runs two real restarts with a delayed
+  shutdown save. Check both the active review and the ordinary layout,
+  including event order and the absence of reopened debugger panels.
 
 For Diffview+ upgrades, run `tests/git_review_spec.lua`. At `fc4438a` the
 plugin registers its save function for both `SessionWritePost` and

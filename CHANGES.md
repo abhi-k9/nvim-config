@@ -6,6 +6,24 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Session migration and recovery
+
+### Changed
+
+- Switched to `abhi-k9/auto-session` at `f7bb6a3`. Run
+  `:Lazy restore auto-session` and restart. Telescope now uses the fork's
+  deletion result directly, including when resuming a search. The host
+  retains its guarded writer for concurrent saves and shutdown events.
+
+### Fixed
+
+- A failed pre-save hook now cancels the save and restores temporarily
+  closed panels. Failed extra-command collection keeps the old commands.
+- A delayed deletion leaves companions created or replaced by another
+  editor during a pre-delete hook alone.
+- `ZR` waits for the previous editor's exit save before restoring tabs and
+  Git reviews.
+
 ## 2026-12-13 — Project switches and offline release checks
 
 ### Fixed

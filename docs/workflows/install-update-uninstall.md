@@ -237,6 +237,15 @@ commands or unexpected defaults, see [Scoper after an update](troubleshooting.md
 Offline users need a new [seed](offline-install.md#keeping-a-seed-current)
 containing the locked plugin.
 
+When switching to `abhi-k9/auto-session`, preserve local plugin edits and
+back up your sessions first. Run `:Lazy restore auto-session` and restart.
+The plugin directory and session names stay the same. Run
+`:lua print(vim.inspect(vim.api.nvim_get_runtime_file("lua/auto-session/init.lua", true)))`
+and check for a single copy. In its plugin checkout, `git remote get-url origin`
+should identify `abhi-k9/auto-session` and `git rev-parse HEAD` should match
+the `auto-session` entry in `lazy-lock.json`. Rebuild offline seeds after
+restoring the fork online.
+
 When upgrading from upstream Plenary, preserve any local plugin edits first.
 Run `:Lazy restore plenary.nvim` and restart Neovim. Lazy replaces the old
 origin in its existing plugin slot. Offline users should rebuild the seed
@@ -349,12 +358,13 @@ GitHub Actions have their own update mechanisms.
 ### Forks and compatibility checks
 
 Lazy follows each spec’s branch, version range or explicit commit. Blink selects
-release tags and LuaSnip selects v2 tags. Four plugins have explicit commits
+release tags and LuaSnip selects v2 tags. The plugins below have explicit commits
 that stay in place during `:Lazy update`. For an intentional change, update
 the corresponding spec and `lazy-lock.json` together.
 
 | Plugin | Spec |
 |---|---|
+| auto-session | `lua/plugins/session.lua` |
 | Bufferline | `lua/plugins/ui.lua` |
 | Diffview+ (`dlyongemallo/diffview-plus.nvim`) | `lua/plugins/git.lua` |
 | Plenary | `lua/plugins/finder.lua` |
@@ -364,6 +374,7 @@ The standalone Scoper suite manages its own Plenary revision.
 
 | Dependency | Contract to verify before switching source or removing a workaround |
 |---|---|
+| auto-session fork | [Check both writers in isolation](../development/testing.md#checking-an-auto-session-upgrade), retry a failed deletion in Telescope and restore an active review after restart. |
 | Scope fork | Check `:ScopeList!` with a shared file and a modified draft. Verify the [session adapter](../configuration/search-session-configuration.md#sessions-and-global-buffers) restores hidden files and leaves global-buffer mode alone. |
 | Bufferline fork | Check numeric labels against jump targets after pinning, `is_pinned(bufnr)`, diagnostic caching, and compact rendering. Restore a session with hidden buffers, a custom order and a pinned filename containing a comma. [Migration and rollback](../configuration/editing-ui-configuration.md#migrating-saved-pins) |
 | Plenary fork | Run `make test` to exercise the host and its runner. |

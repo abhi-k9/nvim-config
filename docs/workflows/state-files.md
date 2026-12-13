@@ -133,6 +133,12 @@ the previous review. An editor that exits without saving the layout leaves
 the saved review alone. If you see a stale review from an older version,
 back up the pair and save the intended layout again with the review closed.
 
+On `ZR` with automatic restore enabled, the new editor waits up to five
+seconds for the outgoing editor to finish its exit save. If the wait times
+out, it skips restore and disables autosave in the new editor. Check the old
+editor and the session files before running `:AutoSession restore`. Reopen
+Neovim to return to the configured autosave setting.
+
 After a crash, try `:AutoSession restore` (or `:AutoSession restore NAME`
 for a named layout). The last complete `.vim` script survives an interrupted
 overwrite. This protects the layout only. For unsaved text, follow
