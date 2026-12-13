@@ -96,6 +96,11 @@ and git clone https://github.com/abhi-k9/nvim-config.git "$config_dir"
 | Read a guide or load a plugin help topic | `:ConfigHelp` or `:ConfigHelp dap-adapter` |
 | Check where Find, Grep or Replace will operate | `:WorkspaceInfo` from the file you're working in |
 
+Use `Space w S` to save your layout and `Space w f` to find a saved session.
+The [maintained AutoSession fork](https://github.com/abhi-k9/auto-session)
+writes the session files. This config supplies the tab, review and panel
+behavior. Save edited text separately. See [session recovery](docs/workflows/state-files.md#sessions).
+
 ## Guides by task
 
 | Task | Where to go |

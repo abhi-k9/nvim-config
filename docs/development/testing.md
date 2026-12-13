@@ -18,67 +18,81 @@ rechecks identity and ownership immediately before deletion.
 
 ### Checking an auto-session upgrade
 
-The [session spec](../../lua/plugins/session.lua) attaches the host before
-setup captures the save callback for commands. `config.session` applies
-automatic-save suppression and coordinates tab ownership. Scope handles
-membership, filename resolution and visibility. Inspect it with
-`require("scope").buffers(tab)` or `require("scope").snapshot()`. See
-`:help scope-lua-api`. `config.session_panels` tracks Neo-tree and DAP
-layouts. `config.session_store` handles naming, hooks and companion data.
-`config.session_script` coordinates file replacement.
+The [maintained fork at 38ae867](https://github.com/abhi-k9/auto-session/blob/38ae867274666fe977e3f2e6fc26557447dabc50/docs/architecture.md)
+owns session persistence. It requires Neovim 0.12 or newer. The full config
+requires 0.13. Lazy passes the [session spec](../../lua/plugins/session.lua)
+options to the fork's normal setup. No host method overrides are needed.
 
-The [maintained fork](https://github.com/abhi-k9/auto-session/blob/6335baecf89e634d9e18e09aa67814a483fdf156/docs/architecture.md)
-at `6335bae` requires Neovim 0.12. The complete config requires 0.13. Read
-the fork's lifecycle notes before replacing any of these boundaries.
-
-| Operation | AutoSession | Host integration |
+| Operation | AutoSession | nvim-config |
 |---|---|---|
-| Discovery and commands | Filters metadata and temporary files, resolves legacy names, handles spaces and passes deletion results to Telescope | Supplies mappings and picker preferences. No picker-specific filename filter or retry override. |
-| Save | Chooses eligible automatic saves and supplies the native script validator | Stops on the first hook exception, serializes once, stages both scripts separately and checks ownership under a shared lock. Recovers panels on failure. |
-| Restore | Validates the primary before clearing windows, honors restore options and restores the previous naming mode on failure | Checks adjacent paths, protects modified buffers and temporarily disables `'confirm'` when necessary. |
-| Delete and copy | Resolves names, dispatches file operations and creates copies exclusively | Locks mutations involving Diffview companions. Rechecks deletion snapshots after hooks and rejects a copy that could inherit an old review. |
-| Exit and restart | Requests an automatic save at `VimLeavePre` | Emits `SessionWritePost` during nested saves, guards Diffview's exit fallback and coordinates `ZR` with the outgoing editor. |
+| Select | Resolves names, filters picker rows and dispatches commands | Supplies shortcuts, picker preferences, suppression and file-argument thresholds |
+| Prepare | Runs automatic preparation before ignored-filetype cleanup, then common pre-save hooks | Preserves drafts and review panes, closes Neo-tree and DAP panels, serializes Scope |
+| Publish | Validates and atomically replaces each file, locks mutations and rejects stale writers | Registers the review suffix and wraps Diffview's synchronous listener with `with_current_save` |
+| Complete | Calls success or failure hooks, then `save_complete_cmds` once under the recursion guard | `config.session_panels` restores only the saved panels still owned by the same tabs and debug session |
+| Restore | Checks script edges and neighboring names before clearing windows and protects preserved edits during sourcing | Preserves modified buffers, restores Scope membership, reconciles filetypes, Bufferline order and pins, and persistent breakpoints |
+| Delete and copy | Rechecks generations after delete hooks, removes unchanged companions after primary deletion and refuses occupied copy destinations | Supplies the Diffview suffix and cleanup policy |
+| Exit and restart | Emits nested write events, waits after `VimEnter` on `:restart!` and skips an unsafe restore | Maps `ZR` and `9ZR`, keeps panels closed on exit and guards Diffview's exit callback |
 
-Keep one writer. Setting `atomic_save` alone leaves the host interceptor in
-place. For a comparison, use a disposable checkout and separate `HOME` and XDG
-roots. Keep the suppression check in `config.session.attach`, bypass only
-`store.save` and set `opts.atomic_save = true` before setup. Count calls to
-`config.session_script.publish` and `auto-session.atomic.save`. Check Lua,
-`:AutoSession save`, automatic saves, an opt-in directory switch, `ZR` and
-exit. Expect one writer per eligible request. The direct fork writer protects
-the primary but lacks cross-editor locking, atomic extra-command replacement
-and a general UI recovery hook. Check `SessionWritePost` inside `DirChangedPre`
-and `VimLeavePre` because the direct writer suppresses nested events. Emit
-`SessionWritePre` only when supported. Neovim 0.12.0 lacks that event.
+`pre_autosave_cmds` sees the resolved name. The host preserves the documented
+`nil` predicate name for directory autosaves. Manual saves bypass that veto.
+Filtered requests and recursive calls dispatch no completion. A veto or an
+error before publication keeps the old identity. If `published` is true and
+`success` is false, recover the UI without undoing the published script.
+The layout and its companions can belong to different generations after a
+crash. See [recovery](../workflows/state-files.md#sessions).
 
-The shipped config leaves directory switching off. The isolated
-`tests/fixtures/session_transition.lua` enables it, counts writer calls and
-checks that unsaved edits prevent an incoming restore and a later autosave.
+Scope owns membership, filename resolution and visibility. Inspect
+`require("scope").buffers(tab)` or `require("scope").snapshot()` and see
+`:help scope-lua-api`. The file and draft rules live in `config.session`.
 
-Run `make test` or select a file with
-`nvim --headless --noplugin -u NONE -l tests/run.lua tests/session_atomic_spec.lua`.
+#### Reproducing the integration checks
 
-- `session_atomic_spec.lua` interrupts child editors through Lua, the command
-  and the mapping. It covers competing writers, hook failures, argument
-  lists, truncated restores, symlinks and collisions with extra commands.
-  The large-script case checks that only the fork reads the primary header
-  and footer before restore hooks run.
-- `session_delete_spec.lua` checks the exact callback result and two Ctrl-D
-  attempts in one live or resumed picker. `git_review_spec.lua` also exercises
-  direct and guarded deletion with real extra commands, ShaDa and a review.
+Run on the old and proposed revisions in separate disposable environments.
+From the checkout root on Linux, use the following commands. Each run uses
+a new plugin cache. The directory must have enough room for the locked plugins.
+
+```sh
+(
+  set -eu
+  profile=$(mktemp -d)
+  export HOME="$profile/home" XDG_CONFIG_HOME="$profile/config"
+  export XDG_DATA_HOME="$profile/data" XDG_STATE_HOME="$profile/state"
+  export XDG_CACHE_HOME="$profile/cache"
+  mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME"
+  for spec in session_atomic session_delete git_review; do
+    nvim --headless --noplugin -u NONE -l tests/run.lua "tests/${spec}_spec.lua"
+  done
+  make ci
+  printf 'Disposable test profile: %s\n' "$profile"
+)
+```
+
+- Update the commit in the Lazy spec and lockfile together. Check the
+  [runtime source and pin](../workflows/install-update-uninstall.md) before
+  trusting a warm cache. Keep the old adapter and its pin together on rollback.
+- `tests/fixtures/session_transition.lua` enables global directory handling
+  for one child editor. Expect one `auto-session.atomic.save` and one post
+  event for each Lua, command, mapping, automatic and directory-change save.
+  The fixture also checks suppression, completion counts and an unsaved draft.
+- `session_atomic_spec.lua` pauses real editors at `SessionWritePre` or
+  during an extra-command write. It kills a writer and restores in a fresh
+  process, or lets another editor publish before releasing the first.
+  Check layout and companion bytes, stale return values, permissions, links
+  and argument lists. The restore probe permits a 64-byte header and
+  1,024-byte footer. Neovim 0.12.0 lacks `SessionWritePre`, simulated here.
+- `session_delete_spec.lua` injects a failed primary unlink, checks exact
+  picker results and retries Ctrl-D in the same live or resumed picker.
+  `git_review_spec.lua` checks real ShaDa, commands and review bytes through
+  named and file-level deletion.
 - `session_ui_visibility_spec.lua`, `session_debug_owner_b09_spec.lua` and
-  `session_explorer_spec.lua` cover failure recovery and changes in debugger
-  identity. `debug_first_launch_spec.lua` exercises a live adapter.
-- On Linux, `git_review_spec.lua` runs two real restarts with a delayed
-  shutdown save. Check both the active review and the ordinary layout,
-  including event order and the absence of reopened debugger panels.
-
-For Diffview+ upgrades, run `tests/git_review_spec.lua`. At `fc4438a` the
-plugin registers its save function for both `SessionWritePost` and
-`VimLeave`. Check that the adapter still recognizes those callbacks.
-It guards the former against a newer script and skips the duplicate exit
-write for managed sessions. The tests use separate editors for review
-creation, replacement, deletion and restore, including overlapping writers.
+  `session_explorer_spec.lua` exercise vetoes, failures, changing debugger
+  identity and panel visibility. Run the full suite for draft, Scope, filetype,
+  pin and breakpoint reconciliation.
+- On Linux, `git_review_spec.lua` delays the outgoing save during real
+  restarts. Check one writer on exit, both ordinary and review layouts,
+  and refusal when a draft arrives or the wait expires. Only the timeout
+  case shortens the configured five-second wait. For competing editors and
+  review write failures, see [Diffview+ checks](diffview-notes.md#rechecking-the-host-adapter).
 
 ### Updating keymap help
 

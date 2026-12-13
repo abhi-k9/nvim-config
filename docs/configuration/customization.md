@@ -100,8 +100,8 @@ stops applying overlays whose roots no longer match. Registrations remain stored
 and apply again when returning to that root. This models one active project.
 An `:lcd`/`:tcd` changes invocation cwd without changing project identity. It
 does not activate a different project overlay. Startup settings such as leaders,
-plugin specs, tool lists, theme, and session adapter selection need a restart;
-registering a later overlay does not undo already-installed behavior.
+plugin specs, tool lists, theme and automatic session options need a restart.
+Registering a later overlay does not undo already-installed behavior.
 Scoper modes and database candidates are plugin setup settings; after changing
 them at runtime, call its explicit `setup()`/`patch()` API. Its shared project
 root resolver and the documented invocation-time search/debug roots remain

@@ -458,21 +458,22 @@ Like markers, this preference belongs in local settings, not `.scoper.json`.
 
 ## Sessions and global buffers
 
-`:AutoSession save`, `<leader>wS`, the Lua save API and automatic saves use
-the same writer. Saving preserves `:args`, including window-local lists and the
-current argument. Neovim records the argument lists in the session script.
+[AutoSession](https://github.com/abhi-k9/auto-session) is the only writer for
+`:AutoSession save`, `<leader>wS`, the Lua API and automatic saves. It saves
+the argument lists without changing the current argument or window-local
+lists. A restored argument list can reopen files you previously closed.
 
-The writer stages the script beside the destination, checks the generated
-header and closing command, then rechecks the destination before renaming.
-It refuses to replace a symlink, a non-regular file or a read-only file.
-A failed rename leaves the previous layout available. If two editors save
-the same name, the last successful layout rename wins. Extra commands
-are written to a private file and published only while that layout is
-current. Each file is replaced separately, so an interruption can leave
-a newer layout paired with older commands.
+The fork stages the layout beside the destination, checks the generated
+header and closing command, then rechecks the destination under a shared
+lock. It refuses symlinks, hard links, special files and read-only targets.
+A failed rename leaves the old layout available. When two editors save the
+same name, the last successful layout rename wins. A superseded writer
+reports failure and discards its pending updates. Extra commands and
+optional per-session ShaDa each have their own atomic rename. A later
+failure can leave a new layout with older companions.
 
 Avoid naming two layouts `Layout` and `Layoutx`. Neovim automatically sources
-`Layoutx.vim` as extra commands for `Layout.vim`. The config blocks a save
+`Layoutx.vim` as extra commands for `Layout.vim`. AutoSession blocks a save
 or restore when it detects a second session in that slot. See
 [session files and recovery](../workflows/state-files.md#sessions) for
 resolving a conflict or recovering after a crash.
@@ -522,14 +523,21 @@ or `:AutoSession delete weekly notes` to address it explicitly. Bare restore
 and delete target the directory session. Deleting the active layout clears
 its name and disables autosave, even if autosave was already off.
 
-`config.session` wraps the maintained fork before setup registers commands.
-Detaching restores only functions the host still owns. The host remains the
-sole [session writer](../development/testing.md#checking-an-auto-session-upgrade).
-A pre-save error aborts publication. `SessionWritePost` sees the final path
-once the script is published, even at shutdown. Post-save hooks run after
-the companion writes succeed. A failed extra-command hook keeps the previous
-commands and reports a follow-up error. Both `save_extra_cmds` and
-`save_extra_data` receive the logical name, including spaces.
+The [session hooks](../development/testing.md#checking-an-auto-session-upgrade)
+run in this order.
+
+1. For automatic saves, `pre_autosave_cmds` checks your predicate before
+   closing unsupported panes. It keeps modified buffers and Diffview panes.
+2. Both save modes close ignored filetypes. Then `pre_save_cmds` closes
+   Neo-tree and DAP panels and records Scope membership. A preparation
+   error stops the save.
+3. AutoSession publishes the script. `SessionWritePost` sees its final path,
+   even inside an exit or directory-change callback. Diffview+ updates its
+   review while AutoSession checks ownership. ShaDa and extra commands
+   follow. Collectors receive the logical name, including spaces.
+4. After success or failure hooks, `save_complete_cmds` runs once to restore
+   panels. A failed companion update leaves the published layout in place.
+   Filtered requests and recursive saves never start a second cleanup.
 
 A veto or failure during a mid-session save restores the Neo-tree sources
 and debugger layouts the save closed. On success the active tab's explorer
@@ -548,7 +556,7 @@ uses the backend's pre-restore hook for policy. Explicit saves retain
 debugger and explorer cleanup and scope serialization.
 
 Restoring a different session in the same editor keeps modified buffers,
-including hidden ones. During restore with unsaved edits the adapter temporarily
+including hidden ones. During restore with unsaved edits AutoSession temporarily
 disables `'confirm'` so a silent session script cannot accept a write prompt.
 If the script tries to re-edit a modified file, Neovim may report E37 and
 auto-session may disable autosave after restoring only part of the layout.
@@ -629,6 +637,6 @@ Backend contracts were checked against the installed locked sources:
 [Neo-tree](https://github.com/nvim-neo-tree/neo-tree.nvim),
 [auto-session](https://github.com/abhi-k9/auto-session), and
 [grug-far](https://github.com/MagicDuck/grug-far.nvim).
-The pinned [session path matcher](https://github.com/abhi-k9/auto-session/blob/6335baecf89e634d9e18e09aa67814a483fdf156/lua/auto-session/lib.lua#L537) and
+The pinned [session path matcher](https://github.com/abhi-k9/auto-session/blob/38ae867274666fe977e3f2e6fc26557447dabc50/lua/auto-session/lib.lua#L561) and
 [native fzf syntax](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/b25b749b9db64d375d782094e2b9dce53ad53a40/README.md)
 explain the matching boundaries described above.
