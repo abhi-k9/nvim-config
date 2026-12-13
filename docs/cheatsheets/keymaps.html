@@ -303,7 +303,7 @@
     <tr class="divider"><td colspan="2">Navigate</td></tr>
     <tr><td><kbd class="teal">gd</kbd></td><td>Go to definition</td></tr>
     <tr><td><kbd class="teal">gD</kbd></td><td>Go to declaration</td></tr>
-    <tr><td><kbd class="teal">gr</kbd></td><td>References <span class="note">opens the Trouble panel (toggle) rather than the quickfix list — navigable, previews inline; gd/gD/gI/gy stay direct jumps</span></td></tr>
+    <tr><td><kbd class="teal">gr</kbd></td><td>References <span class="note">toggle Trouble with inline previews, or use native LSP references if Trouble is disabled. gd/gD/gI/gy stay direct jumps</span></td></tr>
     <tr><td><kbd class="teal">gI</kbd></td><td>Implementation <span class="note">capital I — plain <kbd>gi</kbd> stays Vim's "resume insert at the last insert position"</span></td></tr>
     <tr><td><kbd class="teal">gy</kbd></td><td>Type definition</td></tr>
     <tr class="divider"><td colspan="2">Hover / info</td></tr>
@@ -460,9 +460,9 @@
     <tr><td><kbd class="peach">&lt;leader&gt;xl</kbd></td><td>LSP references, definitions and implementations</td></tr>
     <tr><td><kbd class="peach">&lt;leader&gt;xL</kbd></td><td>Location list</td></tr>
     <tr><td><kbd class="peach">&lt;leader&gt;xq</kbd></td><td>Quickfix list</td></tr>
-    <tr><td><kbd class="peach">&lt;leader&gt;xt</kbd></td><td>Search TODO markers with Trouble (includes strings)</td></tr>
+    <tr><td><kbd class="peach">&lt;leader&gt;xt</kbd></td><td>Search TODO markers including strings (Trouble or quickfix)</td></tr>
     <tr class="divider"><td colspan="2">Navigate items</td></tr>
-    <tr><td><kbd class="peach">]q</kbd> <kbd class="peach">[q</kbd></td><td>Next / prev item (Trouble or qf)</td></tr>
+    <tr><td><kbd class="peach">]q</kbd> <kbd class="peach">[q</kbd></td><td>Next / previous item in this tab’s open Trouble list, otherwise quickfix</td></tr>
     <tr><td><kbd class="peach">]t</kbd> <kbd class="peach">[t</kbd></td><td>Next / previous TODO marker (can include strings)</td></tr>
     <tr><td colspan="2" class="note">Inside Trouble: <kbd>q</kbd> closes, Enter jumps and keeps the list, <kbd>o</kbd> jumps and closes. <code>:Trouble diagnostics close</code> is explicit from any window; <code>:q</code> acts on whichever window currently has focus.</td></tr>
   </table>
@@ -579,7 +579,7 @@
   <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>Overridden defaults &amp; other keys</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Built-in keys that do something else here</td></tr>
-    <tr><td><kbd class="lavender">gr</kbd></td><td>References (Trouble) <span class="note">Neovim's <code>grr</code> <code>grn</code> <code>gra</code> <code>gri</code> <code>grt</code> <code>grx</code> are deleted so <kbd>gr</kbd> fires without a timeout; rename / code action are on <kbd>&lt;leader&gt;lr</kbd> / <kbd>&lt;leader&gt;la</kbd>, implementation on <kbd>gI</kbd></span></td></tr>
+    <tr><td><kbd class="lavender">gr</kbd></td><td>References (Trouble or native) <span class="note">Neovim's <code>grr</code> <code>grn</code> <code>gra</code> <code>gri</code> <code>grt</code> <code>grx</code> are deleted so <kbd>gr</kbd> fires without a timeout; rename / code action are on <kbd>&lt;leader&gt;lr</kbd> / <kbd>&lt;leader&gt;la</kbd>, implementation on <kbd>gI</kbd></span></td></tr>
     <tr><td><kbd class="lavender">K</kbd></td><td>Fold peek → LSP hover → <code>'keywordprg'</code></td></tr>
     <tr><td><kbd class="lavender">&lt;C-s&gt;</kbd> <span class="note">(insert)</span></td><td>Save <span class="note">Neovim's insert <kbd>&lt;C-s&gt;</kbd> is signature help; here signatures pop up by themselves, and <kbd>&lt;leader&gt;lk</kbd> opens one in normal mode</span></td></tr>
     <tr><td><kbd class="lavender">s</kbd> <kbd class="lavender">S</kbd></td><td>Flash jump / treesitter select <span class="note">Vim's substitute-char / -line: use <kbd>cl</kbd> / <kbd>cc</kbd></span></td></tr>

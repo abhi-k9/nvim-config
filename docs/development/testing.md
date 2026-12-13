@@ -16,6 +16,27 @@ For swaps, `lua/config/autocmds/swap.lua` handles collisions at open time.
 diagnostics. `lua/config/swap_commands.lua` owns explicit confirmation and
 rechecks identity and ownership immediately before deletion.
 
+### Integration ownership
+
+Start with the plugin spec for load triggers and public options. Keep a
+temporary action with the feature that knows when it ends. Use a shared
+helper only for decisions that must stay identical across consumers.
+
+| Entry point | Owner | Lifetime |
+|---|---|---|
+| Right-click or `<leader>bm` | [Buffer menu](../../lua/config/buffer_menu.lua) | Loaded on first use. Both inputs share one current request. Rebuilding Bufferline options leaves it alone. |
+| Buffer placement and closing | [Bufferline adapter](../../lua/config/bufferline.lua) | Resolves the current editor window and close policy when the action runs. Safe deletion stays in `config.util`. |
+| Centered undo preview | [Atone spec](../../lua/plugins/atone.lua) | After plugin setup, a displayed float can borrow an unmapped `q`. `config.mapping_owner` releases it on hide and preserves later remaps. |
+| `[q` and `]q` | [Trouble spec](../../lua/plugins/trouble.lua) | Register during `init` so quickfix navigation can run before Trouble loads. An open list takes precedence in its own tab. |
+| Statusline | [UI spec](../../lua/plugins/ui.lua) | Read Git counts from the buffer, Trouble mode from the window and the active scope from an already loaded Scoper. A redraw must never start a plugin. |
+| LSP attach and format-on-save | [Buffer predicates](../../lua/config/util.lua) | Both accept ordinary drafts and skip large or virtual buffers. Formatting adds write checks. Named-file consumers keep their own size and draft rules. |
+
+For deferred work, capture the target separately from the source window.
+Check both again after changing focus because window hooks can change the
+layout. For an example, run `tests/buffer_menu_split_spec.lua` with the
+single-spec command below. It pauses a selection, opens another menu and
+then resumes the stale callback.
+
 ### Checking Lualine progress after a theme change
 
 Reproduced with Neovim 0.13 and Lualine `221ce6b`, including with only

@@ -86,12 +86,16 @@ has a separate guard: a failed selector never chooses a launch automatically and
 ## Pickers, panels and reports
 
 Buffer-menu actions return to their source window before choosing a suitable
-file pane. If the buffer disappears, its window closes/moves, or you switch tabs
-before the queued action runs, the action is cancelled with a short message.
+file pane. Opening a new menu cancels a pending selection. The action also
+stops if its target disappears, you switch tabs, or the source window closes,
+moves to another tab or starts showing another buffer.
 The copy actions use the buffer's current filename, including a rename made
 while the menu was open. An unnamed buffer shows a message and leaves the clipboard alone.
-Open the menu again from the intended tab; an old selection cannot split a new
-tab or attempt to open a deleted buffer.
+Reopen the menu in the intended tab to retry.
+
+If you disable Trouble, `gr` uses Neovim’s LSP references action and
+`<leader>xt` sends TODO markers to quickfix. Use `:help quickfix` for
+navigation and list commands.
 
 | Feature / entry point | Help / hints | Return to work |
 | --- | --- | --- |
@@ -100,7 +104,7 @@ tab or attempt to open a deleted buffer.
 | Trouble diagnostics, TODO and quickfix lists | F1, `g?` or `?`. | Native help shows close keys; `q` in the main list closes that list. |
 | Diffview+ merge result | Pause after `<leader>cs` in Normal mode for [whole-file choices](../workflows/git-review.md#replace-the-whole-result). Finish in the same pane or press Esc to cancel. | The next-parameter swap stays available in the ordinary editing tab. Show BASE with `g<C-x>` before using `<leader>csb`. |
 | Diffview+ diffs, conflicts, history, options and worktrees | F1 or `g?` opens native help. `:ConfigHelp git` opens the [review guide](../workflows/git-review.md). The overview marks ambiguous paths **BLOCKED**. For brackets open a file there directly and use `<leader>gd`. For environment-variable warnings use Git in the intended checkout. Other tags include `diffview.txt`, `diffview-commands`, `diffview-conflict-versions` and `gitsigns`. | `q` / Esc closes help. `<leader>gD` returns from a review, as does `q` in the file, history or worktree list. |
-| Atone undo tree and side diff (`<leader>u`) | F1, `g?` or `?` opens the action reference. | `q` / Esc / Ctrl-c closes help only. In the centered diff (`gd`), `q` closes just the preview. In the tree, `q` / Ctrl-c closes Atone panes. Enter **reverts the buffer** to the selected undo node. |
+| Atone undo tree and side diff (`<leader>u`) | F1, `g?` or `?` opens the action reference. | `q` / Esc / Ctrl-c closes help only. In the centered diff (`gd`), `q` closes just the preview unless you mapped it yourself. In the tree, `q` / Ctrl-c closes Atone panes. Enter **reverts the buffer** to the selected undo node. |
 | Buffer action menu (`<leader>bm`) | Each action has a name; the footer advertises close keys. | `q` / Esc closes the menu; Enter or a numbered action performs the selected operation. |
 | Debug launch details (`<leader>dI`) | Read program/cwd, adapter command status and provider; `/` searches. | `q` / Esc closes the report; no session starts. |
 | Debug value preview (`<leader>dw`) | Its footer advertises close keys. | `q` / Esc closes only that native value float, preserving code windows. |
@@ -138,7 +142,7 @@ input-mode F1 handler or custom help window.
 | Alignment (`ga` / `gA`) | Use `gA` for preview and wait for mini.align's helper status; `:ConfigHelp MiniAlign-modifiers-builtin` lists modifiers. | This character-input workflow gets no injected global help chord. |
 | Jump labels / structural jumps | Flash's labels guide selection; Esc cancels. See `:ConfigHelp flash.nvim.txt` and global mapping search. | F1 is not an extra character-input handler inside Flash. |
 | Fold preview | `K` peeks a closed fold. Elsewhere it tries LSP hover, then native keyword lookup. See `:ConfigHelp ufo.txt`. | Tab switches focus. In either window, `]f` previews a child and `[f` returns to its parent. In the preview, Enter jumps to the selected line and `q` dismisses the preview without opening the fold. |
-| Quickfix/location lists | `:help quickfix`, or F1 / `<leader>?` for existing local mappings. Trouble provides the richer mapped list UI. | The ordinary list gets no new custom help page. |
+| Quickfix/location lists | `:help quickfix`, or F1 / `<leader>?` for existing local mappings. `[q` and `]q` move through quickfix unless a Trouble list is open in this tab. | The ordinary list gets no new custom help page. |
 | Formatters and optional tools | `:ConformInfo`, `:checkhealth config` and command completion show configured/available integrations. | Inspection does not imply every optional tool is installed. |
 
 ## Portability and customization
