@@ -18,38 +18,41 @@ M.server_packages = {
   taplo = "taplo",
 }
 
--- Read local metadata only when its owner is already loaded. Resolving intent
--- must not activate the deferred LSP bridge or refresh/install a registry.
-function M.mapping()
-  local mapping = vim.deepcopy(M.server_packages)
-  local registry = package.loaded["mason-registry"]
-  if type(registry) == "table" and type(registry.get_all_package_specs) == "function" then
-    local ok, specs = pcall(registry.get_all_package_specs)
-    if ok and type(specs) == "table" then
-      for _, spec in ipairs(specs) do
-        local server = type(spec) == "table"
-          and type(spec.neovim) == "table"
-          and spec.neovim.lspconfig
-        if
-          type(server) == "string"
-          and server ~= ""
-          and type(spec.name) == "string"
-          and spec.name ~= ""
-        then
-          mapping[server] = spec.name
-        end
-      end
+local function add_alias(mapping, server, name)
+  if type(server) == "string" and server ~= "" and type(name) == "string" and name ~= "" then
+    mapping[server] = name
+  end
+end
+
+-- Offline preflight supplies a strict local read. An unreadable registry
+-- must fail the check, while an incomplete one still has our shipped names.
+function M.registry_mapping(specs)
+  local mapping = vim.tbl_extend("force", {}, M.server_packages)
+  for _, spec in ipairs(specs) do
+    if type(spec) == "table" and type(spec.neovim) == "table" then
+      add_alias(mapping, spec.neovim.lspconfig, spec.name)
     end
   end
+  return mapping
+end
+
+-- At runtime use only metadata already available. Never activate the
+-- deferred LSP bridge to validate a tool profile or trigger a download.
+function M.mapping()
+  local specs = {}
+  local registry = package.loaded["mason-registry"]
+  if type(registry) == "table" and type(registry.get_all_package_specs) == "function" then
+    local ok, local_specs = pcall(registry.get_all_package_specs)
+    if ok and type(local_specs) == "table" then specs = local_specs end
+  end
+  local mapping = M.registry_mapping(specs)
   local bridge = package.loaded["mason-lspconfig"]
   if type(bridge) == "table" and type(bridge.get_mappings) == "function" then
     local ok, mappings = pcall(bridge.get_mappings)
     local aliases = ok and type(mappings) == "table" and mappings.lspconfig_to_package
     if type(aliases) == "table" then
       for server, name in pairs(aliases) do
-        if type(server) == "string" and server ~= "" and type(name) == "string" and name ~= "" then
-          mapping[server] = name
-        end
+        add_alias(mapping, server, name)
       end
     end
   end
@@ -97,7 +100,7 @@ end
 
 -- Both lists are resolved plugin options BEFORE runtime prerequisite gating.
 function M.packages(servers, packages, mapping)
-  mapping = mapping or M.mapping()
+  if servers and #servers > 0 then mapping = mapping or M.mapping() end
   local wanted = {}
   local function add(name, version, enabled, source)
     assert(

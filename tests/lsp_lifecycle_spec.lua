@@ -82,7 +82,7 @@ describe("LSP buffer and capability lifecycle", function()
       linked[#linked + 1] = { on, filter.client_id }
     end
     vim.notify = function() end
-    dofile(vim.fn.getcwd() .. "/lua/plugins/lsp.lua")[3].config()
+    dofile(vim.fn.getcwd() .. "/lua/plugins/lsp.lua")[1].config()
   end)
 
   after_each(function()

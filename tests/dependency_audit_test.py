@@ -45,6 +45,30 @@ class AuditTests(unittest.TestCase):
             with self.subTest(field=field):
                 self.assertNotEqual(key, audit.cache_key([{**base, field: value}, other]))
 
+    def test_fixture_resolves_the_declared_origin_even_for_shared_commits(self):
+        rows, errors = self.inventory({"alias": {"branch": "v1.x", "commit": SHA}})
+        for origin in ("one/repo", "fork/repo"):
+            rows[0]["repo"] = origin
+            with patch.object(audit, "inventory", return_value=(rows, errors)), \
+                    patch.object(audit, "GitHub", side_effect=AssertionError), \
+                    patch("sys.stdout", new_callable=io.StringIO) as output, \
+                    patch("sys.argv", ["audit", "offline", "--resolve", "alias"]):
+                self.assertEqual(0, audit.main())
+                self.assertEqual(f"{origin} {SHA}\n", output.getvalue())
+
+    def test_missing_fixture_or_invalid_inventory_never_emits_a_checkout(self):
+        rows, _ = self.inventory({"alias": {"branch": "v1.x", "commit": SHA}})
+        for plugin, errors in (("missing", []), ("alias", ["bad pin"])):
+            with patch.object(audit, "inventory", return_value=(rows, errors)), \
+                    patch("sys.stdout", new_callable=io.StringIO) as output, \
+                    patch("sys.stderr", new_callable=io.StringIO) as messages, \
+                    patch("sys.argv", ["audit", "--resolve", plugin]):
+                with self.assertRaises(SystemExit) as failed:
+                    audit.main()
+                self.assertEqual(2, failed.exception.code)
+                self.assertIn("bad pin" if errors else "missing", messages.getvalue())
+                self.assertEqual("", output.getvalue())
+
     def test_bad_pin_cannot_emit_cache_key_or_start_remote_checks(self):
         with patch.object(audit, "inventory", return_value=([], ["bad pin"])), \
                 patch.object(audit, "GitHub", side_effect=AssertionError), \

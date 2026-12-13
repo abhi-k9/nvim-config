@@ -482,6 +482,49 @@ describe("optional Scoper explorer decoration", function()
     assert.same(items(), filtered())
   end)
 
+  it("leaves the renderer alone until filtering is requested and releases it on disable", function()
+    Adapter.setup(opts, false)
+    local show = renderer.show_nodes
+    Adapter.configure(opts, false, false)
+    assert.equals(show, renderer.show_nodes)
+    Adapter.toggle()
+    assert.equals(show, renderer.show_nodes)
+    Adapter.toggle_filter()
+    assert.equals(3, #filtered()[1].children)
+    Adapter.toggle_filter()
+    assert.equals(show, renderer.show_nodes)
+    assert.same(items(), filtered())
+  end)
+
+  it(
+    "keeps a later renderer customization and retires its captured filter across toggles",
+    function()
+      Adapter.configure(opts, false, true)
+      local previous = renderer.show_nodes
+      local function custom(...)
+        return previous(...)
+      end
+      renderer.show_nodes = custom
+      Adapter.toggle_filter()
+      assert.equals(custom, renderer.show_nodes)
+      Adapter.toggle_filter()
+      assert.equals(3, #filtered()[1].children)
+      assert.same(items(), previous(items(), { name = "filesystem", path = root }))
+      Adapter.toggle_filter()
+      assert.equals(custom, renderer.show_nodes)
+    end
+  )
+
+  it("consumes pending scope changes when a toggle already refreshes the whole tree", function()
+    Adapter.configure(opts, { enabled = true, debounce_ms = 5 }, true)
+    scope_changed()
+    Adapter.toggle_filter()
+    assert.equals(1, refreshes)
+    assert.is_false(vim.wait(80, function()
+      return redraws > 0 or refreshes > 1
+    end))
+  end)
+
   it("retires hooks retained by third-party wrappers", function()
     Adapter.configure(opts, true, true)
     local name, show = opts.filesystem.components.name, renderer.show_nodes

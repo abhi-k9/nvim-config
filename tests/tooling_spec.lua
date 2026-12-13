@@ -273,7 +273,7 @@ describe("optional tool prerequisites", function()
         observed = opts
       end,
     }
-    local spec = dofile(vim.fn.getcwd() .. "/lua/plugins/formatting.lua")[2]
+    local spec = dofile("tests/fixtures/mason_specs.lua").tools
     local ok, err = pcall(function()
       spec.config(nil, spec.opts)
       assert.is_false(observed.run_on_start)
@@ -311,7 +311,7 @@ describe("optional tool prerequisites", function()
       }
     end
     local ok, err = pcall(function()
-      local spec = dofile("lua/plugins/formatting.lua")[2]
+      local spec = dofile("tests/fixtures/mason_specs.lua").tools
       spec.opts.ensure_installed = { "debugpy", "clang-format@1" }
       spec.config(nil, spec.opts)
       assert.is_true(observed.run_on_start)
@@ -393,7 +393,7 @@ describe("optional tool prerequisites", function()
         observed = opts
       end,
     }
-    local spec = dofile(vim.fn.getcwd() .. "/lua/plugins/formatting.lua")[2]
+    local spec = dofile("tests/fixtures/mason_specs.lua").tools
     local condition = function()
       return enabled == true
     end
@@ -587,7 +587,7 @@ describe("optional tool prerequisites", function()
         observed = opts
       end,
     }
-    local spec = dofile(vim.fn.getcwd() .. "/lua/plugins/formatting.lua")[2]
+    local spec = dofile("tests/fixtures/mason_specs.lua").tools
     spec.opts.ensure_installed = { { "debugpy", condition = false }, "stylua@2.3.1" }
     available = { curl = true, unzip = true, python3 = true }
     local ok, err = pcall(function()

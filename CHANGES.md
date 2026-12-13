@@ -6,6 +6,29 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Independent tooling, explorer recovery and native CI
+
+### Fixed
+
+- Restore each in-place Neo-tree view in its own split after a cancelled or
+  failed save. Leave replacement buffers and newly focused drafts visible.
+- Release the Scoper filter when disabled, including hooks captured by
+  subsequent customizations. A full refresh consumes any pending redraw.
+- Validate offline seeds against local Mason aliases and receipts without
+  starting the LSP bridge. Fail the check if the registry cannot be read.
+
+### Changed
+
+- Keep both package lists in `lua/plugins/mason.lua`. LSP configuration and
+  Conform can load independently. Existing settings and shortcuts still work.
+- Check shared action pins across workflows, use one Neovim setup action
+  on every OS and resolve native fixture sources from the plugin inventory.
+
+### Docs
+
+- Corrected the Python probe guidance and updated the developer ownership
+  table, setup and offline guides, plugin reference and workflow cheatsheets.
+
 ## 2026-12-13 — Session recovery, plugin boundaries and CI
 
 ### Fixed

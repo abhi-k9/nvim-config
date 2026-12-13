@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+from typing import NamedTuple
 from urllib.parse import quote
 
 
@@ -23,7 +24,16 @@ SHA = re.compile(r"[0-9a-fA-F]{40}")
 REF = re.compile(r"[A-Za-z0-9_./-]+")
 
 
-def entries(source):
+class Pin(NamedTuple):
+    path: Path
+    match: re.Match
+    action: str
+    repo: str
+    current: str
+    track: str
+
+
+def entries(path, source):
     result = []
     # This updater supports block-style uses scalars, as used by this repo.
     # Refuse flow mappings rather than silently skipping an unpinned action.
@@ -50,21 +60,32 @@ def entries(source):
                 raise ValueError(f"Missing update tag/branch comment for {action}")
         else:
             track = current
-        result.append((match, action, repo, current, track))
-    if not result:
-        raise ValueError("No external GitHub Actions found")
+        result.append(Pin(path, match, action, repo, current, track))
     return result
 
 
-def check_pins(source):
+def workflow_actions(sources):
+    # Shell-only workflows are valid. Keep the guard against silently
+    # matching nothing in the main workflow if its syntax changes.
+    for path, source in sources.items():
+        try:
+            actions = entries(path, source)
+            if path == WORKFLOW and not actions:
+                raise ValueError("No external GitHub Actions found")
+        except ValueError as error:
+            raise ValueError(f"{path.name}: {error}") from error
+        yield from actions
+
+
+def check_pins(sources):
     seen = {}
-    for _, action, repo, current, track in entries(source):
-        if not SHA.fullmatch(current):
-            raise ValueError(f"Mutable action reference: {action}@{current}")
-        key = (repo, track)
-        if key in seen and seen[key] != current.lower():
-            raise ValueError(f"Inconsistent pins for {repo}@{track}")
-        seen[key] = current.lower()
+    for pin in workflow_actions(sources):
+        if not SHA.fullmatch(pin.current):
+            raise ValueError(f"{pin.path.name}: Mutable action reference: {pin.action}@{pin.current}")
+        key = (pin.repo, pin.track)
+        if key in seen and seen[key] != pin.current.lower():
+            raise ValueError(f"{pin.path.name}: Inconsistent pins for {pin.repo}@{pin.track}")
+        seen[key] = pin.current.lower()
 
 
 def resolve(repo, ref):
@@ -79,17 +100,17 @@ def resolve(repo, ref):
     return sha.lower()
 
 
-def updated(source, overrides=None, resolver=resolve):
-    actions = entries(source)
+def updated(sources, overrides=None, resolver=resolve):
+    actions = list(workflow_actions(sources))
     overrides = overrides or {}
-    unknown = set(overrides) - {repo for _, _, repo, _, _ in actions}
+    unknown = set(overrides) - {pin.repo for pin in actions}
     if unknown:
         raise ValueError("Unknown action repositories: " + ", ".join(sorted(unknown)))
-    wanted = {(repo, overrides.get(repo, track)) for _, _, repo, _, track in actions}
+    wanted = {(pin.repo, overrides.get(pin.repo, pin.track)) for pin in actions}
     for _, ref in wanted:
         if not isinstance(ref, str) or not REF.fullmatch(ref) or ref.startswith("-"):
             raise ValueError(f"Invalid update reference: {ref}")
-    # Resolve everything before modifying the workflow. One failed lookup
+    # Resolve everything before modifying any workflow. One failed lookup
     # leaves every existing pin untouched.
     with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(wanted))) as pool:
         pending = {key: pool.submit(resolver, *key) for key in sorted(wanted)}
@@ -97,14 +118,15 @@ def updated(source, overrides=None, resolver=resolve):
     for key, sha in commits.items():
         if not isinstance(sha, str) or not SHA.fullmatch(sha):
             raise ValueError(f"Invalid resolved commit for {key[0]}@{key[1]}")
-    output = source
+    output = sources.copy()
     changes = []
-    for match, action, repo, current, track in reversed(actions):
+    for path, match, action, repo, current, track in reversed(actions):
         previous_track = track
         track = overrides.get(repo, track)
         commit = commits[(repo, track)].lower()
         replacement = f"{match['prefix']}{action}@{commit} # {track}"
-        output = output[:match.start()] + replacement + output[match.end():]
+        text = output[path]
+        output[path] = text[:match.start()] + replacement + text[match.end():]
         if current.lower() != commit:
             changes.append(f"{action}: {current} -> {commit} ({track})")
         elif track != previous_track:
@@ -132,16 +154,17 @@ def write_atomic(path, source, expected=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="validate pins locally without network or edits")
-    parser.add_argument("--dry-run", action="store_true", help="resolve updates without changing the workflow")
+    parser.add_argument("--dry-run", action="store_true", help="resolve updates without changing workflows")
     parser.add_argument("--ref", action="append", default=[], metavar="OWNER/REPO=TAG",
                         help="explicitly switch an action's update track, e.g. actions/checkout=v8")
     args = parser.parse_args(argv)
     if args.check and (args.dry_run or args.ref):
         parser.error("--check cannot be combined with update options")
     try:
-        source = WORKFLOW.read_text(encoding="utf-8")
+        paths = {WORKFLOW, *WORKFLOW.parent.glob("*.yml"), *WORKFLOW.parent.glob("*.yaml")}
+        sources = {path: path.read_text(encoding="utf-8") for path in sorted(paths)}
         if args.check:
-            check_pins(source)
+            check_pins(sources)
             print("CI actions: every external action is pinned to an immutable commit.")
             return 0
         overrides = {}
@@ -150,12 +173,17 @@ def main(argv=None):
             if not separator or repo in overrides:
                 raise ValueError(f"Expected one OWNER/REPO=TAG override per repository: {value}")
             overrides[repo] = ref
-        output, changes = updated(source, overrides)
+        output, changes = updated(sources, overrides)
         for change in changes:
             print(change)
-        if output != source and not args.dry_run:
-            write_atomic(WORKFLOW, output, expected=source)
-            print("Updated ci.yml. Review the diff, run make ci, then commit when ready.")
+        if output != sources and not args.dry_run:
+            for path, source in sources.items():
+                if path.read_text(encoding="utf-8") != source:
+                    raise ValueError(f"Workflow changed during resolution: {path.name}")
+            for path, text in output.items():
+                if text != sources[path]:
+                    write_atomic(path, text, expected=sources[path])
+                    print(f"Updated {path.name}")
         elif not changes:
             print("CI action pins are already current for their selected update tracks.")
         return 0

@@ -1,5 +1,5 @@
 describe("first language-server initialization", function()
-  it("configures overrides and completion before Mason can enable servers", function()
+  local function run(scenario)
     local result = vim
       .system({
         vim.v.progpath,
@@ -9,9 +9,18 @@ describe("first language-server initialization", function()
         "NONE",
         "-l",
         "tests/fixtures/lsp_initialization.lua",
+        scenario,
       }, { text = true })
       :wait(10000)
     assert.are.equal(0, result.code, result.stderr)
-    assert.is_truthy(result.stdout:find("settings and capabilities ready", 1, true))
+    return result.stdout
+  end
+
+  it("configures overrides and completion before Mason can enable servers", function()
+    assert.is_truthy(run("bridge"):find("settings and capabilities ready", 1, true))
+  end)
+
+  it("can load client configuration without starting Mason", function()
+    assert.is_truthy(run("client-only"):find("independent LSP settings ready", 1, true))
   end)
 end)

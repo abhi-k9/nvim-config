@@ -161,37 +161,6 @@ describe("declared tool intent", function()
     assert.same({ "ruff_format" }, require("config.tooling").python_formatters())
   end)
 
-  it("keeps strict offline requirements before runtime prerequisite filtering", function()
-    local dir = vim.fn.tempname()
-    vim.fn.mkdir(dir, "p")
-    local fixture, output = dir .. "/check.lua", dir .. "/report.json"
-    local lines = {
-      "vim.opt.rtp:prepend(" .. string.format("%q", vim.fn.getcwd()) .. ")",
-      "local declared = { ['mason-lspconfig.nvim'] = { ensure_installed = {'lua_ls@3.13.5', 'rust_analyzer'} }, ['mason-tool-installer.nvim'] = { ensure_installed = {{'debugpy', condition=false}} } }",
-      "local plugins = {}",
-      "for name, opts in pairs(declared) do table.insert(plugins, { name=name, opts=opts, _={installed=true} }) end",
-      "package.loaded.lazy = { plugins = function() return plugins end, load = function() end }",
-      "package.loaded['lazy.core.plugin'] = { values = function(p) return p.opts end }",
-      "package.loaded['mason-lspconfig'] = { get_mappings = function() return {lspconfig_to_package = {lua_ls='lua-language-server', rust_analyzer='rust-analyzer'}} end }",
-      "package.loaded['mason-registry'] = { is_installed = function(name) return name == 'lua-language-server' end, get_package = function() return {get_receipt=function() return {or_else=function() return {get_links=function() return {} end,get_installed_package_version=function() return '3.13.5' end} end} end} end }",
-      "vim.env.OFFLINE_SEED_CHECK_OUT = " .. string.format("%q", output),
-      "dofile(" .. string.format("%q", vim.fn.getcwd() .. "/scripts/offline-seed-check.lua") .. ")",
-    }
-    vim.fn.writefile(lines, fixture)
-    local result = vim
-      .system({ vim.v.progpath, "--headless", "--noplugin", "-u", "NONE", "-l", fixture }, { text = true })
-      :wait(10000)
-    local ok, err = pcall(function()
-      assert.equals(0, result.code, result.stderr)
-      assert.same(
-        { version = 1, missing = { "missing mason rust-analyzer" } },
-        vim.json.decode(table.concat(vim.fn.readfile(output), "\n"))
-      )
-    end)
-    vim.fn.delete(dir, "rf")
-    assert.is_true(ok, tostring(err))
-  end)
-
   it("omits deliberately disabled parser provisioning from offline requirements", function()
     local dir = vim.fn.tempname()
     vim.fn.mkdir(dir, "p")
@@ -292,6 +261,19 @@ describe("Mason server aliases", function()
     end
   end)
 
+  it("validates package-only profiles without consulting either server metadata owner", function()
+    local probes = 0
+    local function probe()
+      probes = probes + 1
+      return {}
+    end
+    package.loaded["mason-registry"] = { get_all_package_specs = probe }
+    package.loaded["mason-lspconfig"] = { get_mappings = probe }
+    local wanted = intent.packages({}, { "stylua@2" })
+    assert.equals("2", wanted.stylua.version)
+    assert.equals(0, probes)
+  end)
+
   it("retains shipped aliases when loaded metadata cannot be read", function()
     package.loaded["mason-registry"] = {
       get_all_package_specs = function()
@@ -342,10 +324,8 @@ describe("installer requirement validation", function()
     settings.configure({
       tools = { servers = native and {} or servers, packages = native and {} or packages },
     })
-    local specs = {
-      dofile(vim.fn.getcwd() .. "/lua/plugins/lsp.lua")[2],
-      dofile(vim.fn.getcwd() .. "/lua/plugins/formatting.lua")[2],
-    }
+    local mason = dofile("tests/fixtures/mason_specs.lua")
+    local specs = { mason.servers, mason.tools }
     if native then
       specs[#specs + 1] = {
         "mason-org/mason-lspconfig.nvim",

@@ -180,6 +180,79 @@ describe("session explorer cleanup", function()
     assert.is_true(session.save_session("Retry"))
   end)
 
+  local function veto_with_current_tree(change_layout)
+    vim.cmd("Neotree close")
+    local owner = api.nvim_get_current_win()
+    vim.cmd.vnew()
+    local other = api.nvim_get_current_win()
+    local draft = api.nvim_get_current_buf()
+    api.nvim_buf_set_name(draft, root .. "/notes.txt")
+    api.nvim_buf_set_lines(draft, 0, -1, false, { "unpublished" })
+    api.nvim_set_current_win(owner)
+    require("neo-tree.command").execute({ source = "buffers", position = "current", reveal = false })
+    assert.is_true(vim.wait(1000, function()
+      return vim.bo.filetype == "neo-tree" and vim.b.neo_tree_position == "current"
+    end))
+    local reached = false
+    config.pre_save_cmds = vim.list_extend(vim.list_slice(config.pre_save_cmds), {
+      function()
+        change_layout(owner, other, draft)
+        reached = true
+        return false
+      end,
+    })
+    vim.env.AUTOSESSION_UNIT_TESTING = "1"
+    assert.is_false(session.auto_save_session())
+    assert.is_true(reached)
+    assert.same({ "unpublished" }, api.nvim_buf_get_lines(draft, 0, -1, false))
+    assert.is_true(vim.bo[draft].modified)
+    assert.equals(other, api.nvim_get_current_win())
+    assert.equals(draft, api.nvim_win_get_buf(other))
+    return owner, draft
+  end
+
+  it("recovers a current-position tree in its own split after a save hook moves focus", function()
+    local owner = veto_with_current_tree(function(_, other)
+      api.nvim_set_current_win(other)
+    end)
+    assert.equals("neo-tree", vim.bo[api.nvim_win_get_buf(owner)].filetype)
+  end)
+
+  it("leaves a replacement buffer in the former explorer window alone", function()
+    local owner, draft = veto_with_current_tree(function(win, other, buf)
+      api.nvim_win_set_buf(win, buf)
+      api.nvim_set_current_win(other)
+    end)
+    assert.equals(draft, api.nvim_win_get_buf(owner))
+    assert.is_nil(tree(second))
+  end)
+
+  it("recovers independent current-position trees sharing a source", function()
+    vim.cmd("Neotree close")
+    local wins = { api.nvim_get_current_win() }
+    vim.cmd.vsplit()
+    wins[2] = api.nvim_get_current_win()
+    for _, win in ipairs(wins) do
+      api.nvim_set_current_win(win)
+      require("neo-tree.command").execute({
+        source = "buffers",
+        position = "current",
+        reveal = false,
+      })
+      assert.equals("neo-tree", vim.bo.filetype)
+    end
+    vim.env.AUTOSESSION_UNIT_TESTING = "1"
+    config.pre_save_cmds = vim.list_extend(vim.list_slice(config.pre_save_cmds), {
+      function()
+        return false
+      end,
+    })
+    assert.is_false(session.auto_save_session())
+    for _, win in ipairs(wins) do
+      assert.equals("neo-tree", vim.bo[api.nvim_win_get_buf(win)].filetype)
+    end
+  end)
+
   it("does not serialize an inert explorer in the inactive tab", function()
     assert.is_true(session.save_session("Tree"))
     local contents = table.concat(vim.fn.readfile(vim.v.this_session), "\n")

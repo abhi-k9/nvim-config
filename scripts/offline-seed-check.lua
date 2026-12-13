@@ -23,15 +23,13 @@ local function check()
   -- availability filters out requirements on the machine building a seed.
   local intent = require("config.tool_intent")
   local declared = intent.resolved()
-  local mapping = intent.server_packages
-  local servers = declared.servers
-  if #servers > 0 then
-    require("lazy").load({ plugins = { "mason-lspconfig.nvim" } })
-    mapping = require("mason-lspconfig").get_mappings().lspconfig_to_package
-  end
-  local wanted = intent.packages(servers, declared.packages, mapping)
-  if next(wanted) then
+  if #declared.servers > 0 or #declared.packages > 0 then
+    -- Mason exposes local server aliases. Loading mason-lspconfig just to
+    -- inspect them also starts its registry refresh and LSP activation.
     local registry = require("mason-registry")
+    local mapping = #declared.servers > 0
+      and intent.registry_mapping(registry.get_all_package_specs())
+    local wanted = intent.packages(declared.servers, declared.packages, mapping)
     vim.list_extend(out, intent.missing_packages(wanted, registry))
   end
 

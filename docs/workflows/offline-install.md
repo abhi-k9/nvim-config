@@ -50,6 +50,11 @@ or `python`.
    the check itself couldn't run: `nvim` isn't on PATH, Neovim errored or
    didn't finish within 5 minutes, or it wrote no report. That never counts
    as complete.
+
+   The check reads server aliases from the local Mason registry and uses
+   built-in names for the default servers. It does not start the LSP bridge
+   to discover package names. Refresh stale metadata with `:MasonUpdate`
+   on the build machine before checking a custom server.
 3. Build:
 
    ```sh
@@ -193,8 +198,8 @@ list.
 ## Keeping a seed current
 
 Rebuild the seed after anything that changes what gets downloaded:
-`lazy-lock.json` (plugin updates), the Mason lists (`lua/plugins/lsp.lua`,
-`lua/plugins/formatting.lua`) or the parser list (`lua/plugins/treesitter.lua`).
+`lazy-lock.json` (plugin updates), the Mason lists (`lua/plugins/mason.lua`)
+or the parser list (`lua/plugins/treesitter.lua`).
 Doc or keymap changes don't need a new seed. A new lockfile gives the seed a
 new name, so an old seed next to a new config is easy to spot.
 

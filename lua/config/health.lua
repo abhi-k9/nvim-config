@@ -418,9 +418,8 @@ function M.check()
   if mason_ok then
     h.ok("mason.nvim is available")
     h.info(
-      "Mason installs the language servers (ensure_installed in "
-        .. "lua/plugins/lsp.lua) and the formatters and debug adapters "
-        .. "(ensure_installed in lua/plugins/formatting.lua). Verify them with "
+      "Review tools.servers and tools.packages against the defaults in "
+        .. "lua/plugins/mason.lua. Verify installed packages with "
         .. ":Mason and :checkhealth mason."
     )
   else

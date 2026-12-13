@@ -8,7 +8,7 @@
 -- DAP itself is language-agnostic. To debug language X you also need an
 -- "adapter" for X (e.g. debugpy for Python, codelldb for C/C++/Rust).
 -- lua/config/dap.lua registers the adapters; Mason installs them
--- (mason-tool-installer's list in lua/plugins/formatting.lua).
+-- (mason-tool-installer's list in lua/plugins/mason.lua).
 
 -- UI panels are shared by every DAP session, including child sessions.
 -- Finishing one debuggee must not hide another live debuggee's controls.

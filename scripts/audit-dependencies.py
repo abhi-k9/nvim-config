@@ -211,18 +211,25 @@ def main():
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="emit a JSON report")
     output.add_argument("--cache-key", action="store_true", help="print the offline checkout digest")
+    output.add_argument("--resolve", metavar="NAME", help="print the declared GitHub repository and locked commit")
     output.add_argument("--check-docs", action="store_true", help="also validate documented plugin sources")
     args = parser.parse_args()
-    if (args.cache_key or args.check_docs) and args.mode != "offline":
-        parser.error("--cache-key and --check-docs require offline mode")
+    offline_output = args.cache_key or args.check_docs or args.resolve is not None
+    if offline_output and args.mode != "offline":
+        parser.error("--resolve, --cache-key and --check-docs require offline mode")
     rows, errors = inventory(ROOT)
     if args.check_docs:
         errors.extend(check_reference(ROOT, rows))
-    if args.cache_key or args.check_docs:
+    if offline_output:
         if errors:
             parser.error("\n".join(errors))
         if args.cache_key:
             print(cache_key(rows))
+        if args.resolve is not None:
+            match = next((row for row in rows if row["name"] == args.resolve), None)
+            if match is None:
+                parser.error(f"undeclared plugin: {args.resolve}")
+            print(match["repo"], match["commit"])
         return 0
     warnings = []
     if args.mode != "offline" and not errors:

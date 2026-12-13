@@ -11,7 +11,7 @@ local cached, owner, timer, generation = nil, nil, nil, 0
 local function invalidate()
   cached, owner = nil, nil
 end
-local renderer_owner, render_original, render_wrapper
+local configured, detach_filter
 
 local function refresh()
   local manager = package.loaded["neo-tree.sources.manager"]
@@ -20,15 +20,11 @@ local function refresh()
   end
 end
 
-function M.toggle_filter()
-  if filter_enabled == nil then
-    filter_enabled = require("config.settings").get("explorer.scope_filter", false) == true
+local function redraw()
+  local manager = package.loaded["neo-tree.sources.manager"]
+  if type(manager) == "table" and type(manager.redraw) == "function" then
+    pcall(manager.redraw, "filesystem")
   end
-  filter_enabled = not filter_enabled
-  filter_override = filter_enabled
-  invalidate()
-  refresh()
-  vim.notify("Explorer scope filter: " .. (filter_enabled and "ON" or "OFF"))
 end
 
 function M.toggle()
@@ -39,10 +35,7 @@ function M.toggle()
   enabled = not enabled
   override = enabled
   invalidate()
-  local manager = package.loaded["neo-tree.sources.manager"]
-  if type(manager) == "table" and type(manager.redraw) == "function" then
-    pcall(manager.redraw, "filesystem")
-  end
+  redraw()
   vim.notify("Explorer scope markers: " .. (enabled and "ON" or "OFF"))
 end
 
@@ -50,7 +43,7 @@ function M.configure(opts, options, filter_option)
   filter_enabled = filter_option == true
   if filter_override ~= nil then filter_enabled = filter_override end
   -- Configure runs inside Neo-tree loading; toggles themselves never load it.
-  pcall(require, "neo-tree.ui.renderer")
+  if filter_enabled then pcall(require, "neo-tree.ui.renderer") end
   -- Reload defaults normally; an explicit toggle owns this editor's choice.
   enabled = options == true or type(options) == "table" and options.enabled == true
   if override ~= nil then enabled = override end
@@ -225,15 +218,19 @@ local function filter_items(items, scope, tree_path, scan)
   return result
 end
 
-local function install_filter()
+local function set_filter(attach)
+  if detach_filter then
+    detach_filter()
+    detach_filter = nil
+  end
+  if not attach then return end
   local renderer = package.loaded["neo-tree.ui.renderer"]
   if type(renderer) ~= "table" or type(renderer.show_nodes) ~= "function" then return end
-  renderer_owner, render_original = renderer, renderer.show_nodes
-  local original, id = render_original, setup_id
-  -- Neo-tree has no configurable predicate. Keep this single exported-function
-  -- integration isolated and covered against the pinned renderer's item API.
-  render_wrapper = function(items, state, parent, callback)
-    if id == setup_id and filter_enabled and items and state.name == "filesystem" then
+  -- Neo-tree has no configurable membership predicate. Only the opt-in
+  -- filesystem filter needs this hook. Markers use the name component.
+  local original, active = renderer.show_nodes, true
+  local function show_nodes(items, state, parent, callback)
+    if active and items and state.name == "filesystem" then
       observe_project()
       local scope = capture()
       local tree_key = scope.root and related_tree_key(scope, state.path)
@@ -245,7 +242,29 @@ local function install_filter()
     end
     return original(items, state, parent, callback)
   end
-  renderer.show_nodes = render_wrapper
+  renderer.show_nodes = show_nodes
+  detach_filter = function()
+    -- A later customization can capture this function. Retire that copy
+    -- even when the renderer itself now belongs to the other customization.
+    active = false
+    if renderer.show_nodes == show_nodes then renderer.show_nodes = original end
+  end
+end
+
+function M.toggle_filter()
+  if filter_enabled == nil then
+    filter_enabled = require("config.settings").get("explorer.scope_filter", false) == true
+  end
+  filter_enabled = not filter_enabled
+  filter_override = filter_enabled
+  invalidate()
+  if configured then
+    -- The full refresh also handles any queued scope change.
+    cancel()
+    set_filter(filter_enabled)
+    refresh()
+  end
+  vim.notify("Explorer scope filter: " .. (filter_enabled and "ON" or "OFF"))
 end
 
 function M.decorate(original, options)
@@ -290,10 +309,8 @@ function M.setup(opts, options)
   -- Other customizations can retain our hooks even after replacing them.
   setup_id = setup_id + 1
   cancel()
-  if renderer_owner and renderer_owner.show_nodes == render_wrapper then
-    renderer_owner.show_nodes = render_original
-  end
-  renderer_owner, render_original, render_wrapper = nil, nil, nil
+  configured = options == true or type(options) == "table" and options.enabled == true
+  set_filter(configured and filter_enabled)
   invalidate()
   local group = vim.api.nvim_create_augroup("config_scoper_explorer", { clear = true })
   local existing = opts.filesystem and opts.filesystem.components
@@ -302,11 +319,8 @@ function M.setup(opts, options)
       existing.name = wrappers[existing.name]
     end
   end
-  if not options or options == false or type(options) == "table" and not options.enabled then
-    return
-  end
+  if not configured then return end
   observed_cwd = vim.fn.getcwd(-1, -1)
-  install_filter()
   options = type(options) == "table" and options or {}
   opts.filesystem = opts.filesystem or {}
   opts.filesystem.components = opts.filesystem.components or {}
@@ -330,11 +344,7 @@ function M.setup(opts, options)
           return
         end
         if enabled == false then return end
-        local manager = package.loaded["neo-tree.sources.manager"]
-        if type(manager) == "table" and type(manager.redraw) == "function" then
-          -- Neo-tree redraw visits only visible trees and does not rescan.
-          pcall(manager.redraw, "filesystem")
-        end
+        redraw() -- Only visible trees, without rescanning.
       end, options.debounce_ms or 100)
     end,
   })

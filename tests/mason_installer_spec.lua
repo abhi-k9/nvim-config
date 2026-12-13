@@ -42,10 +42,44 @@ if arg and arg[1] == "offline-registry" then
     return registry, installer
   end
 
+  if scenario == "preflight" or scenario == "broken-registry" then
+    publish("lua-language-server", "3.13.5")
+    publish("dockerfile-language-server", "1.0.0")
+    package.loaded[index["dockerfile-language-server"]].neovim = { lspconfig = "dockerls" }
+    local registry = install({ "lua-language-server" })
+    registry.refresh = function()
+      error("preflight refreshed the registry")
+    end
+    if scenario == "broken-registry" then
+      registry.get_all_package_specs = function()
+        error("unreadable local metadata")
+      end
+    end
+    -- Stand in for the declared profile only. Read aliases and the pinned
+    -- receipt from real Mason, with no LSP bridge on the runtime path.
+    local specs = require("config.plugin_spec")
+    specs.missing = function()
+      return {}
+    end
+    specs.options = function(name)
+      if name == "mason-lspconfig.nvim" then
+        return { ensure_installed = { "lua_ls@3.13.5", "rust_analyzer", "dockerls" } }
+      end
+      if name == "mason-tool-installer.nvim" then
+        return { ensure_installed = { { "debugpy", condition = false } } }
+      end
+      return {}
+    end
+    vim.env.OFFLINE_SEED_CHECK_OUT = nil
+    dofile("scripts/offline-seed-check.lua")
+    return
+  end
+
   if scenario ~= "cleanup" and scenario ~= "update" then
     local intent = require("config.tool_intent")
-    local spec = require("plugins.formatting")[2]
-    local servers = require("plugins.lsp")[2].opts.ensure_installed
+    local specs = dofile("tests/fixtures/mason_specs.lua")
+    local spec = specs.tools
+    local servers = specs.servers.opts.ensure_installed
     local packages = spec.opts.ensure_installed
     local all = vim.tbl_keys(intent.packages(servers, packages))
     assert(#servers == 13 and #all == 22)
@@ -152,11 +186,12 @@ if arg and arg[1] == "offline-registry" then
   require("config.settings").configure({
     tools = { servers = { "lua_ls@1.0.0", "ruff" }, packages = { "debugpy" } },
   })
-  local spec = require("plugins.formatting")[2]
+  local specs = dofile("tests/fixtures/mason_specs.lua")
+  local spec = specs.tools
   local opts = spec.opts
   require("config.plugin_spec").options = function(plugin)
     assert(plugin == "mason-lspconfig.nvim")
-    return require("plugins.lsp")[2].opts
+    return specs.servers.opts
   end
   spec.config(spec, opts)
   assert(#opts.ensure_installed == 1, "mutated declared package list")
@@ -205,9 +240,28 @@ describe("Mason tool installer", function()
       }, { text = true })
       :wait(30000)
     local output = (result.stdout or "") .. (result.stderr or "")
+    if scenario == "broken-registry" then
+      assert.equals(1, result.code, output)
+      return vim.json.decode(result.stdout)
+    end
     assert.equals(0, result.code, output)
+    if scenario == "preflight" then return vim.json.decode(result.stdout) end
     assert.matches("installer verified", output)
   end
+
+  it(
+    "checks strict offline requirements and custom aliases without starting the LSP bridge",
+    function()
+      assert.same({
+        version = 1,
+        missing = { "missing mason dockerfile-language-server", "missing mason rust-analyzer" },
+      }, verify("preflight"))
+    end
+  )
+
+  it("refuses to certify an offline seed when local metadata cannot be read", function()
+    assert.matches("unreadable local metadata", verify("broken-registry").error)
+  end)
 
   it("skips Python for 22 current tools and protects all 13 servers", function()
     verify("current")

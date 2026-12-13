@@ -14,6 +14,7 @@ is still used at runtime need human review.
 make check-dependencies
 python3 scripts/audit-dependencies.py offline --json
 python3 scripts/audit-dependencies.py offline --cache-key
+python3 scripts/audit-dependencies.py offline --resolve scope.nvim
 python3 scripts/audit-dependencies.py all
 python3 scripts/audit-dependencies.py maintained
 python3 scripts/audit-dependencies.py forks
@@ -23,6 +24,11 @@ python3 scripts/audit-dependencies.py updates --json
 Both `make check-docs` and `make check-dependencies` run `make check-inventory`.
 This checks the documented plugin sources against the same inventory used
 for the lock. Run both targets in one Make invocation to share the check.
+
+Use `--resolve NAME` with a lockfile key to print the GitHub repository
+and full commit for one plugin. The native Diffview+ and Scope fixtures
+use this lookup so a fork change also changes their checkout source.
+An unknown name or any inventory error stops the fetch.
 
 The online modes use public GitHub metadata. Set `GH_TOKEN` or `GITHUB_TOKEN`
 in the environment for larger scans. The weekly **Dependency report** workflow
@@ -112,6 +118,10 @@ helper only for decisions that must stay identical across consumers.
 | Centered undo preview | [Atone spec](../../lua/plugins/atone.lua) | After plugin setup, a displayed float can borrow an unmapped `q`. `config.mapping_owner` releases it on hide and preserves later remaps. |
 | `[q` and `]q` | [Trouble spec](../../lua/plugins/trouble.lua) | Register during `init` so quickfix navigation can run before Trouble loads. An open list takes precedence in its own tab. |
 | Search roots and Scoper status | [Workspace report](../../lua/config/workspace.lua) | One public `status_snapshot()` supplies the scope root and clangd details. Ordinary actions read `snapshot()` when invoked. Neither needs to load Scoper. |
+| Tool provisioning | [Mason specs](../../lua/plugins/mason.lua) | The tool installer runs its deferred check even in an empty editor. Only the LSP bridge needs both Mason and the client settings before it can enable servers. |
+| Tool requirements | [Tool intent](../../lua/config/tool_intent.lua) | Health and seed checks read the same declarations. Seed checks require readable local metadata. Neither formatter execution nor client configuration starts the installers. |
+| Explorer display | [Scoper adapter](../../lua/config/scoper_explorer.lua) | Markers use a name component. Only the opt-in filter borrows the renderer and releases it when switched off. |
+| Save recovery | [Session panels](../../lua/config/session_panels.lua) | Sidebars belong to a tab. An in-place tree can return only to the same split and fallback buffer. |
 | DAP UI visibility | [Layout adapter](../../lua/config/dap_ui_layout.lua) | The pinned UI lacks a public visibility query. Keep layout access here and discard saved indices when the UI replaces its layout list. |
 | Statusline | [UI spec](../../lua/plugins/ui.lua) | Read Git counts from the buffer, Trouble mode from the window and the active scope from an already loaded Scoper. A redraw must never start a plugin. |
 | LSP attach and format-on-save | [Buffer predicates](../../lua/config/util.lua) | Both accept ordinary drafts and skip large or virtual buffers. Formatting adds write checks. Named-file consumers keep their own size and draft rules. |
@@ -607,6 +617,8 @@ before publishing. A partial upload needs inspection before retrying.
   Jobs have explicit 5–20 minute limits; the full-config test step has a
   10 minute limit. Failures include bounded output in Actions annotations,
   alongside the complete streamed job log.
+  All Neovim jobs use the same pinned setup action and version matrix.
+  On Windows the action extracts the release with the system `tar.exe`.
   The Windows Scoper job also exercises native DAP process spawning. The
   Windows seed job executes an actual relocated distlib Python launcher using
   the runner's bundled pip resource; it downloads no test packages.
@@ -643,7 +655,9 @@ exercise controlled tasks instead of competing for shared build directories.
 `tests/mason_installer_spec.lua` uses isolated child editors with a local
 Lua registry and disposable receipts. It tests a release published between
 checks, all 22 default packages, the 13 server protections, Python launch
-counts and cleanup of an unrelated tool. For a local provisioning sample,
+counts and cleanup of an unrelated tool. Its offline preflight cases use
+real receipts and local aliases without the LSP bridge and reject unreadable
+metadata. For a local provisioning sample,
 set `P` to the disposable Lazy plugin root and run
 
 ```sh
@@ -667,13 +681,16 @@ python3 scripts/update-ci-actions.py
 # To move one action to a new major explicitly:
 python3 scripts/update-ci-actions.py --ref actions/checkout=v8
 make ci
-git diff -- .github/workflows/ci.yml
+git diff -- .github/workflows/
 ```
 
 Commit and push the reviewed diff when ready. `--check` and `make check-actions`
-work offline. The updater supports block-style `uses` scalars in this workflow;
-it rejects unsupported forms and retains the file if resolution fails or a
-concurrent edit is detected. This pins the action source, while tools downloaded
+work offline. They check block-style `uses` entries in every `.yml` and `.yaml`
+workflow, including the scheduled dependency report. Workflows sharing an
+action repository and update tag must agree on the commit. The updater
+resolves each pair once, checks for concurrent edits before writing, then
+replaces each changed file atomically. If interrupted, inspect the diff and
+rerun the check. This pins the action source, while tools downloaded
 by actions, Mason and parser versions keep their existing update policies.
 
 What the suite covers:
