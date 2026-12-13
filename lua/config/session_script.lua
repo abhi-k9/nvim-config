@@ -11,46 +11,23 @@ local function stat(path)
   return info
 end
 
--- Read at most a short header and 1 KiB of footer, even for large layouts.
--- readfile(path, "", -4) still scans every line. Accept LF and CRLF.
-local function inspect(path, header_only)
+-- Be conservative with neighboring files. Even a nonstandard SessionLoad
+-- marker may belong to another layout, and a symlink is never ours to clear.
+-- The fork handles complete-script validation for both writes and restores.
+local function has_layout_marker(path)
   local flags = bit.bor(uv.constants.O_RDONLY, uv.constants.O_NONBLOCK or 0)
   local fd = assert(uv.fs_open(path, flags, 0))
-  local ok, native, complete = pcall(function()
-    local info = assert(uv.fs_fstat(fd))
-    assert(info.type == "file", "Expected a regular session file: " .. path)
-    local header = assert(uv.fs_read(fd, 64, 0))
-    if header == "" then return false, false end
-    local first = header:match("^[^\r\n]*")
-    -- Preserve the backend's broader SessionLoad marker when deciding
-    -- whether an adjacent file could be someone else's layout.
-    if header_only then return first:find("SessionLoad", 1, true) ~= nil end
-    -- A torn first line can be valid Vimscript (even a bare :let). Reject
-    -- exact, unterminated prefixes before allowing custom session scripts.
-    if info.size == #first and ("let SessionLoad = 1"):sub(1, #first) == first then
-      return true, false
-    end
-    -- Hand-written sessions may have no native footer.
-    if not first:match("^let%s+SessionLoad%s*=%s*1%s*$") then return false, true end
-    local tail = assert(uv.fs_read(fd, 1024, math.max(0, info.size - 1024)))
-    return true, tail:find("\nunlet SessionLoad\r?\n") ~= nil
-  end)
+  local info = uv.fs_fstat(fd)
+  local head = info and info.type == "file" and uv.fs_read(fd, 128, 0)
   uv.fs_close(fd)
-  if not ok then error(native) end
-  return native, complete
-end
-
-local function validate(path, staged)
-  local native, complete = inspect(path)
-  if not complete or (staged and not native) then
-    error((native and "Incomplete" or "Empty or invalid") .. " session file: " .. path)
-  end
+  assert(head, "Cannot inspect session companion: " .. path)
+  return head:match("^[^\r\n]*SessionLoad") ~= nil
 end
 
 local function extra_file(stem)
   local path = stem .. "x.vim"
   local info = stat(path)
-  return path, info, info and (info.type ~= "file" or inspect(path, true))
+  return path, info, info and (info.type ~= "file" or has_layout_marker(path))
 end
 
 local function extra_name(stem)
@@ -163,15 +140,6 @@ function M.clear_review(path, version, previous)
   end)
 end
 
-function M.check_restore(path)
-  local info = stat(path)
-  if not info then return end -- let the backend handle a missing session
-  if info.type == "link" then info = assert(uv.fs_stat(path)) end
-  assert(info.type == "file", "Expected a regular session file: " .. path)
-  validate(path, false)
-  M.companion(path)
-end
-
 local function check_writable(path, current)
   -- Respect mode 0222 even when a privileged editor can bypass it.
   if
@@ -248,7 +216,7 @@ function M.publish(path)
     -- the user's current argument, local lists or shared global list.
     vim.cmd("noautocmd mksession! " .. vim.fn.fnameescape(file))
     vim.v.this_session = previous
-    validate(file, true)
+    assert(lib.is_complete_session(file, true), "Incomplete session: " .. path)
     return locked(path, function()
       -- A hook or concurrent writer may have changed the destination.
       local current = M.check_destination(path)

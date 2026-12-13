@@ -190,9 +190,9 @@ function M.delete(session, path, name)
 end
 
 function M.restore(original, path, opts)
-  -- Validate before the backend closes any windows. A truncated prefix can
-  -- be valid Vimscript and silently replace the layout with a blank tab.
-  local ok, err = pcall(script.check_restore, path)
+  -- The fork validates the primary before running hooks or clearing windows.
+  -- Keep our stricter adjacent-file and symlink checks before it can source x.vim.
+  local ok, err = pcall(script.companion, path)
   if not ok then
     vim.notify(
       "Session restore cancelled, keeping the current layout. " .. tostring(err),

@@ -34,6 +34,38 @@ describe("session replacement", function()
       end
       return table.concat(names, "|")
     end
+    if operation == "validate" then
+      local check = root .. "/sessions/Large.vim"
+      local read, requests = vim.uv.fs_read, {}
+      vim.uv.fs_read = function(fd, bytes, offset)
+        requests[#requests + 1] = {bytes, offset}
+        return read(fd, bytes, offset)
+      end
+      -- The fork must validate before any pre-restore hook. Stop there to
+      -- measure validation alone, without sourcing a 256 KiB Vim comment.
+      local reached = 0
+      require("auto-session.config").pre_restore_cmds = {function()
+        reached = reached + 1
+        return false
+      end}
+      local function check_file()
+        assert(session.restore_session_file(check, {is_autorestore=true}) == false)
+      end
+      check_file()
+      vim.uv.fs_read = read
+      assert(reached == 1)
+      assert(vim.deep_equal(requests, {{128,0}, {1024,vim.fn.getfsize(check)-1024}}),vim.inspect(requests))
+      vim.fn.writefile({"let g:CustomSession = 1"}, check)
+      check_file()
+      assert(reached == 2)
+      local header = "let SessionLoad = 1"
+      for n=1,#header do
+        vim.fn.writefile({header:sub(1,n)},check,"b")
+        check_file()
+        assert(reached == 2, "accepted header prefix " .. n)
+      end
+      return
+    end
     if operation == "alternate" then
       local config = require("auto-session.config")
       config.pre_restore_cmds = { function() return false end }
@@ -477,36 +509,17 @@ describe("session replacement", function()
 
   it("checks bounded script edges and accepts CRLF or a custom script", function()
     local path = dir .. "/sessions/Large.vim"
-    local script_file = require("config.session_script")
     vim.fn.writefile({
       "let SessionLoad = 1\r",
       '" ' .. string.rep("x", 256 * 1024) .. "\r",
       "unlet SessionLoad\r",
       '" vim: set ft=vim :\r',
     }, path)
-    local read, requested = vim.uv.fs_read, 0
-    vim.uv.fs_read = function(fd, bytes, ...)
-      requested = requested + bytes
-      return read(fd, bytes, ...)
-    end
-    local ok, err = pcall(script_file.check_restore, path)
-    vim.uv.fs_read = read
-    assert.is_true(ok, tostring(err))
-    assert.is_true(requested > 0 and requested <= 1088)
-    vim.fn.writefile({ "let g:CustomSession = 1" }, path)
-    script_file.check_restore(path)
+    finish(spawn("validate"))
   end)
 
   it("keeps both tabs when a write stopped within the native header", function()
     local path = dir .. "/sessions/Example.vim"
-    local header = "let SessionLoad = 1"
-    local guard = require("config.session_script")
-    for n = 1, #header do
-      vim.fn.writefile({ header:sub(1, n) }, path, "b")
-      assert.has_error(function()
-        guard.check_restore(path)
-      end)
-    end
     -- A bare :let can succeed after the backend already cleared both tabs.
     vim.fn.writefile({ "let" }, path, "b")
     finish(spawn("truncated"))
