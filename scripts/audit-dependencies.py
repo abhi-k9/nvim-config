@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""Read-only inventory of shipped Lazy specs, lock integrity and GitHub drift."""
+
+import argparse
+import json
+from http.client import HTTPException
+import os
+from pathlib import Path
+import re
+from urllib.error import HTTPError
+from urllib.parse import quote, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+ROOT = Path(__file__).resolve().parents[1]
+OWNER = "abhi-k9"
+EXCEPTIONS = {
+    "diffview-plus.nvim": "deliberately upstream, review branches only",
+    "neoscroll.nvim": "retired",
+    "blink.cmp": "release tags, branch distance is advisory",
+}
+SLUG = r"[\w.-]+/[\w.-]+"
+# Same literal conventions as check-docs.sh. Inspect source without executing
+# user options, plugin code, or the network bootstrap. Retain explicit pins.
+SPEC = re.compile(rf'(?:^\s*|[{{,]\s*|\bdependencies\s*=\s*)["\']({SLUG})["\']', re.M)
+OPTION = re.compile(r'''\s*,\s*(name|main|branch|commit|version)\s*=\s*["']([^"']+)["']''')
+
+
+def inventory(root):
+    errors, specs = [], {}
+    bootstrap = (root / "lua/config/lazy.lua").read_text(encoding="utf-8")
+    repo = re.search(rf'github\.com/({SLUG})\.git', bootstrap)
+    if repo:
+        specs[repo[1]] = {}
+    for path in sorted((root / "lua/plugins").rglob("*.lua")):
+        source = re.sub(r"--[^\n]*", "", path.read_text(encoding="utf-8"))
+        for match in SPEC.finditer(source):
+            slug = match[1]
+            options = specs.setdefault(slug, {})
+            pos = match.end()
+            while field := OPTION.match(source, pos):
+                key, value = field.groups()
+                if options.setdefault(key, value) != value:
+                    errors.append(f"{slug}: conflicting {key} declarations")
+                pos = field.end()
+
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                errors.append(f"duplicate lock key: {key}")
+            result[key] = value
+        return result
+
+    try:
+        lock = json.loads((root / "lazy-lock.json").read_text(encoding="utf-8"), object_pairs_hook=unique)
+    except (ValueError, FileNotFoundError):
+        return [], ["missing or invalid lazy-lock.json"]
+    if not isinstance(lock, dict):
+        return [], ["expected a lock object"]
+    rows = {}
+    for slug, options in sorted(specs.items()):
+        name = options.get("name", slug.split("/")[1])
+        if name in rows:
+            errors.append(f"{name}: multiple source repositories")
+        pin = lock.get(name)
+        if not isinstance(pin, dict):
+            errors.append(f"{slug}: missing lock entry {name}")
+            continue
+        branch, commit = pin.get("branch"), pin.get("commit")
+        if (not isinstance(branch, str) or not branch.strip() or not isinstance(commit, str)
+                or not re.fullmatch("[0-9a-f]{40}", commit)):
+            errors.append(f"{slug}: invalid locked branch or commit")
+            continue
+        for key in ("branch", "commit"):
+            if key in options and options[key] != pin[key]:
+                errors.append(f"{slug}: declared {key} differs from lock")
+        rows[name] = dict(repo=slug, branch=branch, commit=commit, explicit="commit" in options,
+                          maintained=slug.startswith(OWNER + "/"))
+    errors.extend(f"{name}: undeclared lock entry" for name in sorted(lock.keys() - rows.keys()))
+    return list(rows.values()), errors
+
+
+class Unavailable(Exception):
+    pass
+
+
+class GitHubRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if urlsplit(newurl)[:2] != ("https", "api.github.com"):
+            raise Unavailable("unexpected GitHub redirect")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+class GitHub:
+    def __init__(self):
+        self.open = build_opener(GitHubRedirect()).open
+        self.remaining = 250
+
+    def __call__(self, path):
+        if self.remaining <= 0:
+            raise Unavailable("request budget exhausted")
+        self.remaining -= 1
+        headers = {"Accept": "application/vnd.github+json"}
+        token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+        if token:
+            headers["Authorization"] = "Bearer " + token
+        try:
+            with self.open(Request("https://api.github.com/" + path, headers=headers), timeout=10) as response:
+                return json.loads(response.read(4000000))
+        except HTTPError as exc:
+            if exc.code in (403, 429) and (exc.code == 429 or exc.headers.get("X-RateLimit-Remaining") == "0"
+                                          or exc.headers.get("Retry-After")):
+                self.remaining = 0
+                raise Unavailable("rate limited, retry later or supply GH_TOKEN") from None
+            raise Unavailable(f"HTTP {exc.code}") from None
+        except (OSError, ValueError, HTTPException):
+            raise Unavailable("network or response error") from None
+
+
+def forks(get, rows):
+    used = {row["repo"] for row in rows}
+    for page in range(1, 11):
+        repos = get(f"users/{OWNER}/repos?type=owner&per_page=100&page={page}")
+        for repo in repos:
+            slug = repo["full_name"]
+            if slug in used or not repo["fork"]:
+                continue
+            name = repo["name"]
+            if name in EXCEPTIONS or repo.get("language") == "Lua" or any(
+                    s.endswith("/" + name) for s in used):
+                rows.append(dict(repo=slug, maintained=True, unused=True))
+        if len(repos) < 100:
+            return
+    raise Unavailable("repository page limit reached")
+
+
+def compare(get, repo, base, head):
+    refs = quote(base, safe="") + "..." + quote(head, safe=":")
+    return get(f"repos/{repo}/compare/{refs}?per_page=1")
+
+
+def inspect_remote(get, rows, mode, warnings):
+    if mode != "updates":
+        try:
+            forks(get, rows)
+        except Unavailable as exc:
+            warnings.append(f"fork discovery incomplete: {exc}")
+    used = {r["repo"] for r in rows if not r.get("unused")}
+    for row in rows:
+        repo = row["repo"]
+        if mode != "all" and not row["maintained"]:
+            continue
+        try:
+            info = get("repos/" + repo)
+            canonical = info["full_name"]
+            if canonical != repo:
+                row["renamed"] = canonical
+            if info["archived"]:
+                row["archived"] = True
+            default = row["default"] = info["default_branch"]
+            if "commit" in row and mode != "forks":
+                branch = row["branch"]
+                head = get(f"repos/{canonical}/branches/{quote(branch, safe='')}")["commit"]["sha"]
+                row["head"] = head
+                if head != row["commit"]:
+                    try:
+                        delta = compare(get, canonical, row["commit"], head)
+                    except Unavailable as exc:
+                        raise Unavailable(f"verify locked commit and history ({exc})") from None
+                    row.update(drift=delta["status"], new=delta["ahead_by"], lock_only=delta["behind_by"])
+                if branch != default:
+                    row["branch_mismatch"] = True
+                    path = f"repos/{canonical}/branches/{quote(default, safe='')}"
+                    row["default_head"] = get(path)["commit"]["sha"]
+            if row["maintained"] and mode != "updates":
+                parent = info.get("parent")
+                if parent:
+                    upstream = row["parent"] = parent["full_name"]
+                    if upstream in used:
+                        row["using_upstream"] = True
+                    diff = compare(get, upstream, parent["default_branch"], f"{OWNER}:{default}")
+                    row.update(fork_only=diff["ahead_by"], upstream_only=diff["behind_by"],
+                               relation=diff["status"])
+                else:
+                    row["standalone"] = True
+        except Unavailable as exc:
+            warnings.append(f"{repo}: {exc}")
+            if not getattr(get, "remaining", 1):
+                warnings.append("remote scan incomplete")
+                break
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=["offline", "all", "maintained", "forks", "updates"], default="offline", nargs="?")
+    parser.add_argument("--json", action="store_true", help="emit a JSON report")
+    args = parser.parse_args()
+    rows, errors = inventory(ROOT)
+    warnings = []
+    if args.mode != "offline" and not errors:
+        inspect_remote(GitHub(), rows, args.mode, warnings)
+    for row in rows:
+        name = row["repo"].split("/")[1]
+        if name in EXCEPTIONS:
+            row["policy"] = EXCEPTIONS[name]
+    if args.mode not in ("offline", "all"):
+        rows = [row for row in rows if row["maintained"]]
+    if args.mode == "updates":
+        rows = [r for r in rows if r.get("new") or r.get("default_head") or r.get("lock_only")]
+    if args.json:
+        print(json.dumps(dict(rows=rows, errors=errors, warnings=warnings), indent=2))
+    else:
+        for row in rows:
+            print(row["repo"], *(f"{k}={v}" for k, v in row.items() if k != "repo" and v is not False))
+        print(f"{len(rows)} rows, {len(errors)} integrity errors, {len(warnings)} warnings")
+        for message in errors + warnings:
+            print(message)
+    return int(bool(errors))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

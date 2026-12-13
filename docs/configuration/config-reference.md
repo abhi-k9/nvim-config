@@ -50,6 +50,7 @@ nvim/
 ├── .luacheckrc               luacheck config
 ├── stylua.toml               stylua config
 ├── .githooks/                tracked git hooks (pre-commit → luacheck + stylua + doc-sync)
+├── .github/workflows/dependencies.yml  Weekly read-only dependency report
 ├── .github/workflows/release.yml  Package and verify a tagged draft release
 ├── .github/workflows/ci.yml  CI: luacheck, stylua, doc-sync, specs (nvim 0.13.0; scoper also on Windows)
 ├── Makefile                  test / lint / fmt-check / check / check-docs / format / all / ci / hooks
@@ -59,6 +60,7 @@ nvim/
 │   ├── ci-run.py                 stream CI output and annotate bounded failure details
 │   ├── portable-smoke.py         isolated native smoke/stress runner with process deadlines
 │   ├── terminal-parity.py        opt-in terminal comparison using installed test plugins
+│   ├── audit-dependencies.py      check lock integrity and report fork divergence
 │   ├── update-ci-actions.py       explicitly refresh immutable action pins
 │   ├── offline-seed.py           pack / install plugins + Mason tools + parsers for an offline machine
 │   └── offline-seed-check.lua    what this install would still download (used by offline-seed.py)

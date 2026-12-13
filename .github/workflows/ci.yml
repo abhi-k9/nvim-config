@@ -73,9 +73,9 @@ jobs:
         timeout-minutes: 2
         run: python3 scripts/ci-run.py make check-docs
 
-      - name: Immutable action pins and updater tests
+      - name: Immutable action pins and offline dependency checks
         timeout-minutes: 2
-        run: python3 scripts/ci-run.py make check-actions
+        run: python3 scripts/ci-run.py make check-actions check-dependencies
 
   test:
     if: github.event_name != 'workflow_dispatch'

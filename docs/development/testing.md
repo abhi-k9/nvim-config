@@ -2,6 +2,44 @@
 
 Run the commands below from the repository root unless a step names another directory.
 
+## Dependency audit
+
+Run from the checkout without starting Neovim. The default mode only reads
+shipped files. It checks literal Lazy repository names, aliases, adjacent
+branch and commit fields and the bootstrap against the lock. Keep identity
+fields at the start of a spec. Dynamic declarations and whether a dependency
+is still used at runtime need human review.
+
+```sh
+make check-dependencies
+python3 scripts/audit-dependencies.py offline --json
+python3 scripts/audit-dependencies.py all
+python3 scripts/audit-dependencies.py maintained
+python3 scripts/audit-dependencies.py forks
+python3 scripts/audit-dependencies.py updates --json
+```
+
+The online modes use public GitHub metadata. Set `GH_TOKEN` or `GITHUB_TOKEN`
+in the environment for larger scans. The weekly **Dependency report** workflow
+also accepts manual runs. It uses a read-only token. The scan stops at 250
+requests, ten pages of public repositories or a rate limit. Check warnings
+before interpreting an empty updates list. Incomplete remote evidence stays
+advisory. Local integrity errors fail the check.
+
+- `new` counts locked-branch commits absent from the lock. `lock_only` counts
+  the reverse. Review branch mismatches, archives, renames and explicit pins
+  before considering a change. Blink completion tracks releases.
+- `fork_only` and `upstream_only` compare default branches. Both positive
+  indicates divergence. Inspect the commits for equivalent patches. A count
+  alone cannot establish a missing fix.
+- Unused candidates include public Lua forks, matching repository names
+  and known exceptions. Diffview+ deliberately uses upstream. Neoscroll is
+  retired. Scoper Lua is standalone. Review branches are outside this scan.
+
+The report never edits a checkout or authorizes an upgrade. Check the
+maintained repository's CI, test a candidate against the host and review the
+pin and any matching source links together.
+
 ## Finding the code behind a feature
 
 Start in [init.lua](../../init.lua) for the load order. Each spec in
