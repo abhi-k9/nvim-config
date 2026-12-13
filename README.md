@@ -88,6 +88,7 @@ and git clone https://github.com/abhi-k9/nvim-config.git "$config_dir"
 | --- | --- |
 | Find a file by name | `Space f f`, type part of the name, then Enter |
 | Find text across the project | `Space f g` (requires ripgrep) |
+| Select an open buffer, including off-screen entries | `Space b s` or click a hidden count on the buffer line |
 | Toggle the file tree | `Space e` |
 | Edit, save and quit | `i` to edit, Esc to finish, Ctrl-s to save, `:qa` to quit |
 | Visit, move or share a buffer between tabs | `Space b o` opens the [tab overview](docs/configuration/editing-ui-configuration.md#tab-and-buffer-overview) |

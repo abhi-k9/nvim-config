@@ -534,20 +534,20 @@
     <tr><td colspan="2" class="note">Global statusline (laststatus=3). Sections: mode · git branch + diff ·
       diagnostics · filetype · filename · macro indicator · encoding · pos.</td></tr>
     <tr class="divider"><td colspan="2">Bufferline</td></tr>
-    <tr><td colspan="2" class="note">Tabs per buffer. Slant separators. Diagnostic counts visible per tab.
+    <tr><td colspan="2" class="note">Tabs per buffer. Slant separators with icons, thin separators without. Severity colors apply to badges.
       Auto-hides when only one buffer is open. Shifts when neo-tree opens. Loads at startup, so pinned
       buffers come back pinned when auto-session restores a session.</td></tr>
     <tr><td colspan="2" class="note"><strong>Superscripts</strong> (¹ ² ³ …) show the targets of
       <kbd>&lt;leader&gt;1</kbd>…<kbd>&lt;leader&gt;9</kbd>, including after pinning or reordering. Higher positions omit the number to
-      avoid clutter; use <kbd>&lt;leader&gt;bj</kbd> (letter picker) or <kbd>&lt;leader&gt;fb</kbd> for the rest.</td></tr>
-    <tr><td><code>:BufferLineSelect</code></td><td>Choose by name in the current tab, including buffers beyond the visible strip.
-      The picker marks pinned and modified buffers and adds directory names to distinguish duplicates.</td></tr>
+      avoid clutter. Press <kbd>&lt;leader&gt;bs</kbd> to browse all positions.</td></tr>
+    <tr><td><kbd>&lt;leader&gt;bs</kbd> · <code>:BufferLineSelect</code></td><td>Choose by name within the current scope. Clicking either hidden count opens the same list.
+      The picker marks pinned and modified buffers and adds directory names and buffer IDs to distinguish duplicates.</td></tr>
     <tr><td colspan="2" class="note"><strong>Mouse</strong> — left = focus tab · middle = no-op · right = context
       menu (open in split/vsplit, copy path / filename, toggle pin, close, close others). Open the same menu for the current buffer with <kbd>&lt;leader&gt;bm</kbd>. Press
       <kbd>1</kbd>..<kbd>8</kbd> to jump straight to an action, or <kbd>j</kbd>/<kbd>k</kbd>
       + <kbd>&lt;CR&gt;</kbd>. <kbd>q</kbd> or <kbd>&lt;Esc&gt;</kbd> closes.</td></tr>
     <tr><td colspan="2" class="note"><strong>Scrolling</strong> — bufferline auto-scrolls to keep the active tab
-      visible; press <kbd>&lt;S-l&gt;</kbd> / <kbd>&lt;S-h&gt;</kbd> to cycle through, or
+      visible. Press <kbd>&lt;S-l&gt;</kbd> / <kbd>&lt;S-h&gt;</kbd> to cycle through, or
       <kbd>&lt;leader&gt;bj</kbd> to letter-pick. There's no mouse-wheel scroll on the tab bar itself.</td></tr>
     <tr><td colspan="2" class="note"><strong>Per-tab buffers</strong> — <kbd>&lt;leader&gt;fb</kbd> and
       <kbd>&lt;leader&gt;Fb</kbd> list this tab's buffers. <kbd>&lt;leader&gt;fB</kbd> searches all tabs.

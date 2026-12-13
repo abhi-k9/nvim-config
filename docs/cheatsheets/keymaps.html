@@ -153,7 +153,7 @@
     <tr><td><kbd class="sky">&lt;leader&gt;wo</kbd></td><td>Close all other windows</td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;wm</kbd></td><td>Zoom current window (toggle). A second press restores saved sizes if the split layout is unchanged; otherwise it equalizes the new layout. Works with neo-tree and other fixed-width buffers.</td></tr>
     <tr class="divider"><td colspan="2">Buffers (bufferline)</td></tr>
-    <tr><td><kbd class="sky">&lt;S-l&gt;</kbd> <kbd class="sky">&lt;S-h&gt;</kbd></td><td>Next / prev buffer <span class="note">bufferline visual order (pins first) — also scrolls hidden tabs into view; the strip has no view-only scroll and its truncation markers are not clickable buttons</span></td></tr>
+    <tr><td><kbd class="sky">&lt;S-l&gt;</kbd> <kbd class="sky">&lt;S-h&gt;</kbd></td><td>Next / prev buffer <span class="note">Follow visual order with pins first. Click either hidden count to browse the full list.</span></td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;bo</kbd></td><td>Tab and buffer overview <span class="note">Enter visits, m moves, c shares, ? shows help. Available with tab-local buffers.</span></td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;bd</kbd></td><td>Close buffer <span class="note">keeps the window — switches to next listed buffer first; disk file stays</span></td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;bD</kbd></td><td>Close buffer and discard unsaved changes</td></tr>
@@ -161,8 +161,9 @@
     <tr><td colspan="2" class="note">Plain <code>:bd</code> still works but also closes the buffer's window — use the keymap above when you want to keep your split layout intact.</td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;bp</kbd></td><td>Pin buffer</td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;bP</kbd></td><td>Close unpinned <span class="note">buffers with unsaved changes stay open; splits keep their layout</span></td></tr>
-    <tr><td><kbd class="sky">&lt;leader&gt;bj</kbd></td><td>Pick by letter</td></tr>
-    <tr><td><kbd class="sky">&lt;leader&gt;bJ</kbd></td><td>Pick + close</td></tr>
+    <tr><td><kbd class="sky">&lt;leader&gt;bs</kbd></td><td>Select buffer by name <span class="note">includes off-screen buffers and collapsed groups in this scope</span></td></tr>
+    <tr><td><kbd class="sky">&lt;leader&gt;bj</kbd></td><td>Pick a visible buffer by letter</td></tr>
+    <tr><td><kbd class="sky">&lt;leader&gt;bJ</kbd></td><td>Close a visible buffer by letter</td></tr>
     <tr><td><kbd class="sky">[B</kbd> <kbd class="sky">]B</kbd></td><td>Move buffer left / right (reorder)</td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;1</kbd>…<kbd class="sky">&lt;leader&gt;9</kbd></td><td>Jump to visual buffer position N <span class="note">matches its superscript after pinning or reordering</span></td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;0</kbd></td><td>Jump to last buffer</td></tr>

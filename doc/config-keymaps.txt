@@ -12,6 +12,11 @@
                         In a guide, gf follows Markdown links inside docs/.
                         Tab completes guide names and plugin help tags.
 
+<leader>bs              Choose a buffer by name, including off-screen entries.
+<leader>bj / <leader>bJ Jump to or close a visible buffer by its letter.
+<leader>bm              Open the current buffer's action menu. Use j/k and
+                        Enter or a number from 1 to 8. Esc cancels.
+
 :ConfigHelp dap-adapter  Load the debugger and open its native help.
 :verbose nmap <leader>lh Check which Normal mapping is active in this file.
 :verbose xmap <leader>cf Check the Visual mapping for formatting.

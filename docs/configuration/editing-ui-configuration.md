@@ -122,6 +122,21 @@ list and `<leader>fB` for cross-tab search. In the latter, Enter follows
 the owner and Ctrl-W opens the file here too. The overview and its mapping
 are disabled in `sessions.global_buffers` mode.
 
+## Buffer navigation
+
+Press `<leader>bs` or click a hidden count to open `:BufferLineSelect`.
+The list includes off-screen buffers and collapsed groups in the active
+scope. Jump positions follow pins and sorting. Directory names and buffer
+numbers distinguish duplicate labels. The list also marks pins and unsaved
+changes. Use `<leader>bj` to jump by a visible letter and `<leader>bJ` to
+close by letter. Esc cancels.
+
+`<leader>1` through `<leader>9` match the superscripts. `<leader>0` goes
+to the last entry. Use H and L to cycle. Right-click or press `<leader>bm`
+for the action menu. Pinning keeps focus in the original window. Opening a
+file from a sidebar or floating preview uses an editor window in the same tab.
+The icon-free profile uses thin separators and ordinary < and > arrows.
+
 ## Bufferline diagnostic counts
 
 `ui.bufferline_diagnostic_cache` defaults to `true` and selects the maintenance
@@ -132,7 +147,10 @@ then refreshes only changed buffers on the next eligible redraw. Repeated
 Namespace, buffer and global enable/disable changes remain live because redraws
 check each group's enabled state without scanning individual diagnostics.
 
-Error, warning, info and hint indicators retain their existing appearance.
+Error, warning, info and hint counts use the same glyphs as the statusline.
+The badge takes the highest severity color. Filenames and pins retain their
+theme colors. To color the whole label again, override the plugin option
+`diagnostics_highlight_name = true` in your Lazy spec.
 Insert/replace mode keeps the previous counts unless Neovim's diagnostic
 `update_in_insert` setting permits updates. Other diagnostic providers delegate
 to Bufferline's original getter.
@@ -148,10 +166,11 @@ To use the plugin's uncached getter, add this to `local.lua` and restart:
 return { ui = { bufferline_diagnostic_cache = false } }
 ```
 
-Close-unpinned (`<leader>bP`) keeps its checked inspection boundary, using the
-public `is_pinned(bufnr)` API. Unknown pin state cancels the whole operation,
-and stale entries hidden by tab scoping are excluded. The shared close helpers
-continue to skip unsaved edits and preserve windows.
+Close-unpinned (`<leader>bP`) reads a fresh ordered list and checks every
+pin before closing anything. Unknown pin state cancels the operation.
+The default policy skips unsaved edits and preserves splits in one batch.
+The menu and close-unpinned mapping honor a replaced or disabled
+`close_command`. Only `<leader>bD` explicitly discards edits.
 
 ### Narrow windows and saved order
 
