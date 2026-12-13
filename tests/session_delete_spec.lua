@@ -210,7 +210,7 @@ describe("auto-session deletion", function()
     -- The .vim.diffview.json file must never become a second session.
     assert.equals(1, picker.manager:num_results())
     assert.is_true(selected())
-    local remove = vim.fn.maparg("<C-d>", "i", false, true).callback
+    assert.is_function(vim.fn.maparg("<C-d>", "i", false, true).callback)
     -- Observe the decision at Telescope's boundary. Nil also removes a row.
     local decision, delete_selection = nil, picker.delete_selection
     function picker:delete_selection(choose)
@@ -225,7 +225,9 @@ describe("auto-session deletion", function()
     end)
     local function ctrl_d()
       refreshed = false
-      remove()
+      -- Exercise the installed insert-mode mapping, including after :Telescope resume.
+      vim.cmd.startinsert()
+      vim.api.nvim_feedkeys(vim.keycode("<C-u><C-d>"), "mx", false)
       assert.is_true(vim.wait(3000, function()
         return refreshed
       end))
