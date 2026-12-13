@@ -46,8 +46,9 @@ end
 -- A native session, plugin reload or setting change can supersede us from
 -- inside a buffer event even if the current tab handle stays the same.
 local function restore_guard(scope, encoded)
+  local path = vim.v.this_session
   return function()
-    return loaded_scope() == scope and vim.g.ScopeState == encoded
+    return vim.v.this_session == path and loaded_scope() == scope and vim.g.ScopeState == encoded
   end
 end
 
@@ -108,6 +109,22 @@ end
 function M.reconcile_scopes()
   local scope = loaded_scope()
   if scope then return scope.reconcile(rescuable_buffer, restore_guard(scope, vim.g.ScopeState)) end
+end
+
+-- AutoSession isolates errors between hooks. These steps depend on each
+-- other, so run them in one hook and keep all state local to this restore.
+function M.restore_buffers()
+  if M.restore_scopes() == false or M.reconcile_scopes() == false then return end
+
+  -- Scope can recreate hidden buffers after SessionLoadPost. Resolve pins
+  -- and positions only after visibility is settled, without loading a UI.
+  local line = package.loaded.bufferline
+  if type(line) ~= "table" then return end
+  local current = restore_guard(loaded_scope(), vim.g.ScopeState)
+  if type(line.restore_pins) == "function" then line.restore_pins() end
+  if package.loaded.bufferline == line and current() and type(line.restore_order) == "function" then
+    line.restore_order()
+  end
 end
 
 return M

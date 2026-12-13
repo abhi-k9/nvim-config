@@ -374,7 +374,6 @@ describe("search and session policies", function()
     assert.is_nil(vim.g.ScopeState)
     vim.g.ScopeState = "a session from tab-scoped mode"
     opts.post_restore_cmds[1]()
-    opts.post_restore_cmds[2]()
     assert.equals("a session from tab-scoped mode", vim.g.ScopeState)
     vim.g.ScopeState = nil
   end)
