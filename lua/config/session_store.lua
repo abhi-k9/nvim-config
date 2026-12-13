@@ -97,12 +97,13 @@ local function companions(session, path, name, version)
   end)
 end
 
-local function save(session, requested, opts)
+local function save(session, requested, opts, prepare_autosave)
   local dir = lib.validate_root_dir(session.get_root_dir())
   local name, manual = names(session, requested)
   local filename = lib.escape_session_name(name) .. ".vim"
   local path = dir .. filename
   script.check_destination(path)
+  if opts.is_autosave and prepare_autosave then prepare_autosave() end
   lib.close_ignored_filetypes(config.close_filetypes_on_save)
   local results = session.run_cmds("pre_save", name) or {}
   if opts.is_autosave and vim.tbl_contains(results, false) then return false end
@@ -133,11 +134,11 @@ local function save(session, requested, opts)
   return true
 end
 
-function M.save(session, name, opts, recover)
+function M.save(session, name, opts, recover, prepare_autosave)
   -- Do not let a hook re-enter the same save and clobber its pending layout.
   if saving then return false end
   saving = {}
-  local ok, result = pcall(save, session, name, opts or {})
+  local ok, result = pcall(save, session, name, opts or {}, prepare_autosave)
   -- A late veto, a failed publish or a failed companion bypasses post_save.
   -- Unwind only the panel snapshot, with the reentrancy guard still held.
   if recover and (not ok or not result) then

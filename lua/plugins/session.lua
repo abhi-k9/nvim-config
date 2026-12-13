@@ -104,7 +104,12 @@ return {
     local session = require("auto-session")
     -- Setup captures save_session for :AutoSession save and <leader>wS.
     -- Install the same atomic writer used by autosave before registration.
-    session_policy.attach(session, require("config.session_store"), panels.recover)
+    session_policy.attach(
+      session,
+      require("config.session_store"),
+      panels.recover,
+      panels.prepare_autosave
+    )
     session.setup(opts)
   end,
   keys = {
@@ -212,9 +217,9 @@ return {
       end,
     },
 
-    -- auto_save_session closes unsupported windows before pre_save_cmds.
-    -- Leave our panels for the hooks so a veto can preserve their layout.
-    close_unsupported_windows = { preserve_filetypes = panels.filetypes },
+    -- The adapter handles this after checking suppression and ownership.
+    -- The backend's type filters cannot distinguish individual review panes.
+    close_unsupported_windows = false,
     close_filetypes_on_save = { "checkhealth" },
   },
 }

@@ -44,6 +44,26 @@ if phase == "hold-ordinary" or phase == "hold-publishing-review" then
   vim.cmd("qall!")
 elseif phase == "delete" then
   assert(session.delete_session("Review"))
+elseif phase == "autosave" or phase == "autosave-hidden" then
+  vim.cmd.edit("b.txt")
+  vim.cmd.DiffviewOpen()
+  assert(vim.wait(4000, review_ready), "review never opened")
+  if phase == "autosave-hidden" then
+    vim.cmd.DiffviewToggleFiles()
+    assert(
+      vim.wait(2000, function()
+        return not require("diffview.lib").get_current_view().panel:is_open()
+      end),
+      "panel did not close"
+    )
+  end
+  -- Exercise the backend's automatic cleanup before our save hook runs.
+  vim.env.AUTOSESSION_UNIT_TESTING = "1"
+  config.auto_save, config.suppressed_dirs = true, {}
+  vim.v.this_session, session.manually_named_session = path, true
+  assert(session.auto_save_session(), "autosave did not publish")
+  config.auto_save = false
+  assert(vim.fn.filereadable(path .. ".diffview.json") == 1)
 elseif phase == "save" or phase == "hold-review" then
   vim.cmd.edit("b.txt")
   vim.cmd.DiffviewOpen()

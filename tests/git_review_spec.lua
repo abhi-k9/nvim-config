@@ -121,6 +121,16 @@ describe("Diffview+ Git reviews", function()
     assert.equals("base", git("show", ":a.txt"))
   end)
 
+  for _, phase in ipairs({ "autosave", "autosave-hidden" }) do
+    it("restores a live review from " .. phase .. " in a fresh editor", function()
+      write("a.txt", "working copy")
+      child(phase)
+      child("restore")
+      assert.same({ "working copy" }, vim.fn.readfile(repo .. "/a.txt"))
+      assert.equals("base", git("show", ":a.txt"))
+    end)
+  end
+
   it("preserves a review through failed replacement and shutdown with its panels closed", function()
     write("a.txt", "working copy")
     child("save")
