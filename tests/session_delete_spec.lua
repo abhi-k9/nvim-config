@@ -52,6 +52,27 @@ describe("auto-session deletion", function()
     assert.same(before, contents())
   end)
 
+  it("does not overwrite orphaned extra commands with a new named layout", function()
+    assert.equals(0, vim.fn.delete(path))
+    local before = contents()
+    assert.is_false(session.save_session("Examplex"))
+    assert.same(before, contents())
+  end)
+
+  it("does not let a picker copy adopt a review left at the destination", function()
+    local dest = root .. "weekly%20notes.vim"
+    local review = dest .. ".diffview.json"
+    local bytes = vim.fn.readfile(path .. ".diffview.json", "b")
+    vim.fn.writefile(bytes, review, "b")
+    assert.is_false(session.copy_session_file(path, "weekly notes"))
+    assert.is_nil(vim.uv.fs_lstat(dest))
+    assert.same(bytes, vim.fn.readfile(review, "b"))
+    assert.equals(0, vim.fn.delete(review))
+    assert.is_true(session.copy_session_file(path, "weekly notes"))
+    assert.same(vim.fn.readfile(path, "b"), vim.fn.readfile(dest, "b"))
+    assert.is_false(session.copy_session_file(path, "weekly notes"))
+  end)
+
   it("disables autosave for the deleted session and keeps its neighbour", function()
     vim.fn.writefile({ "other" }, root .. "Other.vim")
     assert.is_true(session.delete_session("Example"))

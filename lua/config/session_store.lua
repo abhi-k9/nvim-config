@@ -150,6 +150,16 @@ function M.save(session, name, opts, recover, prepare_autosave)
   return false
 end
 
+-- All picker backends call the same copy helper after prompting. Let the
+-- fork handle exclusive creation and its own companions under our lock.
+function M.copy(original, source, name)
+  if not name or name == "" then return false end
+  local path = require("auto-session").get_root_dir() .. lib.escape_session_name(name) .. ".vim"
+  local ok, result = pcall(script.copy, path, original, source, name)
+  if not ok then vim.notify("Session copy failed: " .. tostring(result), vim.log.levels.ERROR) end
+  return ok and result
+end
+
 -- The backend and host agree on active identity. Keep the file operation
 -- here so Diffview cleanup shares the lock with saves and other deletions.
 function M.delete(session, path, name)

@@ -58,13 +58,6 @@ local function extra_name(stem)
   return suffix == "x" or (suffix == "X" and vim.o.fileignorecase)
 end
 
-local function parent_session(stem)
-  if extra_name(stem) then
-    local parent = stem:sub(1, -2) .. ".vim"
-    if stat(parent) and inspect(parent, true) then return parent end
-  end
-end
-
 -- :mksession scripts automatically source <stem>x.vim. A second session
 -- at that path would replace the first layout during restore. Check both
 -- naming directions, including sessions created before this guard.
@@ -75,8 +68,11 @@ function M.companion(path)
       "Session name conflicts with " .. other .. ". Back up both files and use a different name."
     )
   end
-  local parent = parent_session(stem)
-  if parent then conflict(parent) end
+  if extra_name(stem) then
+    local parent = stem:sub(1, -2) .. ".vim"
+    if lib.is_session_file(parent) then conflict(parent) end
+    if stat(path) and not lib.is_native_session(path) then conflict(path) end
+  end
   local extra, info, reserved = extra_file(stem)
   if reserved then conflict(extra) end
   return extra, info
@@ -101,6 +97,14 @@ local function locked(path, fn)
     if code ~= "EEXIST" or attempt == 100 then error(err) end
     uv.sleep(5)
   end
+end
+
+-- A copy must never inherit a review from an earlier layout of this name.
+function M.copy(path, original, source, name)
+  return locked(path, function()
+    assert(not stat(path .. ".diffview.json"), "Existing review for " .. path)
+    return original(source, name)
+  end)
 end
 
 -- A post-write hook can pause while another editor replaces or deletes
