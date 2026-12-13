@@ -65,6 +65,27 @@ describe("optional Scoper explorer decoration", function()
     package.loaded.scoper, package.loaded["neo-tree.sources.manager"] = scoper, manager
   end)
 
+  it("shares file decisions across redraws and expires them on ScoperChanged", function()
+    local calls, accepted = 0, false
+    package.loaded.scoper.matcher = function()
+      return function()
+        calls = calls + 1
+        return accepted
+      end
+    end
+    local file = root .. "/example.cpp"
+    assert.equals("- name", render("file", file).text)
+    assert.equals("- name", render("file", file).text)
+    assert.equals(1, calls)
+    accepted = true
+    vim.api.nvim_exec_autocmds(
+      "User",
+      { pattern = "ScoperChanged", group = "config_scoper_explorer" }
+    )
+    assert.equals("name", render("file", file).text)
+    assert.equals(2, calls)
+  end)
+
   it("dims and marks only out-of-scope files without changing base components", function()
     local result = render("file", root .. "/main.h")
     assert.equals("- name", result.text)

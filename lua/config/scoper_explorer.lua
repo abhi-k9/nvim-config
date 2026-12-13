@@ -71,6 +71,21 @@ local function cancel()
   end
 end
 
+-- Filtering and decorating can visit the same file in a single redraw.
+-- The matcher belongs to one ScoperChanged generation. Preserve both true
+-- and false results, but let failed/unknown decisions be retried.
+local function file_decisions(matcher)
+  local files, count = {}, 0
+  return function(path)
+    if files[path] ~= nil then return files[path] end
+    local result = matcher(path)
+    if count < 8192 and type(result) == "boolean" then
+      files[path], count = result, count + 1
+    end
+    return result
+  end
+end
+
 local function capture()
   local scoper = package.loaded.scoper
   if cached and owner == scoper then return cached end
@@ -101,7 +116,7 @@ local function capture()
   end
   local matched, matcher = pcall(scoper.matcher, snapshot.root)
   if not matched or not current() or type(matcher) ~= "function" then return pending end
-  local result = { root = snapshot.root, scope = snapshot.scope, matches = matcher }
+  local result = { root = snapshot.root, scope = snapshot.scope, matches = file_decisions(matcher) }
   if type(scoper.excluded_directory_matcher) == "function" then
     local ok_dir, excluded = pcall(scoper.excluded_directory_matcher, snapshot.root)
     if not current() then return pending end
@@ -113,7 +128,7 @@ end
 
 local function path_key(path)
   local windows = vim.fn.has("win32") == 1
-  local key = vim.fs.normalize(path, { plain = true, win = windows }):gsub("/+$", "")
+  local key = vim.fs.normalize(path, { expand_env = false, win = windows }):gsub("/+$", "")
   return windows and key:lower() or key
 end
 
