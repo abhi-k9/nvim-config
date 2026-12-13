@@ -164,7 +164,8 @@ filesystem without atomic replacement still calls for a backup.
 - Other projects: `<leader>wf` lists the saved sessions; `<CR>` loads the
   highlighted one, `<C-d>` deletes it. The picker and command remove the
   review, extra commands and optional session ShaDa only after deleting the
-  script. If deletion fails, reopen the picker to refresh its list.
+  script. If deletion fails, Telescope keeps the session selected. Fix the
+  cause and press `<C-d>` again in the same picker.
 - Projects that no longer exist: delete their files from the sessions
   folder. Each file name contains the project path, so they are easy to
   spot. A `<name>.vim.diffview.json` next to a session belongs to it

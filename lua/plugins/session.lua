@@ -73,6 +73,20 @@ local session_policy = require("config.session")
 local panels = require("config.session_panels")()
 local scope_restore_failed = false
 
+-- auto-session 02a5588 drops the delete result. Telescope treats nil as
+-- success and removes the row. Replace only the session action, once the
+-- picker has a selection. Telescope clears action replacements on next open.
+local function enable_delete_retry(picker)
+  if picker.session_delete_retry then return end
+  require("auto-session.pickers.telescope_actions").delete_session:replace(function(prompt)
+    local current = require("telescope.actions.state").get_current_picker(prompt)
+    current:delete_selection(function(entry)
+      return require("auto-session").delete_session_file(entry.path, entry.display())
+    end)
+  end)
+  picker.session_delete_retry = true
+end
+
 return {
   "rmagatti/auto-session",
   lazy = false, -- must hook into VimEnter early
@@ -131,7 +145,12 @@ return {
     -- :Telescope session-lens.
     session_lens = {
       load_on_setup = false,
-      picker_opts = { previewer = true },
+      picker_opts = {
+        previewer = true,
+        -- auto-session lists review metadata as if it were a layout.
+        file_ignore_patterns = { "%.vim%.diffview%.json$", "%.vim%.diffview%.json%.tmp$" },
+        on_complete = { enable_delete_retry },
+      },
     },
 
     -- pre_save_cmds runs right before auto-session writes the session
