@@ -382,11 +382,21 @@
     <tr><td><kbd class="red">&lt;leader&gt;gB</kbd></td><td>Toggle inline blame</td></tr>
     <tr class="divider"><td colspan="2">Diffview (diffview+)</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gd</kbd></td><td>Toggle diffview: working tree vs the index <span class="note">press again to close. Unstaged changes; <code>:DiffviewOpen HEAD</code> shows everything since the last commit. During a merge it opens the conflict view (see the Git workflow)</span></td></tr>
-    <tr><td><kbd class="red">&lt;leader&gt;gD</kbd></td><td>Close diffview</td></tr>
+    <tr><td><kbd class="red">&lt;leader&gt;gD</kbd></td><td>Close review and return to source split</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gh</kbd></td><td>File history (this file) <span class="note">in visual mode: history of the selected lines only</span></td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gH</kbd></td><td>File history (whole repo)</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gl</kbd></td><td>File history, each commit vs the working copy <span class="note"><code>--pin-local</code>: "how far is my file from that commit"</span></td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gw</kbd></td><td>Git worktrees overview</td></tr>
+    <tr class="divider"><td colspan="2">Inside Diffview+</td></tr>
+    <tr><td><kbd class="red">&lt;leader&gt;gt</kbd></td><td>Toggle file or history panel</td></tr>
+    <tr><td><kbd class="red">q</kbd></td><td>Close review from files, history or worktree list</td></tr>
+    <tr><td><kbd class="red">Tab</kbd> <kbd class="red">Shift-Tab</kbd></td><td>Next / previous file</td></tr>
+    <tr><td><kbd class="red">]c</kbd> <kbd class="red">[c</kbd></td><td>Next / previous diff hunk</td></tr>
+    <tr><td><kbd class="red">w</kbd> <kbd class="red">H</kbd> <kbd class="red">C</kbd></td><td>Mark, hide or clear reviewed files</td></tr>
+    <tr><td><kbd class="red">g&lt;C-x&gt;</kbd></td><td>Cycle layouts, including BASE during merge</td></tr>
+    <tr><td><kbd class="red">]x</kbd> <kbd class="red">[x</kbd></td><td>Next / previous conflict</td></tr>
+    <tr><td><kbd class="red">&lt;leader&gt;cb</kbd> <kbd class="red">&lt;leader&gt;cB</kbd></td><td>Explain safe BASE inspection</td></tr>
+    <tr class="divider"><td colspan="2">Other Git tools</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;ge</kbd></td><td>Git status in neo-tree</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;tg</kbd></td><td>Lazygit (terminal)</td></tr>
   </table>
