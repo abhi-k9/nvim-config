@@ -32,6 +32,26 @@ that a later change undid is marked *(Reverted in …)* where it appears.
   and add coverage for first-use snippets, counted context jumps, Flash
   motions, Markdown and TODO lists.
 
+## 2026-12-13 — Protect declared servers during Mason cleanup
+
+### Fixed
+
+- Switch to the maintained Mason Tool Installer. Preview removals with
+  `:MasonToolsClean --dry-run`. Cleanup protects configured language servers
+  and stops on unresolved package names.
+- Keep unpinned Python tools eligible for updates when the registry cache
+  still shows the installed release. Restore the plugin with
+  `:Lazy restore mason-tool-installer.nvim` and restart Neovim.
+
+## 2026-12-13 — Generate annotations for the selected declaration
+
+### Fixed
+
+- Use the maintained Neogen fork for `<leader>cd` and `:Neogen`. Lua local
+  values and assigned functions get distinct annotations. Python docstrings
+  exclude raises and yields from nested functions. Run `:Lazy restore neogen`
+  and restart to switch existing installations.
+
 ## 2026-12-13 — Restore folds in every session split
 
 ### Fixed

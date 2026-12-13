@@ -26,7 +26,7 @@
 
 return {
   {
-    "danymat/neogen",
+    "abhi-k9/neogen",
     dependencies = { "nvim-treesitter/nvim-treesitter" },
     -- Lazy-load behind the command and the keymap; setup runs on first use.
     cmd = "Neogen",

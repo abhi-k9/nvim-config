@@ -258,6 +258,14 @@ the empty-session policy upgrade used `38ae867`. That revision lacks the
 new suppression and window callbacks. Changing only the plugin can leave
 automatic cleanup unprotected. Test with a copy of your sessions first.
 
+For Neogen and Mason Tool Installer, save any local plugin edits before
+running `:Lazy restore neogen mason-tool-installer.nvim`. Restart Neovim
+and verify both plugins show the `abhi-k9` owner in `:Lazy`. Update any
+local plugin overrides to use the new owner too. Offline users should
+rebuild their seed after restoring online. Existing Mason tools stay in
+place. No cleanup is needed for the upgrade. Before any later cleanup,
+[preview the affected packages](../configuration/tooling-configuration.md).
+
 When upgrading from upstream Plenary, preserve any local plugin edits first.
 Run `:Lazy restore plenary.nvim` and restart Neovim. Lazy replaces the old
 origin in its existing plugin slot. Offline users should rebuild the seed

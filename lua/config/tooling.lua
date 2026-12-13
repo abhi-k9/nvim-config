@@ -311,16 +311,14 @@ function M.install_supported(package, probe)
   return M.record("Mason install: " .. package, missing)
 end
 
--- Called by mason-tool-installer with its refreshed registry. Even an
--- explicit update is a no-op at the requested (or latest) version. Avoid
--- starting Python just to establish prerequisites for that no-op.
-function M.installer_needs_check(package, pin)
-  if pypi[package] then
+-- Conditions run BEFORE registry refresh. Only a matching explicit pin
+-- is enough to skip a Python probe. Comparing to a cached "latest" here
+-- would silently exclude an unpinned package from :MasonToolsUpdate.
+function M.installer_needs_check(package, pin, location)
+  if pin and pypi[package] then
     local ok, current = pcall(function()
       local pkg = require("mason-registry").get_package(package)
-      if not pkg:is_installed() then return false end
-      local installed = pkg:get_installed_version()
-      return installed ~= nil and installed == (pin or pkg:get_latest_version())
+      return pkg:is_installed(location) and pkg:get_installed_version(location) == pin
     end)
     if ok and current then return false end
   end

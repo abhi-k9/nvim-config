@@ -87,7 +87,16 @@ Use Ctrl-e to dismiss the menu without inserting a suggestion. Accept
 with Ctrl-y, then use Tab and Shift-Tab to move between placeholders. Neogen
 uses the same native jumps for `<leader>cd`. Escape ends the snippet session.
 Neovim 0.13 can reject nested placeholder defaults. Use separate numbered
-stops when writing snippets. See `:help vim.snippet` for the native API. If you use custom LuaSnip snippets
+stops when writing snippets.
+
+Place the cursor on a declaration before pressing `<leader>cd`. In Lua,
+`local greet = function(name) end` gets a parameter annotation and
+`local count = 1` gets a type annotation. Python docstrings describe the
+selected function and omit exceptions and yields from nested definitions.
+Use `:InspectTree` to check the parser and `:Neogen class` to request a
+class annotation explicitly.
+
+See `:help vim.snippet` for the native API. If you use custom LuaSnip snippets
 or mappings, migrate those overrides or configure that engine separately.
 
 ## Themes, fonts and motion
