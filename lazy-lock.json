@@ -1,7 +1,7 @@
 {
   "LuaSnip": { "branch": "master", "commit": "642b0c595e11608b4c18219e93b88d7637af27bc" },
   "atone.nvim": { "branch": "main", "commit": "f0f92d6e639d97e1fa653bc69807ed839c390023" },
-  "auto-session": { "branch": "main", "commit": "02a5588f677970a9bc784115c62bef9e5855499b" },
+  "auto-session": { "branch": "main", "commit": "f7bb6a3ee0cb808788aeb4e9475d5e7d9d68f3eb" },
   "blink.cmp": { "branch": "main", "commit": "78336bc89ee5365633bcf754d93df01678b5c08f" },
   "blink.indent": { "branch": "main", "commit": "2e9c9768affeaf3a48b2dc329eb59763012f79f6" },
   "bufferline.nvim": { "branch": "main", "commit": "16982e7fc06dbc7dc35550e88122ddf2e8420319" },

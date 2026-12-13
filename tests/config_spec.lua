@@ -57,6 +57,21 @@ describe("nvim config", function()
       end
     end)
 
+    it("loads auto-session from the locked maintenance fork", function()
+      local plugin = require("lazy.core.config").plugins["auto-session"]
+      assert.equals("abhi-k9/auto-session", plugin[1])
+      assert.equals("main", plugin.branch)
+      assert.is_string(plugin.commit)
+      local files = vim.api.nvim_get_runtime_file("lua/auto-session/init.lua", true)
+      assert.equals(1, #files)
+      local loaded = debug.getinfo(require("auto-session").setup, "S").source:sub(2)
+      assert.equals(
+        vim.uv.fs_realpath(plugin.dir .. "/lua/auto-session/init.lua"),
+        vim.uv.fs_realpath(loaded)
+      )
+      assert.equals(plugin.commit, require("lazy.manage.git").info(plugin.dir).commit)
+    end)
+
     it("keeps Git review on the tested Diffview+ provider during Lazy updates", function()
       local plugin = require("lazy.core.config").plugins["diffview-plus.nvim"]
       assert.equals("dlyongemallo/diffview-plus.nvim", plugin[1])

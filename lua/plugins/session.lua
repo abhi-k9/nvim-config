@@ -98,7 +98,9 @@ local function enable_delete_retry(picker)
 end
 
 return {
-  "rmagatti/auto-session",
+  "abhi-k9/auto-session",
+  branch = "main",
+  commit = "f7bb6a3ee0cb808788aeb4e9475d5e7d9d68f3eb",
   lazy = false, -- must hook into VimEnter early
   config = function(_, opts)
     local session = require("auto-session")
