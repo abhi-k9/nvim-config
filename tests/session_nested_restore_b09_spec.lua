@@ -1,6 +1,6 @@
 describe("nested session scope restore", function()
   it("lets a newer restore own the listed buffers after a BufDelete hook", function()
-    local core = require("scope.core")
+    local scope = require("scope")
     local policy = require("config.session")
     local tab = vim.api.nvim_get_current_tabpage()
     local bufs, names = {}, {}
@@ -29,7 +29,7 @@ describe("nested session scope restore", function()
         end,
       })
       local result = policy.restore_scopes()
-      assert.same({ bufs[3] }, core.cache[tab])
+      assert.same({ bufs[3] }, scope.buffers(tab))
       assert.is_false(vim.bo[bufs[1]].buflisted)
       assert.is_true(vim.bo[bufs[3]].buflisted)
       assert.equals(0, stale_unlists)
@@ -47,34 +47,32 @@ end)
 
 describe("session visibility reconciliation", function()
   it("leaves the newer cache alone after a rescued buffer triggers a restore", function()
-    local core = require("scope.core")
+    local scope = require("scope")
     local tab = vim.api.nvim_get_current_tabpage()
-    local old = core.cache
     local buffers, hook = {}, nil
     local ok, err = xpcall(function()
       for i = 1, 2 do
         buffers[i] = vim.api.nvim_create_buf(false, false)
         vim.api.nvim_buf_set_name(buffers[i], vim.fn.tempname())
       end
-      core.cache = { [tab] = {} }
-      local latest = { [tab] = { buffers[1] } }
+      local name = vim.api.nvim_buf_get_name(buffers[1])
       hook = vim.api.nvim_create_autocmd("BufAdd", {
         buf = buffers[1],
         once = true,
         callback = function()
-          core.cache = latest
+          vim.g.ScopeState = vim.json.encode({ cache = { { name } } })
+          assert.is_true(require("config.session").restore_scopes())
         end,
       })
       assert.is_false(require("config.session").reconcile_scopes())
-      assert.is_true(core.cache == latest)
-      assert.same({ buffers[1] }, latest[tab])
+      assert.same({ buffers[1] }, scope.buffers(tab))
       assert.is_false(vim.bo[buffers[2]].buflisted)
     end, debug.traceback)
     if hook then pcall(vim.api.nvim_del_autocmd, hook) end
     for _, buf in ipairs(buffers) do
       vim.api.nvim_buf_delete(buf, { force = true })
     end
-    core.cache = old
+    vim.g.ScopeState = nil
     assert.is_true(ok, tostring(err))
   end)
 end)

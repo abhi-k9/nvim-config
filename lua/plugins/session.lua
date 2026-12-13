@@ -159,13 +159,9 @@ return {
       session_policy.save_scopes,
     },
     post_save_cmds = { panels.reopen },
-    -- After auto-session restores, re-apply scope.nvim's per-tab buffer map
-    -- from the restored global. Without this, every tab would show every
-    -- buffer again until the next manual tab switch.
-    --
-    -- A file missing from every saved scope can still be open in a restored
-    -- window. Recover its membership from the layout. Files with no window
-    -- fall back to the current tab so they remain reachable in Bufferline.
+    -- Restore saved groups first, then let Scope repair missing owners
+    -- from the layout using our file and draft policy. A failed or superseded
+    -- restore must not apply stale pins or positions over the newer session.
     post_restore_cmds = {
       function()
         scope_restore_failed = session_policy.restore_scopes() == false

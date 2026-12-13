@@ -1,11 +1,10 @@
 describe("session scope ordering", function()
-  local spec, core, first_buf, second_buf, first_tab, second_tab
+  local spec, scope, first_buf, second_buf, first_tab, second_tab
 
   before_each(function()
     vim.cmd("silent! tabonly!")
     vim.cmd("silent! %bwipeout!")
-    core = require("scope.core")
-    core.cache = {}
+    scope = require("scope")
     spec = dofile(vim.fn.getcwd() .. "/lua/plugins/session.lua")
     vim.cmd("enew")
     first_buf, first_tab = vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_tabpage()
@@ -20,7 +19,6 @@ describe("session scope ordering", function()
     vim.g.ScopeState = nil
     vim.cmd("silent! tabonly!")
     vim.cmd("silent! %bwipeout!")
-    core.cache = {}
   end)
 
   local function save_scopes()
@@ -58,8 +56,8 @@ describe("session scope ordering", function()
   it("restores moved tabs without assigning their buffers to another tab", function()
     save_scopes()
     spec.opts.post_restore_cmds[1]()
-    assert.are.same({ second_buf }, core.cache[second_tab])
-    assert.are.same({ first_buf }, core.cache[first_tab])
+    assert.are.same({ second_buf }, scope.buffers(second_tab))
+    assert.are.same({ first_buf }, scope.buffers(first_tab))
   end)
 
   it("recovers a file missing from the saved map in the tab displaying it", function()
@@ -67,8 +65,8 @@ describe("session scope ordering", function()
       vim.json.encode({ cache = { { vim.api.nvim_buf_get_name(second_buf) }, {} } })
     spec.opts.post_restore_cmds[1]()
     spec.opts.post_restore_cmds[2]()
-    assert.same({ first_buf }, core.cache[first_tab])
-    assert.same({ second_buf }, core.cache[second_tab])
+    assert.same({ first_buf }, scope.buffers(first_tab))
+    assert.same({ second_buf }, scope.buffers(second_tab))
     assert.is_false(vim.bo[first_buf].buflisted)
     vim.api.nvim_set_current_tabpage(first_tab)
     assert.is_true(vim.bo[first_buf].buflisted)
@@ -84,8 +82,8 @@ describe("session scope ordering", function()
     spec.opts.post_restore_cmds[1]()
     spec.opts.post_restore_cmds[2]()
     assert.is_true(vim.bo[second_buf].buflisted)
-    assert.same({ second_buf }, core.cache[second_tab])
-    assert.same({ second_buf, first_buf }, core.cache[first_tab])
+    assert.same({ second_buf }, scope.buffers(second_tab))
+    assert.same({ second_buf, first_buf }, scope.buffers(first_tab))
     vim.api.nvim_set_current_tabpage(first_tab)
     assert.is_true(vim.bo[second_buf].buflisted)
     vim.api.nvim_set_current_tabpage(second_tab)
@@ -101,8 +99,8 @@ describe("session scope ordering", function()
     spec.opts.post_restore_cmds[1]()
     spec.opts.post_restore_cmds[2]()
     assert.is_true(vim.bo[second_buf].buflisted)
-    assert.same({ second_buf }, core.cache[first_tab])
-    assert.is_true(vim.tbl_contains(core.cache[second_tab], second_buf))
+    assert.same({ second_buf }, scope.buffers(first_tab))
+    assert.is_true(vim.tbl_contains(scope.buffers(second_tab), second_buf))
   end)
 
   it("restores pins and order after scope recreates a hidden buffer", function()
@@ -116,7 +114,7 @@ describe("session scope ordering", function()
     for _, hook in ipairs(spec.opts.post_restore_cmds) do
       hook()
     end
-    local hidden = core.cache[first_tab][1]
+    local hidden = scope.buffers(first_tab)[1]
     assert.is_true(line.is_pinned(hidden))
     assert.same({ hidden, second_buf }, require("bufferline.state").custom_sort)
     assert.is_false(vim.bo[hidden].buflisted)
@@ -133,7 +131,7 @@ describe("session scope ordering", function()
     vim.g.session_filename_executed = nil
     assert.is_nil(executed)
     assert.is_true(ok, tostring(err))
-    assert.equals(name, vim.api.nvim_buf_get_name(core.cache[second_tab][1]))
+    assert.equals(name, vim.api.nvim_buf_get_name(scope.buffers(second_tab)[1]))
   end)
 
   it("preserves all current buffer visibility when saved scope metadata is malformed", function()
@@ -175,12 +173,12 @@ describe("session scope ordering", function()
       callback = function()
         vim.cmd("tabnew")
         opened = vim.api.nvim_get_current_tabpage()
-        snapshot = vim.deepcopy(core.cache)
+        snapshot = scope.snapshot()
       end,
     })
     local ok, err = pcall(spec.opts.post_restore_cmds[1])
     pcall(vim.api.nvim_del_autocmd, id)
-    local after = vim.deepcopy(core.cache)
+    local after = scope.snapshot()
     if opened and vim.api.nvim_tabpage_is_valid(opened) then vim.cmd("tabclose!") end
     assert.is_true(ok, tostring(err))
     assert.is_not_nil(opened)
@@ -190,19 +188,46 @@ describe("session scope ordering", function()
   it("saves and restores without scope.nvim while clearing stale scope metadata", function()
     vim.api.nvim_del_user_command("ScopeSaveState")
     vim.api.nvim_del_user_command("ScopeLoadState")
-    local saved_core, saved_utils = package.loaded["scope.core"], package.loaded["scope.utils"]
-    package.loaded["scope.core"], package.loaded["scope.utils"] = nil, nil
+    local saved = package.loaded.scope
+    package.loaded.scope = nil
     vim.g.ScopeState = '{"cache":[["stale.txt"]]}'
     local ok, err = pcall(function()
       save_scopes()
       assert.is_nil(vim.g.ScopeState)
       spec.opts.post_restore_cmds[1]()
       spec.opts.post_restore_cmds[2]()
-      assert.is_nil(package.loaded["scope.core"])
+      assert.is_nil(package.loaded.scope)
     end)
-    package.loaded["scope.core"], package.loaded["scope.utils"] = saved_core, saved_utils
+    package.loaded.scope = saved
     require("scope").setup({})
     assert.is_true(ok, tostring(err))
+  end)
+
+  it("keeps old terminal URIs and one-shot Git messages out of recovered files", function()
+    local git = vim.api.nvim_create_buf(false, false)
+    vim.api.nvim_buf_set_name(git, vim.fn.tempname() .. "-COMMIT_EDITMSG")
+    vim.bo[git].filetype = "gitcommit"
+    vim.g.ScopeState = vim.json.encode({ cache = { { "term://expired" } } })
+    spec.opts.post_restore_cmds[1]()
+    spec.opts.post_restore_cmds[2]()
+    assert.equals(-1, vim.fn.bufnr("term://expired"))
+    assert.is_false(vim.bo[git].buflisted)
+    assert.same({ first_buf }, scope.buffers(first_tab))
+    assert.same({ second_buf }, scope.buffers(second_tab))
+  end)
+
+  it("stops recovery when a callback replaces the session metadata", function()
+    local first, stale = vim.fn.tempname(), vim.fn.tempname()
+    vim.g.ScopeState = vim.json.encode({ cache = { { first, stale } } })
+    vim.api.nvim_create_autocmd("BufNew", {
+      once = true,
+      callback = function()
+        vim.g.ScopeState = nil
+      end,
+    })
+    assert.is_false(require("config.session").restore_scopes())
+    assert.equals(-1, vim.fn.bufnr(stale))
+    assert.is_true(vim.bo[second_buf].buflisted)
   end)
 
   it("round-trips native literal filenames with the configured Scope checkout", function()

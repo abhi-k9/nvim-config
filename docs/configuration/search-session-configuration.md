@@ -511,24 +511,34 @@ save protections and dirty-buffer protections remain in effect in either mode.
 After switching from the upstream plugin, run `:Lazy restore scope.nvim` and
 restart Neovim to load the pinned fork.
 
-On save, the config asks `abhi-k9/scope.nvim` to capture the current tab's
-listed buffers with `core.revalidate()`. It then saves ordinary named files
-in visual tab order using the existing `ScopeState` JSON format. On restore,
-the config skips terminal URIs from older maps. The fork's
-`scope.utils.get_buffer_ids()` resolves each tab's filenames with Neovim's
-literal `bufadd()` and coalesces duplicates within that tab. Spaces, `%`,
-`#`, `$` and Ex separators remain literal where the OS permits them.
+The config uses the public session API from the
+[pinned Scope fork](https://github.com/abhi-k9/scope.nvim/blob/3a7eeb591f75e7e478b5d9ebf00ddf94516a9a11/doc/scope.txt).
+Existing `ScopeState` JSON remains readable. Keep Scope's automatic restore
+off here because auto-session already runs the following hooks.
 
-If the saved map is incomplete, each tab showing a file regains that file
-in its buffer list. Two splits of the same file share one entry. A file
-already assigned to another tab keeps that membership too.
+1. On save, `scope.session.serialize_state()` records ordinary named files in
+   visual tab order. The config's filter excludes runtime buffers. The host
+   resets `last_tab` to zero and leaves every live visibility flag alone.
+2. After auto-session recreates the windows, `deserialize_state()` validates
+   every group, skips old terminal URIs through the host filter and resolves
+   literal names. Spaces, Unicode, brackets, `%`, `#`, `$` and legal Ex
+   separators survive. A background read leaves the file in its owning tab.
+3. Even without a saved map, `scope.reconcile()` repairs missing memberships.
+   A visible file joins every tab displaying it, once per tab. A hidden file
+   without an owner joins the active tab. The host includes preserved unnamed
+   drafts and skips one-shot Git messages. Bufferline pins and order are
+   restored after this step.
 
-The bridge validates all saved groups before changing buffer visibility. Invalid
-metadata produces a warning and preserves current visibility; a tab/session
-change during buffer creation cancels application of the old groups. Inspect
-the restored layout, then use `:AutoSession save` to replace invalid metadata.
-When scope.nvim is unavailable, ordinary sessions still work and the next save
-clears old scope metadata. Global-buffer mode keeps its existing opt-out behavior.
+A restore can be superseded by a tab change or nested session. The host
+stops subsequent membership and Bufferline steps when Scope reports a
+cancellation. Malformed metadata warns before changing visibility. Inspect
+the layout with `:ScopeList` and save it with `:AutoSession save` once it
+looks correct. When Scope is unavailable, ordinary sessions still work and
+the next save clears stale metadata.
+
+A session holds filenames, never your unsaved text. Auto-session preserves
+live modified buffers during a project switch. Save edits before quitting
+and explicitly rename buffers after moving files outside Neovim.
 
 The file-argument autosave check stops as soon as its configured file-count
 threshold is met.
@@ -546,7 +556,7 @@ the existing picker suite covers cwd confinement, quoting and replacement refusa
 reentrant tab changes and missing scope.nvim. The native filesystem fixture
 uses the pinned fork to restore real files with literal names and check their
 contents and tab visibility. It also runs in Windows CI.
-[Scope filename lookup](https://github.com/abhi-k9/scope.nvim/blob/0342fc3d6527a14971ee3ce54dbf08bebf352d56/lua/scope/utils.lua)
+[Scope filename lookup](https://github.com/abhi-k9/scope.nvim/blob/3a7eeb591f75e7e478b5d9ebf00ddf94516a9a11/lua/scope/utils.lua)
 
 Backend contracts were checked against the installed locked sources:
 [Telescope](https://github.com/nvim-telescope/telescope.nvim),

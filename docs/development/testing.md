@@ -17,8 +17,11 @@ diagnostics. `lua/config/swap_commands.lua` owns explicit confirmation and
 rechecks identity and ownership immediately before deletion.
 
 Session behavior is split across the Lazy spec in `lua/plugins/session.lua`
-and four host modules. `config.session` applies policy and reconciles tab
-membership. `config.session_panels` remembers which debugger layouts to reopen.
+and four host modules. `config.session` supplies file filters, suppression
+and cancellation checks. Scope owns membership, filename resolution and
+visibility. Inspect it with `require("scope").buffers(tab)` or
+`require("scope").snapshot()`. Keep integrations on `:help scope-lua-api`.
+`config.session_panels` remembers which debugger layouts to reopen.
 `config.session_store` handles backend naming, hooks and companion writes.
 `config.session_script` checks file types, session headers and footers, and
 companion names before publishing a staged script by rename. The pinned
@@ -50,6 +53,7 @@ spec pins alongside the lockfile using the
 
 | When changing | Where the behavior belongs | Host regression to run |
 | --- | --- | --- |
+| Scope tab membership | The fork handles session groups and repair. The host selects file buffers, drafts and Git exclusions. Exercise real auto-session and background reads after updating the Scope lock entry. | `tests/session_scope_spec.lua`, `tests/session_nested_restore_b09_spec.lua`, `tests/session_draft_b09_spec.lua` |
 | Bufferline pins and ordering | Bufferline stores and resolves pins and order. The post-restore hooks in `lua/plugins/session.lua` wait for scope to recreate hidden buffers before asking Bufferline to restore them. | `tests/session_scope_spec.lua` |
 | Debugger panels | DAP UI manages its controls. `lua/plugins/dap.lua` decides when sessions share or release the panels. `lua/config/dap_ui_layout.lua` preserves fixed editor-column widths around layout changes. | `tests/dap_ui_lifecycle_spec.lua`, `tests/dap_sidebar_width_spec.lua` |
 | Breakpoint mappings | The host collects the condition, hit count or log message. The persistence fork saves changes and handles conflicts. Exercise cancellation as well as a save and reload. | `tests/breakpoint_lifecycle_spec.lua` |
