@@ -345,8 +345,11 @@ end
 function M.resolve(intent)
   if intent == "project" then return M.project_root() end
   if intent == "scope" then
-    local state = package.loaded["scoper.state"]
-    return state and state.root() or M.project_root()
+    local scoper = package.loaded.scoper
+    if type(scoper) == "table" and type(scoper.snapshot) == "function" then
+      return scoper.snapshot().root or M.project_root()
+    end
+    return M.project_root()
   end
   if intent == "file" then
     local name = vim.api.nvim_buf_get_name(0)

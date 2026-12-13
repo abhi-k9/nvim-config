@@ -260,7 +260,7 @@ local function collect(opts)
     table.insert(out, "(scoper not loaded)")
   else
     local ok_sc, err = pcall(function()
-      local snapshot = require("scoper").snapshot()
+      local snapshot = package.loaded.scoper.status_snapshot()
       local scope = snapshot.definition or { include = {}, exclude = {} }
       table.insert(
         out,
@@ -272,12 +272,11 @@ local function collect(opts)
           #scope.exclude
         )
       )
-      local lsp = package.loaded["scoper.lsp"]
-      if not lsp then
-        table.insert(out, "(scoper.lsp not loaded)")
-        return
+      if snapshot.lsp then
+        table.insert(out, "clangd integration = " .. values.inspect(snapshot.lsp, true))
+      else
+        table.insert(out, "(Scoper LSP integration not loaded)")
       end
-      table.insert(out, "clangd integration = " .. values.inspect(lsp.status(), true))
     end)
     if not ok_sc then table.insert(out, "(failed: " .. tostring(err) .. ")") end
   end

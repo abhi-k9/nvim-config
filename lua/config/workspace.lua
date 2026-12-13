@@ -22,7 +22,9 @@ local function search_roots(data)
   for _, action in ipairs({ "Find", "Grep", "Replace" }) do
     local policy = search.root_policy(action:lower(), snapshot)
     local path, err
-    if policy == "project" or (policy == "scope" and not package.loaded["scoper.state"]) then
+    if policy == "scope" and (data.scope or data.scope_error) then
+      path, err = data.scope and data.scope.root, data.scope_error
+    elseif policy == "project" or policy == "scope" then
       path, err = data.project_root, data.project_error
     elseif type(policy) ~= "function" then
       path, err = attempt(function()
@@ -76,11 +78,6 @@ function M.snapshot(win, source_buf)
   data.project_root, data.project_error = attempt(function()
     return vim.api.nvim_win_call(win, function()
       return require("config.settings").project_root()
-    end)
-  end)
-  data.search_roots, data.search_error = attempt(function()
-    return vim.api.nvim_win_call(win, function()
-      return search_roots(data)
     end)
   end)
   data.debug_root, data.debug_error = attempt(function()
@@ -150,6 +147,13 @@ function M.snapshot(win, source_buf)
   data.scoper = not scoper and "not loaded"
     or type(scoper) == "table" and type(scoper.status_snapshot) == "function" and "loaded"
     or "status API unavailable"
+
+  -- Keep the search rows and build information on the same Scoper snapshot.
+  data.search_roots, data.search_error = attempt(function()
+    return vim.api.nvim_win_call(win, function()
+      return search_roots(data)
+    end)
+  end)
 
   for _, client in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
     data.clients[#data.clients + 1] =
