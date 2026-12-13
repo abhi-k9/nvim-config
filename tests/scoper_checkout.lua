@@ -4,6 +4,13 @@ return function(repo)
   local lock = vim.json.decode(table.concat(vim.fn.readfile(repo .. "/lazy-lock.json"), "\n"))
   local revision = lock["scoper-lua"].commit
   assert(#revision == 40 and revision:match("^%x+$"), "invalid scoper-lua lock entry")
+  -- This bootstrap bypasses Lazy, including in the native clangd job.
+  -- Fail before looking up a cache if the shipped revision disagrees.
+  local spec = dofile(repo .. "/lua/plugins/scoper.lua")[1]
+  assert(
+    spec[1] == "abhi-k9/scoper-lua" and spec.commit == revision,
+    "Scoper spec and lock disagree"
+  )
   local install = vim.fn.stdpath("cache") .. "/config-tests/scoper-lua-" .. revision
   local function ready(path)
     local head = path .. "/.git/HEAD"

@@ -64,12 +64,16 @@ A locally selected `:ScoperDatabase` still takes priority over the configured
 build path. Use `:ScoperDatabase!` to clear that selection. Export includes the
 current selection, made root-relative when inside the project.
 
+If `:ScoperConfigReload!` reports unsaved edits, preserve the local changes
+and resolve the storage problem before importing. A refused import leaves
+the running settings and local overlay intact.
+
 ## Precedence and supported settings
 
 Settings merge in this order, later values winning:
 
 1. Scoper's built-in defaults.
-2. Optional `settings` in Scoper's [user config.json](https://github.com/abhi-k9/scoper-lua/blob/f680b42a42712de9b59c6aa419418cad97689144/docs/interface.md#state-migration).
+2. Optional `settings` in Scoper's [user config.json](https://github.com/abhi-k9/scoper-lua/blob/bd2e37b0039be6a7054f8122bf188c0c214379ad/docs/interface.md#state-migration).
 3. Host `setup()` options, including this configuration's `local.lua` or `local.json`.
 4. Project `.scoper.json` settings.
 5. Optional `overrides` in Scoper's user `config.json`.

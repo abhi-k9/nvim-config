@@ -112,7 +112,11 @@ Keep any editor with unsaved scope changes open while you
 
 **Search or clangd still sees the wrong files.** Check `:ScoperStatus` for
 **ON**, then open a fresh `:ScoperFind` or `:ScoperGrep` picker. For clangd,
-compare **Selected database** and **Database source** in `:ScoperShow`.
+compare **Explicit build** and **Resolved database** in `:WorkspaceInfo`.
+Press `<leader>wp` then `b` to choose another build. If the worker is still
+running, `r` refreshes the report and `x` cancels preparation. Regenerate
+partial databases and use `:ScoperLspReload` to retry. Check the executable
+path if a project-local clangd or companion was ignored.
 An explicit [build selection](../scoper/scoper-integration-notes.md#choose-the-source-database)
 persists across scope changes.
 

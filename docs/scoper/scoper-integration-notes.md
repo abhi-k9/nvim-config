@@ -12,7 +12,7 @@ Lazy loads [scoper-lua](https://github.com/abhi-k9/scoper-lua) at startup.
 This configuration enables automatic filtering and sets `scoper.executable = false`
 by default. A headless Neovim process prepares the database. No CLI is needed.
 This setting also skips automatic executable discovery through
-`SCOPER_EXECUTABLE` and `PATH`. To opt into a [companion worker](https://github.com/abhi-k9/scoper-lua/blob/f680b42a42712de9b59c6aa419418cad97689144/docs/neovim.md#standalone-companion-and-shared-state),
+`SCOPER_EXECUTABLE` and `PATH`. To opt into a [companion worker](https://github.com/abhi-k9/scoper-lua/blob/bd2e37b0039be6a7054f8122bf188c0c214379ad/docs/neovim.md#standalone-companion-and-shared-state),
 set `scoper.executable` to the absolute path of a trusted, compatible Scoper
 CLI in your personal settings. If the executable is missing or incompatible,
 Scoper falls back to Neovim. Remove the setting and restart to return to the
@@ -94,12 +94,22 @@ hard-coded MSYS paths. List trusted exact paths, or intentionally chosen globs.
 Use one glob per list entry. A comma inside an entry is rejected because clangd
 interprets it as another whitelist entry.
 
+The default clangd launcher resolves a bare `clangd` outside the workspace
+using absolute PATH entries. For a reviewed toolchain, set an absolute
+server argv such as `scoper.lsp.cmd = { "C:/LLVM/bin/clangd.exe" }`.
+This does not authorize querying the compiler. Keep `query_drivers` empty
+unless you intend to grant that separate permission.
+
 ## Choose the source database
 
 If your build generates `out/debug/compile_commands.json`, run
 `:ScoperDatabase out/debug/compile_commands.json` from Neovim. The path is
-relative to the Scoper project root. Run `:ScoperShow` to check **Selected
-database** and **Database source**. Press `q` to close the report.
+relative to the Scoper project root. Open `<leader>wp` (`:ScoperShow`) and
+press `b` to choose a discovered build or enter a custom file or directory.
+The panel shows the resolved database, preparation state and entry counts.
+Press `r` to refresh, `x` to cancel running preparation or `q` to close.
+Use `<leader>wi` (`:WorkspaceInfo`) for the saved choice alongside the
+effective source. Both reports are snapshots.
 `:ScoperDatabase!` clears the saved choice and resumes configured discovery.
 It leaves the original file intact.
 
@@ -233,6 +243,15 @@ Primary interface references:
 - [Neovim asynchronous LSP roots](https://neovim.io/doc/user/lsp.html#lsp-root_dir())
 - [libuv filesystem-event caveats](https://docs.libuv.org/en/v1.x/fs_event.html)
 
+### Interrupted database writes
+
+If a generator temporarily writes partial JSON, automatic preparation keeps
+the active client attached. Finish the build and retry with `:ScoperLspReload`.
+A stale status can also indicate that a cached object was removed. A build
+switch supersedes outstanding preparation. An unchanged automatic refresh
+keeps the warm client. See the [paired benchmarks](https://github.com/abhi-k9/scoper-lua/blob/bd2e37b0039be6a7054f8122bf188c0c214379ad/docs/scale.md)
+for mixed project and external generated sources.
+
 ### Slow clangd shutdown and restart recovery
 
 Scoper waits for confirmed exit before restarting clangd, including clients
@@ -246,7 +265,7 @@ the old client exits.
 
 Configure `scoper.lsp.shutdown_timeout_ms` and `scoper.lsp.exit_timeout_ms` in
 personal host settings, or `settings.lsp` in `.scoper.json` (integer milliseconds,
-1–600000 each). See [Scoper startup and refresh](https://github.com/abhi-k9/scoper-lua/blob/f680b42a42712de9b59c6aa419418cad97689144/docs/neovim.md#startup-and-refresh) for details.
+1–600000 each). See [Scoper startup and refresh](https://github.com/abhi-k9/scoper-lua/blob/bd2e37b0039be6a7054f8122bf188c0c214379ad/docs/neovim.md#startup-and-refresh) for details.
 A Windows forced-stop exit notification alone is not proof of a clangd crash.
 Neovim also logs clangd stderr at ERROR even when the embedded clangd message is
 informational (`I[...]`); investigate actual `E[...]` messages separately.

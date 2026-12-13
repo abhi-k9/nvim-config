@@ -145,6 +145,29 @@ job for live clangd reloads and CodeLLDB launches with a PDB. The **stress**
 checkbox adds 25 UI lifecycle cycles. See the [native checks guide](ci-troubleshooting.md#manual-native-smoke-and-stress-checks)
 for the job limits and local UI command.
 
+### Check Scoper with a live clangd
+
+`tests/scoper_checkout.lua` compares the explicit plugin spec with the
+lock before using its private detached checkout. The Windows debug job
+uses this same revision. To run its clangd portion on Linux or macOS,
+use a disposable project with clangd and Neovim on PATH.
+
+```sh
+(
+  set -eu
+  export NATIVE_REPO="$PWD"
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  export NATIVE_ROOT="$tmp/Native project"
+  export XDG_DATA_HOME="$tmp/data" XDG_STATE_HOME="$tmp/state"
+  export XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache"
+  mkdir "$NATIVE_ROOT"
+  cd "$NATIVE_ROOT"
+  echo 'int main() { return 0; }' > smoke.cpp
+  nvim --headless --noplugin -u NONE -i NONE -l "$NATIVE_REPO/tests/fixtures/clangd_scope.lua"
+)
+```
+
 ### Measure Scoper explorer filtering
 
 Use a trusted earlier adapter from this repository. The comparison runs both
@@ -158,9 +181,16 @@ rm "$baseline"
 ```
 
 The fixture compares all 4,501 retained rows from 5,001 directory entries.
+Append `files` after the baseline path to exercise repeated file decisions
+over the same tree.
 After six warm-ups, 40 paired runs alternate the order and report median,
 p95, range and normalization calls. Timings exclude plugin installation,
 directory scans and screen drawing.
+
+On Linux with Neovim 0.13.0 and Scoper bd2e37b, comparing the adapter
+from 8f4a7ab with this change, repeated file filtering fell from 5.49 to
+1.48 ms median (6.19 to 1.65 ms p95). Directory filtering stayed near
+3.3 ms. These measure warm decisions on synthetic rows, excluding drawing.
 
 ### Package a release
 
@@ -274,7 +304,7 @@ What the suite covers:
   the completeness check must fail, not pass, when Neovim crashes, hangs or
   writes no report (a fake `nvim` stands in).
 
-[scoper-lua](https://github.com/abhi-k9/scoper-lua/blob/f680b42a42712de9b59c6aa419418cad97689144/docs/neovim.md#testing) has its own tests covering the pure-logic modules
+[scoper-lua](https://github.com/abhi-k9/scoper-lua/blob/bd2e37b0039be6a7054f8122bf188c0c214379ad/docs/neovim.md#testing) has its own tests covering the pure-logic modules
 (`state`, `path`, `util`), plus specs for `pickers` (the `:find` path
 builder, ripgrep exclude quoting, grug-far path escaping, the fzf-lua,
 telescope and plain-Vim backends), `lsp` (the `compile_commands.json`

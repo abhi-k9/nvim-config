@@ -3,6 +3,10 @@
 :ConfigHelp keymaps     Read full descriptions by mode and buffer context.
                         Use / to search and q to return to your buffer.
 
+<leader>wi              Inspect the source window with :WorkspaceInfo.
+<leader>wp              Open :ScoperShow. Press s for scopes, b for builds,
+                        f to find, g to grep, r to refresh or q to close.
+
 <leader>fk              Search by key, action, mode, or context. Includes
                         global maps, loaded buffer maps and guide entries.
 

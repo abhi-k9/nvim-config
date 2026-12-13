@@ -52,9 +52,17 @@ state-recovery command.
 Inspect `require("scoper").config` for effective configuration and
 `require("scoper").status_snapshot()` for a copied runtime status. Use
 `:ScoperShow` for a readable panel containing project, revision, persistence and
-database information.
+database information. The workspace mapping `<leader>wp` opens it. Press
+`s` to switch scope or `b` to choose a build. The `<leader>wi` report shows
+the source window's inclusion rule and any exclusion that vetoed it.
+The optional Neo-tree filter and markers share up to 8,192 file decisions
+per captured scope. A scope change or toggle discards the cached decisions.
 
 ## Search membership
+
+To include a literal directory named `lib[ab]`, pass its absolute path
+while it exists. A relative `lib[ab]` is a class pattern for `liba` or
+`libb`. Use `:ScoperExplain` to check a representative file.
 
 Relative include globs start at the literal project directory. For example,
 `src/**/*.c` still searches only `src` in a project named `repo[ab]`.

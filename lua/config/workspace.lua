@@ -48,9 +48,12 @@ end
 local function scope_membership(scoper, path)
   if path:match("^file://") then path = vim.uri_to_fname(path) end
   local decision = scoper.explain(path)
-  local reason = decision.exclude and "exclude " .. decision.exclude
-    or decision.include and "include " .. decision.include
+  local reason = decision.include and "include " .. decision.include
     or (decision.matched and "no include restriction" or "no matching include")
+  if decision.exclude then
+    reason = (decision.include and reason .. ", " or "") .. "exclude " .. decision.exclude
+    if decision.relative then reason = reason .. " on " .. decision.relative end
+  end
   return ("%s (%s)"):format(decision.matched and "in scope" or "out of scope", reason)
 end
 
@@ -212,8 +215,33 @@ function M.lines(data)
     end
     lines[#lines + 1] = "  Explicit build: " .. text(scope.database)
     local lsp = scope.lsp or {}
-    lines[#lines + 1] = "  Resolved database: " .. text((lsp.selection or {}).path or lsp.source)
-    lines[#lines + 1] = "  Preparation: " .. text(lsp.freshness or lsp.reason)
+    local selection = lsp.selection or {}
+    lines[#lines + 1] = "  Resolved database: "
+      .. text(selection.path or selection.requested or lsp.source)
+    if not selection.path and selection.reason then
+      lines[#lines + 1] = "  Selection: " .. text(selection.reason)
+    end
+    local progress = text(lsp.freshness or lsp.reason)
+    if lsp.kept and lsp.total then
+      progress = progress .. (" (%d/%d entries)"):format(lsp.kept, lsp.total)
+    end
+    lines[#lines + 1] = "  Preparation: " .. progress
+    if lsp.worker then
+      local worker = lsp.worker
+      lines[#lines + 1] = "  Worker: " .. text(worker.outcome) .. " (" .. text(worker.ms) .. " ms)"
+    end
+    if scope.unsaved then
+      lines[#lines + 1] = "  Unsaved scope edits. Preserve them before :ScoperReload!."
+    end
+    if selection.ambiguous or selection.requested and not selection.path then
+      lines[#lines + 1] = "  Use b in :ScoperShow to select a build."
+    elseif
+      lsp.freshness == "stale"
+      or lsp.reason == "invalid_database"
+      or lsp.reason == "worker_failed"
+    then
+      lines[#lines + 1] = "  Check the build output, then retry with :ScoperLspReload."
+    end
   end
   vim.list_extend(lines, { "", "Language servers attached to this file:" })
   if #data.clients == 0 then lines[#lines + 1] = "  (none; :checkhealth vim.lsp for setup)" end
