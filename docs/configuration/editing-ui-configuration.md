@@ -108,9 +108,19 @@ Each named file split uses one row for Neovim's `winbar`. It shows the filename
 and `[+]` for unsaved changes. To reclaim the row, set `ui.winbar = false`
 in your local settings. Diffview labels and debugger controls keep their own bars.
 
-The statusline shows language servers attached to the current buffer. A spinner
+The global statusline uses the full editor width across splits. Below 80 columns
+it prioritizes the mode, filename, modified flag, macro recording and cursor
+position. Widen the editor to restore the relative path, Git and diagnostic
+counts, file details, LSP progress and position percentage. At 100 columns or
+more, click the enabled Scoper scope to open its panel. When space runs out,
+Neovim clips Git details first, then diagnostics and the beginning of long
+paths. Look for `[+]` on modified files and `[-]` on read-only files.
+
+LSP progress follows the servers attached to the current buffer. A spinner
 beside a server name means work is in progress. A check mark or `done` means
-the server finished reporting work.
+the server finished reporting work. Switching colorschemes during active
+work can reset these indicators. A server may still be busy even when its
+spinner disappears. See the [reproduction notes](../development/testing.md#checking-lualine-progress-after-a-theme-change).
 
 `ui.reduced_motion` defaults to `false`. When true, Snacks scrolling is
 disabled, the statusline uses a static dot for LSP progress and the

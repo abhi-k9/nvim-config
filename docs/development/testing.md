@@ -16,6 +16,41 @@ For swaps, `lua/config/autocmds/swap.lua` handles collisions at open time.
 diagnostics. `lua/config/swap_commands.lua` owns explicit confirmation and
 rechecks identity and ownership immediately before deletion.
 
+### Checking Lualine progress after a theme change
+
+Reproduced with Neovim 0.13 and Lualine `221ce6b`, including with only
+Lualine on the runtime path. Enable the `lsp_status` component and attach
+two clients with distinct names. Use a wide editor so both names are visible.
+
+1. Have client A send `$/progress` begin events for tokens 1 and 2. Have
+   client B begin token 3. Both names should show activity.
+2. As a control, end token 1. Both clients stay busy. End token 2 and only
+   A completes. End token 3 and B completes.
+3. Repeat with new tokens, running `:colorscheme habamax` before the first
+   end event. Both spinners disappear. Ending A’s first token can now show
+   completion while its second token is active. Calling
+   `require("lualine").setup()` directly also reproduces the reset.
+
+Lualine’s `ColorScheme` handler calls setup, which reloads components.
+The new `lsp_status` instance starts with empty per-client counts. There
+is still only one progress listener. An upstream fix could retain the
+progress state across theme refreshes, clearing it on client exit and
+honoring end events for completed or cancelled work. Verify repeated theme
+changes, independent clients and detach before retiring this note.
+
+### Checking TODO marker matches
+
+With the Lua parser active, put `print("TODO: example")` before
+`-- TODO: task` and save. Only the comment is highlighted, while `]t`
+from the preceding line can land on the string. The pinned jump code
+excludes only an explicit false result from its comment check. With
+Tree-sitter the check can return nil for a string. Upstream should use
+the same column and comment predicate for jumps and highlighting.
+
+`:TodoQuickFix`, `<leader>xt` and `<leader>fT` use ripgrep and can return
+both lines. Turning off `highlight.comments_only` also highlights the
+string. It does not narrow the search results.
+
 ### Checking an auto-session upgrade
 
 The [maintained fork at 38ae867](https://github.com/abhi-k9/auto-session/blob/38ae867274666fe977e3f2e6fc26557447dabc50/docs/architecture.md)

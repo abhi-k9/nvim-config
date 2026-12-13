@@ -154,7 +154,7 @@
       <code>nvim-ufo</code> plugin (LSP folding ranges, falling back to treesitter, or to indent
       where the language has no treesitter folds), not by the LSP setup directly.
       See the Folding (ufo) card on the keymaps cheatsheet.</td></tr>
-    <tr><td colspan="2" class="note">Lualine shows attached servers, a spinner while busy
+    <tr><td colspan="2" class="note">At 80 columns or more, Lualine shows attached servers, a spinner while busy
       (a dot with reduced motion) and a check mark or <code>done</code> on completion.</td></tr>
   </table>
 </div>
@@ -358,7 +358,7 @@
     <tr><td><kbd class="lavender">&lt;CR&gt;</kbd></td><td>Revert buffer to node under cursor</td></tr>
     <tr><td><kbd class="lavender">u</kbd> <kbd class="lavender">&lt;C-r&gt;</kbd></td><td>Undo / redo one step in the attached buffer</td></tr>
     <tr><td><kbd class="lavender">=</kbd></td><td>Pin the highlighted undo state as the diff base. Move to another state to compare.</td></tr>
-    <tr><td><kbd class="lavender">gd</kbd></td><td>Toggle a centred floating diff window</td></tr>
+    <tr><td><kbd class="lavender">gd</kbd></td><td>Preview the selected node in a centred diff. Press <kbd>q</kbd> to dismiss just the preview.</td></tr>
     <tr class="divider"><td colspan="2">Node marks (bookmark important states)</td></tr>
     <tr><td><kbd class="lavender">m</kbd></td><td>Set mark — type <code>N</code> or <code>N:name</code> (slot 0–9)</td></tr>
     <tr><td><kbd class="lavender">x</kbd> <kbd class="lavender">X</kbd></td><td>Delete mark on node under cursor</td></tr>
@@ -368,7 +368,7 @@
     <tr class="divider"><td colspan="2">Pane controls</td></tr>
     <tr><td><kbd class="lavender">&lt;F1&gt;</kbd> <kbd class="lavender">?</kbd> <kbd class="lavender">g?</kbd></td><td>Show native in-pane help</td></tr>
     <tr><td><kbd class="lavender">q</kbd> <kbd class="lavender">&lt;Esc&gt;</kbd> <kbd class="lavender">&lt;C-c&gt;</kbd> in help</td><td>Close only the help; no undo node is restored</td></tr>
-    <tr><td><kbd class="lavender">q</kbd> <kbd class="lavender">&lt;C-c&gt;</kbd></td><td>Close all atone windows</td></tr>
+    <tr><td><kbd class="lavender">q</kbd> <kbd class="lavender">&lt;C-c&gt;</kbd></td><td>Close all Atone windows from the tree</td></tr>
     <tr><td colspan="2" class="note">Diff preview is TreeSitter-syntax-highlighted with word-level
       inline diff. Pairs with <code>undofile = true</code> in <code>options.lua</code>
       — yesterday's undo states are visible too.</td></tr>
@@ -526,8 +526,11 @@
   <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2>UI Suite</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Statusline (lualine)</td></tr>
-    <tr><td colspan="2" class="note">Global statusline (laststatus=3). Sections: mode · git branch + diff ·
-      diagnostics · filetype · filename · active Scoper scope (100+ columns, click for panel) · macro indicator · encoding · pos.</td></tr>
+    <tr><td colspan="2" class="note">Global statusline (<code>laststatus=3</code>). Below 80 columns, look for mode,
+      filename, modified flag, macro recording and cursor position. At 80+ columns, the bar adds
+      the relative path, Git branch and diff, diagnostics, filetype, LSP progress, encoding,
+      line endings and position percentage. Git details clip first to leave space for the filename and flags.
+      At 100+ columns, click the active Scoper scope for its panel.</td></tr>
     <tr class="divider"><td colspan="2">Bufferline</td></tr>
     <tr><td colspan="2" class="note">Tabs per buffer. Slant separators with icons, thin separators without. Severity colors apply to badges.
       Auto-hides when only one buffer is open. Shifts when neo-tree opens. Loads at startup, so pinned
@@ -555,7 +558,9 @@
     <tr class="divider"><td colspan="2">Smooth scrolling</td></tr>
     <tr><td colspan="2" class="note">Snacks scroll smooths C-d / C-u, C-f / C-b, C-y / C-e and zt / zz / zb.</td></tr>
     <tr class="divider"><td colspan="2">Indent guides</td></tr>
-    <tr><td colspan="2" class="note">blink.indent — static <code>│</code> on every level, accent on current scope.</td></tr>
+    <tr><td colspan="2" class="note">blink.indent draws <code>│</code> at each level and accents the current scope.
+      Use <kbd>[i</kbd> / <kbd>]i</kbd> to jump to its boundaries. Select the block with <kbd>iI</kbd>
+      or include its borders with <kbd>aI</kbd> (capital I). Lowercase <kbd>ii</kbd> / <kbd>ai</kbd> select conditionals.</td></tr>
   </table>
 </div>
 
@@ -577,8 +582,9 @@
       a treesitter node. Works as operator (<code>ds</code>, <code>cs</code>) too.</td></tr>
     <tr class="divider"><td colspan="2">todo-comments</td></tr>
     <tr><td colspan="2" class="note">Highlights <code>TODO/FIXME/HACK/NOTE/WARN/PERF</code>.
-      Jump <kbd class="yellow">]t</kbd>/<kbd class="yellow">[t</kbd>, list via
-      Trouble or Telescope.</td></tr>
+      Jump with <kbd class="yellow">]t</kbd> / <kbd class="yellow">[t</kbd>.
+      Jumps may include unhighlighted strings. Trouble, Telescope and <code>:TodoQuickFix</code>
+      search saved text with ripgrep, including examples in strings.</td></tr>
     <tr class="divider"><td colspan="2">mini.surround</td></tr>
     <tr><td colspan="2" class="note">Verbs <code>gza / gzd / gzr / gzf / gzF / gzh / gzn</code>. Order
       is action → object → char. Lives on the <code>gz</code> prefix (not mini's default

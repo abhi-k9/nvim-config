@@ -76,6 +76,15 @@ return {
     event = "VeryLazy",
     dependencies = { "nvim-tree/nvim-web-devicons" },
     opts = function()
+      -- A global bar spans every split. Drop secondary sections before
+      -- Neovim truncates the filename and unsaved-change flag in the middle.
+      local function full()
+        return vim.o.columns >= 80
+      end
+      local function compact()
+        return not full()
+      end
+
       return {
         options = {
           icons_enabled = icons.enabled,
@@ -93,10 +102,14 @@ return {
         },
         sections = {
           lualine_a = { "mode" },
-          lualine_b = {
-            "branch",
+          -- Lualine puts Neovim's truncation point before section C.
+          -- Let long branches give way before the filename and its flags.
+          lualine_b = {},
+          lualine_c = {
+            { "branch", cond = full },
             {
               "diff",
+              cond = full,
               symbols = icons.git,
               -- gitsigns already counts the hunks; without a source lualine
               -- runs its own `git diff` job on every BufEnter and write.
@@ -105,16 +118,18 @@ return {
                 if g then return { added = g.added, modified = g.changed, removed = g.removed } end
               end,
             },
-          },
-          lualine_c = {
-            { "diagnostics", symbols = icons.diagnostics },
+            { "diagnostics", symbols = icons.diagnostics, cond = full },
             {
               "filetype",
+              cond = full,
               icon_only = icons.enabled,
               separator = "",
               padding = { left = 1, right = 0 },
             },
-            { "filename", path = 1 }, -- relative path
+            -- Neovim clips by display cells. Lualine's path shortener
+            -- slices each directory by byte and can split UTF-8 characters.
+            { "filename", path = 1, shorting_target = 0, cond = full },
+            { "filename", path = 0, cond = compact },
           },
           lualine_x = {
             -- Redraws must never discover databases, build a matcher or load
@@ -154,6 +169,7 @@ return {
             -- vim.lsp.status() on redraw would consume pending messages.
             {
               "lsp_status",
+              cond = full,
               icon = "",
               symbols = {
                 spinner = settings.get("ui.reduced_motion", false) and { "." }
@@ -162,10 +178,10 @@ return {
                 done = icons.enabled and "✓" or "done",
               },
             },
-            "encoding",
-            "fileformat",
+            { "encoding", cond = full },
+            { "fileformat", cond = full },
           },
-          lualine_y = { "progress" },
+          lualine_y = { { "progress", cond = full } },
           lualine_z = { "location" },
         },
         -- stylua: ignore start

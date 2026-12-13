@@ -6,6 +6,39 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — TODO marker discovery
+
+### Docs
+
+- Clarified that `]t` / `[t` and project searches can find markers in
+  strings, even when only comments are highlighted.
+
+## 2026-12-13 — Undo preview dismissal
+
+### Fixed
+
+- In Atone's centered diff (`gd`), `q` returns to the tree without starting a
+  macro or applying the selected edit. Press `q` again to close the tree.
+  The fallback leaves ordinary file buffers and existing mappings alone.
+
+## 2026-12-13 — Conditional and indentation selections
+
+### Fixed
+
+- Opening a file no longer replaces Tree-sitter's `ai` / `ii` conditional
+  objects. Use `aI` / `iI` (capital I) for indentation with / without border
+  lines. Counts still select outer blocks, including `y2iI` for the parent.
+
+## 2026-12-13 — Compact statusline
+
+### Changed
+
+- Below 80 editor columns, Lualine hides secondary details to make room
+  for the filename and unsaved-change flag. Split widths alone do not
+  trigger the compact layout.
+- On a crowded full bar, Git details now share the filename section and
+  clip first. Neovim handles long paths without splitting UTF-8 characters.
+
 ## 2026-12-13 — AutoSession owns persistence and restart coordination
 
 ### Changed

@@ -183,7 +183,7 @@
     <tr class="divider"><td colspan="2">Inside the Atone undo tree</td></tr>
     <tr><td><kbd class="sky">&lt;CR&gt;</kbd></td><td>Revert the attached buffer to the selected undo node</td></tr>
     <tr><td><kbd class="sky">m</kbd> <kbd class="sky">x</kbd></td><td>Set / clear a node mark</td></tr>
-    <tr><td><kbd class="sky">gd</kbd></td><td>Toggle the floating diff for the selected node</td></tr>
+    <tr><td><kbd class="sky">gd</kbd></td><td>Preview the selected node in a floating diff. Press q to return to the tree.</td></tr>
     <tr><td><kbd class="sky">?</kbd> <kbd class="sky">g?</kbd> <kbd class="sky">&lt;F1&gt;</kbd></td><td>Show Atone keymap help</td></tr>
     <tr><td><kbd class="sky">j</kbd> <kbd class="sky">k</kbd></td><td>Next / previous undo node</td></tr>
     <tr><td><kbd class="sky">u</kbd> <kbd class="sky">&lt;C-r&gt;</kbd></td><td>Undo / redo one step in the attached buffer</td></tr>
@@ -224,7 +224,10 @@
     <tr><td><kbd class="green">ac</kbd> <kbd class="green">ic</kbd></td><td>A / inner class</td></tr>
     <tr><td><kbd class="green">aa</kbd> <kbd class="green">ia</kbd></td><td>An / inner argument</td></tr>
     <tr><td><kbd class="green">al</kbd> <kbd class="green">il</kbd></td><td>A / inner loop</td></tr>
-    <tr><td><kbd class="green">ai</kbd> <kbd class="green">ii</kbd></td><td>An / inner conditional</td></tr>
+    <tr><td><kbd class="green">ai</kbd> <kbd class="green">ii</kbd></td><td>An / inner conditional (requires parser and queries)</td></tr>
+    <tr class="divider"><td colspan="2">Indentation (blink.indent)</td></tr>
+    <tr><td><kbd class="green">aI</kbd> <kbd class="green">iI</kbd></td><td>Indent block with / without border lines (capital I). Use <code>y2iI</code> to yank the parent block.</td></tr>
+    <tr><td><kbd class="green">[i</kbd> <kbd class="green">]i</kbd></td><td>Move to the top / bottom of the indent scope. Counts select outer scopes. These replace Vim’s keyword lookups.</td></tr>
     <tr class="divider"><td colspan="2">mini.surround <span class="note">on gz — s belongs to flash, keeps jumps delay-free</span></td></tr>
     <tr><td><kbd class="green">gza</kbd><span class="note">{obj}{char}</span></td><td>Surround add — <code>gzaiw"</code> wraps word</td></tr>
     <tr><td><kbd class="green">gzd</kbd><span class="note">{char}</span></td><td>Surround delete — <code>gzd"</code></td></tr>
@@ -280,7 +283,7 @@
     <tr><td><kbd class="blue">&lt;leader&gt;fd</kbd></td><td>Diagnostics (workspace)</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fD</kbd></td><td>Diagnostics (current buffer)</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fG</kbd></td><td>Git status</td></tr>
-    <tr><td><kbd class="blue">&lt;leader&gt;fT</kbd></td><td>TODO comments</td></tr>
+    <tr><td><kbd class="blue">&lt;leader&gt;fT</kbd></td><td>Search TODO markers with Telescope (includes strings)</td></tr>
     <tr class="divider"><td colspan="2">Inside the picker</td></tr>
     <tr><td><kbd class="blue">&lt;F1&gt;</kbd> / <kbd class="blue">g?</kbd></td><td>Live picker key reference <span class="note">F1 in either mode; g? in Normal mode. Query and selection stay intact.</span></td></tr>
     <tr><td><kbd class="blue">&lt;C-j&gt;</kbd> <kbd class="blue">&lt;C-k&gt;</kbd></td><td>Move selection</td></tr>
@@ -457,10 +460,10 @@
     <tr><td><kbd class="peach">&lt;leader&gt;xl</kbd></td><td>LSP references, definitions and implementations</td></tr>
     <tr><td><kbd class="peach">&lt;leader&gt;xL</kbd></td><td>Location list</td></tr>
     <tr><td><kbd class="peach">&lt;leader&gt;xq</kbd></td><td>Quickfix list</td></tr>
-    <tr><td><kbd class="peach">&lt;leader&gt;xt</kbd></td><td>TODO comments</td></tr>
+    <tr><td><kbd class="peach">&lt;leader&gt;xt</kbd></td><td>Search TODO markers with Trouble (includes strings)</td></tr>
     <tr class="divider"><td colspan="2">Navigate items</td></tr>
     <tr><td><kbd class="peach">]q</kbd> <kbd class="peach">[q</kbd></td><td>Next / prev item (Trouble or qf)</td></tr>
-    <tr><td><kbd class="peach">]t</kbd> <kbd class="peach">[t</kbd></td><td>Next / prev TODO</td></tr>
+    <tr><td><kbd class="peach">]t</kbd> <kbd class="peach">[t</kbd></td><td>Next / previous TODO marker (can include strings)</td></tr>
     <tr><td colspan="2" class="note">Inside Trouble: <kbd>q</kbd> closes, Enter jumps and keeps the list, <kbd>o</kbd> jumps and closes. <code>:Trouble diagnostics close</code> is explicit from any window; <code>:q</code> acts on whichever window currently has focus.</td></tr>
   </table>
 </div>

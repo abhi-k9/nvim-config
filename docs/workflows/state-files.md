@@ -65,8 +65,14 @@ Get-ChildItem -LiteralPath (Join-Path $nvimState 'undo') -File |
 find "${nvim_state:?Resolve the Neovim state directory first}/undo" -type f -mtime +90 -delete
 ```
 
-To browse a file's undo tree (including edits from earlier sessions):
-`<leader>u`.
+Press `<leader>u` to browse a file's retained undo branches in Atone.
+Use `j` and `k` to preview changes without editing the buffer. Press `gd` for a
+larger diff and `q` to return to the tree. From the tree, `q` closes the panes
+and Enter applies the selected state to the buffer. Saving is a separate step.
+
+To bookmark a state, press `m`, enter `1:stable` and press Enter. Jump back
+with `'1` or use `s` to search marks. A mark points to an undo node. It
+cannot recover a node once the underlying undo history is gone.
 
 ## ShaDa (marks, registers, history)
 

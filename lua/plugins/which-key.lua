@@ -86,6 +86,9 @@ return {
         -- The fv group already identifies the filename-first profile.
         { " %(filename first%)$", "" },
         { "^Previous ", "Prev " },
+        -- Blink calls these objects "scope" even beside syntax selections.
+        { "^Object scope$", "Indent block" },
+        { "^Object scope with border$", "Indent block with borders" },
         -- Keep action names intact in help and search. These substitutions
         -- apply only to the rendered cells, including two-column layouts.
         {
