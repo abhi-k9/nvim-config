@@ -152,6 +152,19 @@ describe("auto-session deletion", function()
     assert.is_false(config.auto_save)
   end)
 
+  it("does not unlink a review replaced inside a delayed pre-delete callback", function()
+    local review = path .. ".diffview.json"
+    config.pre_delete_cmds = {
+      function()
+        local stage = review .. ".tmp"
+        assert.equals(0, vim.fn.writefile({ "new owner" }, stage))
+        assert(vim.uv.fs_rename(stage, review))
+      end,
+    }
+    assert.is_true(session.delete_session("Example"))
+    assert.same({ "new owner" }, vim.fn.readfile(review))
+  end)
+
   it("ignores review staging files without deleting them or hiding ordinary sessions", function()
     local temps = { path .. ".diffview.json.tmp", path .. ".diffview.json.A1f4TB" }
     for _, file in ipairs(temps) do

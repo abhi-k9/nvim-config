@@ -112,15 +112,19 @@ end
 
 -- An adjacent x.vim can itself be a session. It blocks writes to this
 -- name, but deleting the main script must leave that other layout alone.
-function M.delete(path, version)
+function M.delete(path, before_delete)
+  local version = stat(path)
   local stem = assert(path:match("^(.*)%.vim$"), "Expected a .vim session: " .. path)
+  -- A hook can replace a companion independently of the script. Capture
+  -- all generations before calling it, without holding the filesystem lock.
+  local extra, existing, reserved = extra_file(stem)
+  local review, shada = path .. ".diffview.json", path .. ".shada"
+  local files = { [review] = stat(review), [shada] = stat(shada) }
+  if not reserved then files[extra] = existing end
+  before_delete()
   return M.if_current(path, version, function()
     -- Explicit names can bypass the picker's filter for extra commands.
     if parent_session(stem) and not inspect(path, true) then return false end
-    local extra, existing, reserved = extra_file(stem)
-    local review, shada = path .. ".diffview.json", path .. ".shada"
-    local files = { [review] = stat(review), [shada] = stat(shada) }
-    if not reserved then files[extra] = existing end
     if vim.fn.delete(path) ~= 0 then return false end
     -- This API returns the result for the main file. Report cleanup
     -- problems independently, and never follow a replaced companion.
@@ -168,6 +172,29 @@ function M.check_destination(path)
   return check_writable(path, stat(path))
 end
 
+-- A private stage keeps both kinds of in-flight script out of the picker.
+-- Clean up only our files, including when a newer generation wins.
+local function staged(path, name, write)
+  local dir = assert(uv.fs_mkdtemp(vim.fs.joinpath(vim.fs.dirname(path), ".save-XXXXXX")))
+  local file = vim.fs.joinpath(dir, name)
+  local previous = vim.v.this_session
+  local ok, result = pcall(write, file)
+  if not ok or not result then uv.fs_unlink(file) end
+  uv.fs_rmdir(dir)
+  if not ok then
+    vim.v.this_session = previous
+    error(result)
+  end
+  return result
+end
+
+local function replace(file, path, existing)
+  if existing and vim.fn.has("win32") == 0 then assert(uv.fs_chmod(file, existing.mode % 512)) end
+  local version = assert(stat(file))
+  assert(uv.fs_rename(file, path))
+  return version
+end
+
 -- The layout and its extra commands have separate public names. A crash
 -- between their renames may leave the previous commands, but must never
 -- expose partially written Vimscript or hold a lock during the write.
@@ -179,35 +206,21 @@ function M.publish_extra(path, version, lines)
     end)
     return
   end
-  local stage = assert(uv.fs_mkdtemp(vim.fs.joinpath(vim.fs.dirname(path), ".save-XXXXXX")))
-  local file = vim.fs.joinpath(stage, "extra.vim")
-  local ok, published = pcall(function()
+  staged(path, "extra.vim", function(file)
     assert(vim.fn.writefile(lines, file) == 0, "Cannot write " .. file)
     return M.if_current(path, version, function()
       -- A hook or another editor may have created a colliding layout.
       local extra, existing = M.companion(path)
       check_writable(extra, existing)
-      if existing and vim.fn.has("win32") == 0 then
-        assert(uv.fs_chmod(file, existing.mode % 512))
-      end
-      assert(uv.fs_rename(file, extra))
-      return true
+      return replace(file, extra, existing)
     end)
   end)
-  -- A newer layout may have won before publication. Drop only our stage.
-  if not ok or not published then uv.fs_unlink(file) end
-  uv.fs_rmdir(stage)
-  if not ok then error(published) end
 end
 
-function M.publish(dir, path)
-  -- A private directory keeps in-flight files out of the picker and gives
-  -- concurrent writers distinct staging paths on the destination filesystem.
-  local stage = assert(uv.fs_mkdtemp(dir .. ".save-XXXXXX"))
-  local file = vim.fs.joinpath(stage, "session.vim")
+function M.publish(path)
   local previous = vim.v.this_session
   local review
-  local ok, version = pcall(function()
+  local version = staged(path, "session.vim", function(file)
     vim.api.nvim_exec_autocmds("SessionWritePre", { modeline = false })
     -- Let :mksession serialize the actual argument lists without changing
     -- the user's current argument, local lists or shared global list.
@@ -217,21 +230,12 @@ function M.publish(dir, path)
     return locked(path, function()
       -- A hook or concurrent writer may have changed the destination.
       local current = M.check_destination(path)
-      if current and vim.fn.has("win32") == 0 then assert(uv.fs_chmod(file, current.mode % 512)) end
       -- Remember only the review that predates this publication.
       review = stat(path .. ".diffview.json")
       assert(not review or review.type == "file", "Unsafe review companion for " .. path)
-      local staged = assert(stat(file))
-      assert(uv.fs_rename(file, path))
-      return staged
+      return replace(file, path, current)
     end)
   end)
-  if not ok then
-    vim.v.this_session = previous
-    uv.fs_unlink(file)
-  end
-  uv.fs_rmdir(stage)
-  if not ok then error(version) end
   vim.v.this_session = path
   return version, review
 end

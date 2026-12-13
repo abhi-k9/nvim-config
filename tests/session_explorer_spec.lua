@@ -93,6 +93,19 @@ describe("session explorer cleanup", function()
     end
   )
 
+  it("aborts a save and recovers both trees when a late pre-save hook throws", function()
+    config.pre_save_cmds = vim.list_extend(vim.list_slice(config.pre_save_cmds), {
+      function()
+        error("cannot collect layout metadata")
+      end,
+    })
+    local before = vim.v.this_session
+    assert.is_false(session.save_session("Broken"))
+    assert.equals(before, vim.v.this_session)
+    assert.is_nil(vim.uv.fs_stat(config.root_dir .. "Broken.vim"))
+    check_recovery()
+  end)
+
   it("takes the snapshot before an actual autosave can discard panels", function()
     vim.env.AUTOSESSION_UNIT_TESTING = "1"
     local ran = false
