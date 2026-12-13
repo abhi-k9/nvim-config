@@ -222,9 +222,10 @@ Pause it with `:FormatToggle` for one buffer or `:FormatToggle!` globally.
 Trailing-whitespace cleanup and EditorConfig settings apply independently.
 
 Use `za` to toggle the fold under the cursor, `zM` to close all folds and `zR`
-to open all. Fold ranges use available providers, while open/closed state is
-persisted separately per file. After edits or a slow provider, restoration need
-not reproduce every earlier fold; see [fold persistence](../configuration/editing-ui-configuration.md#fold-persistence-and-split-sizing).
+to open all. By default `zr` does the same as `zR`. If you configure fold
+kinds to keep closed, `zr` honors those choices. Use `K` to peek inside a
+closed fold. Open and closed states are saved per file. Edits or a slow
+provider can affect [fold persistence](../configuration/editing-ui-configuration.md#fold-persistence-and-split-sizing).
 
 ## Search, replacement and large projects
 

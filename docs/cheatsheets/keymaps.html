@@ -561,10 +561,11 @@
   <table>
     <tr><td><kbd class="sapphire">zR</kbd></td><td>Open all folds</td></tr>
     <tr><td><kbd class="sapphire">zM</kbd></td><td>Close all folds</td></tr>
-    <tr><td><kbd class="sapphire">zr</kbd></td><td>Open all except certain kinds</td></tr>
+    <tr><td><kbd class="sapphire">zr</kbd></td><td>Open folds (all by default)</td></tr>
     <tr><td><kbd class="sapphire">za</kbd></td><td>Toggle one fold</td></tr>
     <tr><td><kbd class="sapphire">zc</kbd> <kbd class="sapphire">zo</kbd></td><td>Close / open one fold</td></tr>
     <tr><td><kbd class="sapphire">K</kbd></td><td>Peek folded text (if on a closed fold), else LSP hover, else <code>'keywordprg'</code></td></tr>
+    <tr><td colspan="2" class="note"><kbd>zr</kbd> works like <kbd>zR</kbd> by default. With <code>close_fold_kinds_for_ft</code> configured, <kbd>zr</kbd> closes matching kinds again.</td></tr>
     <tr class="divider"><td colspan="2">Providers</td></tr>
     <tr><td colspan="2" class="note">LSP folding ranges, falling back to treesitter when the language has a <code>folds</code> query and an installed parser, otherwise to indent. Python and Vim script always use indent; git buffers and special buffers get no folds.</td></tr>
   </table>

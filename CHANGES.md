@@ -6,6 +6,14 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Folding shortcuts and previews
+
+### Docs
+
+- Clarified that `zr` opens all folds by default and honors configured
+  fold kinds. Documented `]f` and `[f` for nested previews and Tab for focus.
+  Folding providers and shortcut behavior are unchanged.
+
 ## 2026-12-13 — AutoSession maintenance update
 
 ### Changed

@@ -217,10 +217,20 @@ your session backup or re-pin the files you want to keep.
 
 ## Fold persistence and split sizing
 
-Fold structure comes from ufo's selected provider; open/closed state is saved
-per file in native view files, independently of sessions. Restoring folds
-preserves the live cursor and scroll. Modified buffers skip both saving and
-loading views. Views older than the source file are skipped.
+UFO supplies fold ranges. Use `zM` to close all folds and `zR` to open them
+without changing `'foldlevel'`. With the shipped settings, `zr` also opens
+all folds. If you set `close_fold_kinds_for_ft` in UFO's options, `zr`
+closes ranges of the specified kinds again when the provider labels them.
+For example, an `imports` filter can keep an import block closed while you
+open the rest of a file.
+
+Use `zf` on a Visual selection to add a manual fold. Press `K` on a closed
+fold to [preview nested blocks](../getting-started/context-help.md#editing-debugging-and-external-programs).
+
+Open and closed states are saved per file in native view files, independently
+of sessions. Restoring folds preserves the live cursor and scroll. Modified
+buffers skip both saving and loading views. Views older than the source file
+are skipped.
 
 After a successful restore, the first `CursorHold` can reapply the folds once
 to accommodate asynchronous providers. Switching buffers, editing the text

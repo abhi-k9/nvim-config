@@ -284,7 +284,7 @@
   {"keys": "ZR", "desc": "Restart Neovim", "context": "Explorer & Session / auto-session"},
   {"keys": "zR", "desc": "Open all folds", "context": "Folding (ufo)"},
   {"keys": "zM", "desc": "Close all folds", "context": "Folding (ufo)"},
-  {"keys": "zr", "desc": "Open all except certain kinds", "context": "Folding (ufo)"},
+  {"keys": "zr", "desc": "Open folds (all by default)", "context": "Folding (ufo)"},
   {"keys": "za", "desc": "Toggle one fold", "context": "Folding (ufo)"},
   {"keys": "zc zo", "desc": "Close / open one fold", "context": "Folding (ufo)"},
   {"keys": "K", "desc": "Peek folded text (if on a closed fold), else LSP hover, else 'keywordprg'", "context": "Folding (ufo)"},

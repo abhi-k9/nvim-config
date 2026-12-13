@@ -665,7 +665,7 @@
   <table class="wide">
     <tr>
       <td><b>grug-far</b></td><td>Project find/replace UI. Edit results, then <kbd class="flamingo">\r</kbd> applies. <kbd class="flamingo">\q</kbd> exports to quickfix. Engine toggle: ripgrep / astgrep / astgrep-rules.</td>
-      <td><b>nvim-ufo</b></td><td>LSP-driven folds, falling back to treesitter or indent. <kbd class="sapphire">K</kbd> peeks a fold without opening it; elsewhere it's LSP hover, or Vim's <kbd>K</kbd> (<code>'keywordprg'</code>) with no server. Folds open by default (foldlevel=99).</td>
+      <td><b>nvim-ufo</b></td><td>Folds start open. Press <kbd class="sapphire">K</kbd> on a closed fold to preview it. Use <kbd>]f</kbd> for a child and <kbd>[f</kbd> for its parent. <kbd>Tab</kbd> switches focus between the source and preview. In the preview, <kbd>Enter</kbd> jumps to the selected line and <kbd>q</kbd> dismisses the preview.</td>
     </tr>
     <tr>
       <td><b>auto-session</b></td><td>Per-cwd session, saved on exit and restored when <code>nvim</code> starts without file arguments. By default, automatic sessions are suppressed in <code>~</code>, <code>~/Downloads</code>, the temp dir (<code>$TEMP</code>/<code>$TMP</code>/<code>$TMPDIR</code>) or the drive root (<code>C:\</code> on Windows; <code>/tmp</code>, <code>/</code> elsewhere). Set <code>sessions.suppressed_dirs = {}</code> to clear this list. <code>:AutoSession save|restore|delete|search</code>; browse sessions with <kbd class="lavender">&lt;leader&gt;wf</kbd> (Telescope picker).</td>

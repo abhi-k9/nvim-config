@@ -56,7 +56,7 @@ return {
     -- stylua: ignore start
     { "zR", function() require("ufo").openAllFolds() end,  desc = "Open all folds" },
     { "zM", function() require("ufo").closeAllFolds() end, desc = "Close all folds" },
-    { "zr", function() require("ufo").openFoldsExceptKinds() end, desc = "Open folds except certain kinds" },
+    { "zr", function() require("ufo").openFoldsExceptKinds() end, desc = "Open folds (all by default)" },
     { "K",  function()
         -- Peek the folded text under the cursor. Otherwise LSP hover when a
         -- client offers it, else the built-in K ('keywordprg': :help in Vim

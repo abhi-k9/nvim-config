@@ -132,7 +132,7 @@ input-mode F1 handler or custom help window.
 | Lazygit (`<leader>tg`) | Use lazygit's own `?` keybinding menu. | External program configuration/version controls that help; Neovim does not intercept its key. |
 | Alignment (`ga` / `gA`) | Use `gA` for preview and wait for mini.align's helper status; `:ConfigHelp MiniAlign-modifiers-builtin` lists modifiers. | This character-input workflow gets no injected global help chord. |
 | Jump labels / structural jumps | Flash's labels guide selection; Esc cancels. See `:ConfigHelp flash.nvim.txt` and global mapping search. | F1 is not an extra character-input handler inside Flash. |
-| Fold preview | `K` peeks a closed fold; otherwise it requests hover or native keyword help. See `:ConfigHelp ufo.txt`. | A fold preview and LSP hover are different contexts. |
+| Fold preview | `K` peeks a closed fold. Elsewhere it tries LSP hover, then native keyword lookup. See `:ConfigHelp ufo.txt`. | Tab switches focus. In either window, `]f` previews a child and `[f` returns to its parent. In the preview, Enter jumps to the selected line and `q` dismisses the preview without opening the fold. |
 | Quickfix/location lists | `:help quickfix`, or F1 / `<leader>?` for existing local mappings. Trouble provides the richer mapped list UI. | The ordinary list gets no new custom help page. |
 | Formatters and optional tools | `:ConformInfo`, `:checkhealth config` and command completion show configured/available integrations. | Inspection does not imply every optional tool is installed. |
 
