@@ -54,22 +54,9 @@ return {
   },
 
   -- -------------------------------------------------------------------------
-  -- scope.nvim — per-tab buffer scoping. In Vim, buffers are GLOBAL, so
-  -- bufferline normally shows every listed buffer in every tab. scope.nvim
-  -- tracks which buffers belong to which tabpage and toggles `buflisted` on
-  -- tab switch, so bufferline (which only renders listed buffers) shows just
-  -- the current tab's set — a VS-Code-style "each tab owns its files" model.
-  -- No bufferline config change is needed; they compose automatically.
-  --
-  -- lazy = false so its tab autocmds exist before auto-session restores on
-  -- startup. Session persistence needs three things, all wired up:
-  --   1. sessionoptions += "globals"          (lua/config/options.lua)
-  --   2. config.session saves names in visual tab order, without unlisting
-  --   3. config.session restores validated names through literal buffer APIs
-  --      (both are wired to auto-session's hooks in plugins/session.lua)
-  -- Buffers in OTHER tabs are hidden from <leader>fb (now "this tab"); reach
-  -- them with <leader>fB (all tabs), or move one with :ScopeMoveBuf <tab_nr>.
-  -- -------------------------------------------------------------------------
+  -- Load before auto-session so restored tabs have owners. The session
+  -- hooks call Scope's public API with the host's file and draft policies.
+  -- Bufferline and the listed-buffer pickers follow Neovim's buflisted flag.
   {
     "abhi-k9/scope.nvim",
     cond = function()
@@ -78,6 +65,8 @@ return {
     lazy = false,
     config = function()
       require("scope").setup({})
+      -- Register only when Scope loads. Global-buffer mode has no owners.
+      vim.keymap.set("n", "<leader>bo", "<cmd>ScopeList!<cr>", { desc = "Tab and buffer overview" })
     end,
   },
 

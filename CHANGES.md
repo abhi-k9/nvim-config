@@ -6,6 +6,23 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Tab overview and Scope session integration
+
+### Changed
+
+- Use `<leader>bo` in tab-local mode to visit, move or share a file across
+  tabs. Press `?` for help. The printable guide and shortcut index include it.
+- Pin Scope to `3a7eeb5`. The session adapter now uses Scope's public API
+  for filtered capture, literal restoration and membership repair. Existing
+  session files remain readable. The host retains the file and draft policy,
+  suppression rules and Bufferline restore order.
+
+### Fixed
+
+- Loading a hidden file in the background no longer gives it a second owner.
+  Closing its only tab or interrupting a restore keeps modified files and
+  unnamed drafts reachable. Session files still contain filenames only.
+
 ## 2026-12-12 — Editing safeguards and keymap discovery
 
 ### Fixed

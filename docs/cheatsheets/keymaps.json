@@ -24,6 +24,7 @@
   {"keys": "<leader>wo", "desc": "Close all other windows", "context": "Windows & Buffers / Splits"},
   {"keys": "<leader>wm", "desc": "Zoom current window (toggle). A second press restores saved sizes if the split layout is unchanged; otherwise it equalizes the new layout. Works with neo-tree and other fixed-width buffers.", "context": "Windows & Buffers / Splits"},
   {"keys": "<S-l> <S-h>", "desc": "Next / prev buffer", "context": "Windows & Buffers / Buffers (bufferline)"},
+  {"keys": "<leader>bo", "desc": "Tab and buffer overview", "context": "Windows & Buffers / Buffers (bufferline)"},
   {"keys": "<leader>bd", "desc": "Close buffer", "context": "Windows & Buffers / Buffers (bufferline)"},
   {"keys": "<leader>bD", "desc": "Close buffer and discard unsaved changes", "context": "Windows & Buffers / Buffers (bufferline)"},
   {"keys": "<leader>bm", "desc": "Tab context menu", "context": "Windows & Buffers / Buffers (bufferline)"},

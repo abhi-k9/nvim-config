@@ -549,12 +549,12 @@
     <tr><td colspan="2" class="note"><strong>Scrolling</strong> — bufferline auto-scrolls to keep the active tab
       visible; press <kbd>&lt;S-l&gt;</kbd> / <kbd>&lt;S-h&gt;</kbd> to cycle through, or
       <kbd>&lt;leader&gt;bj</kbd> to letter-pick. There's no mouse-wheel scroll on the tab bar itself.</td></tr>
-    <tr><td colspan="2" class="note"><strong>Per-tab buffers</strong> (scope.nvim) — each tab shows only the
-      buffers you opened in it (VS-Code-style "each tab owns its files"); Vim buffers are global, so scope.nvim
-      toggles <code>buflisted</code> on tab switch and bufferline just follows. <kbd>&lt;leader&gt;fb</kbd> lists
-      this tab's buffers, <kbd>&lt;leader&gt;fB</kbd> lists all tabs', <code>:ScopeMoveBuf &lt;tab&gt;</code> moves one.
-      Survives sessions via <code>sessionoptions+=globals</code> and auto-session's
-      <code>:ScopeSaveState</code>/<code>:ScopeLoadState</code> hooks.</td></tr>
+    <tr><td colspan="2" class="note"><strong>Per-tab buffers</strong> — <kbd>&lt;leader&gt;fb</kbd> and
+      <kbd>&lt;leader&gt;Fb</kbd> list this tab's buffers. <kbd>&lt;leader&gt;fB</kbd> searches all tabs.
+      <kbd>&lt;leader&gt;bo</kbd> opens Scope's overview. Enter visits a file, <kbd>m</kbd> moves it,
+      <kbd>c</kbd> shares edits with another tab. Pick a destination with Enter. <kbd>?</kbd> shows help.
+      <code>+</code> means modified, <code>=</code> shared and <code>h</code> hidden here.
+      Auto-session restores file groups before Bufferline restores pins and order.</td></tr>
     <tr class="divider"><td colspan="2">Incline</td></tr>
     <tr><td colspan="2" class="note">Floating filename in top-right of each split. Shows ●
       when modified.</td></tr>

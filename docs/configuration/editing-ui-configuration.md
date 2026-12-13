@@ -103,6 +103,25 @@ Content-editing policies are checked when their corresponding events run.
 Layout, glyph and folding-provider refinements remain ordinary plugin `opts`
 overrides rather than separate configuration keys.
 
+## Tab and buffer overview
+
+Open `<leader>bo` or `:ScopeList!` to see one row per tab membership.
+The first column is the tab number, with `*` on your current tab. A `+`
+marks unsaved edits, `=` means the same buffer belongs to several tabs
+and `h` means no window in that tab displays it. Use `:ScopeList` to
+read long paths at full width.
+
+Move with `j` and `k`. Enter visits the owning tab and focuses an existing
+split when possible. Press `m` to move a file or `c` to share its edits,
+then select a destination and press Enter. Moving a tab's only listed
+buffer shares it to keep the source usable. Press Esc to cancel, `r` to
+refresh, `?` for help or `q` to close.
+
+Use `<leader>fb` (Telescope) or `<leader>Fb` (fzf-lua) for the current
+list and `<leader>fB` for cross-tab search. In the latter, Enter follows
+the owner and Ctrl-W opens the file here too. The overview and its mapping
+are disabled in `sessions.global_buffers` mode.
+
 ## Bufferline diagnostic counts
 
 `ui.bufferline_diagnostic_cache` defaults to `true` and selects the maintenance
