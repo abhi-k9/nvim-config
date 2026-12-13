@@ -10,9 +10,8 @@ local lazygit_terms = {}
 
 local function toggle(direction)
   return function()
-    -- Toggleterm expands an absolute cwd again before spawning. A relative
-    -- dot survives both expansions and termopen resolves the active cwd
-    -- literally, including window-local directories containing "$NAME".
+    -- Resolve the literal active cwd at invocation, including window-local
+    -- directories with spaces or a literal "$NAME" component.
     require("toggleterm").toggle(vim.v.count, nil, ".", direction)
   end
 end
@@ -23,38 +22,23 @@ return {
   -- -------------------------------------------------------------------------
   {
     "abhi-k9/toggleterm.nvim",
-    cmd = { "TermSelect", "TermNew", "TermNext", "TermPrev" },
-    init = function()
+    init = function(plugin)
       if package.loaded.toggleterm then return end
-      -- Lazy's generic command stubs treat a terminal ID as a line range.
-      -- A cold :3TermFocus must work even in a one-line buffer. Toggleterm
-      -- replaces these count-aware stubs with its own commands on setup.
-      local function counted(name, takes_args)
-        local function load_terminal()
-          vim.api.nvim_del_user_command(name)
-          require("lazy").load({ plugins = { "toggleterm.nvim" } })
-        end
-        vim.api.nvim_create_user_command(name, function(opts)
-          load_terminal()
-          vim.api.nvim_cmd({
-            cmd = name,
-            count = opts.count,
-            args = opts.args ~= "" and { opts.args } or {},
-            mods = opts.smods,
-          }, {})
-        end, {
-          count = true,
-          nargs = takes_args and "*" or 0,
-          complete = takes_args and function(_, line)
-            load_terminal()
-            return vim.fn.getcompletion(line, "cmdline")
-          end or nil,
-        })
+      -- Lazy's generic stubs parse counts as line ranges. Register only
+      -- Toggleterm's standalone command definitions here. They pass the
+      -- original arguments through, even for :42TermExec on an empty line.
+      local entry = plugin.dir .. "/lua/toggleterm/commands.lua"
+      if not vim.uv.fs_stat(entry) then
+        vim.notify(
+          "Run :Lazy restore toggleterm.nvim and restart to enable terminal commands",
+          vim.log.levels.WARN
+        )
+        return
       end
-      counted("ToggleTerm", true)
-      counted("TermExec", true)
-      counted("TermFocus")
-      counted("TermRestart")
+      dofile(entry).register(function()
+        require("lazy").load({ plugins = { plugin.name } })
+        return require("toggleterm")
+      end)
     end,
     -- <C-\> is mapped in NORMAL mode only. toggleterm's own open_mapping
     -- would also map it in terminal mode, but <C-\> is the prefix of the
@@ -66,12 +50,21 @@ return {
       { "<C-\\>",     toggle("float"),      desc = "Toggle floating terminal" },
       { "<leader>tt", toggle("float"),      desc = "Float terminal" },
       { "<leader>ts", "<cmd>TermSelect<cr>", desc = "Select an existing terminal" },
+      { "<leader>tm", "<cmd>TermManage<cr>", desc = "Manage terminals" },
+      { "<leader>tp", function()
+          require("toggleterm").select({ project = Settings.project_root() })
+        end, desc = "Select a project terminal" },
       { "<leader>th", toggle("horizontal"), desc = "Horizontal terminal" },
       { "<leader>tv", toggle("vertical"),   desc = "Vertical terminal" },
       { "<leader>tg", function()                                  -- lazygit in a float
           local key = Settings.get("terminal.lazygit_per_project", false)
               and Settings.project_root() or "session"
           local lazygit_term = lazygit_terms[key]
+          -- A manual :bwipeout can remove the job before its exit callback.
+          -- Recheck ownership so a later mapping cannot revive a stale handle.
+          if lazygit_term and lazygit_term.bufnr and not vim.api.nvim_buf_is_valid(lazygit_term.bufnr) then
+            lazygit_terms[key], lazygit_term = nil, nil
+          end
           if not lazygit_term then
             if vim.fn.executable("lazygit") == 0 then
               vim.notify("lazygit is not on PATH", vim.log.levels.WARN)
@@ -84,7 +77,8 @@ return {
             while terminals.get(id, true) do id = id + 1 end
             lazygit_term = terminals.Terminal:new({
               id = id,
-              cmd = "lazygit",
+              cmd = { "lazygit" }, -- direct argv avoids shell-specific quoting
+              display_name = "LazyGit",
               dir = ".", -- preserve literal cwd as for the shell mappings
               hidden = true,
               direction = "float",
@@ -102,9 +96,10 @@ return {
                 if lazygit_terms[key] == lazygit_term then lazygit_terms[key] = nil end
               end,
             })
-            lazygit_terms[key] = lazygit_term
           end
           lazygit_term:toggle()
+          -- Publish a handle only after a successful launch.
+          lazygit_terms[key] = lazygit_term
         end, desc = "Lazygit" },
       -- stylua: ignore end
     },
@@ -115,10 +110,7 @@ return {
         elseif term.direction == "vertical" then
           return math.floor(vim.o.columns * 0.4)
         end
-        -- Float: toggleterm sizes via float_opts, so size()'s return value
-        -- is unused. Returning nothing explicitly (rather than letting
-        -- control fall off an `end` mid-branch) keeps intent clear if
-        -- toggleterm ever starts reading this value for floats.
+        -- Float and tab layouts do not use the split size.
       end,
       -- We do NOT set `open_mapping` here. The `<C-\>` chord is already
       -- declared in `keys = { ... }` above; setting both made toggleterm
@@ -139,10 +131,8 @@ return {
         )
         return shell or vim.o.shell
       end,
-      -- Navigate OUT of a terminal window with the same <C-h/j/k/l> keys
-      -- you use everywhere else. Set per terminal here, not from a
-      -- TermOpen pattern: toggleterm's buffer names depend on the shell
-      -- ("::toggleterm::" under cmd.exe, "#toggleterm#" elsewhere).
+      -- Map only owned shells. Debugger terminals and picker PTYs keep
+      -- their native navigation keys, and LazyGit overrides this callback.
       on_create = function(term)
         local function k(lhs, rhs, desc)
           vim.keymap.set("t", lhs, rhs, { buf = term.bufnr, desc = desc })
@@ -157,8 +147,7 @@ return {
       start_in_insert = true,
       persist_size = true,
       persist_mode = true,
-      -- Preserve existing jobs' directories. Enabling autochdir would also
-      -- make upstream expand absolute project paths before the spawn.
+      -- Opening a shell from a new project never sends it a cd command.
       autochdir = false,
       direction = "float",
       close_on_exit = true,

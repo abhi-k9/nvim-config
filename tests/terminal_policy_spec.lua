@@ -158,6 +158,37 @@ describe("terminal policy", function()
     assert.equals(1, #terms)
   end)
 
+  it("uses the project root only for the project picker and does not load early", function()
+    local previous = package.loaded.toggleterm
+    local options
+    package.loaded.toggleterm = {
+      select = function(opts)
+        options = opts
+      end,
+    }
+    local ok, err = pcall(function()
+      for _, key in ipairs(spec.keys) do
+        if key[1] == "<leader>tp" then key[2]() end
+      end
+    end)
+    package.loaded.toggleterm = previous
+    assert(ok, err)
+    assert.same({ project = "/project-a" }, options)
+    assert.is_nil(spec.cmd)
+  end)
+
+  it("evicts a wiped helper without confusing a reused numeric ID", function()
+    lazygit()
+    local buf = vim.api.nvim_create_buf(false, true)
+    terms[1].bufnr = buf
+    vim.api.nvim_buf_delete(buf, { force = true })
+    lazygit()
+    assert.equals(2, #terms)
+    assert.same({ "lazygit" }, terms[2].cmd)
+    assert.equals("LazyGit", terms[2].display_name)
+    assert.are_not.equal(terms[1].id, terms[2].id)
+  end)
+
   it("reports a missing LazyGit executable without creating a terminal", function()
     local notices = {}
     vim.fn.executable = function(bin)
