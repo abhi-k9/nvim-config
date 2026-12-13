@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the opt-in native smoke/stress fixture with isolated state and hard deadlines."""
+"""Run opt-in smoke, stress or paired benchmarks with isolated state and hard deadlines."""
 
 import argparse
 import os
@@ -71,14 +71,30 @@ def run_ui(nvim, fixture, phase, directory, env):
     import msgpack
 
     start, replies = time.monotonic(), queue.Queue()
+    command = [nvim, "--embed", "--headless", "--noplugin", "-u", "NONE", "-i", "NONE"]
+    if phase == "bench":
+        # A real startup waits for UI attach. A scheduled VimEnter callback
+        # acknowledges the first redraw before we send any timed workloads.
+        startup = """lua local start = vim.uv.hrtime()
+vim.api.nvim_create_autocmd('VimEnter', {once=true, callback=function()
+  local init = (vim.uv.hrtime() - start) / 1e6
+  require("lazy.core.config").options.checker.enabled = false
+  vim.schedule(function()
+    vim.cmd('redraw!')
+    vim.rpcnotify(1, 'bench_ready', init)
+  end)
+end})"""
+        command = [nvim, "--embed", "-i", "NONE", "--cmd", startup]
     with tempfile.TemporaryFile() as log, subprocess.Popen(
-        [nvim, "--embed", "--headless", "--noplugin", "-u", "NONE", "-i", "NONE"],
+        command,
         cwd=directory, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
         stderr=log, bufsize=0, **process_options(),
     ) as process:
         def receive():
             try:
                 for packet in msgpack.Unpacker(process.stdout, raw=False, read_size=4096):
+                    if packet[0] == 2 and packet[1] == "bench_ready":
+                        replies.put((packet[2][0], (time.monotonic() - start) * 1000))
                     if packet[0] == 2 and packet[1] == "portable_smoke_stage":
                         print(f"Native smoke - {packet[2][0]}", flush=True)
                         continue
@@ -101,6 +117,10 @@ def run_ui(nvim, fixture, phase, directory, env):
         reader.start()
         try:
             process.stdin.write(msgpack.packb([0, 1, "nvim_ui_attach", [180, 60, {"ext_linegrid": True}]]))
+            if phase == "bench":
+                ready = replies.get(timeout=30)
+                if not isinstance(ready, tuple):
+                    raise RuntimeError(str(ready))
             process.stdin.write(msgpack.packb([0, 2, "nvim_exec_lua", [
                 "local path, phase = ...; arg = { phase }; return dofile(path)",
                 [str(fixture), phase],
@@ -113,7 +133,11 @@ def run_ui(nvim, fixture, phase, directory, env):
                 raise RuntimeError(str(reply))
             if reply[2] is not None:
                 raise RuntimeError(str(reply[2]))
+            if phase == "bench":
+                return dict(reply[3], init_to_enter=ready[0], process_to_redraw=ready[1])
             print(json.dumps(reply[3]), flush=True)
+        except queue.Empty as error:
+            raise RuntimeError("timed out waiting for VimEnter") from error
         finally:
             stop_tree(process)
             reader.join(timeout=1)
@@ -124,12 +148,63 @@ def run_ui(nvim, fixture, phase, directory, env):
     print(f"{phase} phase: {time.monotonic() - start:.2f}s (limit 45s)", flush=True)
 
 
+def benchmark(nvim, config, env, root, pairs):
+    """Alternate empty and primed XDG caches with identical pinned plugins."""
+    import json
+    import math
+    import statistics
+
+    fixture = REPO / "tests/manual/benchmark.lua"
+    samples = {"cold": [], "warm": []}
+
+    def run(label, index):
+        case = root / f"{label}-{index}"
+        cache = case / "cache" if label == "cold" else root / "primed"
+        case.mkdir()
+        child = dict(env, HOME=str(case), USERPROFILE=str(case), TMP=str(case), TMPDIR=str(case),
+                     TEMP=str(case), XDG_CACHE_HOME=str(cache), XDG_STATE_HOME=str(case / "state"),
+                     NVIM_BENCH_ROOT=str(config))
+        row = run_ui(nvim, fixture, "bench", config, child)
+        # The isolated registry requires its own process. Only the three
+        # Lua intervals count, excluding synthetic package construction.
+        lazy = Path(env["XDG_DATA_HOME"]) / "nvim/lazy"
+        command = [nvim, "--headless", "--noplugin", "-u", "NONE", "-i", "NONE",
+                   "-l", "tests/mason_installer_spec.lua", "offline-registry", "bench",
+                   str(lazy / "mason.nvim"), str(lazy / "mason-tool-installer.nvim")]
+        output = subprocess.run(command, cwd=REPO, env=child, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True, timeout=45)
+        if output.returncode:
+            raise RuntimeError(output.stdout[-1500:])
+        try:
+            sample = json.loads(output.stdout.splitlines()[-1])
+        except (IndexError, ValueError) as error:
+            raise RuntimeError("missing provisioning result") from error
+        row.update({"mason_" + key: value for key, value in sample.items()})
+        return row
+
+    run("warm", 0)
+    for index in range(1, pairs + 1):
+        for label in (["cold", "warm"] if index % 2 else ["warm", "cold"]):
+            samples[label].append(run(label, index))
+    summary = {}
+    for label, rows in samples.items():
+        summary[label] = {}
+        for key in rows[0]:
+            values = sorted(row[key] for row in rows)
+            summary[label][key] = dict(median=statistics.median(values),
+                                       p90=values[math.ceil(0.9 * pairs) - 1], maximum=values[-1])
+    print(json.dumps(dict(pairs=pairs, summary=summary), sort_keys=True))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stress", action="store_true", help="also run 25 bounded lifecycle cycles")
     parser.add_argument("--data-home", type=Path, help="reuse a dedicated test data cache; never use your normal Neovim data")
     parser.add_argument("--nvim", default="nvim", help="Neovim executable (default: nvim on PATH)")
+    parser.add_argument("--bench", type=int, metavar="PAIRS", help="measure 1 to 50 cold/warm pairs")
     args = parser.parse_args()
+    if args.bench is not None and (args.stress or not 1 <= args.bench <= 50):
+        parser.error("--bench accepts 1 to 50 pairs and runs separately from --stress")
     nvim = shutil.which(args.nvim)
     if not nvim:
         parser.error("Neovim was not found; install it or pass --nvim")
@@ -166,7 +241,10 @@ def main():
         command = [nvim, "--headless", "--noplugin", "-u", "NONE", "-i", "NONE", "-l", str(fixture)]
         try:
             run_phase([*command, "prepare"], config, env, 180)
-            run_ui(nvim, fixture, "stress" if args.stress else "smoke", config, env)
+            if args.bench:
+                benchmark(nvim, config, env, root, args.bench)
+            else:
+                run_ui(nvim, fixture, "stress" if args.stress else "smoke", config, env)
         except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
             print(f"Portable check failed: {error}", flush=True)
             return 1

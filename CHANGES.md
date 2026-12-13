@@ -14,6 +14,14 @@ that a later change undid is marked *(Reverted in …)* where it appears.
   visible redraw of a large file. Hidden reads and later filetype changes
   keep the deferred cleanup.
 
+## 2026-12-13 — Portable benchmarks
+
+### Changed
+
+- Run `python3 scripts/portable-smoke.py --bench 10` for alternating cold
+  and warm measurements in isolated editors. The report includes attached
+  startup, editing and UI workloads, resources and Mason no-op checks.
+
 ## 2026-12-13 — Read-only dependency reports
 
 ### Changed

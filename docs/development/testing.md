@@ -40,6 +40,46 @@ The report never edits a checkout or authorizes an upgrade. Check the
 maintained repository's CI, test a candidate against the host and review the
 pin and any matching source links together.
 
+## Paired editor measurements
+
+Use Git, Neovim 0.13 and the portable smoke transport
+(`python3 -m pip install msgpack==1.2.1`). Run from the repo root.
+
+```sh
+python3 scripts/portable-smoke.py --bench 10
+```
+
+Use `--data-home` only with a **dedicated disposable** test cache. Preparation
+can restore its plugins. The default uses temporary directories. Keep the
+last JSON line for comparison. The output gives the pair count, median,
+nearest-rank p90 and maximum for each measurement. No timing gates run in CI.
+
+Each sample starts a separate editor with an attached 180 by 60 UI and a
+fresh state directory. One unmeasured run primes the warm XDG cache. Each
+cold sample starts with an empty XDG cache. The order alternates between
+pairs. OS filesystem caches, plugin checkouts and compiled artifacts can stay
+warm. Keep the machine, tools and lock constant when comparing changes.
+
+- Times are milliseconds per named operation or batch. `init_to_enter` spans
+  the pre-init command through VimEnter. `process_to_redraw` includes spawning
+  the editor, attaching the UI and receiving a scheduled redraw acknowledgement.
+  This is the empty editor. Lazy features and deferred work can still follow.
+- File samples include edit and redraw. Parser checks run separately. The
+  `has_parser`, `highlighted` and `large_active_at_redraw` values are 0/1 flags.
+  The fixture uses a 1.21 MB Lua comment file. To investigate error recovery
+  replace each 120-byte line with 120 repeated letters in a disposable copy.
+  `fold_ready` waits for a real Lua fold after switching back.
+- The terminal, review, picker, panel, Scoper and session operations include
+  lazy loads and any waits inside the named interval. Scoper switches two
+  small projects and empty databases. Use `tests/manual/scoper_worktrees.lua`
+  for large databases with clangd. Other language servers, parser downloads,
+  automatic provisioning and native sorter builds stay off.
+- A separate process prepares 22 Mason receipts outside the timer. It reports
+  first-check and update time plus Python launches as `mason_probes`.
+  Startup and end snapshots give loaded plugins and modules, autocmds,
+  retained buffers and windows, Lua heap and RSS in KiB where available.
+  Use `--stress` separately to check repeated lifecycles and handler growth.
+
 ## Finding the code behind a feature
 
 Start in [init.lua](../../init.lua) for the load order. Each spec in
@@ -96,6 +136,13 @@ is still only one progress listener. An upstream fix could retain the
 progress state across theme refreshes, clearing it on client exit and
 honoring end events for completed or cancelled work. Verify repeated theme
 changes, independent clients and detach before retiring this note.
+
+Rechecked on 2026-12-13 with two attached test clients. Progress reports
+still reached Neovim after the theme change. A report could not recreate
+the lost begin count. New work on a restarted client displayed correctly.
+Reduced motion with icons disabled reproduced the same reset. The compact
+layout intentionally hides the component. Keep one progress owner upstream.
+Reading `vim.lsp.status()` on each redraw would consume pending messages.
 
 ### Checking TODO marker matches
 
