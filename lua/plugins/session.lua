@@ -88,6 +88,27 @@ return {
       panels.recover,
       panels.prepare_autosave
     )
+    -- :restart! starts the new server before VimLeavePre saves the old
+    -- layout. Return from VimEnter first so the old server can finish.
+    if vim.v.startreason == "restart!" and opts.auto_restore ~= false then
+      local parent, start = vim.uv.os_getppid(), session.start
+      session.start = vim.schedule_wrap(function()
+        session.start = start
+        local function exited()
+          local _, _, code = vim.uv.kill(parent, 0) -- existence check only
+          return code == "ESRCH"
+        end
+        if parent > 1 and not vim.wait(5000, exited, 10, true) then
+          session.disable_auto_save()
+          vim.notify(
+            "Restart still pending. Check the previous editor before :AutoSession restore.",
+            vim.log.levels.WARN
+          )
+          return
+        end
+        start()
+      end)
+    end
     session.setup(opts)
   end,
   keys = {

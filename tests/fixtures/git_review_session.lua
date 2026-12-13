@@ -30,6 +30,13 @@ local function pause()
   end))
 end
 
+local function shutdown()
+  vim.env.AUTOSESSION_UNIT_TESTING, vim.env.NVIM = "1", nil
+  config.auto_save, config.suppressed_dirs = true, {}
+  vim.v.this_session, session.manually_named_session = path, true
+  vim.cmd("qall!")
+end
+
 if phase == "delete-fork" or phase == "delete-host" then
   local direct = phase == "delete-fork"
   if direct then
@@ -68,7 +75,7 @@ if phase == "delete-fork" or phase == "delete-host" then
     end,
   }
   local delete, attempts = vim.fn.delete, 0
-  vim.fn.delete = function(file, ...)
+  vim.fn.delete = function(file, ...) -- luacheck: ignore 122
     if file == path then
       attempts = attempts + 1
       if attempts == 1 then return -1 end
@@ -101,7 +108,7 @@ elseif phase == "hold-ordinary" or phase == "hold-publishing-review" then
   vim.cmd("qall!")
 elseif phase == "delete" then
   assert(session.delete_session("Review"))
-elseif phase == "autosave" or phase == "autosave-hidden" then
+elseif phase == "autosave" or phase == "autosave-hidden" or phase == "shutdown" then
   vim.cmd.edit("b.txt")
   vim.cmd.DiffviewOpen()
   assert(vim.wait(4000, review_ready), "review never opened")
@@ -114,6 +121,7 @@ elseif phase == "autosave" or phase == "autosave-hidden" then
       "panel did not close"
     )
   end
+  if phase == "shutdown" then return shutdown() end
   -- Exercise the backend's automatic cleanup before our save hook runs.
   vim.env.AUTOSESSION_UNIT_TESTING = "1"
   config.auto_save, config.suppressed_dirs = true, {}
@@ -131,12 +139,13 @@ elseif phase == "save" or phase == "hold-review" then
     pause()
     vim.cmd("qall!")
   end
-elseif phase == "ordinary" or phase == "reuse" then
+elseif phase == "ordinary" or phase == "reuse" or phase == "shutdown-ordinary" then
   if phase == "reuse" then
     assert(session.delete_session("Review"))
     assert(not vim.uv.fs_stat(path .. ".diffview.json"), "delete left stale review")
   end
   vim.cmd.edit("b.txt")
+  if phase == "shutdown-ordinary" then return shutdown() end
   assert(session.save_session("Review"))
   assert(not package.loaded["diffview.session"], "ordinary save loaded Diffview")
 elseif phase == "read-ordinary" then

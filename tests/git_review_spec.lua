@@ -131,7 +131,7 @@ describe("Diffview+ Git reviews", function()
     assert.equals("base", git("show", ":a.txt"))
   end)
 
-  for _, phase in ipairs({ "autosave", "autosave-hidden" }) do
+  for _, phase in ipairs({ "autosave", "autosave-hidden", "shutdown" }) do
     it("restores a live review from " .. phase .. " in a fresh editor", function()
       write("a.txt", "working copy")
       child(phase)
@@ -153,7 +153,7 @@ describe("Diffview+ Git reviews", function()
     child("restore")
   end)
 
-  for _, phase in ipairs({ "ordinary", "reuse" }) do
+  for _, phase in ipairs({ "ordinary", "reuse", "shutdown-ordinary" }) do
     it(
       "does not resurrect a review after a fresh editor saves an ordinary layout via " .. phase,
       function()
@@ -163,6 +163,43 @@ describe("Diffview+ Git reviews", function()
         child("read-ordinary")
       end
     )
+  end
+
+  if vim.fn.has("linux") == 1 then
+    for _, mode in ipairs({ "review", "ordinary" }) do
+      it("restores the outgoing editor's " .. mode .. " tabs after a delayed ZR save", function()
+        write("a.txt", "working copy")
+        local init = vim.fn.fnamemodify("tests/fixtures/session_restart.lua", ":p")
+        local result = vim
+          .system({
+            vim.v.progpath,
+            "--headless",
+            "-n",
+            "-i",
+            "NONE",
+            "-u",
+            init,
+          }, {
+            cwd = repo,
+            env = { RESTART_MODE = mode },
+            text = true,
+          })
+          :wait(20000)
+        assert.equals(0, result.code, result.stderr)
+        local report = repo .. "/.git/restarted"
+        assert.is_true(
+          vim.wait(10000, function()
+            return vim.fn.filereadable(report) == 1
+          end),
+          result.stderr
+        )
+        assert.same({ "restored" }, vim.fn.readfile(report))
+        assert.same(
+          { "SessionWritePre", "SessionWritePost" },
+          vim.fn.readfile(repo .. "/.git/events")
+        )
+      end)
+    end
   end
 
   local function overlap(older, newer)
