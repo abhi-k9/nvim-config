@@ -159,16 +159,8 @@ return {
     -- :Telescope session-lens.
     session_lens = {
       load_on_setup = false,
-      picker_opts = {
-        previewer = true,
-        -- auto-session lists review metadata and in-flight writes as layouts.
-        -- Ignore both the fixed .tmp name and private mkstemp suffixes.
-        file_ignore_patterns = {
-          "%.vim%.diffview%.json$",
-          "%.vim%.diffview%.json%.tmp$",
-          "%.vim%.diffview%.json%." .. string.rep("%w", 6) .. "$",
-        },
-      },
+      -- The fork filters metadata and staged files before creating picker rows.
+      picker_opts = { previewer = true },
     },
 
     -- pre_save_cmds runs right before auto-session writes the session

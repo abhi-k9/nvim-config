@@ -34,6 +34,16 @@ describe("session replacement", function()
       end
       return table.concat(names, "|")
     end
+    if operation == "alternate" then
+      local config = require("auto-session.config")
+      config.pre_restore_cmds = { function() return false end }
+      assert(session.save_session("weekly notes"))
+      local active = vim.v.this_session
+      assert(session.manually_named_session)
+      assert(session.autosave_and_restore(name, { is_autorestore = true }) == false)
+      assert(vim.v.this_session == active and session.manually_named_session)
+      return
+    end
     if operation == "no-pre-event" then
       -- Simulate the event set of Neovim 0.12.0 on the host CI runtime.
       local exists, exec = vim.fn.exists, vim.api.nvim_exec_autocmds
@@ -342,6 +352,10 @@ describe("session replacement", function()
       restored("C", "first")
     end)
   end
+
+  it("honors picker restore options and preserves manual identity on a veto", function()
+    finish(spawn("alternate"))
+  end)
 
   it("still publishes and runs post hooks when SessionWritePre is unavailable", function()
     finish(spawn("no-pre-event"))

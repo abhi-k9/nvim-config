@@ -290,6 +290,50 @@ describe("auto-session deletion", function()
     end
   end)
 
+  it("keeps metadata out of a resumed picker and restores the alternate name", function()
+    local previous_control = config.session_lens.session_control
+    local ok, err = pcall(function()
+      config.auto_save = false
+      config.session_lens.session_control =
+        { control_dir = root, control_filename = "control.json" }
+      assert.is_true(session.save_session("weekly notes"))
+      local alternate = vim.v.this_session
+      vim.v.this_session = path
+      vim.fn.writefile(
+        { vim.json.encode({ current = path, alternate = alternate }) },
+        root .. "control.json"
+      )
+      for _, suffix in ipairs({ ".tmp", ".aBC456" }) do
+        vim.fn.writefile({ "metadata" }, path .. ".diffview.json" .. suffix)
+      end
+      local function check_picker()
+        prompt = vim.api.nvim_get_current_buf()
+        local picker = require("telescope.actions.state").get_current_picker(prompt)
+        assert.is_true(vim.wait(3000, function()
+          return picker:get_selection() ~= nil
+        end))
+        local rows = {}
+        for row in picker.manager:iter() do
+          rows[row.path] = true
+        end
+        assert.same({ [path] = true, [alternate] = true }, rows)
+      end
+      vim.cmd("AutoSession search")
+      check_picker()
+      require("telescope.actions").close(prompt)
+      require("telescope.builtin").resume()
+      check_picker()
+      vim.cmd.startinsert()
+      vim.api.nvim_feedkeys(vim.keycode("<C-u><C-s>"), "mx", false)
+      assert.is_true(vim.wait(3000, function()
+        return vim.v.this_session == alternate
+      end))
+      assert.is_true(session.manually_named_session)
+    end)
+    config.session_lens.session_control = previous_control
+    if not ok then error(err) end
+  end)
+
   local function check_retry(resume)
     assert.is_true(session.save_session("Example"))
     -- A normal layout intentionally retires old companions.
