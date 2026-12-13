@@ -125,7 +125,7 @@ The workflow now sets explicit limits:
 | --- | --- | --- |
 | Lint and documentation | 10 minutes | 3 minutes for lint and format, 4 minutes for docs, action pins and dependency checks |
 | Full configuration | 20 minutes | 10 minutes tests |
-| Scoper, each OS | 10 minutes | 5 minutes specs; 2 minutes for the additional Windows adapter fixture |
+| Scoper, each OS | 10 minutes | 5 minutes for specs, 2 minutes each for plugin fetch, Git paths and Windows fixtures |
 | Python seed tests, each OS | 5 minutes | 3 minutes tests |
 
 If **Fingerprint locked plugin checkouts** fails, run

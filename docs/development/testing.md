@@ -14,6 +14,7 @@ is still used at runtime need human review.
 make check-dependencies
 python3 scripts/audit-dependencies.py offline --json
 python3 scripts/audit-dependencies.py offline --cache-key
+python3 scripts/audit-dependencies.py offline --resolve scope.nvim
 python3 scripts/audit-dependencies.py all
 python3 scripts/audit-dependencies.py maintained
 python3 scripts/audit-dependencies.py forks
@@ -23,6 +24,11 @@ python3 scripts/audit-dependencies.py updates --json
 Both `make check-docs` and `make check-dependencies` run `make check-inventory`.
 This checks the documented plugin sources against the same inventory used
 for the lock. Run both targets in one Make invocation to share the check.
+
+Use `--resolve NAME` with a lockfile key to print the GitHub repository
+and full commit for one plugin. The native Diffview+ and Scope fixtures
+use this lookup so a fork change also changes their checkout source.
+An unknown name or any inventory error stops the fetch.
 
 The online modes use public GitHub metadata. Set `GH_TOKEN` or `GITHUB_TOKEN`
 in the environment for larger scans. The weekly **Dependency report** workflow
@@ -607,6 +613,8 @@ before publishing. A partial upload needs inspection before retrying.
   Jobs have explicit 5–20 minute limits; the full-config test step has a
   10 minute limit. Failures include bounded output in Actions annotations,
   alongside the complete streamed job log.
+  All Neovim jobs use the same pinned setup action and version matrix.
+  On Windows the action extracts the release with the system `tar.exe`.
   The Windows Scoper job also exercises native DAP process spawning. The
   Windows seed job executes an actual relocated distlib Python launcher using
   the runner's bundled pip resource; it downloads no test packages.
@@ -643,7 +651,9 @@ exercise controlled tasks instead of competing for shared build directories.
 `tests/mason_installer_spec.lua` uses isolated child editors with a local
 Lua registry and disposable receipts. It tests a release published between
 checks, all 22 default packages, the 13 server protections, Python launch
-counts and cleanup of an unrelated tool. For a local provisioning sample,
+counts and cleanup of an unrelated tool. Its offline preflight cases use
+real receipts and local aliases without the LSP bridge and reject unreadable
+metadata. For a local provisioning sample,
 set `P` to the disposable Lazy plugin root and run
 
 ```sh

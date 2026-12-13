@@ -46,7 +46,7 @@ jobs:
           luaVersion: "5.1" # LuaJIT-compatible; matches `std = "luajit"` in .luacheckrc
 
       - name: Set up LuaRocks
-        uses: leafo/gh-actions-luarocks@35d062def313a7699a0d513e996bcf4352f05389 # v6
+        uses: leafo/gh-actions-luarocks@1c4a92caecc8f6850f673cbadfd57b3e555417ce # v6
 
       - name: Install luacheck
         run: luarocks install luacheck
@@ -88,7 +88,8 @@ jobs:
       # installer through controlled tasks. nvim-treesitter `main` expects
       # the official CLI >= 0.26.1 rather than the npm package. Search
       # integration tests need ripgrep explicitly; it is not on every image.
-      - name: Set up tree-sitter CLI
+      - &setup-treesitter
+        name: Set up tree-sitter CLI
         uses: tree-sitter/setup-action/cli@faab9a23fa6195da0f1cf868219cc1e89f238d3d # v2
 
       - name: Install toolchain
@@ -112,11 +113,11 @@ jobs:
         run: printf 'directory=%s\n' "$HOME" >> "$GITHUB_OUTPUT"
 
       - &setup-neovim
+        # v1.6.2 uses Windows' bundled tar.exe for the ZIP archive.
         name: Set up Neovim
-        if: runner.os != 'Windows'
-        uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7 # v1
+        uses: rhysd/action-setup-vim@6bdd3f21930f4d3603cae241f2addd0df566dad8 # v1
         env:
-          TMPDIR: ${{ steps.nvim-temp.outputs.directory }}
+          TMPDIR: ${{ steps.nvim-temp.outputs.directory || runner.temp }}
         with:
           neovim: true
           version: ${{ matrix.nvim }}
@@ -149,8 +150,6 @@ jobs:
     name: scoper specs (${{ matrix.os }}, nvim ${{ matrix.nvim }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
-    env:
-      NVIM_RELEASE: ${{ matrix.nvim }}
     strategy:
       fail-fast: false
       matrix:
@@ -160,22 +159,6 @@ jobs:
       - *checkout
 
       - *nvim-staging
-
-      # The Windows runner image can lack the unzip executable required by the
-      # setup action. Extract the same official release with native PowerShell.
-      - &setup-windows-neovim
-        name: Set up Neovim on Windows
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $release = $env:NVIM_RELEASE ?? 'v0.13.0'
-          $zip = Join-Path $env:RUNNER_TEMP 'nvim-win64.zip'
-          $url = "https://github.com/neovim/neovim/releases/download/$release/nvim-win64.zip"
-          Invoke-WebRequest -Uri $url -OutFile $zip
-          Expand-Archive -LiteralPath $zip -DestinationPath $env:RUNNER_TEMP
-          $bin = Join-Path $env:RUNNER_TEMP 'nvim-win64/bin'
-          & (Join-Path $bin 'nvim.exe') --version
-          $bin >> $env:GITHUB_PATH
 
       - *setup-neovim
 
@@ -207,17 +190,30 @@ jobs:
           py=$(command -v python3 || command -v python)
           "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -l tests/run_scoper.lua
 
+      # The source lives in the Lazy spec, the revision in the lock.
+      # Keep standalone fixtures independent of the host plugin cache.
+      - name: Fetch locked fixture plugins
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          py=$(command -v python3 || command -v python)
+          plugins=(diffview-plus.nvim)
+          if [[ "$RUNNER_OS" == Windows ]]; then plugins+=(scope.nvim); fi
+          for name in "${plugins[@]}"; do
+            identity=$("$py" scripts/audit-dependencies.py offline --resolve "$name")
+            read -r repo pin <<< "$identity"
+            plugin="$RUNNER_TEMP/$name"
+            git init -q "$plugin"
+            git -C "$plugin" fetch -q --depth=1 --no-tags "https://github.com/$repo.git" "$pin"
+            git -C "$plugin" checkout -q --detach "$pin"
+          done
+
       - name: Native Git and Diffview+ path handling
         timeout-minutes: 2
         shell: bash
         run: |
           py=$(command -v python3 || command -v python)
-          plugin="$RUNNER_TEMP/diffview-plus.nvim"
-          pin=$("$py" -c 'import json; print(json.load(open("lazy-lock.json"))["diffview-plus.nvim"]["commit"])')
-          git init -q "$plugin"
-          git -C "$plugin" fetch -q --depth=1 https://github.com/dlyongemallo/diffview-plus.nvim.git "$pin"
-          git -C "$plugin" checkout -q --detach FETCH_HEAD
-          "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -i NONE -l tests/fixtures/git_review_paths.lua "$plugin"
+          "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -i NONE -l tests/fixtures/git_review_paths.lua "$RUNNER_TEMP/diffview-plus.nvim"
 
       - name: Native Windows DAP, image, window-context and session fixtures
         if: runner.os == 'Windows'
@@ -228,12 +224,7 @@ jobs:
           "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -l tests/fixtures/windows_dap_spawn.lua
           "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -l tests/fixtures/image_open.lua
           "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -l tests/fixtures/window_context.lua
-          scope="$RUNNER_TEMP/scope.nvim"
-          pin=$("$py" -c 'import json; print(json.load(open("lazy-lock.json"))["scope.nvim"]["commit"])')
-          git init -q "$scope"
-          git -C "$scope" fetch -q --depth=1 https://github.com/abhi-k9/scope.nvim.git "$pin"
-          git -C "$scope" checkout -q --detach FETCH_HEAD
-          "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -l tests/fixtures/session_scope.lua "$scope"
+          "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -l tests/fixtures/session_scope.lua "$RUNNER_TEMP/scope.nvim"
 
   test-seed:
     if: github.event_name != 'workflow_dispatch'
@@ -266,8 +257,6 @@ jobs:
     name: manual native smoke (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
-    env:
-      NVIM_RELEASE: ${{ matrix.nvim }}
     strategy:
       fail-fast: false
       matrix:
@@ -277,8 +266,6 @@ jobs:
       - *checkout
 
       - *nvim-staging
-
-      - *setup-windows-neovim
 
       - *setup-neovim
 
@@ -314,8 +301,7 @@ jobs:
         run: |
           "$PORTABLE_PYTHON" scripts/ci-run.py "$PORTABLE_PYTHON" scripts/portable-smoke.py --data-home "$PORTABLE_DATA_HOME" ${{ inputs.stress && '--stress' || '' }}
 
-      - name: Set up parser compiler CLI for native seed verification
-        uses: tree-sitter/setup-action/cli@faab9a23fa6195da0f1cf868219cc1e89f238d3d # v2
+      - *setup-treesitter
 
       - name: Build and restore native offline seed
         timeout-minutes: 6
@@ -329,9 +315,13 @@ jobs:
     name: Windows PDB and clangd lifecycle
     runs-on: windows-latest
     timeout-minutes: 8
+    strategy:
+      matrix:
+        nvim: *nvim-versions
     steps:
       - *checkout
-      - *setup-windows-neovim
+      - *nvim-staging
+      - *setup-neovim
       - name: Prepare native tools and exercise repeated launches
         shell: bash
         run: python scripts/ci-run.py pwsh -NoProfile -File tests/fixtures/windows_debug_setup.ps1
