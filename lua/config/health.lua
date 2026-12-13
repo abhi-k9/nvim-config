@@ -76,13 +76,6 @@ local function check_any(bins, label, level, why)
   return false
 end
 
--- Windows: tree-sitter-cli locates the MSVC Build Tools through vswhere, so
--- cl.exe doesn't have to be on PATH (no Developer Prompt needed). Returns
--- the installation path, or nil when there is no MSVC C++ toolset.
-local function msvc_install_path()
-  return require("config.tooling").msvc_install_path()
-end
-
 -- Python 3 for Mason's PyPI packages. On Windows, python3/python under
 -- ...\Microsoft\WindowsApps\ may be a Store shortcut rather than Python.
 -- A bounded probe with arguments distinguishes them without opening the Store.
@@ -102,6 +95,8 @@ local function check_python(why, explicit)
       "Python 3: Microsoft Store execution alias is not a working interpreter (" .. stub .. ")",
       why
     )
+  elseif explicit then
+    h.warn("Configured Python 3 probe failed (" .. explicit .. ")", why)
   else
     h.warn("Python 3 not found (looked for: python3, python)", why)
   end
@@ -164,11 +159,15 @@ function M.check()
     return requested[name] and requested[name].enabled
   end
   local parser_builds = intent.parser_provisioning(declared.parsers)
-  local mason_downloads = false
+  -- Reuse the installer package policies while walking enabled intent.
+  local tools = require("config.tooling")
+  local mason_downloads, node, python = false, false, false
   for name, item in pairs(requested) do
     if item.enabled then
       mason_downloads = true
-      require("config.tooling").install_supported(name)
+      node = node or tools.uses_node(name)
+      python = python or tools.uses_python(name)
+      tools.install_supported(name)
     end
   end
 
@@ -207,7 +206,7 @@ function M.check()
     offline_help,
   })
   if parser_builds then
-    local msvc = msvc_install_path()
+    local msvc = tools.msvc_install_path()
     local explicit_cc = require("config.settings").get("tools.executables.compiler", vim.env.CC)
     if explicit_cc then
       check(
@@ -262,7 +261,7 @@ function M.check()
   end
   if mason_downloads and not (parser_builds and have("curl")) then
     check_any(
-      require("config.tooling").mason_downloaders(),
+      tools.mason_downloaders(),
       "Mason downloader",
       "warn",
       { "Needed for requested Mason package downloads." }
@@ -351,10 +350,6 @@ function M.check()
   end
 
   h.start("Language runtimes")
-  local node = false
-  for name, item in pairs(requested) do
-    if item.enabled and require("config.tooling").uses_node(name) then node = true end
-  end
   if node then
     check(
       "node",
@@ -365,7 +360,7 @@ function M.check()
   else
     h.info("No Node-based tools are selected.")
   end
-  if selected("clang-format") or selected("debugpy") then
+  if python then
     check_python({ "Selected Mason PyPI tools need Python 3 with venv/ensurepip." })
     local explicit = require("config.settings").get("tools.executables.python")
     if explicit then
@@ -436,7 +431,7 @@ function M.check()
   end
 
   h.start("Optional tooling skipped on this machine")
-  local skipped = require("config.tooling").skipped()
+  local skipped = tools.skipped()
   if next(skipped) == nil then
     h.ok("No optional tooling was skipped by prerequisite checks.")
   else

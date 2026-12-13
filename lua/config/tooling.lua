@@ -251,9 +251,7 @@ end
 function M.runtime_missing(package, probe)
   probe = probe or have
   local missing = {}
-  if (npm[package] or package == "bash-debug-adapter") and not probe("node") then
-    missing[#missing + 1] = "node"
-  end
+  if M.uses_node(package) and not probe("node") then missing[#missing + 1] = "node" end
   if package == "rust-analyzer" then
     for _, bin in ipairs({ "cargo", "rustc" }) do
       if not probe(bin) then missing[#missing + 1] = bin end
@@ -270,7 +268,9 @@ function M.mason_download_ready(probe)
   return any(M.mason_downloaders(), probe)
 end
 
-local pypi = { ["clang-format"] = true, debugpy = true }
+function M.uses_python(package)
+  return package == "clang-format" or package == "debugpy"
+end
 
 function M.install_supported(package, probe)
   probe = probe or have
@@ -280,7 +280,7 @@ function M.install_supported(package, probe)
     missing[#missing + 1] = "curl/wget (or PowerShell on Windows)"
   end
   if npm[package] and not probe("npm") then missing[#missing + 1] = "npm" end
-  if pypi[package] and not python(probe) then
+  if M.uses_python(package) and not python(probe) then
     missing[#missing + 1] = "Python 3 with venv/ensurepip"
   end
   -- The configured Mason packages use these prebuilt archive formats.
