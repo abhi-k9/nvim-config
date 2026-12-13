@@ -86,6 +86,30 @@ describe("Diffview+ Git reviews", function()
     end
   end)
 
+  it("restores a working review in a fresh editor without a spare tab", function()
+    write("a.txt", "working copy")
+    for _, phase in ipairs({ "save", "restore" }) do
+      local result = vim
+        .system({
+          vim.v.progpath,
+          "--headless",
+          "-u",
+          "NONE",
+          "-i",
+          "NONE",
+          "-n",
+          "-l",
+          "tests/fixtures/git_review_session.lua",
+          repo,
+          phase,
+        }, { text = true })
+        :wait(15000)
+      assert.equals(0, result.code, phase .. ": " .. result.stderr)
+    end
+    assert.same({ "working copy" }, vim.fn.readfile(repo .. "/a.txt"))
+    assert.equals("base", git("show", ":a.txt"))
+  end)
+
   it("returns to the exact split after moving a tab and refuses a dirty index pane", function()
     write("a.txt", "indexed")
     git("add", "a.txt")

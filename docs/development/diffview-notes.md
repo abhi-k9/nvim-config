@@ -110,3 +110,19 @@ The fallback `resolve_git_overview_adapter` tries to spawn Git after adapter
 discovery skips the unavailable executable. Check the configured executable
 before the bare-repository probe and return a normal warning on spawn failure.
 The config's worktree shortcut checks PATH first.
+
+## Shared file after session restore
+
+In a disposable Git repository, change a tracked file on disk. Start
+Neovim with only the pinned Diffview+ on the runtime path and run
+`:runtime plugin/diffview.lua` and `:lua require("diffview").setup({})`.
+Open the changed file in the first tab, run `:DiffviewOpen`, wait for
+both panes and save with `:mksession! Review.vim`. Quit and start a new
+editor with the same plugin setup. Run `:source Review.vim`.
+
+Two saved tabs become three, with the local file in two ordinary tabs
+plus a working review. In `lua/diffview/session.lua`, `cleanup` treats
+files the review created as temporary, but the existing file is absent
+from `created_paths`. Its window keeps the old tab alive. Diffview+ can
+address this by tracking which windows belonged to a saved view. The
+host cannot safely infer ownership from duplicate filenames alone.

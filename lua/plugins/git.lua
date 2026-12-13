@@ -161,6 +161,9 @@ return {
   -- -------------------------------------------------------------------------
   {
     "dlyongemallo/diffview-plus.nvim",
+    -- A restored virtual pane has a name but no contents. Load the native
+    -- sidecar handler before SessionLoadPost, only for a Diffview buffer.
+    event = "BufEnter diffview://*",
     cmd = {
       "DiffviewOpen",
       "DiffviewToggle",
