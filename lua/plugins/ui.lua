@@ -119,6 +119,27 @@ return {
             { "filename", path = 1 }, -- relative path
           },
           lualine_x = {
+            -- Redraws must never discover databases, build a matcher or load
+            -- the plugin. The public component only reads enabled/name.
+            {
+              function()
+                local scoper = package.loaded.scoper
+                if type(scoper) == "table" and type(scoper.lualine) == "function" then
+                  local label = scoper.lualine()
+                  if not icons.enabled then return (label:gsub("^◎ ", "scope ")) end
+                  return label
+                end
+                return ""
+              end,
+              cond = function()
+                return vim.o.columns >= 100
+              end,
+              on_click = function()
+                vim.schedule(function()
+                  vim.cmd.ScoperShow()
+                end)
+              end,
+            },
             -- macro recorder indicator — invaluable if you use macros.
             {
               function()

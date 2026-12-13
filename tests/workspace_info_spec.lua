@@ -109,7 +109,7 @@ describe("workspace context inspection", function()
       explain = function(path)
         assert.equals(current, vim.api.nvim_get_current_win())
         assert.equals(vim.api.nvim_buf_get_name(buf), path)
-        return { matched = false, include = ".", exclude = "**/source.cpp" }
+        return { matched = false, include = ".", exclude = "**/source.cpp", relative = "source.cpp" }
       end,
     }
     vim.cmd.new()
@@ -117,7 +117,10 @@ describe("workspace context inspection", function()
     local scratch = module.snapshot()
     vim.cmd.close()
     assert.is_truthy(
-      vim.tbl_contains(report, "  Source file: out of scope (exclude **/source.cpp)")
+      vim.tbl_contains(
+        report,
+        "  Source file: out of scope (include ., exclude **/source.cpp on source.cpp)"
+      )
     )
     assert.is_nil(scratch.membership)
     assert.is_nil(scratch.membership_error)
@@ -128,6 +131,34 @@ describe("workspace context inspection", function()
     assert.is_truthy(lines:find("rule unavailable", 1, true))
     assert.is_truthy(lines:find("api (filter ON)", 1, true))
   end)
+  it("reports preparation progress and suggests recovery without printing argv", function()
+    local lsp = {
+      selection = { ambiguous = true, reason = "multiple databases" },
+      worker = { outcome = "running", ms = 450 },
+      freshness = "pending",
+      effective = { "private-argument" },
+    }
+    package.loaded.scoper = {
+      status_snapshot = function()
+        return { root = root, scope = "cpp", enabled = true, unsaved = true, lsp = lsp }
+      end,
+    }
+    local lines = table.concat(module.lines(module.snapshot()), "\n")
+    for _, label in ipairs({
+      "Unsaved scope edits",
+      "Worker: running (450 ms)",
+      "multiple databases",
+      "b in :ScoperShow",
+    }) do
+      assert.is_truthy(lines:find(label, 1, true), label)
+    end
+    assert.is_nil(lines:find("private-argument", 1, true))
+    lsp.selection, lsp.freshness, lsp.kept, lsp.total = {}, "stale", 5, 17
+    lines = table.concat(module.lines(module.snapshot()), "\n")
+    assert.is_truthy(lines:find("stale (5/17 entries)", 1, true))
+    assert.is_truthy(lines:find(":ScoperLspReload", 1, true))
+  end)
+
   it("reports disabled launch files and isolates resolver failures", function()
     settings.configure({
       debug = { launch_file = false },

@@ -34,6 +34,25 @@ describe("portable UI policies", function()
     assert.are.equal("CR ", which_key.opts.icons.keys.CR)
   end)
 
+  it("reads only the active label for the Scoper statusline", function()
+    local old = package.loaded.scoper
+    settings.configure({ ui = { icons = false } })
+    package.loaded["config.icons"] = nil
+    local config = plugin(dofile("lua/plugins/ui.lua"), "nvim-lualine/lualine.nvim").opts()
+    local label = config.sections.lualine_x[1][1]
+    package.loaded.scoper = nil
+    local unloaded = label()
+    package.loaded.scoper = {
+      lualine = function()
+        return "◎ engine"
+      end,
+    }
+    local enabled = label()
+    package.loaded.scoper = old
+    assert.equals("", unloaded)
+    assert.equals("scope engine", enabled)
+  end)
+
   it("uses a stock colorscheme without requiring Catppuccin highlights", function()
     settings.configure({ ui = { colorscheme = "habamax" } })
     local color = dofile("lua/plugins/colorscheme.lua")
