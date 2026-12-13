@@ -151,9 +151,11 @@ function M.save(session, name, opts, recover, prepare_autosave)
   return false
 end
 
--- The fork propagates errors to pickers. We still need exact path identity,
--- adjacent-name protection and generation checks across pre-delete hooks.
+-- The backend and host agree on active identity. Keep the file operation
+-- here so Diffview cleanup shares the lock with saves and other deletions.
 function M.delete(session, path, name)
+  path = vim.fn.fnamemodify(path, ":p")
+  name = name or lib.get_session_display_name(vim.fs.basename(path))
   local ok, deleted = pcall(script.delete, path, function()
     session.run_cmds("pre_delete", name)
   end)
@@ -170,10 +172,11 @@ function M.delete(session, path, name)
       == vim.fs.normalize(path, { plain = true })
   then
     vim.v.this_session = ""
+    session.manually_named_session = false
     if config.auto_save then session.disable_auto_save() end
   end
   session.run_cmds("post_delete", name)
-  vim.notify("Session deleted: " .. (name or path))
+  vim.notify("Session deleted: " .. name)
   return true
 end
 

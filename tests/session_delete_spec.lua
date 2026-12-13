@@ -45,6 +45,13 @@ describe("auto-session deletion", function()
     assert.same(before, contents())
   end)
 
+  it("keeps orphaned extra commands out of explicit deletion", function()
+    assert.equals(0, vim.fn.delete(path))
+    local before = contents()
+    assert.is_false(session.delete_session("Examplex"))
+    assert.same(before, contents())
+  end)
+
   it("disables autosave for the deleted session and keeps its neighbour", function()
     vim.fn.writefile({ "other" }, root .. "Other.vim")
     assert.is_true(session.delete_session("Example"))
@@ -57,14 +64,92 @@ describe("auto-session deletion", function()
     assert.is_false(config.auto_save)
   end)
 
+  it("clears the active manual name even with autosave disabled", function()
+    config.auto_save = false
+    vim.cmd("AutoSession save weekly notes")
+    local named = root .. "weekly%20notes.vim"
+    assert.equals(named, vim.v.this_session)
+    assert.is_true(session.manually_named_session)
+    local during_post
+    config.post_delete_cmds = {
+      function()
+        during_post = session.manually_named_session
+      end,
+    }
+    vim.cmd("AutoSession delete weekly notes")
+    assert.is_nil(vim.uv.fs_lstat(named))
+    assert.equals("", vim.v.this_session)
+    assert.is_false(session.manually_named_session)
+    assert.is_false(during_post)
+    assert.is_false(config.auto_save)
+  end)
+
+  it("resolves relative picker paths before a pre-delete hook changes directories", function()
+    local cwd = vim.fn.getcwd(-1, -1)
+    local other = vim.fn.tempname()
+    vim.fn.mkdir(other, "p")
+    assert(vim.uv.fs_copyfile(path, other .. "/Example.vim"))
+    config.pre_delete_cmds = {
+      function()
+        vim.cmd.cd(other)
+      end,
+    }
+    vim.cmd.cd(root)
+    local ok, result = pcall(session.delete_session_file, "Example.vim", "Example")
+    vim.cmd.cd(cwd)
+    assert.is_true(ok, result)
+    assert.is_true(result)
+    assert.equals("", vim.v.this_session)
+    assert.is_nil(vim.uv.fs_stat(path))
+    assert.equals(1, vim.fn.filereadable(other .. "/Example.vim"))
+  end)
+
+  if vim.fn.has("linux") == 1 then
+    it("leaves a rewritten review alone when a hook restores its mtime", function()
+      local review = path .. ".diffview.json"
+      assert(vim.uv.fs_utime(review, 100000, 100000))
+      config.pre_delete_cmds = {
+        function()
+          vim.uv.sleep(10)
+          vim.fn.writefile({ '{"version":2,"views":[]}' }, review)
+          assert(vim.uv.fs_utime(review, 100000, 100000))
+        end,
+      }
+      assert.is_true(session.delete_session("Example"))
+      assert.same({ '{"version":2,"views":[]}' }, vim.fn.readfile(review))
+    end)
+
+    it("rejects a same-size rewrite even when pre-delete restores mtime", function()
+      assert(vim.uv.fs_utime(path, 100000, 100000))
+      local old = vim.uv.fs_stat(path)
+      config.pre_delete_cmds = {
+        function()
+          vim.uv.sleep(10)
+          vim.fn.writefile({ string.rep("a", old.size) }, path, "b")
+          assert(vim.uv.fs_utime(path, 100000, 100000))
+        end,
+      }
+      assert.is_false(session.delete_session("Example"))
+      local now = vim.uv.fs_stat(path)
+      assert.equals(old.ino, now.ino)
+      assert.equals(old.size, now.size)
+      assert.same(old.mtime, now.mtime)
+      assert.are_not.same(old.ctime, now.ctime)
+      assert.equals(path, vim.v.this_session)
+      assert.is_true(config.auto_save)
+    end)
+  end
+
   it("does not detach a different active session with the same filename", function()
     local other = vim.fn.tempname()
     vim.fn.mkdir(other, "p")
     other = other .. "/Example.vim"
     assert.equals(0, vim.fn.writefile({ "another session" }, other))
     vim.v.this_session = other
+    session.manually_named_session = true
     assert.is_true(session.delete_session_file(path, "Example"))
     assert.equals(other, vim.v.this_session)
+    assert.is_true(session.manually_named_session)
     assert.same({ "another session" }, vim.fn.readfile(other))
     assert.is_true(config.auto_save)
   end)

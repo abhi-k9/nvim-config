@@ -2,6 +2,7 @@
 -- naming, callbacks and optional companion contents in session_store.
 local M = {}
 local uv = vim.uv
+local lib = require("auto-session.lib")
 local util = require("config.util")
 
 local function stat(path)
@@ -52,9 +53,13 @@ local function extra_file(stem)
   return path, info, info and (info.type ~= "file" or inspect(path, true))
 end
 
-local function parent_session(stem)
+local function extra_name(stem)
   local suffix = stem:sub(-1)
-  if suffix == "x" or (suffix == "X" and vim.o.fileignorecase) then
+  return suffix == "x" or (suffix == "X" and vim.o.fileignorecase)
+end
+
+local function parent_session(stem)
+  if extra_name(stem) then
     local parent = stem:sub(1, -2) .. ".vim"
     if stat(parent) and inspect(parent, true) then return parent end
   end
@@ -106,8 +111,18 @@ function M.if_current(path, version, fn)
   end)
 end
 
+-- A hook can edit a file in place and restore its mtime. For deletion
+-- both snapshots refer to the same path, so also compare ctime. Publication
+-- checks use the pre-rename identity instead, where ctime can change.
+local function unchanged(path, expected)
+  local current = stat(path)
+  return util.same_file_version(expected, current)
+    and expected.ctime.sec == current.ctime.sec
+    and expected.ctime.nsec == current.ctime.nsec
+end
+
 local function remove(path, expected)
-  if util.same_file_version(expected, stat(path)) then assert(uv.fs_unlink(path)) end
+  if unchanged(path, expected) then assert(uv.fs_unlink(path)) end
 end
 
 -- An adjacent x.vim can itself be a session. It blocks writes to this
@@ -115,6 +130,9 @@ end
 function M.delete(path, before_delete)
   local version = stat(path)
   local stem = assert(path:match("^(.*)%.vim$"), "Expected a .vim session: " .. path)
+  -- Explicit deletion can bypass discovery. The parent may already be gone.
+  if not version or version.type ~= "file" then return false end
+  if extra_name(stem) and not lib.is_native_session(path) then return false end
   -- A hook can replace a companion independently of the script. Capture
   -- all generations before calling it, without holding the filesystem lock.
   local extra, existing, reserved = extra_file(stem)
@@ -122,10 +140,8 @@ function M.delete(path, before_delete)
   local files = { [review] = stat(review), [shada] = stat(shada) }
   if not reserved then files[extra] = existing end
   before_delete()
-  return M.if_current(path, version, function()
-    -- Explicit names can bypass the picker's filter for extra commands.
-    if parent_session(stem) and not inspect(path, true) then return false end
-    if vim.fn.delete(path) ~= 0 then return false end
+  return locked(path, function()
+    if not unchanged(path, version) or vim.fn.delete(path) ~= 0 then return false end
     -- This API returns the result for the main file. Report cleanup
     -- problems independently, and never follow a replaced companion.
     for file, info in pairs(files) do
