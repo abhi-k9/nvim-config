@@ -1,0 +1,93 @@
+"""Offline controls for inventory discovery and advisory GitHub results."""
+
+import importlib.util
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+from urllib.error import HTTPError
+
+MODULE = Path(__file__).resolve().parents[1] / "scripts" / "audit-dependencies.py"
+SPEC = importlib.util.spec_from_file_location("audit", MODULE)
+audit = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(audit)
+SHA = "a" * 40
+
+
+class AuditTests(unittest.TestCase):
+    def inventory(self, pin):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "lua/plugins").mkdir(parents=True)
+            (root / "lua/config").mkdir()
+            (root / "lua/config/lazy.lua").write_text("", encoding="utf-8")
+            (root / "lua/plugins/a.lua").write_text(
+                '-- "ignored/comment"\nreturn { "one/repo", name="alias", branch="v1.x", '
+                f'commit="{SHA}", dependencies={{ "one/repo" }} }}', encoding="utf-8")
+            (root / "lazy-lock.json").write_text(audit.json.dumps(pin), encoding="utf-8")
+            return audit.inventory(root)
+
+    def test_alias_and_explicit_branch(self):
+        rows, errors = self.inventory({"alias": {"branch": "v1.x", "commit": SHA}})
+        self.assertEqual([], errors)
+        self.assertEqual(["one/repo"], [row["repo"] for row in rows])
+
+    def test_lock_integrity(self):
+        for lock, reason in [
+            ({}, "missing lock"), ({"alias": {}}, "invalid locked"),
+            ({"alias": {"branch": "main", "commit": SHA}}, "declared branch"),
+            ({"alias": {"branch": "v1.x", "commit": "b" * 40}}, "declared commit"),
+            ({"old": {}}, "undeclared lock"),
+        ]:
+            with self.subTest(lock=lock):
+                self.assertIn(reason, str(self.inventory(lock)[1]))
+
+    def test_renamed_archived_and_divergent(self):
+        responses = {
+            "users/abhi-k9/repos?type=owner&per_page=100&page=1": [],
+            "repos/abhi-k9/old": dict(full_name="abhi-k9/new", default_branch="dev", archived=True,
+                                      parent=dict(full_name="other/plugin", default_branch="master")),
+            "repos/abhi-k9/new/branches/v1%2Fx": {"commit": {"sha": "b"}},
+            "repos/abhi-k9/new/branches/dev": {"commit": {"sha": "c"}},
+            f"repos/abhi-k9/new/compare/{SHA}...b?per_page=1": dict(status="ahead", ahead_by=2, behind_by=0),
+            "repos/other/plugin/compare/master...abhi-k9:dev?per_page=1":
+                dict(status="diverged", ahead_by=3, behind_by=4),
+        }
+        row = dict(repo="abhi-k9/old", commit=SHA, branch="v1/x", maintained=True)
+        audit.inspect_remote(responses.__getitem__, [row], "all", [])
+        self.assertTrue(row["archived"])
+        self.assertEqual("abhi-k9/new", row["renamed"])
+        self.assertEqual(("c", 2, 3, 4), (row["default_head"], row["new"], row["fork_only"], row["upstream_only"]))
+
+    def test_pagination_unused_and_intentional_upstream(self):
+        def get(path):
+            if path.endswith("page=1"):
+                return [dict(full_name="other/repo", fork=False)] * 100
+            if path.endswith("page=2"):
+                return [dict(full_name="abhi-k9/neoscroll.nvim", name="neoscroll.nvim", fork=True)]
+            return dict(full_name="abhi-k9/neoscroll.nvim", archived=False, default_branch="dev")
+        rows = []
+        audit.forks(get, rows)
+        self.assertTrue(rows[0]["unused"])
+        self.assertEqual("retired", audit.EXCEPTIONS["neoscroll.nvim"])
+        self.assertIn("upstream", audit.EXCEPTIONS["diffview-plus.nvim"])
+
+    def test_unavailable_is_advisory(self):
+        def get(_):
+            raise audit.Unavailable("HTTP 404")
+        warnings = []
+        audit.inspect_remote(get, [dict(repo="owner/repo", maintained=True)], "updates", warnings)
+        self.assertEqual(["owner/repo: HTTP 404"], warnings)
+
+    def test_credentials_and_rate_limits(self):
+        for code in [401, 403, 429, 503]:
+            with self.subTest(code=code), patch.dict(os.environ, {}, clear=True):
+                client = audit.GitHub()
+                with patch.object(client, "open", side_effect=HTTPError(
+                        "url", code, "private error", {"X-RateLimit-Remaining": "0"}, None)) as request:
+                    with self.assertRaises(audit.Unavailable) as error:
+                        client("repos/owner/repo")
+                    self.assertFalse(request.call_args.args[0].has_header("Authorization"))
+                    self.assertNotIn("private", str(error.exception))
+                    self.assertEqual(code in (403, 429), client.remaining == 0)

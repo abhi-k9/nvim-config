@@ -11,8 +11,8 @@
 #   make test-scoper — run the locked scoper-lua suite in isolation
 #   make test-seed   — Python tests for scripts/offline-seed.py
 #   make check-actions — offline immutable CI pin guard and updater tests
-#   make ci          — what CI runs: check + check-docs + check-actions + test + test-scoper
-#                      + test-seed
+#   make check-dependencies — offline declaration, pin and audit controls
+#   make ci          — run the checks and all three test suites
 #   make hooks       — enable the tracked git pre-commit hook (.githooks/)
 #
 # FORMATTING: the tree is stylua-clean and `check` enforces it
@@ -31,7 +31,7 @@ LUACHECK  ?= luacheck
 STYLUA    ?= stylua
 PYTHON    ?= python3
 
-.PHONY: test test-scoper test-seed lint format fmt-check check check-docs check-actions all ci hooks
+.PHONY: test test-scoper test-seed lint format fmt-check check check-docs check-actions check-dependencies all ci hooks
 
 all: check check-docs test
 
@@ -39,7 +39,11 @@ all: check check-docs test
 # local command: static analysis, doc-sync/action-pin guards,
 # both spec suites and the offline-seed tests. CI also runs native platform
 # jobs (including the Windows adapter fixture) that this command cannot replace.
-ci: check check-docs check-actions test test-scoper test-seed
+ci: check check-docs check-actions check-dependencies test test-scoper test-seed
+
+check-dependencies:
+	$(PYTHON) scripts/audit-dependencies.py offline
+	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s tests -p "dependency_audit_test.py"
 
 check-actions:
 	$(PYTHON) scripts/update-ci-actions.py --check

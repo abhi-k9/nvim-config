@@ -6,6 +6,14 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Read-only dependency reports
+
+### Changed
+
+- `make check-dependencies` checks the shipped declarations and lock offline.
+  A weekly and manually triggered GitHub report highlights branch drift and
+  divergent forks. Only local integrity failures block CI.
+
 ## 2026-12-13 — Mason installation readiness
 
 ### Changed
