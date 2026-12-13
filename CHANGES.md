@@ -6,6 +6,14 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Large-file redraw
+
+### Fixed
+
+- Stop highlighting started by runtime filetype plugins before the first
+  visible redraw of a large file. Hidden reads and later filetype changes
+  keep the deferred cleanup.
+
 ## 2026-12-13 — Read-only dependency reports
 
 ### Changed

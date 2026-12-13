@@ -85,22 +85,28 @@ vim.api.nvim_create_autocmd("BufReadPost", {
   end,
 })
 
--- Built-in ftplugins can start Treesitter independently on any FileType
--- change. Coalesce a read and its filetype event, and recheck the marker
--- because a rapid reread may already have returned the buffer to normal.
-vim.api.nvim_create_autocmd({ "BufReadPost", "FileType" }, {
+-- Runtime ftplugins can start Tree-sitter during FileType. Stop it before
+-- the first redraw of a newly displayed file. A hidden read or a later
+-- filetype change can lack BufWinEnter, so keep one deferred fallback.
+local function stop_highlight(buf)
+  if not vim.api.nvim_buf_is_valid(buf) or not vim.b[buf].big_file_stop_pending then return end
+  vim.b[buf].big_file_stop_pending = nil
+  -- A rapid reread can restore normal highlighting before this runs.
+  if vim.api.nvim_buf_is_loaded(buf) and vim.b[buf].big_file then
+    vim.treesitter.stop(buf)
+    vim.bo[buf].syntax = ""
+  end
+end
+
+vim.api.nvim_create_autocmd({ "BufReadPost", "FileType", "BufWinEnter" }, {
   group = augroup("big_file_highlight"),
   callback = function(ev)
     local buf = ev.buf
+    if ev.event == "BufWinEnter" then return stop_highlight(buf) end
     if not vim.b[buf].big_file or vim.b[buf].big_file_stop_pending then return end
     vim.b[buf].big_file_stop_pending = true
     vim.schedule(function()
-      if not vim.api.nvim_buf_is_valid(buf) then return end
-      vim.b[buf].big_file_stop_pending = nil
-      if vim.api.nvim_buf_is_loaded(buf) and vim.b[buf].big_file then
-        vim.treesitter.stop(buf)
-        vim.bo[buf].syntax = ""
-      end
+      stop_highlight(buf)
     end)
   end,
 })
