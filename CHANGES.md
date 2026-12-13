@@ -12,6 +12,7 @@ that a later change undid is marked *(Reverted in …)* where it appears.
 
 - In Atone's centered diff (`gd`), `q` returns to the tree without starting a
   macro or applying the selected edit. Press `q` again to close the tree.
+  The fallback leaves ordinary file buffers and existing mappings alone.
 
 ## 2026-12-13 — Conditional and indentation selections
 

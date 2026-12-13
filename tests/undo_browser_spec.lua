@@ -18,6 +18,43 @@ describe("undo browser", function()
     vim.o.columns, vim.o.lines = columns, lines
   end)
 
+  it("ignores an ordinary buffer even if its filetype matches the panel", function()
+    local q = vim.fn.maparg("q", "n", false, true)
+    vim.bo[buf].filetype = "atone"
+    vim.bo[buf].filetype = "text"
+    assert.same(q, vim.fn.maparg("q", "n", false, true))
+    assert.is_true(vim.bo[buf].buflisted)
+  end)
+
+  it("leaves user mappings and other views of the same draft intact", function()
+    local user_q = function() end
+    vim.keymap.set("n", "q", user_q, { buf = buf, desc = "Custom action" })
+    press("iroot<C-g>u-draft<Esc>")
+    local first = api.nvim_get_current_win()
+    vim.cmd("tab split")
+    local second = api.nvim_get_current_win()
+    for _ = 1, 2 do
+      press(vim.g.mapleader .. "u")
+      local tree = api.nvim_get_current_win()
+      press("jgd")
+      local diff = api.nvim_get_current_win()
+      assert.are_not.equal(tree, diff)
+      press("q")
+      assert.is_false(api.nvim_win_is_valid(diff))
+      assert.equals(tree, api.nvim_get_current_win())
+      press("<F1>q")
+      assert.equals(tree, api.nvim_get_current_win())
+      press("q")
+      assert.equals(second, api.nvim_get_current_win())
+      assert.equals(user_q, vim.fn.maparg("q", "n", false, true).callback)
+      assert.equals(buf, api.nvim_win_get_buf(first))
+      assert.is_true(vim.bo[buf].modified)
+      assert.equals("root-draft", api.nvim_get_current_line())
+    end
+    vim.cmd.tabclose()
+    assert.equals(first, api.nvim_get_current_win())
+  end)
+
   it("dismisses the centered diff, then the tree, without applying a preview", function()
     press("iroot<C-g>u-draft<Esc>")
     local source = api.nvim_get_current_win()
