@@ -1,3 +1,12 @@
+-- Only the explorer uses this partial Scoper double. Broadcasting to
+-- the real clangd listener would run project work against a fake API.
+local function scope_changed()
+  vim.api.nvim_exec_autocmds(
+    "User",
+    { pattern = "ScoperChanged", group = "config_scoper_explorer" }
+  )
+end
+
 describe("optional Scoper explorer decoration", function()
   local Adapter, scoper, manager, opts, enabled, captures, redraws, original, root, decorations
   local previous_adapter, previous_renderer, renderer, refreshes
@@ -78,10 +87,7 @@ describe("optional Scoper explorer decoration", function()
     assert.equals("- name", render("file", file).text)
     assert.equals(1, calls)
     accepted = true
-    vim.api.nvim_exec_autocmds(
-      "User",
-      { pattern = "ScoperChanged", group = "config_scoper_explorer" }
-    )
+    scope_changed()
     assert.equals("name", render("file", file).text)
     assert.equals(2, calls)
   end)
@@ -131,10 +137,7 @@ describe("optional Scoper explorer decoration", function()
 
   it("does not redraw disabled markers when a pending scope update arrives", function()
     Adapter.configure(opts, true)
-    vim.api.nvim_exec_autocmds("User", {
-      pattern = "ScoperChanged",
-      group = "config_scoper_explorer",
-    })
+    scope_changed()
     Adapter.toggle()
     local count = redraws
     vim.wait(150)
@@ -150,10 +153,7 @@ describe("optional Scoper explorer decoration", function()
     render("file", root .. "/main.h")
     enabled = false
     for _ = 1, 3 do
-      vim.api.nvim_exec_autocmds(
-        "User",
-        { pattern = "ScoperChanged", group = "config_scoper_explorer" }
-      )
+      scope_changed()
     end
     assert.equals(decorations, render("file", root .. "/main.h"))
     assert.is_true(vim.wait(1000, function()
@@ -182,10 +182,7 @@ describe("optional Scoper explorer decoration", function()
 
   it("does not load a missing explorer manager during scope changes", function()
     package.loaded["neo-tree.sources.manager"] = nil
-    vim.api.nvim_exec_autocmds(
-      "User",
-      { pattern = "ScoperChanged", group = "config_scoper_explorer" }
-    )
+    scope_changed()
     vim.wait(20)
     assert.is_nil(package.loaded["neo-tree.sources.manager"])
     assert.equals(0, redraws)
@@ -231,10 +228,7 @@ describe("optional Scoper explorer decoration", function()
   it("removes wrappers and pending redraws when disabled or reconfigured", function()
     Adapter.setup(opts, true)
     assert.equals("- name", render("file", root .. "/main.h").text)
-    vim.api.nvim_exec_autocmds(
-      "User",
-      { pattern = "ScoperChanged", group = "config_scoper_explorer" }
-    )
+    scope_changed()
     Adapter.setup(opts, false)
     assert.equals(original, opts.filesystem.components.name)
     vim.wait(120)
@@ -267,7 +261,7 @@ describe("optional Scoper explorer decoration", function()
       local original_provider = api[step]
       api[step] = function()
         api[step] = original_provider
-        vim.api.nvim_exec_autocmds("User", { pattern = "ScoperChanged" })
+        scope_changed()
         if step == "snapshot" then return { enabled = false } end
         return function()
           return false
@@ -353,10 +347,7 @@ describe("optional Scoper explorer decoration", function()
     assert.same(items(), filtered("buffers"))
     assert.same(items(), filtered(nil, root .. "-other"))
     enabled = false
-    vim.api.nvim_exec_autocmds(
-      "User",
-      { pattern = "ScoperChanged", group = "config_scoper_explorer" }
-    )
+    scope_changed()
     assert.same(items(), filtered())
     package.loaded.scoper = nil
     assert.same(items(), filtered())
@@ -398,10 +389,7 @@ describe("optional Scoper explorer decoration", function()
   it("refreshes filters independently and honors a runtime toggle across configuration", function()
     Adapter.configure(opts, false, true)
     for _ = 1, 3 do
-      vim.api.nvim_exec_autocmds(
-        "User",
-        { pattern = "ScoperChanged", group = "config_scoper_explorer" }
-      )
+      scope_changed()
     end
     assert.is_true(vim.wait(1000, function()
       return refreshes == 1
@@ -415,10 +403,7 @@ describe("optional Scoper explorer decoration", function()
     Adapter.toggle_filter()
     assert.equals(3, #filtered()[1].children)
     enabled = false
-    vim.api.nvim_exec_autocmds(
-      "User",
-      { pattern = "ScoperChanged", group = "config_scoper_explorer" }
-    )
+    scope_changed()
     assert.is_true(vim.wait(1000, function()
       return refreshes == 4
     end))
@@ -539,10 +524,7 @@ describe("Scoper filtering with the pinned Neo-tree renderer", function()
       return not visible("hide.h")
     end))
     active = false
-    vim.api.nvim_exec_autocmds(
-      "User",
-      { pattern = "ScoperChanged", group = "config_scoper_explorer" }
-    )
+    scope_changed()
     assert.is_true(vim.wait(3000, function()
       return visible("hide.h") and visible("vendor")
     end))
