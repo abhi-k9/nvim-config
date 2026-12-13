@@ -1,8 +1,11 @@
 -- Manual comparison only: run in a disposable Neovim process with an attached UI.
 -- arg[1]: native/cached/barbar/cokeline/mini; arg[2]: candidate checkout path.
+-- arg[3]: optional number of listed buffers, with 100 diagnostics per buffer.
 -- See https://github.com/abhi-k9/nvim-config/blob/f29b83e101b6a13e0d050bdf7e7a8fb4c3c9eb84/docs/bufferline-audit-2026-11-08.md for the bounded runner.
 assert(#vim.api.nvim_list_uis() > 0, "this probe requires an attached UI")
 local kind, path = arg[1], arg[2]
+local count = tonumber(arg[3] or "100")
+assert(count and count >= 2 and count <= 1000 and count % 1 == 0, "expected 2..1000 buffers")
 vim.opt.rtp = { vim.env.VIMRUNTIME, path, vim.fn.getcwd() }
 vim.o.termguicolors = true
 vim.o.swapfile = false
@@ -62,12 +65,12 @@ end
 local setup_ms = (vim.uv.hrtime() - started) / 1e6
 local buffers = {}
 local root = vim.fn.tempname()
-for i = 1, 100 do
+for i = 1, count do
   local b = i == 1 and vim.api.nvim_get_current_buf() or vim.api.nvim_create_buf(true, false)
   vim.api.nvim_buf_set_name(b, root .. "/file_" .. i .. ".txt")
   buffers[#buffers + 1] = b
 end
-vim.api.nvim_set_current_buf(buffers[50])
+vim.api.nvim_set_current_buf(buffers[math.ceil(count / 2)])
 local ns = vim.api.nvim_create_namespace("audit")
 vim.diagnostic.config({ virtual_text = false, signs = false, underline = false })
 local diags = {}
@@ -83,9 +86,13 @@ for _, diagnostic in ipairs(diagnostics) do
   owners[diagnostic.bufnr] = (owners[diagnostic.bufnr] or 0) + 1
 end
 local owner_count = vim.tbl_count(owners)
-assert(#diagnostics == 10000, ("expected 10000 diagnostics, got %d"):format(#diagnostics))
-assert(owner_count == 100, ("expected 100 diagnostic buffers, got %d"):format(owner_count))
-assert(#vim.fn.getbufinfo({ buflisted = 1 }) == 100, "expected exactly 100 listed buffers")
+local expected = count * #diags
+assert(#diagnostics == expected, ("expected %d diagnostics, got %d"):format(expected, #diagnostics))
+assert(owner_count == count, ("expected %d diagnostic buffers, got %d"):format(count, owner_count))
+assert(
+  #vim.fn.getbufinfo({ buflisted = 1 }) == count,
+  "expected exactly " .. count .. " listed buffers"
+)
 for _, buf in ipairs(buffers) do
   assert(owners[buf] == 100, "expected 100 independent diagnostics per buffer")
 end
@@ -107,7 +114,7 @@ local report = {
   setup_ms = setup_ms,
   median_ms = times[13],
   p95_ms = times[24],
-  buffers = 100,
+  buffers = count,
   diagnostics = #diagnostics,
   diagnostic_buffers = owner_count,
   samples = 25,

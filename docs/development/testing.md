@@ -191,6 +191,22 @@ use a disposable project with clangd and Neovim on PATH.
 )
 ```
 
+### Measure Bufferline redraws under diagnostic load
+
+In a disposable terminal UI, start `nvim -u NONE -i NONE --noplugin` from
+this checkout. Supply the absolute plugin path and run the probe once.
+
+```vim
+:lua arg = { "native", "/path/to/bufferline.nvim", "500" }
+:lua vim.print(dofile("tests/manual/bufferline_compare.lua"))
+:qa!
+```
+
+Use a new process at the same screen size for each count (default 100,
+range 2–1,000). Each buffer owns 100 diagnostics. The probe measures 25
+tabline generations after three warm-ups, then counts diagnostic calls
+separately. These timings exclude terminal drawing and file reads.
+
 ### Measure Scoper explorer filtering
 
 Use a trusted earlier adapter from this repository. The comparison runs both
