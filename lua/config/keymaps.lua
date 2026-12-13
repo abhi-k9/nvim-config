@@ -36,7 +36,7 @@ local navigation = settings.boolean("mappings.navigation", true)
 -- Only popups that tag their window are closed: LSP hover, signature help
 -- and diagnostic floats (vim.lsp.util.open_floating_preview sets
 -- w:lsp_floating_bufnr) and gitsigns hunk previews (w:gitsigns_preview).
--- UI floats from treesitter-context, incline and fidget stay open.
+-- Unrelated floats such as treesitter-context stay open.
 local ESC_CLOSE_WIN_VARS = { "lsp_floating_bufnr", "gitsigns_preview" }
 map("n", "<Esc>", function()
   vim.cmd("nohlsearch")
@@ -95,7 +95,7 @@ end
 --
 -- Mode note: these (and every "visual" map in this file) use "x", NOT
 -- "v". "v" covers visual AND select mode, and select mode is what
--- LuaSnip/blink put you in on a snippet placeholder — there, typing
+-- vim.snippet uses for selected placeholders — there, typing
 -- should REPLACE the selection, so a "v" map of a printable key (J, K,
 -- <, >) would hijack typing inside placeholders.
 map("x", "<", "<gv", { desc = "Indent left (keep selection)" })

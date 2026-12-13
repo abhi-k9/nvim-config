@@ -252,35 +252,10 @@ return {
     require("neo-tree").setup(opts)
   end,
   opts = {
-    -- Off (neo-tree's default, pinned for visibility), deliberately ("quit
-    -- nvim when neo-tree is the last window standing"). Its upstream
-    -- implementation has a race that produces a broken layout:
-    --
-    --   neo-tree implements it as a WinClosed autocmd (plugin/neo-tree.lua)
-    --   that, when the tree is the last pane and a modified buffer exists,
-    --   SCHEDULES "warn + vsplit + show the modified buffer". Two flaws:
-    --   (1) it fires for every WinClosed, including floating windows, and
-    --   (2) the scheduled callback never re-checks the layout — it splits
-    --   whatever window is current when it finally runs.
-    --
-    --   incline.nvim (ui.lua) tears down its floating winbar with a
-    --   debounced nvim_win_close after the file window closes — a SECOND
-    --   WinClosed. If that lands while the tree is still the only pane
-    --   (timing-dependent; more likely under load), the handler schedules
-    --   a second pass, which splits the just-reopened file window:
-    --   you end up with [tree | file | file], the same modified buffer
-    --   twice, and two "Cannot close because one of the files is
-    --   modified" warnings. Reproduced end-to-end on nvim 0.12.2 with
-    --   this config; the trigger is ":q on the last file window while
-    --   any modified buffer exists" (classically: a readonly buffer you
-    --   forced edits into).
-    --
-    -- Trade-off accepted: :q on the last file window now leaves neo-tree
-    -- open as the sole window — quit with :q again (or :qa). What we keep:
-    -- no surprise triple-split, and no surprise nvim-exit when a buffer
-    -- drop leaves the tree last (<leader>bd never did that anyway; see
-    -- smart_bdelete in lua/config/keymaps.lua). If the upstream handler
-    -- gains re-validation, this can go back to true.
+    -- Keep the last tree open until the user quits it. Neo-tree's optional
+    -- WinClosed handler schedules a rescue split for unsaved edits. A float
+    -- closing before that callback runs can schedule a second split against
+    -- the new layout, reopening the same modified buffer twice.
     close_if_last_window = false,
     enable_diagnostics = true, -- show LSP errors/warnings on file rows
     enable_git_status = true,

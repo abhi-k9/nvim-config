@@ -178,10 +178,10 @@ quotes the next key; they are not Visual Studio's copy/paste commands here.
 
 Blink combines language-server, snippet, path and buffer-word suggestions. In
 Insert mode, `<C-n>` / `<C-p>` opens or moves through completion; `<C-y>` accepts
-and `<C-e>` dismisses. Enter normally inserts a newline; Tab is for snippet
-movement, not a universal completion-accept key. LuaSnip handles supported snippet
-placeholders with Tab/Shift+Tab; language-server signatures appear while typing
-arguments, and `<leader>lk` requests signature help in Normal mode.
+and `<C-e>` dismisses. Enter normally inserts a newline. Tab and Shift+Tab
+move through Neovim's snippet placeholders. Escape ends the snippet session.
+Language-server signatures appear while typing arguments. Use `<leader>lk`
+for signature help in Normal mode.
 
 Buffer-word completion can work while a language server is absent. Semantic
 completion requires a running server and correct project settings. Installing a

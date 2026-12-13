@@ -349,7 +349,7 @@ GitHub Actions have their own update mechanisms.
 ### Forks and compatibility checks
 
 Lazy follows each spec’s branch, version range or explicit commit. Blink selects
-release tags and LuaSnip selects v2 tags. Four plugins have explicit commits
+release tags. Four plugins have explicit commits
 that stay in place during `:Lazy update`. For an intentional change, update
 the corresponding spec and `lazy-lock.json` together.
 

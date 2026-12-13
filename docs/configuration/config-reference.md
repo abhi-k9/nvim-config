@@ -77,13 +77,13 @@ Each is documented in its file and easy to remove if you don't want it.
 |-----------------------------------|--------------------------------------------------------------|-------------------|
 | `saghen/blink.cmp`                | Completion engine. LSP without one is half-useful.           | `completion.lua`  |
 | `mason-org/mason-lspconfig.nvim`  | Standard glue between Mason and lspconfig.                   | `lsp.lua`         |
-| `j-hui/fidget.nvim`               | LSP progress spinner ("indexing…"); invisible-and-essential. | `ui.lua`          |
+| `nvim-lualine/lualine.nvim` | Statusline with LSP progress and the active Scoper project. | `ui.lua` |
 | `abhi-k9/scope.nvim`              | Per-tab buffer groups for Bufferline and session restore. | `ui.lua`          |
 | `abhi-k9/scoper-lua`             | Named search scopes and compilation database selection for clangd. | `scoper.lua`      |
 | `nvim-mini/mini.surround`         | `gzaiw"`, `gzrb)`, etc. — surround verbs on the `gz` prefix (moved off `s`, which flash owns — keeps flash jumps delay-free). | `editor.lua`      |
 | `nvim-mini/mini.align`            | `ga=` column-aligns selected lines on a delimiter.           | `editor.lua`      |
 | `folke/todo-comments.nvim`        | Highlight + jump between `TODO` / `FIXME` / `NOTE`.          | `editor.lua`      |
-| `JoosepAlviste/nvim-ts-context-commentstring` | Right comment style in JSX/Vue/Astro.            | `editor.lua`      |
+| `rafamadriz/friendly-snippets` | VS Code snippets for Blink and Neovim’s built-in snippet engine. | `completion.lua` |
 | `abhi-k9/nvim-dap-virtual-text`  | Inline variable values at end-of-line while stopped (VS-style inline values). | `dap.lua`         |
 | `danymat/neogen`                  | `<leader>cd` to scaffold a doc-comment for the function under the cursor (doxygen for C/C++, conventional style for other langs). | `neogen.lua`      |
 | `abhi-k9/persistent-breakpoints.nvim` | Validated, atomic DAP breakpoint persistence with legacy import. | `dap.lua` |
@@ -271,5 +271,5 @@ Useful single-plugin variants:
 | `:Undotree` (after `:packadd nvim.undotree`) | atone.nvim (`<leader>u`) | Diff preview of each undo state and persistent node marks; the built-in is a plain tree you move through. |
 | `:DiffTool {left} {right}` (after `:packadd nvim.difftool`) | diffview-plus.nvim (`<leader>gd`) | Git-aware: working tree vs index or any revision, file and line-range history, the merge-conflict view. For two plain files or directories `:DiffTool` and `:DiffviewDiffFiles` / `:DiffviewDiffDirs` overlap; either works. |
 | `:restart` | auto-session (`ZR` runs `:restart!`) | Per-directory sessions saved on exit. `!` skips Neovim's own session save/restore, so the two don't fight. |
-| Progress in the default statusline (`vim.ui.progress_status()`) | fidget.nvim + lualine | lualine replaces the default statusline, and LSP progress reaches the built-in only through an `LspProgress` autocmd (`:help LspProgress`); fidget needs no glue. |
+| Progress in the default statusline (`vim.ui.progress_status()`) | lualine.nvim | Lualine’s `lsp_status` component listens to `LspProgress` for servers attached to the current buffer. |
 | Incremental selection: `an` / `in`, `]n` / `[n` | — | Used as is; no plugin for it. |

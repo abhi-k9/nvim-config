@@ -210,7 +210,7 @@ end
 -- window is repointed to the MRU buffer — which, when most recent
 -- buffers are selected, is the next victim — so the window chains
 -- through one repoint per buffer, each dragging BufWinLeave->mkview,
--- BufWinEnter->loadview, ufo, gitsigns and incline along. Measured on a
+-- BufWinEnter->loadview, ufo and gitsigns along. Measured on a
 -- 60-buffer sweep: ~21 s one-by-one vs a single repoint batched. Each
 -- skipped buffer would also fire its own notification.
 --

@@ -49,7 +49,7 @@ CI reuses a dedicated plugin data cache. Language servers, Mason package/parser
 installation and native-sorter builds are disabled for this check. Optional
 tool installation has separate existing regression coverage.
 The fixture enables reduced motion, so Neovim handles scrolling and
-Fidget displays a static progress marker during the lifecycle checks.
+the statusline uses a static dot for LSP progress when a server is active.
 
 A small MessagePack client [attaches a Neovim UI over RPC](https://github.com/neovim/neovim/blob/v0.13.0/runtime/doc/api.txt#L3788), consuming redraw
 events without a physical terminal. Checks exercise startup, a literal filename,

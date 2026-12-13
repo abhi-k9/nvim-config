@@ -127,7 +127,7 @@
 </div>
 
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2>LSP <span class="note">nvim-lspconfig + fidget</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2>LSP <span class="note">nvim-lspconfig + Lualine</span></h2></div>
   <table>
     <tr class="divider"><td colspan="2">Built-in LSP commands</td></tr>
     <tr><td><code>:checkhealth vim.lsp</code></td><td>Inspect active clients and enabled configurations</td></tr>
@@ -154,8 +154,8 @@
       <code>nvim-ufo</code> plugin (LSP folding ranges, falling back to treesitter, or to indent
       where the language has no treesitter folds), not by the LSP setup directly.
       See the Folding (ufo) card on the keymaps cheatsheet.</td></tr>
-    <tr><td colspan="2" class="note"><b>fidget</b>: floating spinner shows server progress
-      ("rust-analyzer: indexing…") in bottom-right.</td></tr>
+    <tr><td colspan="2" class="note">Lualine shows attached servers, a spinner while busy
+      (a dot with reduced motion) and a check mark or <code>done</code> on completion.</td></tr>
   </table>
 </div>
 
@@ -212,8 +212,7 @@
     <tr><td>Rust</td><td><code>rust_alternative</code>; <code>rustdoc</code> is an alternative convention</td></tr>
     <tr class="divider"><td colspan="2">After generation</td></tr>
     <tr><td colspan="2" class="note"><kbd>&lt;Tab&gt;</kbd> / <kbd>&lt;S-Tab&gt;</kbd> walk between empty
-      placeholders — neogen inserts the comment as a LuaSnip snippet
-      (<code>snippet_engine = "luasnip"</code>), so these are blink.cmp's usual snippet jumps.</td></tr>
+      placeholders. Neogen and Blink both use <code>vim.snippet</code>.</td></tr>
     <tr><td colspan="2" class="note">Doxygen tags inside C/C++ comments get distinct highlighting
       via the <code>doxygen</code> treesitter parser (installed automatically — see Treesitter card).</td></tr>
   </table>
@@ -227,7 +226,7 @@
     <tr><td><code>lazydev</code></td><td>Lua config: <code>vim.*</code> API + <code>require</code> module paths <span class="note">Lua buffers only — added per filetype, so it never loads anywhere else</span></td></tr>
     <tr><td><code>lsp</code></td><td>Language server completions</td></tr>
     <tr><td><code>path</code></td><td>File-path completion</td></tr>
-    <tr><td><code>snippets</code></td><td>LuaSnip — friendly-snippets bundled</td></tr>
+    <tr><td><code>snippets</code></td><td>Native expansion with friendly-snippets</td></tr>
     <tr><td><code>buffer</code></td><td>Words from open buffers (fallback)</td></tr>
     <tr class="divider"><td colspan="2">Behavior</td></tr>
     <tr><td colspan="2" class="note">Auto-show docs after 200 ms · ghost text inline ·
@@ -235,9 +234,8 @@
     <tr class="divider"><td colspan="2">Snippets</td></tr>
     <tr><td colspan="2" class="note">Try <code>fn</code>, <code>cls</code>, <code>if</code>, <code>for</code>
       — different per language via <b>friendly-snippets</b>.</td></tr>
-    <tr><td colspan="2" class="note">This config does not build LuaSnip's optional <code>jsregexp</code> extension.
-      It enables LSP-snippet regex transformations; ordinary snippets work without it. If needed, follow
-      <a href="https://github.com/L3MON4D3/LuaSnip#install">LuaSnip's platform instructions</a> using a build/install compatible with Neovim's LuaJIT.</td></tr>
+    <tr><td colspan="2" class="note">Press <kbd>Esc</kbd> to end snippet navigation.
+      See <code>:help vim.snippet</code> for Neovim’s snippet API.</td></tr>
   </table>
 </div>
 
@@ -564,9 +562,9 @@
       <kbd>c</kbd> shares edits with another tab. Pick a destination with Enter. <kbd>?</kbd> shows help.
       <code>+</code> means modified, <code>=</code> shared and <code>h</code> hidden here.
       Auto-session restores file groups before Bufferline restores pins and order.</td></tr>
-    <tr class="divider"><td colspan="2">Incline</td></tr>
-    <tr><td colspan="2" class="note">Floating filename at the top right of file windows. A dot or asterisk marks edits.
-      Diff panes with a window bar already label each side.</td></tr>
+    <tr class="divider"><td colspan="2">File window bar</td></tr>
+    <tr><td colspan="2" class="note">The native winbar shows the filename and <code>[+]</code> for unsaved edits.
+      Set <code>ui.winbar = false</code> to reclaim its row. Diffview and debugger controls keep their own bars.</td></tr>
     <tr class="divider"><td colspan="2">Smooth scrolling</td></tr>
     <tr><td colspan="2" class="note">Snacks scroll smooths C-d / C-u, C-f / C-b, C-y / C-e and zt / zz / zb.</td></tr>
     <tr class="divider"><td colspan="2">Indent guides</td></tr>
@@ -584,9 +582,9 @@
       bracket or quote, press <kbd class="yellow">&lt;M-e&gt;</kbd> (insert mode) and pick where the closing one goes.</td></tr>
     <tr class="divider"><td colspan="2">Commenting <span class="note">built into Neovim — no plugin</span></td></tr>
     <tr><td colspan="2" class="note"><kbd class="yellow">gcc</kbd> line, <kbd class="yellow">gc</kbd>{motion} or a Visual
-      selection, <kbd class="yellow">gc</kbd> as a text object (<code>:h commenting</code>). The style is the
-      <code>'commentstring'</code> of the treesitter language under the cursor; nvim-ts-context-commentstring
-      (<code>editor.lua</code>) refines it per node, e.g. <code>{/* … */}</code> inside JSX.</td></tr>
+      selection, <kbd class="yellow">gc</kbd> as a text object (<code>:h commenting</code>).
+      Neovim uses Tree-sitter query metadata and injected languages when available,
+      falling back to the buffer’s <code>commentstring</code>.</td></tr>
     <tr class="divider"><td colspan="2">flash.nvim</td></tr>
     <tr><td colspan="2" class="note">Labels appear after the first char. <kbd class="yellow">S</kbd> picks
       a treesitter node. Works as operator (<code>ds</code>, <code>cs</code>) too.</td></tr>

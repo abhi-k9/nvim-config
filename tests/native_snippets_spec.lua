@@ -1,4 +1,4 @@
-describe("first use of LuaSnip", function()
+describe("native snippets on first use", function()
   local editor
 
   local function eval(code, ...)
@@ -51,33 +51,47 @@ describe("first use of LuaSnip", function()
       local plugins = require("lazy.core.config").plugins
       assert(plugins["blink.cmp"]._.loaded)
       assert(vim.lsp.config["*"].capabilities.textDocument.completion.completionItem.snippetSupport)
-      assert(not plugins.LuaSnip._.loaded)
-      assert(not plugins["friendly-snippets"]._.loaded)
+      assert(plugins["friendly-snippets"]._.loaded)
     ]],
       extension,
       line
     )
   end
 
-  it("supports Vimscript callers before the first insertion", function()
+  local function accept_snippet(prefix)
+    keys("i")
+    eventually([[return vim.fn.mode() == "i"]])
+    keys(prefix)
+    -- Select by source and label so an LSP or buffer-word fallback cannot pass.
+    eventually(([[
+      local cmp = require("blink.cmp")
+      for i, item in ipairs(cmp.get_items() or {}) do
+        if item.source_id == "snippets" and item.label == %q then
+          return cmp.accept({ index = i })
+        end
+      end
+      return false
+    ]]):format(prefix))
+  end
+
+  it("expands the friendly-snippets C++ starter on first insertion", function()
     open_source(".cpp", "")
-    eval([[
-      vim.fn["luasnip#expandable"]()
-      assert(require("lazy.core.config").plugins.LuaSnip._.loaded)
+    accept_snippet("st")
+    eventually([[
+      return vim.fn.getline(1) == "#include <iostream>"
+        and vim.fn.getline(3):find("int main", 1, true) == 1 and vim.snippet.active()
     ]])
   end)
 
-  it("offers C++ snippets on the first insertion", function()
-    open_source(".cpp", "")
-    keys("i")
-    eventually([[return vim.fn.mode() == "i" and package.loaded.luasnip ~= nil]])
-    keys("st")
-    eventually([[
-      for _, item in ipairs(require("blink.cmp").get_items() or {}) do
-        if item.source_id == "snippets" and item.label == "st" then return true end
-      end
-      return false
-    ]])
+  it("releases Lua placeholders on Escape so the next Tab indents", function()
+    open_source(".lua", "")
+    accept_snippet("ll")
+    eventually([[return vim.fn.getline(1) == "local varName = value" and vim.snippet.active()]])
+    keys("<Esc>")
+    eventually([[return vim.fn.mode() == "n" and not vim.snippet.active()]])
+    keys("o<Tab>next")
+    eventually([[return vim.fn.getline(2):match("^%s+next$") ~= nil]])
+    assert.equals("local varName = value", eval("return vim.fn.getline(1)"))
   end)
 
   it("can generate Doxygen and jump through placeholders before the first insertion", function()
@@ -85,9 +99,7 @@ describe("first use of LuaSnip", function()
     open_source(".c", "int twice(int number) { return number * 2; }")
     keys("<Space>cd")
     eventually([[
-      return package.loaded.luasnip ~= nil
-        and vim.fn.search("@param number", "nw") > 0
-        and require("luasnip").locally_jumpable(1)
+      return vim.fn.search("@param number", "nw") > 0 and vim.snippet.active({ direction = 1 })
     ]])
     keys("Doubles the input.")
     eventually([[return vim.fn.getline(2):find("Doubles the input.", 1, true) ~= nil]])

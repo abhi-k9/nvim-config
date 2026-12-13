@@ -167,20 +167,29 @@ describe("editing policies", function()
     assert.are.same({ "keep trailing space  " }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
   end)
 
-  it("uses the public context API for comment strings", function()
+  it("uses native gcc and visual gc for C line comments", function()
     vim.api.nvim_set_current_buf(buf)
-    vim.bo.filetype = "lua"
-    local name = "ts_context_commentstring"
-    local previous = package.loaded[name]
-    package.loaded[name] = {
-      calculate_commentstring = function()
-        return "context %s"
-      end,
-    }
-    local ok, value = pcall(vim.filetype.get_option, "lua", "commentstring")
-    package.loaded[name] = previous
-    assert.is_true(ok, tostring(value))
-    assert.equals("context %s", value)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "int a;", "int b;" })
+    vim.bo.filetype = "c"
+    vim.treesitter.start()
+    vim.cmd("normal ggVjgc")
+    assert.same({ "// int a;", "// int b;" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+    vim.cmd("normal gggcc")
+    assert.same({ "int a;", "// int b;" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+  end)
+
+  it("uses Lua comments in a Markdown injection without changing other filetype lookups", function()
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "~~~lua", "local x = 1", "~~~" })
+    vim.bo.filetype = "markdown"
+    vim.treesitter.start()
+    vim.treesitter.get_parser():parse(true)
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    vim.cmd("normal gcc")
+    assert.equals("-- local x = 1", vim.fn.getline(2))
+    assert.equals("# %s", vim.filetype.get_option("sh", "commentstring"))
+    vim.cmd("normal gcc")
+    assert.equals("local x = 1", vim.fn.getline(2))
   end)
 
   it("keeps unrelated filetype lookups and large files on the native fallback", function()
@@ -195,21 +204,6 @@ describe("editing policies", function()
       vim.api.nvim_get_option_value("commentstring", { filetype = "c" }),
       vim.filetype.get_option("c", "commentstring")
     )
-  end)
-
-  it("falls back to the filetype comment option when the context plugin is missing", function()
-    vim.api.nvim_set_current_buf(buf)
-    vim.bo.filetype = "lua"
-    local name = "ts_context_commentstring"
-    local loaded, preload = package.loaded[name], package.preload[name]
-    package.loaded[name] = nil
-    package.preload[name] = function()
-      error("context plugin unavailable")
-    end
-    local ok, value = pcall(vim.filetype.get_option, "lua", "commentstring")
-    package.loaded[name], package.preload[name] = loaded, preload
-    assert.is_true(ok, tostring(value))
-    assert.equals("-- %s", value)
   end)
 
   it("leaves comment continuation to the filetype when requested", function()

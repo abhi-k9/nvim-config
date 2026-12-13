@@ -3,8 +3,29 @@
 -- Everyday editing: yank flash, last cursor position, split resize, trailing
 -- whitespace, formatoptions, q-to-close panels, auto-mkdir, checktime.
 
-local augroup = require("config.util").augroup
+local util = require("config.util")
+local augroup = util.augroup
 local settings = require("config.settings")
+
+-- Let Neovim expand the filename and modified flag, even in inactive splits.
+-- A split can inherit this exact format. Clear only ours when the window is
+-- reused for a panel, leaving custom winbars, Diffview and DAP controls alone.
+local file_bar = "%=%t %m"
+-- An unfocused preview of the same buffer only fires WinNew.
+vim.api.nvim_create_autocmd({ "BufWinEnter", "WinNew", "WinEnter", "BufFilePost" }, {
+  group = augroup("file_winbar"),
+  callback = function()
+    local window = vim.wo[0][0]
+    local current = window.winbar
+    if current ~= "" and current ~= file_bar then return end
+    local show = vim.go.winbar == ""
+      and settings.boolean("ui.winbar", true)
+      and util.is_file_buffer(0)
+      and vim.api.nvim_win_get_config(0).relative == ""
+    local wanted = show and file_bar or ""
+    if current ~= wanted then window.winbar = wanted end
+  end,
+})
 
 -- ---------------------------------------------------------------------------
 -- Highlight on yank — quick visual confirmation that the yank happened.

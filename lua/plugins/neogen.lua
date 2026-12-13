@@ -45,11 +45,8 @@ return {
     opts = function()
       return {
         enabled = true,
-        -- The generated block is expanded as a LuaSnip snippet (the engine
-        -- blink.cmp uses, completion.lua), so blink's <Tab>/<S-Tab>
-        -- (snippet_forward / snippet_backward) jump between the empty
-        -- placeholders. Use native snippets when LuaSnip is unavailable.
-        snippet_engine = pcall(require, "luasnip") and "luasnip" or "nvim",
+        -- Use the same Tab and Shift-Tab jumps as Blink completions.
+        snippet_engine = "nvim",
         languages = {
           c = { template = { annotation_convention = "doxygen" } },
           cpp = { template = { annotation_convention = "doxygen" } },

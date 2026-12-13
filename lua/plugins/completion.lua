@@ -89,82 +89,9 @@ return {
     end,
     version = "*", -- select release tags; lazy-lock.json records the exact revision
     event = { "InsertEnter", "CmdlineEnter" },
-    -- Blink loads early to advertise LSP capabilities. Scoped specs let its
-    -- snippet engine load independently, including on Neogen's first require.
-    specs = {
-      -- LuaSnip loads the VS Code snippet collection from friendly-snippets.
-      --
-      -- We deliberately do NOT add `build = "make install_jsregexp"` here.
-      -- jsregexp is optional and needed for LSP-snippet regex transforms.
-      -- Skipping it avoids a native build requirement on limited systems.
-      -- If transforms are needed, follow LuaSnip's installation guidance for
-      -- your compiler and Neovim LuaJIT runtime; Windows builds need matching
-      -- tooling and can otherwise fail to link.
-      {
-        "L3MON4D3/LuaSnip",
-        version = "v2.*",
-        event = { "InsertEnter", "FuncUndefined luasnip#*" },
-        cmd = { "LuaSnipListAvailable", "LuaSnipUnlinkCurrent" },
-        -- InsertEnter covers insert mappings. These <Plug> keys can also be
-        -- invoked from other modes before the first insert or snippet.
-        keys = {
-          {
-            "<Plug>luasnip-expand-repeat",
-            mode = { "", "c" },
-            desc = "Repeat the last snippet expansion",
-          },
-          { "<Plug>luasnip-delete-check", mode = { "n", "c" }, desc = "Unlink a deleted snippet" },
-          {
-            "<Plug>luasnip-expand-or-jump",
-            mode = "s",
-            desc = "Expand a snippet or jump to its next placeholder",
-          },
-          { "<Plug>luasnip-expand-snippet", mode = "s", desc = "Expand the current snippet" },
-          { "<Plug>luasnip-next-choice", mode = "s", desc = "Select the next snippet choice" },
-          { "<Plug>luasnip-prev-choice", mode = "s", desc = "Select the previous snippet choice" },
-          { "<Plug>luasnip-jump-next", mode = "s", desc = "Jump to the next snippet placeholder" },
-          {
-            "<Plug>luasnip-jump-prev",
-            mode = "s",
-            desc = "Jump to the previous snippet placeholder",
-          },
-        },
-        ft = "snippets",
-        init = function()
-          vim.filetype.add({ extension = { snippets = "snippets" } })
-        end,
-        -- friendly-snippets must be on 'runtimepath' BEFORE the lazy_load()
-        -- below runs, so it is LuaSnip's dependency (as a sibling under
-        -- blink it was added after this config, and lazy_load found none).
-        dependencies = { "rafamadriz/friendly-snippets" },
-        config = function()
-          -- Auto-exit a snippet session when the cursor leaves its region.
-          -- Without this, LuaSnip keeps the session "jumpable" after you've
-          -- moved away, and blink's default <Tab> = { 'snippet_forward',
-          -- 'fallback' } then jumps back into that stale snippet (often a few
-          -- lines UP) instead of indenting. It's intermittent because it only
-          -- happens while a leftover session lingers — once it resolves, <Tab>
-          -- falls back to inserting spaces again. CursorMoved/CursorMovedI exit
-          -- the session the moment the cursor moves outside the snippet bounds
-          -- (jumping between placeholders stays in-region, so that's unaffected);
-          -- delete_check_events exits if the snippet text is deleted. The
-          -- ModeChanged unlink autocmd in autocmds/glue.lua is a backstop for the
-          -- leave-insert/select-mode case.
-          require("luasnip").setup({
-            region_check_events = "CursorMoved,CursorMovedI",
-            delete_check_events = "TextChanged,InsertLeave",
-          })
-          -- Load friendly-snippets (VS Code format) into LuaSnip. With
-          -- blink's `snippets.preset = "luasnip"`, blink only offers what
-          -- LuaSnip holds, and nothing loaded friendly-snippets: LuaSnip had
-          -- 0 snippets for every filetype, so the only "snippets" in the
-          -- menu were the language servers' own. lazy_load() reads each
-          -- filetype's file the first time a buffer of it is seen (and
-          -- for the buffers already open).
-          require("luasnip.loaders.from_vscode").lazy_load()
-        end,
-      },
-    },
+    -- Blink reads VS Code collections from the runtime path on first use.
+    -- Neogen and completion share Neovim's active snippet and tab stops.
+    dependencies = { "rafamadriz/friendly-snippets" },
     opts = {
       -- ----------------------------------------------------------------
       -- Keymap preset. "default" = <C-Space> trigger, <C-n>/<C-p> (or
@@ -244,7 +171,7 @@ return {
         },
       },
 
-      snippets = { preset = "luasnip" },
+      snippets = { preset = "default" }, -- vim.snippet
 
       -- Command-line completion. Mirrors blink's default source routing, but
       -- SKIPS completion for shell/filter commands (:!cmd, :%!cmd, :3,7!cmd,

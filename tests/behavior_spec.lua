@@ -310,20 +310,6 @@ describe("keymap hygiene", function()
   end)
 end)
 
-describe("snippets", function()
-  it("friendly-snippets are loaded into LuaSnip (blink's snippet source)", function()
-    reset()
-    vim.cmd("enew")
-    vim.bo.filetype = "lua"
-    require("lazy.core.loader").load("LuaSnip", { cmd = "spec" })
-    local ls = require("luasnip")
-    vim.wait(2000, function()
-      return #ls.get_snippets("lua") > 0
-    end, 50)
-    assert.is_true(#ls.get_snippets("lua") > 0, "LuaSnip has no lua snippets")
-  end)
-end)
-
 describe("Windows tar shim (forced branch)", function()
   it("puts a copy of the system tar first on PATH, once, and only when needed", function()
     local root = tmpdir()

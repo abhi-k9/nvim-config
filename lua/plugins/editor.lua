@@ -1,6 +1,8 @@
 -- lua/plugins/editor.lua
 --
--- Editing plugins for pairing, commenting, motions, indent guides and Markdown.
+-- Editing plugins for pairing, motions, indent guides and Markdown.
+-- Neovim handles gc/gcc using injected languages and bo.commentstring
+-- captures from Tree-sitter queries. Filetype lookups need no cursor hook.
 
 local settings = require("config.settings")
 
@@ -29,61 +31,6 @@ return {
         highlight_grey = "Comment",
       },
     },
-  },
-
-  -- -------------------------------------------------------------------------
-  -- Commenting is Neovim's built-in `gc` operator: `gcc` toggles a line,
-  -- `gc` (visual) a selection, `gcap` a paragraph; injected languages
-  -- (code blocks in Markdown, …) already get their own comment string.
-  --
-  -- nvim-ts-context-commentstring adds the comment style of the node under
-  -- the cursor where one filetype mixes styles (JSX in tsx/jsx, Vue/Svelte
-  -- SFCs, …). The built-in commenter asks vim.filetype.get_option() for
-  -- 'commentstring' in treesitter-parsed buffers; this hook (the plugin's
-  -- documented native-commenting integration) answers with the context's
-  -- string and loads the plugin on first use.
-  -- -------------------------------------------------------------------------
-  {
-    "JoosepAlviste/nvim-ts-context-commentstring",
-    lazy = true,
-    opts = {
-      enable_autocmd = false,
-      -- The plugin's own entry for C is /* %s */; use // as in C++.
-      languages = { c = "// %s" },
-    },
-    init = function()
-      -- Lazy re-runs init on reload. This hook wraps a session-wide API and
-      -- resolves the plugin at call time, so it only needs installing once.
-      if vim.g.loaded_config_context_commentstring then return end
-      local get_option = vim.filetype.get_option
-      local function cursor_language_matches(filetype)
-        local lang = vim.treesitter.language.get_lang(filetype)
-        if lang == vim.treesitter.language.get_lang(vim.bo.filetype) then return true end
-        -- Native gc also asks about injected filetypes. Only use the cursor
-        -- context for that language when its tree covers the comment position.
-        local parser = vim.treesitter.get_parser()
-        if not parser then return false end
-        local row = vim.fn.line(".") - 1
-        local col = math.max(0, vim.fn.match(vim.api.nvim_get_current_line(), [[\S]]))
-        return parser:language_for_range({ row, col, row, col }):lang() == lang
-      end
-      ---@diagnostic disable-next-line: duplicate-set-field
-      vim.filetype.get_option = function(filetype, option)
-        if
-          option == "commentstring"
-          and not vim.b.big_file
-          and cursor_language_matches(filetype)
-        then
-          local ok, context = pcall(require, "ts_context_commentstring")
-          if ok then
-            local result = context.calculate_commentstring()
-            if result then return result end
-          end
-        end
-        return get_option(filetype, option)
-      end
-      vim.g.loaded_config_context_commentstring = true
-    end,
   },
 
   -- -------------------------------------------------------------------------

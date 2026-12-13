@@ -136,7 +136,7 @@
     <tr><td><kbd class="peach">]n</kbd> <kbd class="peach">[n</kbd></td><td>Select next / previous sibling node <span class="note">Neovim built-in, Visual mode</span></td></tr>
     <tr><td><kbd class="peach">&lt;C-v&gt;</kbd> … <kbd class="peach">I</kbd></td><td>Insert on every selected line <span class="note">needs a BLOCK selection: a mouse drag is characterwise (<kbd>I</kbd> inserts once — standard Vim). Drag then <kbd>&lt;C-v&gt;</kbd>, or <kbd>Alt</kbd>+drag, then <kbd>I</kbd>; or <code>:norm I…</code> on any selection. See vs-to-nvim → Selection.</span></td></tr>
     <tr class="divider"><td colspan="2">Misc</td></tr>
-    <tr><td><kbd class="peach">&lt;Esc&gt;</kbd></td><td>Clear hlsearch + close popups <span class="note">LSP hover, signature help, diagnostic floats and gitsigns hunk previews; UI floats (treesitter-context, incline, fidget) stay</span></td></tr>
+    <tr><td><kbd class="peach">&lt;Esc&gt;</kbd></td><td>Clear hlsearch + close popups <span class="note">LSP hover, signature help, diagnostic floats and gitsigns hunk previews; Tree-sitter context stays open</span></td></tr>
   </table>
 </div>
 
@@ -242,7 +242,7 @@
     <tr><td><kbd class="green">gcc</kbd></td><td>Toggle current line</td></tr>
     <tr><td><kbd class="green">gc</kbd><span class="note">{motion}</span></td><td>Toggle over motion (e.g. <code>gcap</code>); in Visual mode, the selection</td></tr>
     <tr><td><kbd class="green">gc</kbd> <span class="note">(text object)</span></td><td>A comment block — <code>dgc</code> deletes it</td></tr>
-    <tr><td colspan="2" class="note">Line comments only (no block-comment variant). The comment style is the <code>'commentstring'</code> of the treesitter language under the cursor, so embedded code (JS inside HTML, Lua inside Vim script) gets its own style; nvim-ts-context-commentstring refines it per node (<code>{/* … */}</code> inside JSX).</td></tr>
+    <tr><td colspan="2" class="note">Line comments only. Native <code>gc</code> uses Tree-sitter query metadata and injected languages where available, so a Lua block in Markdown can use <code>--</code>.</td></tr>
   </table>
 </div>
 

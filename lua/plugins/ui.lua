@@ -1,9 +1,7 @@
 -- lua/plugins/ui.lua
 --
--- The "chrome": statusline, bufferline, per-window filename, icons, and
--- LSP progress spinner. scope.nvim (unless global buffers are selected) and
--- bufferline load at startup for session restore; lualine loads on VeryLazy,
--- incline with the first file, fidget with the first LSP client.
+-- Scope and Bufferline load before session restore. Lualine handles LSP
+-- progress on VeryLazy. File splits use the native winbar in autocmds/editing.lua.
 
 local icons = require("config.icons")
 local settings = require("config.settings")
@@ -151,6 +149,18 @@ return {
               color = function()
                 return hl_fg("DiagnosticWarn")
               end,
+            },
+            -- This component tracks LspProgress per client. Reading
+            -- vim.lsp.status() on redraw would consume pending messages.
+            {
+              "lsp_status",
+              icon = "",
+              symbols = {
+                spinner = settings.get("ui.reduced_motion", false) and { "." }
+                  or not icons.enabled and { "-", "\\", "|", "/" }
+                  or nil,
+                done = icons.enabled and "✓" or "done",
+              },
             },
             "encoding",
             "fileformat",
@@ -515,69 +525,5 @@ return {
         highlights = bufferline_highlights,
       }
     end,
-  },
-
-  -- -------------------------------------------------------------------------
-  -- incline — small floating filename in the top-right of each window.
-  -- Makes split layouts much more navigable.
-  -- -------------------------------------------------------------------------
-  {
-    "b0o/incline.nvim",
-    event = { "BufReadPre", "BufNewFile" }, -- BufNewFile: `:e newfile` gets a label too
-    dependencies = { "nvim-tree/nvim-web-devicons" },
-    config = function()
-      local devicons = icons.enabled and require("nvim-web-devicons") or nil
-      require("incline").setup({
-        window = {
-          padding = 0,
-          margin = { horizontal = 0 },
-        },
-        -- Per-window header content. Called every redraw, so keep it
-        -- cheap: no syscalls, no plugin requires. We show the filetype's
-        -- devicon (with its language-specific color), the filename, and
-        -- a bullet in the error colour for unsaved changes.
-        render = function(props)
-          -- Diffview already labels each side. An extra floating window
-          -- also keeps an obsolete review tab alive during session replay.
-          if vim.wo[props.win].diff and vim.wo[props.win].winbar ~= "" then return end
-          local filename = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(props.buf), ":t")
-          if filename == "" then filename = "[No Name]" end
-          local ft_icon, ft_color
-          if devicons then
-            ft_icon, ft_color = devicons.get_icon_color(filename)
-          end
-          local modified = vim.api.nvim_get_option_value("modified", { buf = props.buf })
-          return {
-            ft_icon and { " ", ft_icon, " ", guifg = ft_color } or "",
-            " ",
-            { filename, gui = modified and "bold,italic" or "bold" },
-            modified and { icons.enabled and " ●" or " *", group = "DiagnosticError" } or "",
-            " ",
-          }
-        end,
-      })
-    end,
-  },
-
-  -- -------------------------------------------------------------------------
-  -- fidget — tiny LSP progress spinner in the corner ("indexing…",
-  -- "rust-analyzer: building"). Invisible when nothing's happening,
-  -- essential when something is — without it, you can't tell whether
-  -- rust-analyzer is thinking or has hung.
-  -- -------------------------------------------------------------------------
-  {
-    "j-hui/fidget.nvim",
-    event = "LspAttach",
-    opts = {
-      progress = {
-        display = {
-          done_icon = icons.enabled and "✓" or "done",
-          progress_icon = settings.get("ui.reduced_motion", false) and "." or nil,
-        },
-      },
-      notification = {
-        window = { winblend = 0 },
-      },
-    },
   },
 }

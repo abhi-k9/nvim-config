@@ -59,7 +59,6 @@ return {
         lsp_trouble = true,
         dap = true,
         dap_ui = true,
-        fidget = true,
         flash = true,
         fzf = true,
         ufo = true,

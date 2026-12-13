@@ -67,7 +67,7 @@ run after project settings have been applied and report warnings in `:messages`.
 Use plugin `opts` and `config` overrides for layout, appearance, keymaps, and
 plugin-specific settings; there is no second plugin configuration framework.
 To disable a plugin, use a normal spec such as
-`{ "b0o/incline.nvim", enabled = false }`.
+`{ "folke/todo-comments.nvim", enabled = false }`.
 
 ## Project context and trust
 

@@ -81,7 +81,11 @@ describe("portable UI policies", function()
     assert.is_false(snacks.opts().scroll.enabled)
     assert.is_nil(snacks.event)
     local ui = dofile("lua/plugins/ui.lua")
-    assert.are.equal(".", plugin(ui, "j-hui/fidget.nvim").opts.progress.display.progress_icon)
+    local x = plugin(ui, "nvim-lualine/lualine.nvim").opts().sections.lualine_x
+    local status = vim.iter(x):find(function(item)
+      return item[1] == "lsp_status"
+    end)
+    assert.same({ "." }, status.symbols.spinner)
   end)
 
   it(
@@ -101,6 +105,54 @@ describe("portable UI policies", function()
       assert.same(before, scope.snapshot())
     end
   )
+
+  it("labels file splits without claiming floats, panels or a custom winbar", function()
+    local api = vim.api
+    local buf = api.nvim_create_buf(true, false)
+    local panel = api.nvim_create_buf(false, true)
+    local path = vim.fn.tempname() .. " [100%].txt"
+    api.nvim_buf_set_name(buf, path)
+    vim.cmd("tabnew")
+    local ok, err = pcall(function()
+      api.nvim_win_set_buf(0, buf)
+      local win = api.nvim_get_current_win()
+      local function label()
+        return vim.trim(api.nvim_eval_statusline(vim.wo[win].winbar, {
+          winid = win,
+          use_winbar = true,
+          maxwidth = 80,
+        }).str)
+      end
+      assert.equals(vim.fn.fnamemodify(path, ":t"), label())
+      vim.cmd("vsplit")
+      assert.equals(vim.wo[win].winbar, vim.wo.winbar)
+      api.nvim_buf_set_lines(buf, 0, -1, false, { "draft" })
+      assert.equals(vim.fn.fnamemodify(path, ":t") .. " [+]", label())
+      local float = api.nvim_open_win(buf, false, {
+        relative = "editor",
+        row = 1,
+        col = 1,
+        height = 4,
+        width = 20,
+      })
+      assert.equals("", vim.wo[float].winbar)
+      api.nvim_win_close(float, true)
+      -- Window-local options follow each buffer within the split.
+      vim.wo[0][0].winbar = "Review controls"
+      api.nvim_win_set_buf(0, panel)
+      assert.equals("", vim.wo.winbar)
+      api.nvim_win_set_buf(0, buf)
+      assert.equals("Review controls", vim.wo.winbar)
+      settings.configure({ ui = { winbar = false } })
+      api.nvim_set_current_win(win)
+      assert.equals("", vim.wo.winbar)
+    end)
+    vim.cmd("tabclose!")
+    for _, b in ipairs({ panel, buf }) do
+      if api.nvim_buf_is_valid(b) then api.nvim_buf_delete(b, { force = true }) end
+    end
+    assert.is_true(ok, tostring(err))
+  end)
 
   it("allows global buffers without enabling the tab ownership plugin", function()
     settings.configure({ sessions = { global_buffers = true } })
@@ -131,7 +183,7 @@ local installer = package.loaded["mason-tool-installer"]
 if installer then installer.setup({ run_on_start = false }) end
 vim.api.nvim_exec_autocmds("User", { pattern = "VeryLazy" })
 local loader = require("lazy.core.loader")
-for _, name in ipairs({ "lualine.nvim", "bufferline.nvim", "incline.nvim", "fidget.nvim", "which-key.nvim", "render-markdown.nvim" }) do
+for _, name in ipairs({ "lualine.nvim", "bufferline.nvim", "which-key.nvim", "render-markdown.nvim" }) do
   loader.load(name, { cmd = "portable UI profile" })
 end
 vim.wait(200, function() return false end, 20)
@@ -141,6 +193,27 @@ assert(not package.loaded["scope"], "global buffers loaded scope.nvim")
 assert(vim.fn.maparg("<leader>bo", "n") == "", "global buffers registered the Scope overview")
 assert(not package.loaded["snacks.scroll"], "reduced motion loaded Snacks scroll")
 assert(require("config.icons").diagnostics.error == "E ", "shared icons are not ASCII")
+-- Drive Lualine's actual event handler and statusline without installing a server.
+local clients = vim.lsp.get_clients
+vim.lsp.get_clients = function(opts)
+  if opts and opts.bufnr == vim.api.nvim_get_current_buf() then
+    return { { id = 42, name = "fixture" } }
+  end
+  return clients(opts)
+end
+local function progress(kind, token, expected)
+  vim.api.nvim_exec_autocmds("LspProgress", {
+    pattern = kind,
+    data = { client_id = 42, params = { token = token, value = { kind = kind } } },
+  })
+  local line = require("lualine").statusline(true)
+  assert(line:find("fixture " .. expected, 1, true), line)
+end
+progress("begin", 1, ".")
+progress("begin", 2, ".")
+progress("end", 1, ".")
+progress("end", 2, "done")
+vim.lsp.get_clients = clients
 assert(#errors == 0, table.concat(errors, "\n"))
 io.stdout:write("portable UI profile passed\n")
 ]=]):format(checkout, local_file, checkout .. "/init.lua")

@@ -6,6 +6,20 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Native editing and window labels
+
+### Changed
+
+- Neovim handles comments and snippet expansion. Blink still offers
+  friendly-snippets and Neogen uses the same Tab and Shift-Tab jumps.
+  Users with LuaSnip-specific overrides can follow the
+  [migration notes](docs/configuration/editing-ui-configuration.md#comments-and-snippets).
+- Each file split shows the filename and modified flag in a native window
+  bar. Set `ui.winbar = false` to reclaim the row. LSP progress appears
+  beside the server name in Lualine.
+- Removed nvim-ts-context-commentstring, LuaSnip, Incline and Fidget.
+  The 48 remaining plugin revisions are unchanged.
+
 ## 2026-12-13 — Project switches and offline release checks
 
 ### Fixed

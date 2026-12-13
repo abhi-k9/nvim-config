@@ -1,7 +1,6 @@
 -- lua/config/autocmds/glue.lua
 --
--- Small plugin glue: filetype after session restore, LuaSnip session
--- cleanup.
+-- Restore missing filetypes after loading a session.
 
 local augroup = require("config.util").augroup
 
@@ -31,32 +30,5 @@ vim.api.nvim_create_autocmd("SessionLoadPost", {
         end
       end
     end)
-  end,
-})
-
--- ---------------------------------------------------------------------------
--- Unlink a lingering LuaSnip session when you leave it.
--- ---------------------------------------------------------------------------
--- Backstop for the same problem region_check_events handles in completion.lua:
--- LuaSnip can keep a snippet "active" (jumpable) after you've stepped out of
--- it. Because blink's default <Tab> is { 'snippet_forward', 'fallback' }, a
--- still-active session makes <Tab> jump back into the old snippet (frequently
--- a few lines UP) instead of indenting. This fires when you leave insert mode
--- (i -> n) or exit select mode (s -> n) without an active jump, and clears the
--- stale session so the next <Tab> indents normally. (LuaSnip's documented
--- snippet for this exact issue.) package.loaded, not require(): a mode
--- change must never be what loads LuaSnip.
-vim.api.nvim_create_autocmd("ModeChanged", {
-  group = augroup("luasnip_unlink_on_leave"),
-  pattern = { "s:n", "i:*" },
-  callback = function()
-    local ls = package.loaded.luasnip
-    if
-      ls
-      and ls.session.current_nodes[vim.api.nvim_get_current_buf()]
-      and not ls.session.jump_active
-    then
-      ls.unlink_current()
-    end
   end,
 })

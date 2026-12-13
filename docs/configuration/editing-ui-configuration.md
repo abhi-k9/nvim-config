@@ -74,6 +74,19 @@ Virtual paths are left to their providers: URI schemes such as `oil://`,
 `git+ssh://` and `provider-name://` do not create local directories. Windows drive
 paths continue to use normal directory creation.
 
+### Comments and snippets
+
+Use `gcc` on a line or `gc` with a motion or Visual selection. Neovim reads
+Tree-sitter query metadata and injected languages where available. For example,
+a Lua code block in Markdown uses `--` with both parsers active. Otherwise
+check the buffer default with `:setlocal commentstring?`.
+
+Blink offers friendly-snippets alongside language-server completions. Accept
+with Ctrl-y, then use Tab and Shift-Tab to move between placeholders. Neogen
+uses the same native jumps for `<leader>cd`. Escape ends the snippet session.
+See `:help vim.snippet` for the native API. If you use custom LuaSnip snippets
+or mappings, migrate those overrides or configure that engine separately.
+
 ## Themes, fonts and motion
 
 `ui.colorscheme` defaults to `"catppuccin"`. The Catppuccin variants, such as
@@ -84,15 +97,23 @@ its existing `theme = "auto"`. Other themes should be added and activated with a
 normal Lazy spec in `plugins`; `ui.colorscheme` does not install a theme plugin.
 
 `ui.icons` defaults to `true`. Set it to `false` for an ordinary terminal font:
-shared diagnostic, Git and fold indicators use ASCII, the owned statusline,
-bufferline and incline consumers omit file icons, and which-key uses text key
+shared diagnostic, Git and fold indicators use ASCII, the statusline and
+Bufferline omit file icons, and which-key uses text key
 labels. Markdown retains code/table rendering with plain heading markers and
 raw checkbox/link/quote text. Ordinary Unicode borders and third-party UI text
 can still appear. The devicons plugin may remain installed as a dependency;
 font portability does not require removing shared dependencies.
 
+Each named file split uses one row for Neovim's `winbar`. It shows the filename
+and `[+]` for unsaved changes. To reclaim the row, set `ui.winbar = false`
+in your local settings. Diffview labels and debugger controls keep their own bars.
+
+The statusline shows language servers attached to the current buffer. A spinner
+beside a server name means work is in progress. A check mark or `done` means
+the server finished reporting work.
+
 `ui.reduced_motion` defaults to `false`. When true, Snacks scrolling is
-disabled, Fidget uses a static progress marker and the
+disabled, the statusline uses a static dot for LSP progress and the
 configured half-page navigation uses native centered scrolling. Disabling
 `mappings.navigation` also disables Snacks scrolling and the centered half-page maps.
 
@@ -231,7 +252,8 @@ file; Windows may refuse the rename while a writer has it open.
 `tests/editing_policy_spec.lua` exercises false/empty/predicate policies,
 background-buffer writes, EditorConfig and safety guards, comment continuation,
 preservation of independent prose mappings, and filesystem versus virtual write
-destinations. `tests/retention_policy_spec.lua`
+destinations. `tests/native_snippets_spec.lua` checks first-use expansion,
+Escape and Doxygen tab stops. `tests/retention_policy_spec.lua`
 uses disposable files for disabled/custom retention. `tests/ui_policy_spec.lua`
 also starts the full configuration with a real override file, a stock scheme,
 no icons, reduced motion and global buffers, then loads the deferred UI plugins.
@@ -242,6 +264,5 @@ The underlying contracts are documented in Neovim's
 [`viewdir`](https://neovim.io/doc/user/options.html#'viewdir') and
 [`nvim_buf_call`](https://neovim.io/doc/user/api.html#nvim_buf_call()) references,
 and the [lualine](https://github.com/nvim-lualine/lualine.nvim),
-[bufferline](https://github.com/abhi-k9/bufferline.nvim),
-[which-key](https://github.com/abhi-k9/which-key.nvim) and
-[Fidget](https://github.com/j-hui/fidget.nvim) configuration documentation.
+[bufferline](https://github.com/abhi-k9/bufferline.nvim) and
+[which-key](https://github.com/abhi-k9/which-key.nvim) configuration documentation.
