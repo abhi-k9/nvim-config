@@ -118,7 +118,9 @@ paths. Look for `[+]` on modified files and `[-]` on read-only files.
 
 LSP progress follows the servers attached to the current buffer. A spinner
 beside a server name means work is in progress. A check mark or `done` means
-the server finished reporting work.
+the server finished reporting work. Switching colorschemes during active
+work can reset these indicators. A server may still be busy even when its
+spinner disappears. See the [reproduction notes](../development/testing.md#checking-lualine-progress-after-a-theme-change).
 
 `ui.reduced_motion` defaults to `false`. When true, Snacks scrolling is
 disabled, the statusline uses a static dot for LSP progress and the
