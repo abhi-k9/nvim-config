@@ -57,8 +57,12 @@ return {
       { "<leader>th", toggle("horizontal"), desc = "Horizontal terminal" },
       { "<leader>tv", toggle("vertical"),   desc = "Vertical terminal" },
       { "<leader>tg", function()                                  -- lazygit in a float
-          local key = Settings.get("terminal.lazygit_per_project", false)
-              and Settings.project_root() or "session"
+          -- A linked worktree review has its own tab cwd but shares the
+          -- editor's global project. Respect the session-wide default.
+          local key = "session"
+          if Settings.get("terminal.lazygit_per_project", false) then
+            key = vim.t.git_review and vim.t.git_review.root or Settings.project_root()
+          end
           local lazygit_term = lazygit_terms[key]
           -- A manual :bwipeout can remove the job before its exit callback.
           -- Recheck ownership so a later mapping cannot revive a stale handle.

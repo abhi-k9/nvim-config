@@ -26,6 +26,8 @@
 :TermManage!            Include hidden helpers such as LazyGit.
 :3TermHide / :3TermFocus Hide shell 3 or return to it without restarting.
 
+:ConfigHelp git          Review staged changes, branches and conflicts.
+:ConfigHelp diffview.txt Load Diffview+ and open its native help.
 :ConfigHelp dap-adapter  Load the debugger and open its native help.
 :verbose nmap <leader>lh Check which Normal mapping is active in this file.
 :verbose xmap <leader>cf Check the Visual mapping for formatting.

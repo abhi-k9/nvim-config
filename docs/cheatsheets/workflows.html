@@ -147,6 +147,10 @@
     <tr><td><span class="step">3</span><kbd class="red">&lt;leader&gt;gs</kbd></td><td>Stage it (or <kbd class="red">&lt;leader&gt;gr</kbd> to reset)</td></tr>
     <tr class="divider"><td colspan="2">See all changes</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gd</kbd></td><td>Toggle diffview: working tree vs the index (unstaged changes)</td></tr>
+    <tr><td><kbd class="red">&lt;leader&gt;gi</kbd></td><td>Check staged changes before committing</td></tr>
+    <tr><td><kbd class="red">&lt;leader&gt;gf</kbd></td><td>Compare this file with a chosen revision</td></tr>
+    <tr><td><kbd class="red">&lt;leader&gt;gm</kbd></td><td>Enter the base branch to review committed changes</td></tr>
+    <tr><td><kbd class="red">&lt;leader&gt;gw</kbd></td><td>Choose a worktree with j / k and Enter. Verify the path with <code>:pwd</code>.</td></tr>
     <tr><td colspan="2" class="note"><code>:DiffviewOpen HEAD</code> includes the staged changes too. Use <kbd class="red">]c</kbd>/<kbd class="red">[c</kbd> to walk diffs, <kbd class="red">do</kbd>/<kbd class="red">dp</kbd> to "obtain"/"put".
       In the file panel, <kbd class="red">w</kbd> marks a file reviewed and <kbd class="red">H</kbd> hides the reviewed ones.</td></tr>
     <tr class="divider"><td colspan="2">Who wrote this?</td></tr>
@@ -157,9 +161,9 @@
     <tr class="divider"><td colspan="2">Resolve merge conflicts</td></tr>
     <tr><td><span class="step">1</span><code>git merge ...</code></td><td>If Git reports conflicts, review them below</td></tr>
     <tr><td><span class="step">2</span><kbd class="red">&lt;leader&gt;gd</kbd></td><td>diffview opens; conflicted files listed</td></tr>
-    <tr><td><span class="step">3</span></td><td>Open a conflicted file → OURS | THEIRS side by side, above the result you edit (no BASE pane)</td></tr>
+    <tr><td><span class="step">3</span></td><td>Open a conflicted file → OURS | THEIRS side by side, above the result you edit (cycle with <kbd>g&lt;C-x&gt;</kbd> to see BASE, then <kbd>1do</kbd> in LOCAL obtains a BASE hunk)</td></tr>
     <tr><td><span class="step">4</span></td><td>Walk conflict regions with <kbd class="red">]x</kbd>/<kbd class="red">[x</kbd></td></tr>
-    <tr><td><span class="step">5</span></td><td>Pick a side per region with diffview's defaults: <kbd class="red">&lt;leader&gt;co</kbd> ours · <kbd class="red">&lt;leader&gt;ct</kbd> theirs · <kbd class="red">&lt;leader&gt;cb</kbd> base · <kbd class="red">&lt;leader&gt;ca</kbd> all · <kbd class="red">dx</kbd> none <span class="note">capital letters (<kbd>&lt;leader&gt;cO</kbd> … <kbd>dX</kbd>) do the whole file; <kbd>&lt;leader&gt;cso</kbd>/<kbd>&lt;leader&gt;cst</kbd>/<kbd>&lt;leader&gt;csb</kbd> replace the whole result with one side</span></td></tr>
+    <tr><td><span class="step">5</span></td><td>Pick a side per region with diffview's defaults: <kbd class="red">&lt;leader&gt;co</kbd> ours · <kbd class="red">&lt;leader&gt;ct</kbd> theirs · <kbd class="red">&lt;leader&gt;cb</kbd> BASE guidance · <kbd class="red">&lt;leader&gt;ca</kbd> all · <kbd class="red">dx</kbd> none <span class="note">capital letters affect all conflicts except cB, which explains BASE; <kbd>&lt;leader&gt;cso</kbd>/<kbd>&lt;leader&gt;cst</kbd>/<kbd>&lt;leader&gt;csb</kbd> replace the whole result with one side</span></td></tr>
     <tr><td><span class="step">6</span></td><td>Save the file. Then either <code>git add</code> in a terminal or use lazygit (<kbd class="red">&lt;leader&gt;tg</kbd>) to mark resolved &amp; commit.</td></tr>
   </table>
 </div>

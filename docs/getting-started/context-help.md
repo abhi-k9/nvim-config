@@ -49,7 +49,7 @@ also invokes native completion.
 `<leader>h` / `:ConfigHelp [topic]` reads the existing Markdown guides in a
 read-only floating window. With no topic, choose from a menu; Tab completion
 also supports direct commands. Topics are `quickstart`, `navigation`, `buffers`,
-`workspace`, `debugging`, `keymaps`, `help`, `tools`, `images`, `install`, `offline`, `migration` and `customization`.
+`workspace`, `debugging`, `git`, `keymaps`, `help`, `tools`, `images`, `install`, `offline`, `migration` and `customization`.
 `/` searches the document, `b` returns to topics, and `q` / Esc closes the reader.
 Short reports expand to fit wrapped lines. Use `Ctrl-d` / `Ctrl-u` to scroll
 when the text exceeds the window height.
@@ -93,7 +93,7 @@ tab or attempt to open a deleted buffer.
 | fzf-lua pickers, including Scoper searches | Native F1 help; previews retain their own function keys. | F1 toggles help; Esc closes the picker. |
 | Neo-tree files, buffers and Git-status views | F1, `g?` or `?`; native help reflects the source. `<leader>be` switches buffers/files. | Esc cancels help. Pressing an action key in help runs that tree action. `<leader>e` toggles the tree. |
 | Trouble diagnostics, TODO and quickfix lists | F1, `g?` or `?`. | Native help shows close keys; `q` in the main list closes that list. |
-| Diffview diffs, merge layouts, file/history panels, history options and worktree overview | F1 or `g?` opens native help for that context. Existing help hints remain enabled. | `q` / Esc closes help; `<leader>gD` closes Diffview. |
+| Diffview+ diffs, conflicts, history, options and worktrees | F1 or `g?` opens native help. `:ConfigHelp git` opens the [review guide](../workflows/git-review.md). Other tags include `diffview.txt`, `diffview-commands`, `diffview-conflict-versions` and `gitsigns`. | `q` / Esc closes help. `<leader>gD` returns from a review, as does `q` in the file, history or worktree list. |
 | Atone undo tree and diff pane (`<leader>u`) | F1, `g?` or `?` opens the native action reference. | `q` / Esc / Ctrl-c closes help only. In the tree, `q` / Ctrl-c closes Atone panes; Esc retains its native action. Enter **reverts file contents** to the selected undo node. |
 | Buffer action menu (`<leader>bm`) | Each action has a name; the footer advertises close keys. | `q` / Esc closes the menu; Enter or a numbered action performs the selected operation. |
 | Debug launch details (`<leader>dI`) | Read program/cwd, adapter command status and provider; `/` searches. | `q` / Esc closes the report; no session starts. |

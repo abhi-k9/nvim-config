@@ -60,7 +60,9 @@ seems to be using a different root. [Directory scopes](../configuration/search-s
 - **Compare undo states** — Open `<leader>u`, highlight the first state and
   press `=`. Move to the second state to preview the diff. Enter restores it.
 - **Git** — `]h` / `[h` visit hunks. `<leader>gp` previews a hunk and
-  `<leader>gs` stages it. `<leader>tg` opens LazyGit when installed.
+  `<leader>gs` toggles staging. Use `<leader>gd` for the working tree,
+  `<leader>gi` for staged changes and `<leader>tg` for LazyGit. See
+  [Git reviews and conflicts](../workflows/git-review.md) or `:ConfigHelp git`.
 
 ## Build and debug
 

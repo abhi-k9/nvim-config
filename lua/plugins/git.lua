@@ -6,9 +6,23 @@
 
 local icons = require("config.icons")
 
+local function close_review()
+  require("config.git_review").close()
+end
+
+-- With Git's ordinary two-sided markers, "choose base" replaces the
+-- region with zero lines. Keep inspection separate from a hunk edit.
+local function base_help()
+  vim.notify(
+    "BASE can be absent from conflict markers. Cycle layouts with g<C-x> to inspect BASE. "
+      .. "In the four-pane result, 1do obtains the BASE hunk.",
+    vim.log.levels.WARN
+  )
+end
+
 -- Reuse each native context's actual help action, including layout-specific
 -- merge keys. Do not emulate g? (it could be rebound) or copy a manual.
-local function diffview_help_keys()
+local function review_keys()
   local keys = {}
   for group, mappings in pairs(require("diffview.config").defaults.keymaps) do
     if type(mappings) == "table" then
@@ -22,41 +36,24 @@ local function diffview_help_keys()
       end
     end
   end
+  local toggle = require("diffview.actions").toggle_files
+  for _, group in ipairs({ "view", "file_panel", "file_history_panel" }) do
+    keys[group] = keys[group] or {}
+    -- Free the buffer prefix even in panels with nowait mappings.
+    table.insert(keys[group], { "n", "<leader>b", false })
+    table.insert(keys[group], { "n", "<leader>gt", toggle, { desc = "Toggle review panel" } })
+  end
+  for _, group in ipairs({ "file_panel", "file_history_panel", "worktree_overview" }) do
+    table.insert(keys[group], { "n", "q", close_review, { desc = "Close review and return" } })
+  end
+  for _, group in ipairs({ "diff1", "diff3", "diff4", "file_panel" }) do
+    local help = { desc = "How to inspect BASE safely" }
+    if group ~= "file_panel" then
+      table.insert(keys[group], { "n", "<leader>cb", base_help, help })
+    end
+    table.insert(keys[group], { "n", "<leader>cB", base_help, help })
+  end
   return keys
-end
-
-local function current_file_history(pin_local, selection)
-  local name = vim.api.nvim_buf_get_name(0)
-  if not require("config.util").is_file_buffer(0) or name:match("^%a[%w+.-]+://") then
-    vim.notify("Current-file history requires an ordinary named file buffer", vim.log.levels.WARN)
-    return
-  end
-  -- Diffview's adapters accept pathspecs and normalize separators. There is
-  -- no backend-independent literal-path mode; do not silently show another
-  -- file's history. Raw commands and repository history keep their full API.
-  local path = vim.fn.has("win32") == 1 and name:gsub("\\", "/") or name
-  if
-    path:find("[%*%?%[]")
-    or path:find("/:", 1, true)
-    or path:match("^:")
-    or (vim.fn.has("win32") == 0 and path:find("\\", 1, true))
-  then
-    vim.notify(
-      "Current-file Diffview history cannot preserve this filename literally. "
-        .. "Use repository history (<leader>gH) to select the file explicitly.",
-      vim.log.levels.WARN
-    )
-    return
-  end
-  local command = { cmd = "DiffviewFileHistory", args = {} }
-  if selection then
-    local first, last = vim.fn.line("v"), vim.fn.line(".")
-    command.range = { math.min(first, last), math.max(first, last) }
-    vim.cmd.normal({ "\27", bang = true })
-  else
-    command.args = pin_local and { "--pin-local", "%" } or { "%" }
-  end
-  vim.api.nvim_cmd(command, {})
 end
 
 -- Gitsigns clears its status and emits GitSignsUpdate on detach. Release
@@ -169,6 +166,7 @@ return {
       "DiffviewToggle",
       "DiffviewClose",
       "DiffviewToggleFiles",
+      "DiffviewToggleRibbons",
       "DiffviewFocusFiles",
       "DiffviewFileHistory",
       "DiffviewRefresh",
@@ -178,24 +176,51 @@ return {
       "DiffviewWorktreeOverview",
       "DiffviewLog",
     },
+    init = function()
+      -- Cancellation, invalid inputs and closing outside a view should
+      -- leave Diffview unloaded. Its Lua API triggers Lazy on success.
+      vim.keymap.set("n", "<leader>gf", function()
+        require("config.git_review").compare(true)
+      end, { desc = "Compare file with revision" })
+      vim.keymap.set("n", "<leader>gm", function()
+        require("config.git_review").compare(false)
+      end, { desc = "Review HEAD from merge base" })
+      vim.keymap.set("n", "<leader>gi", function()
+        require("config.git_review").staged()
+      end, { desc = "Review staged vs HEAD" })
+      vim.keymap.set("n", "<leader>gw", function()
+        -- The overview's bare-repo fallback spawns Git even when adapter
+        -- discovery has already found that the executable is missing.
+        if vim.fn.executable("git") == 0 then
+          vim.notify("Git is not on PATH", vim.log.levels.WARN)
+          return
+        end
+        vim.cmd.DiffviewWorktreeOverview()
+      end, { desc = "Git worktrees overview" })
+      vim.keymap.set("n", "<leader>gD", close_review, { desc = "Close review and return" })
+    end,
     keys = {
       -- stylua: ignore start
-      { "<leader>gd", "<cmd>DiffviewToggle<cr>",                   desc = "Diffview: toggle" },
-      { "<leader>gD", "<cmd>DiffviewClose<cr>",                    desc = "Diffview: close" },
-      { "<leader>gh", function() current_file_history(false, false) end, desc = "File history (current file)" },
-      { "<leader>gh", function() current_file_history(false, true) end, mode = "x", desc = "File history (selected lines)" },
+      { "<leader>gd", function() require("config.git_review").toggle() end, desc = "Toggle working tree diff" },
+      { "<leader>gh", function() require("config.git_review").history(false, false) end, desc = "File history (current file)" },
+      { "<leader>gh", function() require("config.git_review").history(false, true) end, mode = "x", desc = "File history (selected lines)" },
       { "<leader>gH", "<cmd>DiffviewFileHistory<cr>",              desc = "File history (repo)" },
-      { "<leader>gl", function() current_file_history(true, false) end, desc = "File history vs working copy" },
-      { "<leader>gw", "<cmd>DiffviewWorktreeOverview<cr>",         desc = "Git worktrees overview" },
+      { "<leader>gl", function() require("config.git_review").history(true, false) end, desc = "File history vs working copy" },
       -- stylua: ignore end
     },
     opts = function()
+      local review = require("config.git_review")
       return {
-        keymaps = diffview_help_keys(),
+        keymaps = review_keys(),
+        hooks = { view_opened = review.opened, worktree_overview_refreshed = review.worktrees },
+        large_file_threshold = 20000,
         enhanced_diff_hl = true, -- punchier highlighting for +/- lines
         view = {
+          winfixbuf = true,
+          default = { winbar_info = true },
+          file_history = { winbar_info = true },
           -- Three-pane merge view: OURS and THEIRS above the editable result.
-          -- BASE is available to conflict actions without a separate BASE pane.
+          -- Cycle once to diff4_mixed to see the actual BASE pane.
           merge_tool = {
             layout = "diff3_mixed",
             disable_diagnostics = true, -- LSP errors mid-conflict are noise
@@ -203,7 +228,23 @@ return {
         },
         file_panel = {
           listing_style = "tree", -- "list" is flatter; tree is easier to scan
-          win_config = { width = 35 },
+          mark_placement = "sign_column",
+          win_config = function()
+            if vim.o.columns < 100 then
+              return { position = "bottom", height = math.max(4, math.floor(vim.o.lines / 4)) }
+            end
+            return { position = "left", width = math.min(48, math.floor(vim.o.columns / 4)) }
+          end,
+        },
+        file_history_panel = {
+          -- Avoid an unbounded git rev-list --remotes to colour subjects.
+          subject_highlight = "plain",
+          win_config = function()
+            return {
+              position = "bottom",
+              height = math.max(4, math.min(16, math.floor(vim.o.lines / 3))),
+            }
+          end,
         },
       }
     end,

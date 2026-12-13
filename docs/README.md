@@ -8,6 +8,7 @@ read guides in the editor.
 
 - [First editing session](getting-started/quick-start.md#first-session) and [everyday workflows](getting-started/quick-start.md)
 - [Prerequisites and platform recipes](getting-started/setup-reference.md) and [working with missing tools](getting-started/limited-environments.md)
+- [Git reviews, worktrees and merge conflicts](workflows/git-review.md)
 - [Coming from Visual Studio](getting-started/visual-studio-migration.md)
 - [Finding help inside a picker, panel or terminal](getting-started/context-help.md)
 

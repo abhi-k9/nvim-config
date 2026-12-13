@@ -26,6 +26,7 @@ local topics = {
     "Launch configurations and debugging",
     "configuration/debug-terminal-configuration.md",
   },
+  { "git", "Git reviews and conflicts", "workflows/git-review.md" },
   { "keymaps", "Keymaps by mode and context" },
   { "help", "Help inside each feature", "getting-started/context-help.md" },
   { "tools", "Missing tools and limited systems", "getting-started/limited-environments.md" },
@@ -44,6 +45,10 @@ local topics = {
 -- Use the same tags as native help, but load only the requested provider.
 -- The allowlist keeps documentation text out of executable Ex commands.
 local help_plugins = {
+  ["diffview.txt"] = "diffview-plus.nvim",
+  ["diffview-commands"] = "diffview-plus.nvim",
+  ["diffview-conflict-versions"] = "diffview-plus.nvim",
+  ["gitsigns"] = "gitsigns.nvim",
   ["MiniAlign-modifiers-builtin"] = "mini.align",
   ["flash.nvim.txt"] = "flash.nvim",
   ["blink-cmp.txt"] = "blink.cmp",

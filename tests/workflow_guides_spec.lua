@@ -44,6 +44,10 @@ describe("in-editor workflow references", function()
       ["blink-cmp.txt"] = "blink-cmp.txt",
       ["flash.nvim.txt"] = "flash.nvim.txt",
       ["ufo.txt"] = "ufo.txt",
+      ["diffview.txt"] = "diffview.txt",
+      ["diffview-commands"] = "diffview.txt",
+      ["diffview-conflict-versions"] = "diffview.txt",
+      ["gitsigns"] = "gitsigns.txt",
       ["dap-adapter"] = "dap.txt",
       ["dap-providers"] = "dap.txt",
       ["dap-terminal"] = "dap.txt",
@@ -58,6 +62,7 @@ describe("in-editor workflow references", function()
   end)
   it("opens the intended sections and provides native topic selection and completion", function()
     for name, heading in pairs({
+      git = "# Review Git changes and resolve conflicts",
       navigation = "## Find files, text and symbols",
       buffers = "## Keep a useful layout and resume work",
       workspace = "## Changing directories after startup",

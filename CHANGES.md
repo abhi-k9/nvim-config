@@ -30,6 +30,32 @@ that a later change undid is marked *(Reverted in …)* where it appears.
 - Updated the terminal guide, keymap search, printable shortcuts, workflows
   and native test instructions.
 
+## 2026-12-13 — Git review and conflict safety
+
+### Changed
+
+- Review staged changes with `<leader>gi`, compare a file with a revision
+  using `<leader>gf` and review HEAD from a merge base with `<leader>gm`.
+  Revision lookups are asynchronous and ignore stale replies.
+- `<leader>gt` toggles the review panel, freeing the buffer prefix.
+  Narrow displays use a bottom panel. History omits the remote reachability
+  scan for subject colours, and large revision panes limit highlighting.
+- Git review tabs use their worktree directory. Per-project LazyGit handles
+  follow that worktree. The default remains one process per session.
+
+### Fixed
+
+- Review close keys respect unsaved index edits and return to the original
+  split when possible. Git file history handles literal bracketed paths.
+- `<leader>cb` and `<leader>cB` explain BASE inspection to prevent accidental
+  deletion when markers lack a common ancestor. The overview warns about
+  worktree names that can expand to another path.
+
+### Docs
+
+- Open `:ConfigHelp git` for [Git reviews and conflict resolution](docs/workflows/git-review.md).
+  Native plugin help and printable shortcuts cover review actions.
+
 ## 2026-12-13 — Scoper workspace and build selection
 
 ### Changed

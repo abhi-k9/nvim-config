@@ -39,6 +39,7 @@ describe("terminal policy", function()
 
   after_each(function()
     Settings.reset()
+    vim.t.git_review = nil
     Settings.project_root = old_root
     vim.o.shell = previous_shell
     package.loaded["toggleterm.terminal"], vim.fn.executable = old_terminal, old_executable
@@ -133,6 +134,22 @@ describe("terminal policy", function()
     terms[1].on_exit()
     lazygit()
     assert.equals(3, #terms)
+  end)
+
+  it("separates linked Git review tabs only under the per-project policy", function()
+    lazygit()
+    vim.t.git_review = { root = "/linked tree" }
+    lazygit()
+    assert.equals(1, #terms)
+    Settings.configure({ terminal = { lazygit_per_project = true } })
+    lazygit()
+    vim.t.git_review = nil
+    lazygit()
+    vim.t.git_review = { root = "/linked tree" }
+    lazygit()
+    assert.equals(3, #terms)
+    assert.equals(2, terms[2].toggles)
+    assert.equals(".", terms[2].dir)
   end)
 
   it("does not let a stale exit callback evict a replacement LazyGit process", function()

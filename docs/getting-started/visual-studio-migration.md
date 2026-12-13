@@ -474,7 +474,9 @@ Visual Studio.
 
 For a small change, use `]h` / `[h` to visit hunks, `<leader>gp` to preview and
 `<leader>gs` to stage/toggle a hunk. `<leader>gd` opens Diffview; `<leader>gD`
-closes it. `<leader>gh` shows current-file history, `<leader>gH` repository history,
+returns to your split. Use `<leader>gi` for staged changes, `<leader>gf` for a
+file against a revision and `<leader>gm` for a [branch review](../workflows/git-review.md).
+`<leader>gh` shows current-file history, `<leader>gH` repository history,
 and `<leader>tg` opens lazygit when that executable is installed. Gitsigns reset
 actions discard working-tree changes; review before using `<leader>gr` or
 `<leader>gR`. Committing and pushing remain explicit Git/lazygit actions.

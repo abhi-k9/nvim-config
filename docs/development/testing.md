@@ -58,6 +58,15 @@ spec pins alongside the lockfile using the
 | Debugger panels | DAP UI manages its controls. `lua/plugins/dap.lua` decides when sessions share or release the panels. `lua/config/dap_ui_layout.lua` preserves fixed editor-column widths around layout changes. | `tests/dap_ui_lifecycle_spec.lua`, `tests/dap_sidebar_width_spec.lua` |
 | Breakpoint mappings | The host collects the condition, hit count or log message. The persistence fork saves changes and handles conflicts. Exercise cancellation as well as a save and reload. | `tests/breakpoint_lifecycle_spec.lua` |
 
+For Git reviews, run `tests/git_review_spec.lua` with the host runner below.
+It creates its own commits, conflicts and linked worktree. The Linux and
+Windows CI jobs also run the path fixture against the exact Diffview+ pin.
+To repeat it with your locked plugin checkout, run
+
+```bash
+nvim --headless --noplugin -u NONE -i NONE -l tests/fixtures/git_review_paths.lua /path/to/diffview-plus.nvim
+```
+
 Run a single host regression from the repository root. This command exercises the width guard.
 
 ```sh
