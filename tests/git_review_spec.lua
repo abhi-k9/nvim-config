@@ -131,6 +131,11 @@ describe("Diffview+ Git reviews", function()
     child("review-error")
   end)
 
+  it("reports a rejected review listener after publishing the layout", function()
+    write("a.txt", "working copy")
+    child("redirect")
+  end)
+
   it("leaves native mksession review writes outside managed saves", function()
     write("a.txt", "working copy")
     child("native")

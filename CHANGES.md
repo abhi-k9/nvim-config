@@ -38,6 +38,23 @@ that a later change undid is marked *(Reverted in …)* where it appears.
   list in the current tab still takes precedence. Rendering a statusline
   for a buffer with the Trouble filetype also leaves the plugin unloaded.
 
+## 2026-12-13 — AutoSession ownership and empty exits
+
+### Fixed
+
+- Apply session suppression before both automatic writes and empty cleanup.
+  An empty exit can still remove the editor's own unchanged layout, but
+  leaves another directory's session and newer saves intact.
+- Reject replaced restore targets and legacy migrations that would adopt
+  unrelated commands or Diffview metadata. Report a failed review update
+  even when the layout was already published.
+
+### Changed
+
+- Upgrade AutoSession to `eb95fa8`. The fork now handles window traversal
+  while the config identifies the individual review and panel windows to
+  keep. See [session recovery](docs/workflows/state-files.md#sessions).
+
 ## 2026-12-13 — Fold updates and previews
 
 ### Fixed

@@ -396,7 +396,7 @@ describe("search and session policies", function()
     assert.equals(vim.fn.getcwd(), contexts[1].cwd)
   end)
 
-  it("vetoes directory and named autosaves before cleaning up virtual panes", function()
+  it("filters directory and named sessions without changing virtual panes", function()
     local contexts = {}
     Settings.configure({
       sessions = {
@@ -412,14 +412,47 @@ describe("search and session policies", function()
     local win = vim.api.nvim_get_current_win()
     vim.cmd.lcd(vim.fn.fnameescape(root .. "/other"))
     local cwd = vim.fn.getcwd(0, 0)
-    local prepare = opts.pre_autosave_cmds[1]
-    assert.is_false(prepare(vim.fn.getcwd(-1, -1)))
-    assert.is_false(prepare("weekly notes"))
-    assert.same({ { cwd = cwd }, { cwd = cwd, session_name = "weekly notes" } }, contexts)
-    assert.is_true(vim.api.nvim_win_is_valid(win))
+    assert.is_false(opts.should_autosave(nil, false))
+    assert.is_false(opts.should_autosave("weekly notes", true))
+    local global = vim.fn.getcwd(-1, -1)
+    assert.is_false(opts.should_autosave(global, false))
+    assert.same({
+      { cwd = cwd },
+      { cwd = cwd, session_name = "weekly notes" },
+      { cwd = cwd, session_name = global },
+    }, contexts)
     Settings.reset()
-    prepare("weekly notes")
-    assert.is_false(vim.api.nvim_win_is_valid(win))
+    assert.is_true(opts.should_autosave(nil, true))
+    assert.is_true(opts.should_autosave("weekly notes", false))
+    assert.is_true(vim.api.nvim_win_is_valid(win))
+  end)
+
+  it("keeps drafts and individual review and panel windows during automatic cleanup", function()
+    local api = vim.api
+    local function pane(bt, ft, name)
+      vim.cmd("noautocmd new")
+      vim.bo.buftype = bt
+      if name then api.nvim_buf_set_name(0, name) end
+      vim.cmd("noautocmd setlocal filetype=" .. ft)
+      return api.nvim_get_current_win()
+    end
+    local blank = pane("", "")
+    local review = pane("nowrite", "lua", "diffview://repo/:0:/file.lua")
+    local unrelated = pane("nowrite", "lua")
+    local explorer = pane("nofile", "neo-tree")
+    local debugger = pane("nofile", "dapui_scopes")
+    local draft = pane("acwrite", "lua")
+    local buf = api.nvim_win_get_buf(draft)
+    api.nvim_buf_set_lines(buf, 0, -1, false, { "unsaved" })
+    local policy = require("auto-session.config").close_unsupported_windows
+    require("auto-session.lib").close_unsupported_windows(policy)
+    assert.is_false(api.nvim_win_is_valid(unrelated))
+    for _, win in ipairs({ blank, review, explorer, debugger, draft }) do
+      assert.is_true(api.nvim_win_is_valid(win))
+    end
+    assert.equals(buf, api.nvim_win_get_buf(draft))
+    assert.is_true(vim.bo[buf].modified)
+    assert.same({ "unsaved" }, api.nvim_buf_get_lines(buf, 0, -1, false))
   end)
 
   it("keeps manual scope serialization safe when automatic saves are suppressed", function()

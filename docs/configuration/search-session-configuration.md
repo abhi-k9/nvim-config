@@ -507,15 +507,32 @@ to suppress the root too. The matcher does not walk the directory tree.
 Use `sessions.suppress` for literal comparisons when a name contains
 environment or glob syntax.
 
-`sessions.suppress=function(ctx) return ... end` adds an automatic save/restore
-veto. It receives the current window/tab `cwd` and a `session_name` when one is
-available. A normal cwd-based autosave passes `nil` for the name; automatic
-restore supplies the backend's display name. Use `cwd` for ordinary directory
-checks and handle an absent name explicitly. Return exactly `true` to suppress;
-keep this predicate pure. It does not block
-explicit manual save/restore. The automatic save check runs before the backend's
-ignored-filetype cleanup and the config's debugger cleanup, so a suppressed save
-leaves the visible debugger layout intact.
+Define `sessions.suppress` in `local.lua` to skip automatic saves,
+empty-session cleanup and automatic restore. Return exactly `true` to
+suppress an operation. Keep the function free of side effects. For example,
+to manage a named layout manually, add this to your settings table.
+
+```lua
+sessions = {
+  suppress = function(ctx)
+    return ctx.session_name == "weekly notes"
+  end,
+},
+```
+
+Explicit save, delete and restore commands remain available.
+
+- `ctx.cwd` is the current window or tab's working directory.
+- For an automatic save or empty cleanup, `ctx.session_name` is `nil` for
+  a directory session or the logical name for a named session.
+- Automatic restore supplies the session's display name.
+
+If you close all files and quit with only blank, unmodified, unnamed
+listed buffers, AutoSession can remove the active layout. It must still
+match the path and file version this editor saved or restored. A bare
+`:cd` cannot authorize deletion of the next directory's session, and a
+newer save by another editor survives an empty exit. To keep the previous
+layout for this run, use `:AutoSession disable` before quitting.
 
 Use `:AutoSession save weekly notes` to create a named layout. Further
 unnamed saves follow that name. Use `:AutoSession restore weekly notes`
@@ -523,14 +540,18 @@ or `:AutoSession delete weekly notes` to address it explicitly. Bare restore
 and delete target the directory session. Deleting the active layout clears
 its name and disables autosave, even if autosave was already off.
 
-The [session hooks](../development/testing.md#checking-an-auto-session-upgrade)
-run in this order.
+AutoSession runs the [session hooks](../development/testing.md#checking-an-auto-session-upgrade)
+in this order.
 
-1. For automatic saves, `pre_autosave_cmds` checks your predicate before
-   closing unsupported panes. It keeps modified buffers and Diffview panes.
-2. Both save modes close ignored filetypes. Then `pre_save_cmds` closes
-   Neo-tree and DAP panels and records Scope membership. A preparation
-   error stops the save.
+1. `should_autosave` applies the host policy before automatic writes or
+   empty cleanup. A filtered request leaves windows untouched and runs
+   no save, completion or delete hooks.
+2. Before an automatic write, AutoSession keeps modified buffers, terminals,
+   readable files and ordinary windows. The host exempts individual Diffview,
+   Neo-tree and debugger panes. Both save modes then close unmodified
+   `checkhealth` windows. The host's `pre_save_cmds` closes Neo-tree and
+   debugger panels and records Scope membership. A preparation error stops
+   the save.
 3. AutoSession publishes the script. `SessionWritePost` sees its final path,
    even inside an exit or directory-change callback. Diffview+ updates its
    review while AutoSession checks ownership. ShaDa and extra commands
@@ -551,7 +572,10 @@ Choose a new name if the destination has extra commands, ShaDa or a
 Diffview review beside it.
 
 AutoSession rejects empty scripts and generated sessions missing
-their closing command before closing windows. Automatic restore still
+their closing command before closing windows. It rechecks the layout and
+adjacent commands after preparation and around sourcing. If a file changes
+after teardown starts, inspect the partial layout and save your edits
+before using `:AutoSession enable` to resume autosaving. Automatic restore still
 uses the backend's pre-restore hook for policy. Explicit saves retain
 debugger and explorer cleanup and scope serialization.
 
@@ -637,6 +661,6 @@ Backend contracts were checked against the installed locked sources:
 [Neo-tree](https://github.com/nvim-neo-tree/neo-tree.nvim),
 [auto-session](https://github.com/abhi-k9/auto-session), and
 [grug-far](https://github.com/MagicDuck/grug-far.nvim).
-The pinned [session path matcher](https://github.com/abhi-k9/auto-session/blob/38ae867274666fe977e3f2e6fc26557447dabc50/lua/auto-session/lib.lua#L561) and
+The pinned [session path matcher](https://github.com/abhi-k9/auto-session/blob/eb95fa83192eb81c79b981b74f8aaee8ae9afe67/lua/auto-session/lib.lua#L555) and
 [native fzf syntax](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/b25b749b9db64d375d782094e2b9dce53ad53a40/README.md)
 explain the matching boundaries described above.

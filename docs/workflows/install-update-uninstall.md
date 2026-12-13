@@ -241,18 +241,22 @@ For the AutoSession upgrade, back up the complete sessions directory,
 including any `.vim.diffview.json`, `x.vim` and `.shada` companions. Close
 other editors using it. Preserve local plugin edits and run
 `:Lazy restore auto-session`, then restart. The directory and session names
-stay the same. Check for exactly one loaded copy with
+stay the same for current layouts. Check the [legacy migration guidance](state-files.md#sessions)
+before restoring older filenames. Check for exactly one runtime copy with
 `:lua =vim.api.nvim_get_runtime_file("lua/auto-session/init.lua", true)`.
+Verify the file actually in use with
+`:lua =debug.getinfo(require("auto-session").auto_save_session, "S").source`.
 In that plugin checkout, `git remote get-url origin` should identify
 `abhi-k9/auto-session`. Compare `git rev-parse HEAD` with both
 `lua/plugins/session.lua` and `lazy-lock.json`. Rebuild offline seeds after
 restoring the fork online.
 
-**Rollback** requires the previous config and dependency together. Return
-to the pre-migration config (including its writer and restart wrapper)
-and its `6335bae` pin, then run `:Lazy restore auto-session` and restart.
-Changing only the pin leaves the new config without its required hooks.
-Test on a copy of the session directory before resuming autosave.
+**Rollback** requires the previous config and dependency together. Restore
+your previous config revision with its matching lockfile, then run
+`:Lazy restore auto-session` and restart. For example, the config before
+the empty-session policy upgrade used `38ae867`. That revision lacks the
+new suppression and window callbacks. Changing only the plugin can leave
+automatic cleanup unprotected. Test with a copy of your sessions first.
 
 When upgrading from upstream Plenary, preserve any local plugin edits first.
 Run `:Lazy restore plenary.nvim` and restart Neovim. Lazy replaces the old

@@ -16,31 +16,14 @@ local dap_filetypes = {
 
 local api = vim.api
 
--- The backend can exempt whole filetypes or buftypes only. Diffview's
--- index and revision panes use the file's language and share acwrite or
--- nowrite with unrelated plugins. Keep just its URI windows so a fresh
--- editor can load the review, even with the file panel hidden.
-local function prepare_autosave()
-  for _, win in ipairs(api.nvim_list_wins()) do
-    if api.nvim_win_is_valid(win) then
-      local buf = api.nvim_win_get_buf(win)
-      local bo, name = vim.bo[buf], api.nvim_buf_get_name(buf)
-      if
-        -- Ordinary windows can hold a draft or be a tab's only editor.
-        bo.buftype ~= ""
-        and bo.buftype ~= "terminal"
-        and not bo.modified
-        and bo.filetype ~= "neo-tree"
-        and not dap_filetypes[bo.filetype]
-        and not vim.startswith(name, "diffview://")
-        and vim.fn.filereadable(name) == 0
-      then
-        -- Neovim refuses to close the last window. A WinClosed hook may
-        -- also dispose of other windows in the snapshot.
-        pcall(api.nvim_win_close, win, false)
-      end
-    end
-  end
+-- AutoSession handles modified buffers, terminals and readable files.
+-- Keep the panels until our save hooks snapshot them. Diffview shares
+-- filetypes and buftypes with unrelated panes, so match its URI instead.
+local function preserve_window(_, buf)
+  local ft = vim.bo[buf].filetype
+  return ft == "neo-tree"
+    or dap_filetypes[ft]
+    or vim.startswith(api.nvim_buf_get_name(buf), "diffview://")
 end
 
 -- Neo-tree's close command only visits the current tab. Other tabs would
@@ -228,7 +211,7 @@ return function()
     end
   end
   return {
-    prepare_autosave = prepare_autosave,
+    preserve_window = preserve_window,
     close_explorers = close_explorers,
     close = close,
     complete = complete,

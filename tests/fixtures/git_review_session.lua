@@ -43,6 +43,32 @@ local function shutdown()
   vim.cmd("qall!")
 end
 
+if phase == "redirect" then
+  -- Register before Diffview loads. A native write redirects v:this_session
+  -- while the managed script still matches its published version on disk.
+  local other = repo .. "/.git/other.vim"
+  vim.api.nvim_create_autocmd("SessionWritePost", {
+    once = true,
+    callback = function()
+      vim.cmd("noautocmd mksession! " .. vim.fn.fnameescape(other))
+    end,
+  })
+  vim.cmd.edit("b.txt")
+  vim.cmd.DiffviewOpen()
+  assert(vim.wait(4000, review_ready))
+  local results = {}
+  table.insert(config.save_complete_cmds, function(result)
+    results[#results + 1] = result
+  end)
+  local saved = session.save_session("Review")
+  assert(vim.fn.getfsize(path) > 0 and vim.v.this_session == other)
+  assert(not vim.uv.fs_stat(path .. ".diffview.json"))
+  assert(not vim.uv.fs_stat(other .. ".diffview.json"))
+  assert(saved == false and #results == 1, vim.inspect(results))
+  assert(results[1].published and not results[1].success and results[1].reason == "error")
+  return
+end
+
 if phase == "review-error" or phase == "native" then
   vim.cmd.edit("b.txt")
   vim.cmd.DiffviewOpen()

@@ -118,6 +118,20 @@ describe("session replacement", function()
       vim.fn.writefile({layout(),vim.g.SavedBy},"result")
       return
     end
+    if operation == "replace-restore" then
+      vim.cmd.edit("C")
+      vim.cmd.tabedit("D")
+      local windows = vim.api.nvim_list_wins()
+      local config = require("auto-session.config")
+      table.insert(config.pre_restore_cmds, function()
+        assert(vim.fn.rename(path, path .. ".old") == 0)
+        vim.fn.writefile({"let g:ReplacementRan = 1"}, path)
+      end)
+      assert(not session.restore_session(name))
+      assert(vim.fn.filereadable(path .. ".old") == 1 and not vim.g.ReplacementRan)
+      assert(layout() == "C|D" and vim.deep_equal(windows, vim.api.nvim_list_wins()))
+      return
+    end
     if operation == "empty" or operation == "truncated" then
       vim.cmd.edit("A")
       vim.cmd.tabedit("B")
@@ -315,11 +329,45 @@ describe("session replacement", function()
     vim.fn.delete(dir, "rf")
   end)
 
-  local function pause_writer(action)
-    job = spawn(action or "slow")
+  local function pause_writer(action, fixture)
+    job = spawn(action or "slow", fixture)
     assert.is_true(vim.wait(10000, function()
       return vim.fn.filereadable(dir .. "/ready") == 1
     end))
+  end
+
+  for mode, description in pairs({
+    suppressed = "keeps a suppressed layout on empty exit without starting save or delete hooks",
+    cd = "keeps both directory layouts after changing cwd before empty exit",
+    stale = "keeps a newer editor's publication on empty exit",
+    owned = "deletes only the unchanged owned layout and review on empty exit",
+  }) do
+    it(description, function()
+      pause_writer(mode, "tests/fixtures/session_exit.lua")
+      if mode == "stale" then finish(spawn("replace")) end
+      local function snapshot()
+        local files = {}
+        for _, name in ipairs(vim.fn.readdir(dir .. "/sessions")) do
+          files[name] = vim.fn.readfile(dir .. "/sessions/" .. name, "b")
+        end
+        return files
+      end
+      local expected = snapshot()
+      local active = vim.fn.readfile(dir .. "/ready")[1]
+      local events = { mode == "stale" and "Example" or "directory" }
+      if mode == "owned" then
+        assert.is_table(expected[active])
+        assert.is_table(expected[active .. ".diffview.json"])
+        expected[active], expected[active .. ".diffview.json"] = nil, nil
+        events[#events + 1] = "pre_delete_cmds"
+      end
+      vim.fn.writefile({ "go" }, dir .. "/go")
+      finish(job)
+      job = nil
+      assert.same(expected, snapshot())
+      assert.same(events, vim.fn.readfile(dir .. "/events"))
+      if mode == "stale" then restored("C", "replace") end
+    end)
   end
 
   it("restores both original tabs after killing an overwrite, then replaces them", function()
@@ -517,6 +565,10 @@ describe("session replacement", function()
     vim.fn.setfperm(path, "rw-------")
     assert.is_true(ok, tostring(err))
     assert.same({ "replacement" }, vim.fn.readfile(path))
+  end)
+
+  it("keeps both live tabs when a pre-restore hook replaces the target", function()
+    finish(spawn("replace-restore"))
   end)
 
   it("rejects a nonempty native script truncated after the layout teardown", function()

@@ -74,7 +74,7 @@ string. It does not narrow the search results.
 
 ### Checking an auto-session upgrade
 
-The [maintained fork at 38ae867](https://github.com/abhi-k9/auto-session/blob/38ae867274666fe977e3f2e6fc26557447dabc50/docs/architecture.md)
+The [maintained fork at eb95fa8](https://github.com/abhi-k9/auto-session/blob/eb95fa83192eb81c79b981b74f8aaee8ae9afe67/docs/architecture.md)
 owns session persistence. It requires Neovim 0.12 or newer. The full config
 requires 0.13. Lazy passes the [session spec](../../lua/plugins/session.lua)
 options to the fork's normal setup. No host method overrides are needed.
@@ -82,18 +82,29 @@ options to the fork's normal setup. No host method overrides are needed.
 | Operation | AutoSession | nvim-config |
 |---|---|---|
 | Select | Resolves names, filters picker rows and dispatches commands | Supplies shortcuts, picker preferences, suppression and file-argument thresholds |
-| Prepare | Runs automatic preparation before ignored-filetype cleanup, then common pre-save hooks | Preserves drafts and review panes, closes Neo-tree and DAP panels, serializes Scope |
+| Prepare | Traverses windows safely, skips modified buffers, terminals and readable files, then closes ignored filetypes | Exempts ordinary windows and specific panes, snapshots and closes Neo-tree and DAP panels, serializes Scope |
 | Publish | Validates and atomically replaces each file, locks mutations and rejects stale writers | Registers the review suffix and wraps Diffview's synchronous listener with `with_current_save` |
 | Complete | Calls success or failure hooks, then `save_complete_cmds` once under the recursion guard | `config.session_panels` restores only the saved panels still owned by the same tabs and debug session |
-| Restore | Checks script edges and neighboring names before clearing windows and protects preserved edits during sourcing | Preserves modified buffers, restores Scope membership, reconciles filetypes, Bufferline order and pins, and persistent breakpoints |
+| Restore | Checks script edges, revalidates layout and commands across hooks and guards preserved edits during sourcing | Preserves modified buffers, restores Scope membership, reconciles filetypes, Bufferline order and pins, and persistent breakpoints |
 | Delete and copy | Rechecks generations after delete hooks, removes unchanged companions after primary deletion and refuses occupied copy destinations | Supplies the Diffview suffix and cleanup policy |
 | Exit and restart | Emits nested write events, waits after `VimEnter` on `:restart!` and skips an unsafe restore | Maps `ZR` and `9ZR`, keeps panels closed on exit and guards Diffview's exit callback |
 
-`pre_autosave_cmds` sees the resolved name. The host preserves the documented
-`nil` predicate name for directory autosaves. Manual saves bypass that veto.
-Filtered requests and recursive calls dispatch no completion. A veto or an
-error before publication keeps the old identity. If `published` is true and
-`success` is false, recover the UI without undoing the published script.
+`should_autosave(name, empty)` is a pure filter for both writes and empty
+cleanup. The fork passes `nil` for directory sessions and the logical name
+for named sessions. Only `true` permits automatic work. The host inverts
+`sessions.suppress` and allows normal cleanup of an unchanged, owned session.
+Manual saves bypass this check. Filtered requests and recursive calls dispatch
+no completion. A late preparation veto dispatches one completion with
+`reason = "veto"`, `published = false` and `success = false`.
+
+AutoSession owns traversal and checks that each candidate still displays
+the same buffer. The host keeps ordinary buffers through `preserve_buftypes`
+and recognizes Neo-tree, DAP and Diffview panes in `panels.preserve_window`.
+Let the fork apply its default `checkhealth` cleanup.
+
+If `published` is true and `success` is false, recover the UI without
+undoing the published script. This includes a rejected metadata listener.
+
 The layout and its companions can belong to different generations after a
 crash. See [recovery](../workflows/state-files.md#sessions).
 
@@ -115,7 +126,7 @@ a new plugin cache. The directory must have enough room for the locked plugins.
   export XDG_DATA_HOME="$profile/data" XDG_STATE_HOME="$profile/state"
   export XDG_CACHE_HOME="$profile/cache"
   mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME"
-  for spec in session_atomic session_delete git_review; do
+  for spec in search_policy session_atomic session_delete session_ui_visibility git_review; do
     nvim --headless --noplugin -u NONE -l tests/run.lua "tests/${spec}_spec.lua"
   done
   make ci
@@ -130,6 +141,11 @@ a new plugin cache. The directory must have enough room for the locked plugins.
   for one child editor. Expect one `auto-session.atomic.save` and one post
   event for each Lua, command, mapping, automatic and directory-change save.
   The fixture also checks suppression, completion counts and an unsaved draft.
+- `tests/fixtures/session_exit.lua` pauses before a real empty exit. The
+  parent compares layout and companion bytes after suppression, a directory
+  change or another writer's save. Only the unchanged owned layout should
+  disappear. The restore test replaces a script in a pre-restore hook and
+  checks that neither live tab was disturbed.
 - `session_atomic_spec.lua` pauses real editors at `SessionWritePre` or
   during an extra-command write. It kills a writer and restores in a fresh
   process, or lets another editor publish before releasing the first.
@@ -138,6 +154,8 @@ a new plugin cache. The directory must have enough room for the locked plugins.
   1,024-byte footer. Neovim 0.12.0 lacks `SessionWritePre`, simulated here.
 - `session_delete_spec.lua` injects a failed primary unlink, checks exact
   picker results and retries Ctrl-D in the same live or resumed picker.
+  It also checks that legacy migration refuses occupied command and
+  Diffview metadata destinations.
   `git_review_spec.lua` checks real ShaDa, commands and review bytes through
   named and file-level deletion.
 - `session_ui_visibility_spec.lua`, `session_debug_owner_b09_spec.lua` and
