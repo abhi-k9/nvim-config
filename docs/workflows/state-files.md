@@ -116,11 +116,16 @@ data independently of sessions. Restoring a session in a running editor keeps
 modified buffers in memory. You can find hidden edits with `:ls!`.
 
 For an open Git review, keep the matching `<session>.vim.diffview.json`
-beside the session script. Entering a restored `diffview://` pane loads
+beside the session script. Autosave keeps the `diffview://` panes in the
+layout even when the file panel is hidden. Entering a restored pane loads
 Diffview+ in time to reopen the review. The plugin reruns the comparison
 against the current repository. Save any index edits separately. If the
 reviewed file was already open, you may see an [extra file tab](../development/diffview-notes.md#shared-file-after-session-restore).
 Check its contents before closing it with `:tabclose`.
+
+If an older session restores only the working file, open the intended
+review again and save with `<leader>wS`. Keep a backup of the old session
+and companion until you have checked the new layout.
 
 Saving an ordinary layout over the same name retires the old review, even
 in a fresh editor that never loaded Diffview+. A failed script write keeps

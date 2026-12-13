@@ -14,14 +14,14 @@ function M.suppressed(session_name)
     and predicate({ cwd = vim.fn.getcwd(0, 0), session_name = session_name }) == true
 end
 
-function M.attach(session, store, recover)
+function M.attach(session, store, recover, prepare_autosave)
   if type(session.save_session) ~= "function" then return false end
   local owned = owners[session]
   if owned and session.save_session == owned.methods.save_session.wrapper then
-    owned.recover = recover
+    owned.recover, owned.prepare_autosave = recover, prepare_autosave
     return true
   end
-  owned = { methods = {}, recover = recover }
+  owned = { methods = {}, recover = recover, prepare_autosave = prepare_autosave }
   local function guard(key, handler)
     local original = session[key]
     if type(original) ~= "function" or not handler then return end
@@ -35,7 +35,7 @@ function M.attach(session, store, recover)
   end
   guard("save_session", function(original, name, opts, ...)
     if opts and opts.is_autosave and M.suppressed(name) then return false end
-    if store then return store.save(session, name, opts, owned.recover) end
+    if store then return store.save(session, name, opts, owned.recover, owned.prepare_autosave) end
     return original(name, opts, ...)
   end)
   if store then

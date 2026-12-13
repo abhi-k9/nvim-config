@@ -30,7 +30,41 @@ local function pause()
   end))
 end
 
-if phase == "save" or phase == "hold-review" then
+if phase == "hold-ordinary" or phase == "hold-publishing-review" then
+  vim.cmd.edit("b.txt")
+  -- Pause after publication and before the plugin sees SessionWritePost.
+  vim.api.nvim_create_autocmd("SessionWritePost", { once = true, callback = pause })
+  if phase == "hold-publishing-review" then
+    vim.cmd.DiffviewOpen()
+    assert(vim.wait(4000, review_ready), "review never opened")
+  else
+    require("lazy").load({ plugins = { "diffview-plus.nvim" } })
+  end
+  assert(session.save_session("Review"))
+  vim.cmd("qall!")
+elseif phase == "delete" then
+  assert(session.delete_session("Review"))
+elseif phase == "autosave" or phase == "autosave-hidden" then
+  vim.cmd.edit("b.txt")
+  vim.cmd.DiffviewOpen()
+  assert(vim.wait(4000, review_ready), "review never opened")
+  if phase == "autosave-hidden" then
+    vim.cmd.DiffviewToggleFiles()
+    assert(
+      vim.wait(2000, function()
+        return not require("diffview.lib").get_current_view().panel:is_open()
+      end),
+      "panel did not close"
+    )
+  end
+  -- Exercise the backend's automatic cleanup before our save hook runs.
+  vim.env.AUTOSESSION_UNIT_TESTING = "1"
+  config.auto_save, config.suppressed_dirs = true, {}
+  vim.v.this_session, session.manually_named_session = path, true
+  assert(session.auto_save_session(), "autosave did not publish")
+  config.auto_save = false
+  assert(vim.fn.filereadable(path .. ".diffview.json") == 1)
+elseif phase == "save" or phase == "hold-review" then
   vim.cmd.edit("b.txt")
   vim.cmd.DiffviewOpen()
   assert(vim.wait(4000, review_ready), "review never opened")
@@ -40,13 +74,6 @@ if phase == "save" or phase == "hold-review" then
     pause()
     vim.cmd("qall!")
   end
-elseif phase == "hold-ordinary" then
-  vim.cmd.edit("b.txt")
-  -- This callback runs before the plugin's own save handler.
-  vim.api.nvim_create_autocmd("SessionWritePost", { once = true, callback = pause })
-  require("lazy").load({ plugins = { "diffview-plus.nvim" } })
-  assert(session.save_session("Review"))
-  vim.cmd("qall!")
 elseif phase == "ordinary" or phase == "reuse" then
   if phase == "reuse" then
     assert(session.delete_session("Review"))

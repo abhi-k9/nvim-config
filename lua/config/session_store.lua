@@ -27,29 +27,47 @@ end
 
 local saving
 
--- The pinned Diffview+ registers the same save callback twice. Our writer
--- explicitly emits SessionWritePost even at shutdown. Its VimLeave fallback
--- could otherwise overwrite a different editor's review, or resurrect a
--- deleted one, without publishing a script. Keep native :mksession support.
-function M.guard_diffview()
-  local review = package.loaded["diffview.session"]
-  if type(review) ~= "table" or type(review.save) ~= "function" then return end
-  local function save_review(ev)
-    local path = vim.v.this_session
-    if ev.event == "SessionWritePost" and saving and saving.version then
-      if path == saving.path then script.if_current(path, saving.version, review.save) end
-      return
+-- Diffview+ can register either save itself or a closure that also updates
+-- its restore generation. Keep each handler intact and guard the whole call.
+-- Only the writer that published the managed script may update its review.
+local function save_review(callback, ev)
+  local path = vim.v.this_session
+  if ev.event == "SessionWritePost" and saving and saving.version then
+    if path == saving.path then
+      script.if_current(path, saving.version, function()
+        callback(ev)
+      end)
     end
-    if ev.event == "VimLeave" and path ~= "" then
-      local root = vim.fs.normalize(config.root_dir, { plain = true })
-      if vim.fs.dirname(path) == root then return end
-    end
-    review.save()
+    return
   end
-  for _, cmd in ipairs(vim.api.nvim_get_autocmds({ event = { "VimLeave", "SessionWritePost" } })) do
-    if cmd.callback == review.save then
-      vim.api.nvim_del_autocmd(cmd.id)
-      vim.api.nvim_create_autocmd(cmd.event, { group = cmd.group, callback = save_review })
+  if ev.event == "VimLeave" and path ~= "" then
+    -- We emit SessionWritePost even at shutdown. The fallback has no
+    -- generation to check and could resurrect a deleted review.
+    local root = vim.fs.normalize(config.root_dir, { plain = true })
+    if vim.fs.dirname(path) == root then return end
+  end
+  return callback(ev) -- Native :mksession outside the adapter.
+end
+
+function M.guard_diffview()
+  local api = vim.api
+  local group = "diffview_session"
+  if vim.fn.exists("#" .. group) == 0 then return end
+  local desc = "Guard Diffview session ownership"
+  local events = { "VimLeave", "SessionWritePost" }
+  for _, cmd in ipairs(api.nvim_get_autocmds({ group = group, event = events })) do
+    local callback = cmd.callback
+    if type(callback) == "function" and cmd.desc ~= desc then
+      api.nvim_del_autocmd(cmd.id)
+      api.nvim_create_autocmd(cmd.event, {
+        group = group,
+        desc = desc,
+        pattern = cmd.pattern,
+        once = cmd.once,
+        callback = function(ev)
+          return save_review(callback, ev)
+        end,
+      })
     end
   end
 end
@@ -79,12 +97,13 @@ local function companions(session, path, name, version)
   end)
 end
 
-local function save(session, requested, opts)
+local function save(session, requested, opts, prepare_autosave)
   local dir = lib.validate_root_dir(session.get_root_dir())
   local name, manual = names(session, requested)
   local filename = lib.escape_session_name(name) .. ".vim"
   local path = dir .. filename
   script.check_destination(path)
+  if opts.is_autosave and prepare_autosave then prepare_autosave() end
   lib.close_ignored_filetypes(config.close_filetypes_on_save)
   local results = session.run_cmds("pre_save", name) or {}
   if opts.is_autosave and vim.tbl_contains(results, false) then return false end
@@ -115,11 +134,11 @@ local function save(session, requested, opts)
   return true
 end
 
-function M.save(session, name, opts, recover)
+function M.save(session, name, opts, recover, prepare_autosave)
   -- Do not let a hook re-enter the same save and clobber its pending layout.
   if saving then return false end
   saving = {}
-  local ok, result = pcall(save, session, name, opts or {})
+  local ok, result = pcall(save, session, name, opts or {}, prepare_autosave)
   -- A late veto, a failed publish or a failed companion bypasses post_save.
   -- Unwind only the panel snapshot, with the reentrancy guard still held.
   if recover and (not ok or not result) then

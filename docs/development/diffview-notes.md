@@ -172,3 +172,47 @@ files the review created as temporary, but the existing file is absent
 from `created_paths`. Its window keeps the old tab alive. Diffview+ can
 address this by tracking which windows belonged to a saved view. The
 host cannot safely infer ownership from duplicate filenames alone.
+
+## Session ownership and upgrade checks
+
+The [integration revision eec9879](https://github.com/abhi-k9/diffview-plus.nvim/commit/eec98792798bb788e13413b56d055e49039ed66d)
+was tested in a disposable profile. The configured revision remains
+`fc4438a`. A change on the integration branch does not establish that it
+has reached upstream or the lockfile.
+
+| Reproduction on the pin | Observation with the integration revision |
+| --- | --- |
+| Overlap two native sidecar writes before rename. Both use the same temporary path. | Each writer has a private temporary file. |
+| Replace the script without updating its companion, then source it with Diffview loaded. The old review reopens. | A digest mismatch prevents replay of a newly written companion. |
+| Write a native session, close the review and exit without another write. The exit fallback deletes the saved review. | The unchanged script keeps its companion. |
+| Change sessions before deferred cleanup runs. The older callback can remove the newer session's virtual buffer. | The callback checks which load it belongs to. |
+| Select a worktree named `$REVIEW_TEST` with that variable pointing at a sibling. The wrong checkout can open. | Native overview selection keeps the literal path and LOCAL file. |
+
+The integration revision also records window ownership for new saves.
+A legacy companion can still leave an extra tab when the file was open
+before the review. Preserve the original files, check the layout and save
+again with a version that records ownership. Do not infer which tab to
+close from a shared filename.
+
+### Rechecking the host adapter
+
+Run `nvim --headless --noplugin -u NONE -l tests/run.lua tests/git_review_spec.lua`
+from the config root with the chosen dependency available to the test
+profile. The fixtures use separate editors for saving and restoring. Check
+autosave with the file panel open and closed. At least one virtual pane must
+survive so Lazy loads Diffview before `SessionLoadPost`. Loading the plugin
+early by itself can leave an extra ordinary tab.
+
+The integration revision registers closures for `SessionWritePost` and
+`VimLeave`. Comparing the callback to `review.save` misses those handlers.
+The adapter guards the original handlers in `diffview_session` and checks
+the published script generation under the same lock as other managed
+writers. A digest alone cannot disambiguate a delayed writer that reads the
+replacement script and signs an older review with its digest.
+
+Pause one editor in `SessionWritePost` before the review handler. In a second
+editor, save a review over an ordinary layout, save an ordinary layout over a
+review, or delete the layout. Resume the first editor. The newer review must
+still restore in the first case. No companion should exist in the other two.
+Recheck all three cases before removing the guard. Native writes by other
+tools do not participate in the config's lock.

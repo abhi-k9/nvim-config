@@ -86,6 +86,25 @@ describe("auto-session deletion", function()
     assert.is_true(config.auto_save)
   end)
 
+  it("ignores review staging files without deleting them or hiding ordinary sessions", function()
+    local temps = { path .. ".diffview.json.tmp", path .. ".diffview.json.A1f4TB" }
+    for _, file in ipairs(temps) do
+      assert.equals(0, vim.fn.writefile({ "staged" }, file))
+    end
+    vim.cmd("AutoSession search")
+    prompt = vim.api.nvim_get_current_buf()
+    local picker = require("telescope.actions.state").get_current_picker(prompt)
+    assert.is_true(vim.wait(3000, function()
+      return picker:get_selection() ~= nil
+    end))
+    assert.equals(1, picker.manager:num_results())
+    assert.equals(path, picker:get_selection().path)
+    assert.is_true(session.delete_session("Example"))
+    for _, file in ipairs(temps) do
+      assert.same({ "staged" }, vim.fn.readfile(file))
+    end
+  end)
+
   local function check_retry(resume)
     assert.is_true(session.save_session("Example"))
     -- A normal layout intentionally retires old companions.

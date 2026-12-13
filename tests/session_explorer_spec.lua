@@ -107,6 +107,36 @@ describe("session explorer cleanup", function()
     check_recovery()
   end)
 
+  it("closes unrelated virtual panes without dropping the draft tab on a veto", function()
+    vim.env.AUTOSESSION_UNIT_TESTING = "1"
+    api.nvim_set_current_tabpage(original)
+    vim.cmd.edit(root .. "/draft.txt")
+    api.nvim_buf_set_lines(0, 0, -1, false, { "pending" })
+    local draft = api.nvim_get_current_buf()
+    local virtual = {}
+    for _, kind in ipairs({ "nowrite", "acwrite" }) do
+      vim.cmd.vnew()
+      vim.bo.buftype = kind
+      api.nvim_buf_set_name(0, "example://preview/" .. kind)
+      virtual[#virtual + 1] = api.nvim_get_current_win()
+    end
+    api.nvim_set_current_tabpage(second)
+    config.pre_save_cmds = vim.list_extend(vim.list_slice(config.pre_save_cmds), {
+      function()
+        return false
+      end,
+    })
+    assert.is_false(session.auto_save_session())
+    for _, win in ipairs(virtual) do
+      assert.is_false(api.nvim_win_is_valid(win))
+    end
+    assert.equals(draft, api.nvim_win_get_buf(api.nvim_tabpage_get_win(original)))
+    assert.is_true(vim.bo[draft].modified)
+    assert.same({ "pending" }, api.nvim_buf_get_lines(draft, 0, -1, false))
+    assert.is_nil(vim.uv.fs_stat(root .. "/draft.txt"))
+    check_recovery()
+  end)
+
   it("recovers once after the script publishes even if one panel fails to reopen", function()
     local old = config.save_extra_data
     config.save_extra_data = function()
