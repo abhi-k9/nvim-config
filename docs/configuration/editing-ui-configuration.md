@@ -237,6 +237,12 @@ open the rest of a file.
 Use `zf` on a Visual selection to add a manual fold. Press `K` on a closed
 fold to [preview nested blocks](../getting-started/context-help.md#editing-debugging-and-external-programs).
 
+Editing the source dismisses its preview. Press `K` on the closed fold to
+preview the updated text. Attaching a hover-only language server leaves
+closed folds alone. After a parser or folding query finishes installing,
+UFO can choose it on the next provider update. Use `:UfoInspect` to check
+which provider supplied the current ranges.
+
 Open and closed states are saved per file in native view files, independently
 of sessions. Restoring folds preserves the live cursor and scroll. Modified
 buffers skip both saving and loading views. Views older than the source file

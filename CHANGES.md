@@ -6,6 +6,15 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Fold updates and previews
+
+### Fixed
+
+- Keep closed folds intact when a hover-only language client attaches.
+  UFO now cancels obsolete automatic folding requests and rechecks the
+  provider after filetype changes or late parser installation.
+- Close a preview when its source changes so tracing cannot use stale text.
+
 ## 2026-12-13 — TODO marker discovery
 
 ### Docs
