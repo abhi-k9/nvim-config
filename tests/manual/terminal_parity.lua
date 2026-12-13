@@ -46,8 +46,8 @@ local argv = {
   repo .. "/tests/fixtures/terminal_child.lua",
 }
 local function command(args)
-  -- Toggleterm accepts shell text, not an argv array. Quote each argument
-  -- using the host's configured shell; Snacks receives the original array.
+  -- Interactive shell probes need quoted text. Background workers use
+  -- direct argument vectors on both backends.
   return table.concat(vim.tbl_map(vim.fn.shellescape, args), " ")
 end
 local function buf(term)
@@ -132,7 +132,7 @@ local function worker()
   local term
   if backend == "toggleterm" then
     term = require("toggleterm.terminal").Terminal:new({
-      cmd = command(argv),
+      cmd = argv,
       dir = ".",
       hidden = true,
       direction = "horizontal",

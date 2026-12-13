@@ -36,6 +36,48 @@ if phase == "prepare" then
 end
 
 assert(#vim.api.nvim_list_uis() > 0, "smoke workflows require the runner UI")
+local terminal_cycles = phase == "stress" and 25 or 1
+do
+  -- Exercise actual lazy dispatch before loading the UI stack. A range stub
+  -- would reject this ID in a one-line buffer before the plugin ever loads.
+  assert(not package.loaded.toggleterm, "Toggleterm loaded during startup")
+  assert(vim.api.nvim_buf_line_count(0) == 1)
+  local original = vim.api.nvim_get_current_win()
+  -- A marker from the child distinguishes executed input from PTY echo.
+  -- Use a relative path inside the disposable config, including on Windows.
+  vim.cmd(
+    [[37TermExec cmd="echo cold-start > cold.txt" open=0 name="background shell" direction=horizontal]]
+  )
+  local terminals = require("toggleterm.terminal")
+  local shell = assert(terminals.get(37))
+  local channel = shell.job_id
+  assert(shell.display_name == "background shell" and not shell:is_open())
+  assert(vim.api.nvim_get_current_win() == original)
+  assert(
+    vim.wait(10000, function()
+      return vim.fn.filereadable("cold.txt") == 1
+        and vim.trim(vim.fn.readfile("cold.txt")[1] or "") == "cold-start"
+    end, 10),
+    "the background command did not run in the project"
+  )
+  local function hooks()
+    return #vim.api.nvim_get_autocmds({ group = "ToggleTermCommands" })
+      + #vim.api.nvim_get_autocmds({ group = "ToggleTermBuffer" })
+  end
+  local registered = hooks()
+  for _ = 1, terminal_cycles do
+    vim.cmd("37TermFocus")
+    assert(shell:is_focused() and not vim.bo[shell.bufnr].buflisted)
+    vim.cmd("37TermHide")
+    assert(shell.job_id == channel and vim.api.nvim_get_current_win() == original)
+  end
+  assert(hooks() == registered, "focus and hide duplicated Toggleterm handlers")
+  assert(vim.fn.jobwait({ channel }, 0)[1] == -1, "toggle replaced or terminated the shell")
+  shell:shutdown()
+  assert(vim.fn.jobwait({ channel }, 5000)[1] ~= -1, "shell survived shutdown")
+  assert(not terminals.get(37) and not vim.api.nvim_buf_is_valid(shell.bufnr))
+end
+
 lazy.load({
   plugins = {
     "mason-lspconfig.nvim",
@@ -45,7 +87,6 @@ lazy.load({
     "trouble.nvim",
     "conform.nvim",
     "gitsigns.nvim",
-    "toggleterm.nvim",
   },
 })
 local path = vim.fn.getcwd() .. "/sample % # [x].txt"
@@ -289,6 +330,7 @@ sample("after_close")
 vim.api.nvim_exec_autocmds("SafeState", {})
 sample("after_safe_state")
 return {
+  terminal_cycles = terminal_cycles,
   ungrouped_growth = checkpoints,
   phase = phase,
   cycles = cycles,
