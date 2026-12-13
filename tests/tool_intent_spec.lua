@@ -353,7 +353,7 @@ describe("installer requirement validation", function()
         end,
       }
       specs[#specs + 1] = {
-        "WhoIsSethDaniel/mason-tool-installer.nvim",
+        "abhi-k9/mason-tool-installer.nvim",
         opts = function(_, opts)
           return vim.tbl_extend("force", opts, { ensure_installed = packages })
         end,

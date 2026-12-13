@@ -480,6 +480,12 @@ for plugin caches and short asynchronous UI deadlines. The test initializer
 disables automatic parser/tool provisioning in child processes; installer specs
 exercise controlled tasks instead of competing for shared build directories.
 
+`tests/mason_installer_spec.lua` uses isolated child editors with a local
+Lua registry and disposable receipts. It tests a release published between
+checks, server ownership and cleanup of an unrelated tool. Never run an
+uninstall test against a personal Mason directory. `tests/neogen_spec.lua`
+exercises the actual `<leader>cd` mapping with Neovim's bundled Lua parser.
+
 CI actions are pinned to full commit SHAs. Their comments record the selected
 update tags; updates happen only when you run the updater with authenticated
 GitHub CLI access:

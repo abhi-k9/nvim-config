@@ -76,6 +76,7 @@ Each is documented in its file and easy to remove if you don't want it.
 | Plugin                            | Why                                                          | File              |
 |-----------------------------------|--------------------------------------------------------------|-------------------|
 | `saghen/blink.cmp`                | Completion engine. LSP without one is half-useful.           | `completion.lua`  |
+| `abhi-k9/mason-tool-installer.nvim` | Installs selected non-server packages. Preview cleanup with `:MasonToolsClean --dry-run`. | `formatting.lua` |
 | `mason-org/mason-lspconfig.nvim`  | Standard glue between Mason and lspconfig.                   | `lsp.lua`         |
 | `nvim-lualine/lualine.nvim` | Global statusline with a compact layout below 80 columns, LSP progress at 80+ and the active Scoper scope at 100+. | `ui.lua` |
 | `abhi-k9/auto-session` | Atomic session writes, validation and restart coordination. [Session settings](search-session-configuration.md#sessions-and-global-buffers) | `session.lua` |

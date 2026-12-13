@@ -6,6 +6,17 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Protect declared servers during Mason cleanup
+
+### Fixed
+
+- Switch to the maintained Mason Tool Installer. Preview removals with
+  `:MasonToolsClean --dry-run`. Cleanup protects configured language servers
+  and stops on unresolved package names.
+- Keep unpinned Python tools eligible for updates when the registry cache
+  still shows the installed release. Restore the plugin with
+  `:Lazy restore mason-tool-installer.nvim` and restart Neovim.
+
 ## 2026-12-13 — Generate annotations for the selected declaration
 
 ### Fixed
