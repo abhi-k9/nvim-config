@@ -76,7 +76,7 @@ local scope_restore_failed = false
 return {
   "abhi-k9/auto-session",
   branch = "main",
-  commit = "f7bb6a3ee0cb808788aeb4e9475d5e7d9d68f3eb",
+  commit = "6335baecf89e634d9e18e09aa67814a483fdf156",
   lazy = false, -- must hook into VimEnter early
   config = function(_, opts)
     local session = require("auto-session")
