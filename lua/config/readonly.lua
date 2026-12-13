@@ -1,6 +1,15 @@
 -- Small on-demand reader shared by config reports and existing Markdown guides.
 local M = {}
 
+-- Right-aligned footers lose the close key first when Neovim clips them.
+local function footer(opts, width)
+  local full = opts.footer or " q / Esc: close | /: search "
+  if vim.fn.strdisplaywidth(full) <= width then return full end
+  local short = opts.short_footer or " q close  / search "
+  if vim.fn.strdisplaywidth(short) <= width then return short end
+  return width >= 9 and " q close " or "q"
+end
+
 function M.open(lines, opts)
   opts = opts or {}
   if #lines == 0 then lines = { "" } end
@@ -33,7 +42,7 @@ function M.open(lines, opts)
     border = "rounded",
     title = " " .. (opts.title or "Configuration") .. " ",
     title_pos = "center",
-    footer = opts.footer or " q / Esc: close | /: search ",
+    footer = footer(opts, width),
     footer_pos = "right",
   })
   vim.wo[win].wrap = true

@@ -279,6 +279,7 @@ function M.show(win, source_buf)
   return require("config.readonly").open(M.lines(M.snapshot(win, source_buf)), {
     title = "Workspace summary",
     footer = " q / Esc: close | r: refresh | h: guide ",
+    short_footer = " q close r refresh h guide ",
     actions = {
       r = {
         desc = "Refresh original workspace context",

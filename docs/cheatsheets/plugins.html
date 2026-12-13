@@ -395,7 +395,8 @@
     <tr><td><code>:DiffviewOpen HEAD~3</code></td><td>Diff vs a ref</td></tr>
     <tr><td><code>:DiffviewToggle</code></td><td>Close the current view, or open one <span class="note">new</span></td></tr>
     <tr><td><code>:DiffviewClose</code></td><td>Close</td></tr>
-    <tr><td><code>:DiffviewToggleFiles</code></td><td>Show / hide files panel</td></tr>
+    <tr><td><kbd class="red">&lt;leader&gt;gf</kbd></td><td>Compare this file with a revision. Enter accepts HEAD.</td></tr>
+    <tr><td><code>:DiffviewToggleFiles</code></td><td>Show / hide files panel · <kbd class="red">&lt;leader&gt;gt</kbd> in a review</td></tr>
     <tr><td><code>:DiffviewToggleRibbons</code></td><td>Toggle connectors between supported diff panes</td></tr>
     <tr><td><code>:DiffviewRefresh</code></td><td>Re-read the git state</td></tr>
     <tr><td><code>:DiffviewFileHistory %</code></td><td>History of current file</td></tr>
@@ -410,8 +411,9 @@
     <tr><td><kbd class="red">w</kbd></td><td>Mark / unmark a file as reviewed (works on a visual range)</td></tr>
     <tr><td><kbd class="red">H</kbd></td><td>Hide / show the reviewed files</td></tr>
     <tr><td><kbd class="red">C</kbd></td><td>Clear all marks</td></tr>
-    <tr><td colspan="2" class="note">Marks last for the session only (<code>persist_selections</code> is off). Open views are
-      restored with the session: diffview+ writes a <code>&lt;session&gt;.diffview.json</code> next to the session file.</td></tr>
+    <tr><td colspan="2" class="note">Marks last for the session only (<code>persist_selections</code> is off).
+      Keep <code>&lt;session&gt;.vim.diffview.json</code> beside the <a href="../workflows/state-files.md#sessions">session script</a>
+      to reopen saved Git comparisons. Save any index edits separately.</td></tr>
     <tr class="divider"><td colspan="2">Merge view</td></tr>
     <tr><td colspan="2" class="note">During a merge conflict, <code>:DiffviewOpen</code> shows OURS | THEIRS
       side by side above the result you edit (layout <code>diff3_mixed</code>; cycle with <kbd>g&lt;C-x&gt;</kbd> for BASE and use <kbd>1do</kbd> in LOCAL to obtain a BASE hunk).</td></tr>
@@ -421,8 +423,8 @@
     <tr><td><kbd class="red">dx</kbd></td><td>Delete the conflict region</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;cO</kbd> <kbd class="red">&lt;leader&gt;cT</kbd> <kbd class="red">&lt;leader&gt;cB</kbd> <kbd class="red">&lt;leader&gt;cA</kbd> · <kbd class="red">dX</kbd></td><td>Every conflict in the file (cB gives BASE guidance)</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;cso</kbd> <kbd class="red">&lt;leader&gt;cst</kbd> <kbd class="red">&lt;leader&gt;csb</kbd></td><td>Replace the whole result with the OURS / THEIRS / BASE file <span class="note">new; also drops the non-conflicting changes merged from the other side</span></td></tr>
-    <tr><td colspan="2" class="note">diffview's own defaults, local to the merge buffers — there they shadow this
-      config's <kbd>&lt;leader&gt;c…</kbd> code keys.</td></tr>
+    <tr><td colspan="2" class="note">These actions are local to merge views. Press <kbd>F1</kbd> to check the focused pane.
+      The config replaces both BASE conflict actions with guidance to protect edits when conflict markers lack a BASE section.</td></tr>
   </table>
 </div>
 
@@ -557,13 +559,13 @@
       <kbd>&lt;leader&gt;bj</kbd> to letter-pick. There's no mouse-wheel scroll on the tab bar itself.</td></tr>
     <tr><td colspan="2" class="note"><strong>Per-tab buffers</strong> — <kbd>&lt;leader&gt;fb</kbd> and
       <kbd>&lt;leader&gt;Fb</kbd> list this tab's buffers. <kbd>&lt;leader&gt;fB</kbd> searches all tabs.
-      <kbd>&lt;leader&gt;bo</kbd> opens Scope's overview. Enter visits a file, <kbd>m</kbd> moves it,
+      In tab-local mode <kbd>&lt;leader&gt;bo</kbd> opens <code>:ScopeList!</code>. Enter visits a file, <kbd>m</kbd> moves it,
       <kbd>c</kbd> shares edits with another tab. Pick a destination with Enter. <kbd>?</kbd> shows help.
       <code>+</code> means modified, <code>=</code> shared and <code>h</code> hidden here.
       Auto-session restores file groups before Bufferline restores pins and order.</td></tr>
     <tr class="divider"><td colspan="2">Incline</td></tr>
-    <tr><td colspan="2" class="note">Floating filename in top-right of each split. Shows ●
-      when modified.</td></tr>
+    <tr><td colspan="2" class="note">Floating filename at the top right of file windows. A dot or asterisk marks edits.
+      Diff panes with a window bar already label each side.</td></tr>
     <tr class="divider"><td colspan="2">Smooth scrolling</td></tr>
     <tr><td colspan="2" class="note">Snacks scroll smooths C-d / C-u, C-f / C-b, C-y / C-e and zt / zz / zb.</td></tr>
     <tr class="divider"><td colspan="2">Indent guides</td></tr>
@@ -654,7 +656,7 @@
     <tr><td><code>:2ToggleTerm</code> / <code>:2TermFocus</code></td><td>Toggle shell 2 / open or focus it</td></tr>
     <tr><td><code>:TermNew</code> / <code>:TermSelect</code></td><td>Start another shell / choose one by name, state or path. <code>:TermSelect!</code> includes hidden helpers.</td></tr>
     <tr><td><code>:TermSelect .</code></td><td>Find shells under the active directory. Use <kbd class="green">&lt;leader&gt;tp</kbd> for the project root.</td></tr>
-    <tr><td><code>:TermManage</code></td><td>Focus, rename, hide or confirm a restart. Add <code>!</code> to include helpers.</td></tr>
+    <tr><td><code>:TermManage</code> · <kbd class="green">&lt;leader&gt;tm</kbd></td><td>Focus, rename, hide or confirm a restart. Add <code>!</code> to the command to include helpers.</td></tr>
     <tr><td><code>:2TermHide</code> / <code>:2ToggleTermSetName build</code></td><td>Keep shell 2 running out of view / rename it</td></tr>
     <tr><td><code>:2TermRestart</code></td><td>Replace retained output after a process exits</td></tr>
     <tr><td><code>:TermNext</code> / <code>:TermPrev</code></td><td>Cycle listed terminals by ID</td></tr>

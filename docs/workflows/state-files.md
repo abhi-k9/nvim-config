@@ -115,6 +115,13 @@ not restore a session file from an untrusted source. Save files and keep recover
 data independently of sessions. Restoring a session in a running editor keeps
 modified buffers in memory. You can find hidden edits with `:ls!`.
 
+For an open Git review, keep the matching `<session>.vim.diffview.json`
+beside the session script. Entering a restored `diffview://` pane loads
+Diffview+ in time to reopen the review. The plugin reruns the comparison
+against the current repository. Save any index edits separately. If the
+reviewed file was already open, you may see an [extra file tab](../development/diffview-notes.md#shared-file-after-session-restore).
+Check its contents before closing it with `:tabclose`.
+
 After a crash, try `:AutoSession restore` (or `:AutoSession restore NAME`
 for a named layout). The last complete `.vim` script survives an interrupted
 overwrite. This protects the layout only. For unsaved text, follow

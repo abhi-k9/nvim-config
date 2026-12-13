@@ -31,4 +31,35 @@ describe("session filetype rescue", function()
     vim.wait(20)
     assert.are.equal("lua", vim.bo[ordinary].filetype)
   end)
+
+  it("scans once per restore even when the session notifies every loaded buffer", function()
+    local a = buffer(vim.fn.tempname() .. ".lua", false)
+    local b = buffer(vim.fn.tempname() .. ".lua", false)
+    local list, scans = vim.api.nvim_list_bufs, 0
+    local group = "user_filetype_session_restore"
+    local function restore()
+      local drained = false
+      vim.cmd("doautoall <nomodeline> " .. group .. " SessionLoadPost")
+      vim.schedule(function()
+        drained = true
+      end)
+      assert.is_true(vim.wait(1000, function()
+        return drained
+      end))
+    end
+    vim.api.nvim_list_bufs = function()
+      scans = scans + 1
+      return list()
+    end
+    local ok, err = pcall(function()
+      restore()
+      assert.equals(1, scans)
+      assert.equals("lua", vim.bo[a].filetype)
+      assert.equals("lua", vim.bo[b].filetype)
+      restore()
+      assert.equals(2, scans)
+    end)
+    vim.api.nvim_list_bufs = list
+    assert.is_true(ok, tostring(err))
+  end)
 end)

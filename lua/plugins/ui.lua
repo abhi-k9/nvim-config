@@ -537,6 +537,9 @@ return {
         -- devicon (with its language-specific color), the filename, and
         -- a bullet in the error colour for unsaved changes.
         render = function(props)
+          -- Diffview already labels each side. An extra floating window
+          -- also keeps an obsolete review tab alive during session replay.
+          if vim.wo[props.win].diff and vim.wo[props.win].winbar ~= "" then return end
           local filename = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(props.buf), ":t")
           if filename == "" then filename = "[No Name]" end
           local ft_icon, ft_color

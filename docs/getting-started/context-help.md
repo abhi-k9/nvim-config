@@ -51,6 +51,7 @@ read-only floating window. With no topic, choose from a menu; Tab completion
 also supports direct commands. Topics are `quickstart`, `navigation`, `buffers`,
 `workspace`, `debugging`, `git`, `keymaps`, `help`, `tools`, `images`, `install`, `offline`, `migration` and `customization`.
 `/` searches the document, `b` returns to topics, and `q` / Esc closes the reader.
+Narrow windows shorten the footer. The same keys work at every width.
 Short reports expand to fit wrapped lines. Use `Ctrl-d` / `Ctrl-u` to scroll
 when the text exceeds the window height.
 The source document stays untouched. References skip FileType provisioning, so

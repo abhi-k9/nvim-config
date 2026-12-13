@@ -9,12 +9,16 @@ end
 
 local function menu_options(ui_opts, items)
   local preview = ui_opts.kind == "codeaction" or ui_opts.preview_item ~= nil
+  -- fzf-lua rounds fractions down after excluding the command line. Use
+  -- whole rows so two borders, the prompt and separator cannot hide the
+  -- only result. Long lists can scroll within half the available screen.
+  local limit = math.max(5, math.floor((vim.o.lines - vim.o.cmdheight) / 2))
   return {
     no_resume = true,
     winopts = {
       border = "rounded",
       width = preview and 0.75 or 0.6,
-      height = preview and 0.6 or math.min(0.5, (#items + 4) / math.max(vim.o.lines, 1)),
+      height = preview and 0.6 or math.min(#items + 4, limit),
     },
   }
 end
