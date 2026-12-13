@@ -98,7 +98,7 @@ return {
       { "<leader>d", group = "debug" },
       { "<leader>f", group = "find" },
       { "<leader>F", group = "fzf-lua" },
-      { "<leader>g", group = "git" },
+      { "<leader>g", group = "git / review" },
       { "<leader>l", group = "lsp" },
       { "<leader>s", group = "search/replace" },
       { "<leader>t", group = "terminal" },

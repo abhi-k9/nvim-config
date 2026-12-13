@@ -19,7 +19,7 @@ local function window(pattern)
 end
 
 describe("Diffview+ Git reviews", function()
-  local root, repo, before, source, columns, lines, env, notify
+  local root, repo, before, source, columns, lines, env, notify, input
 
   local function git(...)
     local result = vim.system({ "git", "-C", repo, ... }, { text = true }):wait(10000)
@@ -39,7 +39,7 @@ describe("Diffview+ Git reviews", function()
   end
 
   before_each(function()
-    notify = vim.notify
+    notify, input = vim.notify, vim.ui.input
     env = {}
     for _, name in ipairs({ "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR" }) do
       env[name] = vim.env[name] or false
@@ -63,7 +63,7 @@ describe("Diffview+ Git reviews", function()
   end)
 
   after_each(function()
-    vim.notify = notify
+    vim.notify, vim.ui.input = notify, input
     for _, review in ipairs(vim.list_slice(require("diffview.lib").views)) do
       if review.tabpage and api.nvim_tabpage_is_valid(review.tabpage) then
         require("diffview").close(review.tabpage, { force = true })
@@ -169,5 +169,201 @@ describe("Diffview+ Git reviews", function()
     assert.is_true(vim.bo[buf].modified)
     assert.same(markers, vim.fn.readfile(repo .. "/a.txt"))
     assert.equals(index, git("ls-files", "-u"))
+  end)
+
+  it(
+    "keeps staged renames separate from the disk, deletions, binary and untracked files",
+    function()
+      git("mv", "b.txt", "renamed β.txt")
+      write("a.txt", "staged")
+      git("add", "a.txt")
+      write("a.txt", "on disk")
+      write("new.txt", "untracked")
+      write("blob.bin", "a\nb") -- writefile encodes embedded newlines as NUL bytes.
+      git("add", "blob.bin")
+      vim.fn.delete(repo .. "/renamed β.txt")
+      local index = git("ls-files", "--stage")
+      edit("a.txt")
+      keys("<leader>gi")
+      wait_for(function()
+        return view() and window("/:0:/a.txt$")
+      end)
+      local files = {}
+      for _, file in view().files:iter() do
+        files[file.path] = file.status
+      end
+      assert.same({ ["a.txt"] = "M", ["renamed β.txt"] = "R", ["blob.bin"] = "A" }, files)
+      assert.same(
+        { "staged" },
+        api.nvim_buf_get_lines(api.nvim_win_get_buf(window("/:0:/a.txt$")), 0, -1, false)
+      )
+      keys("<Tab>")
+      wait_for(function()
+        return view().panel.cur_file.path == "blob.bin"
+      end)
+      keys("<S-Tab>")
+      wait_for(function()
+        return view().panel.cur_file.path == "a.txt"
+      end)
+      keys("Vjw")
+      assert.equals(2, view().panel:count_selected())
+      keys("H")
+      assert.equals(1, #view().panel:ordered_file_list())
+      keys("H")
+      keys("C")
+      assert.equals(0, view().panel:count_selected())
+      keys("q")
+      keys("<leader>gd")
+      wait_for(function()
+        return window("/:0:/a.txt$")
+      end)
+      local working = {}
+      for _, file in ipairs(view().files.working) do
+        working[file.path] = file.status
+      end
+      assert.same({ ["a.txt"] = "M", ["renamed β.txt"] = "D", ["new.txt"] = "?" }, working)
+      keys("<leader>gd")
+      assert.equals(index, git("ls-files", "--stage"))
+    end
+  )
+
+  it(
+    "compares a literal file and follows its history through a rename inside a nested checkout",
+    function()
+      git("init", "-q", root)
+      local path = "new [ab] Ω.txt"
+      git("mv", "a.txt", path)
+      write("new a Ω.txt", "sibling")
+      git("add", ".")
+      git("commit", "-qm", "rename")
+      write(path, "working")
+      write("new a Ω.txt", "other change")
+      local cwd = vim.fn.getcwd()
+      edit(path)
+      vim.ui.input = function(_, cb)
+        cb("HEAD")
+      end
+      keys("<leader>gf")
+      wait_for(function()
+        return view() and window("/new %[ab%] Ω.txt$") and view().panel.cur_file
+      end)
+      assert.equals(repo, vim.fn.getcwd())
+      assert.equals(cwd, vim.fn.getcwd(-1, -1))
+      assert.equals(1, view().files:len())
+      assert.equals(path, view().panel.cur_file.path)
+      assert.equals(git("rev-parse", "HEAD"), view().left.commit)
+      keys("<leader>gD")
+      assert.equals(cwd, vim.fn.getcwd())
+      keys("<leader>gh")
+      wait_for(function()
+        return view() and #view().panel.entries >= 2
+      end)
+      assert.equals(path, view().panel.entries[1].files[1].path)
+      assert.equals("a.txt", view().panel.entries[2].files[1].path)
+      keys("q")
+      keys("<leader>gl")
+      wait_for(function()
+        return view() and view().pinned_path == path and window("/new %[ab%] Ω.txt$")
+      end)
+      keys("q")
+      keys("<leader>gH")
+      wait_for(function()
+        return view() and #view().panel.entries >= 2
+      end)
+      assert.same({}, view().adapter.ctx.path_args)
+      keys("q")
+    end
+  )
+
+  it("uses the merge base of diverged branches and excludes uncommitted edits", function()
+    local base = git("rev-parse", "HEAD")
+    git("switch", "-qc", "base-branch")
+    write("b.txt", "upstream")
+    git("commit", "-qam", "upstream")
+    git("switch", "-q", "main")
+    write("a.txt", "topic")
+    git("commit", "-qam", "topic")
+    write("b.txt", "local")
+    edit("a.txt")
+    vim.ui.input = function(_, cb)
+      cb("base-branch")
+    end
+    keys("<leader>gm")
+    wait_for(function()
+      return view() and view().panel.cur_file
+    end)
+    assert.equals(base, view().left.commit)
+    assert.equals(git("rev-parse", "HEAD"), view().right.commit)
+    assert.equals(1, view().files:len())
+    assert.equals("a.txt", view().panel.cur_file.path)
+    keys("<leader>gD")
+    vim.cmd.DiffviewOpen("base-branch..HEAD")
+    wait_for(function()
+      return view() and view().panel.cur_file
+    end)
+    assert.equals(2, view().files:len())
+    keys("<leader>gD")
+  end)
+
+  it("opens the selected worktree, scopes nested reviews and returns via the overview", function()
+    local linked = root .. "/linked tree"
+    git("worktree", "add", "-qb", "linked", linked)
+    vim.fn.writefile({ "linked change" }, linked .. "/a.txt")
+    git("-C", linked, "add", "a.txt")
+    edit("a.txt")
+    local cwd = vim.fn.getcwd()
+    keys("<leader>gw")
+    wait_for(function()
+      return view() and #view().entries == 2 and vim.fn.line("$") >= 2
+    end)
+    local overview = api.nvim_get_current_win()
+    keys("gg")
+    if not api.nvim_get_current_line():find("linked", 1, true) then keys("j") end
+    assert.is_truthy(api.nvim_get_current_line():find("linked", 1, true))
+    keys("<CR>")
+    wait_for(function()
+      return vim.t.git_review.root == linked and window("/:0:/a.txt$")
+    end)
+    assert.equals(linked, vim.fn.getcwd())
+    local working = api.nvim_get_current_tabpage()
+    keys("<leader>gi")
+    wait_for(function()
+      return api.nvim_get_current_tabpage() ~= working and window("/:0:/a.txt$")
+    end)
+    assert.equals(linked, view().adapter.ctx.toplevel)
+    keys("q")
+    assert.equals(working, api.nvim_get_current_tabpage())
+    keys("<leader>gD")
+    assert.equals(overview, api.nvim_get_current_win())
+    keys("q")
+    assert.equals(source, api.nvim_get_current_tabpage())
+    assert.equals(cwd, vim.fn.getcwd())
+  end)
+
+  it("uses the native file, directory and three-way commands outside Git", function()
+    local left, right = root .. "/a", root .. "/b"
+    vim.fn.mkdir(left, "p")
+    vim.fn.mkdir(right, "p")
+    vim.fn.writefile({ "left" }, left .. "/f")
+    vim.fn.writefile({ "right" }, right .. "/f")
+    vim.fn.writefile({ "draft" }, root .. "/output")
+    vim.cmd.tcd(root)
+    vim.cmd.DiffviewDiffFiles("a/f", "b/f")
+    wait_for(function()
+      return window("/a/f$") and window("/b/f$")
+    end)
+    keys("<leader>gD")
+    vim.cmd.DiffviewDiffDirs("a", "b")
+    wait_for(function()
+      return view() and view().panel.cur_file
+    end)
+    assert.equals(1, view().files:len())
+    keys("<leader>gD")
+    vim.cmd.DiffviewMergeFiles("output", "a/f", "b/f")
+    wait_for(function()
+      return window("/output$") and view().cur_layout.name == "diff3_mixed"
+    end)
+    keys("<leader>gD")
+    assert.same({ "draft" }, vim.fn.readfile(root .. "/output"))
   end)
 end)

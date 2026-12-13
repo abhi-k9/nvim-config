@@ -7,7 +7,7 @@
 local icons = require("config.icons")
 
 local function close_review()
-  if vim.t.git_review then require("config.git_review").close() end
+  require("config.git_review").close()
 end
 
 -- With Git's ordinary two-sided markers, "choose base" replaces the
@@ -54,40 +54,6 @@ local function review_keys()
     table.insert(keys[group], { "n", "<leader>cB", base_help, help })
   end
   return keys
-end
-
-local function current_file_history(pin_local, selection)
-  local name = vim.api.nvim_buf_get_name(0)
-  if not require("config.util").is_file_buffer(0) or name:match("^%a[%w+.-]+://") then
-    vim.notify("Current-file history requires an ordinary named file buffer", vim.log.levels.WARN)
-    return
-  end
-  -- Diffview's adapters accept pathspecs and normalize separators. There is
-  -- no backend-independent literal-path mode; do not silently show another
-  -- file's history. Raw commands and repository history keep their full API.
-  local path = vim.fn.has("win32") == 1 and name:gsub("\\", "/") or name
-  if
-    path:find("[%*%?%[]")
-    or path:find("/:", 1, true)
-    or path:match("^:")
-    or (vim.fn.has("win32") == 0 and path:find("\\", 1, true))
-  then
-    vim.notify(
-      "Current-file Diffview history cannot preserve this filename literally. "
-        .. "Use repository history (<leader>gH) to select the file explicitly.",
-      vim.log.levels.WARN
-    )
-    return
-  end
-  local command = { cmd = "DiffviewFileHistory", args = {} }
-  if selection then
-    local first, last = vim.fn.line("v"), vim.fn.line(".")
-    command.range = { math.min(first, last), math.max(first, last) }
-    vim.cmd.normal({ "\27", bang = true })
-  else
-    command.args = pin_local and { "--pin-local", "%" } or { "%" }
-  end
-  vim.api.nvim_cmd(command, {})
 end
 
 -- Gitsigns clears its status and emits GitSignsUpdate on detach. Release
@@ -211,16 +177,26 @@ return {
       "DiffviewLog",
     },
     init = function()
-      -- A close outside a view should not load a VCS plugin.
+      -- Cancellation, invalid inputs and closing outside a view should
+      -- leave Diffview unloaded. Its Lua API triggers Lazy on success.
+      vim.keymap.set("n", "<leader>gf", function()
+        require("config.git_review").compare(true)
+      end, { desc = "Compare file with revision" })
+      vim.keymap.set("n", "<leader>gm", function()
+        require("config.git_review").compare(false)
+      end, { desc = "Review HEAD from merge base" })
+      vim.keymap.set("n", "<leader>gi", function()
+        require("config.git_review").staged()
+      end, { desc = "Review staged vs HEAD" })
       vim.keymap.set("n", "<leader>gD", close_review, { desc = "Close review and return" })
     end,
     keys = {
       -- stylua: ignore start
       { "<leader>gd", function() require("config.git_review").toggle() end, desc = "Toggle working tree diff" },
-      { "<leader>gh", function() current_file_history(false, false) end, desc = "File history (current file)" },
-      { "<leader>gh", function() current_file_history(false, true) end, mode = "x", desc = "File history (selected lines)" },
+      { "<leader>gh", function() require("config.git_review").history(false, false) end, desc = "File history (current file)" },
+      { "<leader>gh", function() require("config.git_review").history(false, true) end, mode = "x", desc = "File history (selected lines)" },
       { "<leader>gH", "<cmd>DiffviewFileHistory<cr>",              desc = "File history (repo)" },
-      { "<leader>gl", function() current_file_history(true, false) end, desc = "File history vs working copy" },
+      { "<leader>gl", function() require("config.git_review").history(true, false) end, desc = "File history vs working copy" },
       { "<leader>gw", "<cmd>DiffviewWorktreeOverview<cr>",         desc = "Git worktrees overview" },
       -- stylua: ignore end
     },
