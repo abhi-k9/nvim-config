@@ -13,6 +13,11 @@ Press Space and wait to discover leader groups; `<leader>fk` searches mappings,
 See `:help config-keymaps` for discovery shortcuts. Open `:ConfigHelp keymaps` for the full descriptions in a read-only list. Use `/` to search it.
 Which-key shortens long hints to fit its popup.
 
+Search for `indent block` to find `iI` and `aI` (capital I) in Visual or
+operator-pending mode. Lowercase `ii` and `ai` select conditionals when a
+Tree-sitter parser and conditional queries are available. Indentation
+selections also work in plain text.
+
 In `<leader>fk`, type a chord such as `<leader>lr` or `<Space>lr`, an action
 such as `stage hunk`, or a mode such as `Terminal`. Results include global
 mappings, local bindings from loaded buffers and contextual shortcuts from
