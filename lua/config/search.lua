@@ -85,7 +85,7 @@ local function directory_glob(name)
 end
 
 -- Telescope appends its own visibility flags to find_files and adds
--- --hidden to both grep commands. Direct jobs and fzf need the full argv.
+-- --hidden to both grep commands. Direct jobs need the full argv.
 local function policy_args(policy, executable, telescope_kind)
   local args = {}
   if not telescope_kind and policy.hidden then args[#args + 1] = "--hidden" end
@@ -122,9 +122,11 @@ function M.find_command(policy, telescope_kind)
   end
 end
 
-function M.telescope_options(kind, include_ignored, search)
+-- "fzf" remains the settings key for <leader>F searches. Both profiles
+-- now pass argv tokens directly to Telescope, including literal exclusions.
+function M.telescope_options(kind, include_ignored, search, profile)
   search = search or M.snapshot()
-  local policy = M.visibility("telescope", kind, search)
+  local policy = M.visibility(profile or "telescope", kind, search)
   if include_ignored then policy.respect_gitignore = false end
   return {
     cwd = M.root(kind, search),
@@ -137,44 +139,6 @@ function M.telescope_options(kind, include_ignored, search)
       return policy_args(policy, "rg", "grep")
     end or nil,
   }
-end
-
-function M.fzf_options(kind)
-  local search = M.snapshot()
-  local policy = M.visibility("fzf", kind, search)
-  local opts = {
-    cwd = M.root(kind, search),
-    hidden = policy.hidden,
-    no_ignore = not policy.respect_gitignore,
-    follow = policy.follow_links,
-    file_ignore_patterns = M.component_patterns(policy.exclude_dirs),
-  }
-  if kind == "find" then
-    local command = M.find_command(policy)
-    if command then
-      local escape = require("fzf-lua.libuv").shellescape
-      opts.cmd = table.concat(vim.tbl_map(escape, command), " ")
-    end
-  else
-    local escape = require("fzf-lua.libuv").shellescape
-    local args = {
-      "--column",
-      "--line-number",
-      "--no-heading",
-      "--color=always",
-      "--smart-case",
-      "--max-columns=4096",
-    }
-    for _, arg in ipairs(policy_args(policy, "rg")) do
-      -- fzf-lua toggles bare flags in this shell string. Quote the glob tokens,
-      -- which contain shell metacharacters and user-supplied directory names.
-      args[#args + 1] = vim.startswith(arg, "--glob=") and escape(arg) or arg
-    end
-    -- Preserve the backend's required end marker: dash-leading queries remain patterns.
-    args[#args + 1] = "-e"
-    opts.rg_opts = table.concat(args, " ")
-  end
-  return opts
 end
 
 -- grug-far resolves deferred commands against whichever window is current;

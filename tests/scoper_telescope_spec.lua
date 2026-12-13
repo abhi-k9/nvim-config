@@ -9,7 +9,7 @@ describe("Scoper with real Telescope and ripgrep", function()
     require("lazy.core.loader").load("telescope.nvim", { cmd = "spec" })
     assert.equals(1, vim.fn.executable("rg"), "ripgrep is required")
     base, previous, old_data = vim.fn.tempname(), vim.fn.getcwd(), vim.env.XDG_DATA_HOME
-    old_picker, vim.g.scoper_picker = vim.g.scoper_picker, "telescope"
+    old_picker, vim.g.scoper_picker = vim.g.scoper_picker, nil
     notify, variable = vim.notify, vim.env.NVIM_SCOPER_LITERAL
     vim.env.XDG_DATA_HOME = base .. "/data"
     vim.fn.mkdir(base .. "/project/src/gen", "p")
@@ -90,53 +90,9 @@ describe("Scoper with real Telescope and ripgrep", function()
     assert.same({ "src/a.c", "src/gen/a.c", "src/tmp/a.c" }, results(Pickers.find))
   end)
 
-  it("filters real fzf filename and grep parsers before formatting rows", function()
-    -- fzf-lua uses the builtin assert's return values while initializing
-    -- Unicode separators. Plenary's global luassert replacement adds nils
-    -- there, so exercise this real backend in a clean child editor. Reuse
-    -- the locked plugin sources explicitly: XDG_DATA_HOME is the isolated
-    -- state fixture here, not an installed plugin tree to bootstrap again.
-    local plugins = require("lazy.core.config").plugins
-    local script = base .. "/fzf-probe.lua"
-    vim.fn.writefile(
-      vim.split(
-        ([[
-vim.opt.rtp:prepend(%q)
-vim.opt.rtp:append(%q)
-vim.opt.rtp:append(%q)
-vim.api.nvim_set_current_dir(%q)
-local state, pickers = require("scoper.state"), require("scoper.pickers")
-state.load({ quiet = true })
-state.clear_active()
-state.remove_excludes(vim.deepcopy(state.active_scope().exclude))
-state.add_paths("src/**/a.c")
-state.set_enabled(true)
-local ctx = pickers._context()
-local opts = { cwd = state.root(), file_icons = false, git_icons = false }
-local files, grep = pickers._fzf_transform(ctx, false), pickers._fzf_transform(ctx, true)
-assert(files("src/a.c", opts) == "src/a.c")
-assert(files("src/b.c", opts) == nil)
-assert(grep("src/gen/a.c:1:1:NEEDLE", opts) == "src/gen/a.c:1:1:NEEDLE")
-assert(grep("src/b.c:1:1:src/a.c", opts) == nil)
-print("FZF_SCOPE_OK")
-]]):format(previous, plugins["scoper-lua"].dir, plugins["fzf-lua"].dir, base .. "/project"),
-        "\n"
-      ),
-      script
-    )
-    local result = vim
-      .system({ vim.v.progpath, "--headless", "--noplugin", "-u", "NONE", "-l", script }, {
-        cwd = previous,
-        text = true,
-      })
-      :wait(10000)
-    assert.equals(0, result.code, result.stderr)
-    assert.matches("FZF_SCOPE_OK", (result.stdout or "") .. (result.stderr or ""))
-    assert.equals(
-      0,
-      vim.fn.isdirectory(base .. "/data/nvim/lazy"),
-      "Parser probe provisioned plugins"
-    )
+  it("uses Telescope even when an old Scoper setting requests fzf", function()
+    vim.g.scoper_picker = "fzf"
+    assert.same({ "src/a.c" }, results(Pickers.find))
   end)
 
   it("refuses a directory the real backend would expand to another location", function()

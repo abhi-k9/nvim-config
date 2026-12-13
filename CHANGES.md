@@ -6,6 +6,18 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Consolidated Telescope shortcuts
+
+### Changed
+
+- Both `<leader>f` and `<leader>F` now use Telescope. The uppercase searches
+  retain `search.fzf` settings and show filenames first. In `<leader>Fb`,
+  Ctrl-x opens a split. Use Ctrl-d or Alt-d to close selected buffers.
+- Removed fzf-lua and its external executable requirement. The optional
+  compiled Telescope sorter stays. Neovim handles numbered selection menus
+  unless you install your own provider. See the [migration guide](docs/configuration/search-session-configuration.md#moving-from-fzf-lua)
+  for grep globs, selector changes and cleanup.
+
 ## 2026-12-13 — Session migration and recovery
 
 ### Changed

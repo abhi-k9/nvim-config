@@ -82,15 +82,10 @@ describe("native help in additional features", function()
 
   it("makes Scoper's native multi-selection help and confirmation discoverable", function()
     require("lazy.core.loader").load("telescope.nvim", { cmd = "help spec" })
-    local util = require("scoper.util")
-    local preference, result = util.prefer_fzf
-    util.prefer_fzf = function()
-      return false
-    end
+    local result
     local ok, err = pcall(require("scoper.ui").pick_many, { "alpha", "beta" }, {}, function(picked)
       result = picked
     end)
-    util.prefer_fzf = preference
     assert.is_true(ok, err)
     prompt = vim.api.nvim_get_current_buf()
     local picker = require("telescope.actions.state").get_current_picker(prompt)

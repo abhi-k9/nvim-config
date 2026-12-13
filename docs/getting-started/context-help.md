@@ -91,7 +91,6 @@ tab or attempt to open a deleted buffer.
 | Feature / entry point | Help / hints | Return to work |
 | --- | --- | --- |
 | Files, buffers, grep, symbols, diagnostics and sessions (Telescope) | F1 in either picker mode; `g?` / `?` in Normal mode; Ctrl-/ or Ctrl-_ while typing. Buffer pickers advertise mark/close keys. | F1 again or another action dismisses the overlay. Esc closes the picker. Query/selection stay intact. |
-| fzf-lua pickers, including Scoper searches | Native F1 help; previews retain their own function keys. | F1 toggles help; Esc closes the picker. |
 | Neo-tree files, buffers and Git-status views | F1, `g?` or `?`; native help reflects the source. `<leader>be` switches buffers/files. | Esc cancels help. Pressing an action key in help runs that tree action. `<leader>e` toggles the tree. |
 | Trouble diagnostics, TODO and quickfix lists | F1, `g?` or `?`. | Native help shows close keys; `q` in the main list closes that list. |
 | Diffview+ merge result | Pause after `<leader>cs` in Normal mode for [whole-file choices](../workflows/git-review.md#replace-the-whole-result). Finish in the same pane or press Esc to cancel. | The next-parameter swap stays available in the ordinary editing tab. Show BASE with `g<C-x>` before using `<leader>csb`. |
@@ -105,8 +104,8 @@ tab or attempt to open a deleted buffer.
 | Lazy (`:Lazy`) | `?` opens native help; Normal-mode F1 lists local mappings. | Native `?` toggles help; `q` closes Lazy. |
 | grug-far replacement (`<leader>sr`) | Normal-mode `g?` opens native help; F1 lists local mappings. | `q` / Esc closes help. Fields remain editable; replacement is a separate action. |
 | Scoper status (`:ScoperShow`) | Footer advertises `q` / Esc. Named close mappings appear in the config's F1 / `<leader>?` reference. | `q` / Esc closes the read-only report. The footer works in standalone Scoper without which-key. |
-| Scoper remove/delete selectors | Telescope: F1 / Normal-mode `g?`, Tab/Enter hints and named actions. fzf: native F1, named confirmation and Ctrl-a toggle-all. | Tab marks; Enter confirms. The plain fallback uses its `(done)` row rather than a picker help overlay. |
-| Code actions, session selection and other `vim.ui.select` dialogs | fzf selection uses its native controls; ordinary Telescope pickers keep their own help. | Follow that selector's accept/cancel controls. Native selectors have no added F1 popup. |
+| Scoper remove/delete selectors | Telescope F1 or Normal-mode `g?` lists the controls. | Tab marks and Enter confirms. The plain fallback uses its `(done)` row. |
+| Code actions, `:ConfigHelp` and other `vim.ui.select` dialogs | The native numbered menu accepts a number followed by Enter. | Submit an empty answer to cancel. A custom selector may provide its own controls. |
 
 Telescope's native help is a compact, current-mode overlay. Long lists can be
 clipped on small terminals; use mapping/help search for a larger reference.

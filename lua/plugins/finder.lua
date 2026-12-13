@@ -1,23 +1,19 @@
 -- lua/plugins/finder.lua
 --
--- Two fuzzy finders side-by-side. Pick a favorite over time; for now:
---   <leader>f...   → telescope (lua-native, hugely extensible)
---   <leader>F...   → fzf-lua   (uses real fzf binary, snappier on huge repos)
---
--- Telescope provides extension-based pickers; fzf-lua delegates matching to
--- fzf. Telescope can also use the optional native sorter below. Performance
--- depends on the workload and which native tools are installed.
--- Telescope substitutes environment variables in job or result paths. fzf-lua
--- uses Vim's expand(), which can also change wildcard paths and unset names.
--- Check the pinned backend's interpretation before giving it a literal root.
-local function preserves_root(cwd, expanded, backend)
+-- Both key families use Telescope. The upper-case family keeps its own
+-- visibility settings and filename-first display for file and grep results.
+-- Telescope substitutes environment variables in job and result paths.
+-- Refuse searches that would silently move to another directory.
+local function preserves_root(cwd)
+  if not cwd:find("%$[%w_]+") then return true end
+  local expanded = require("telescope.utils").path_expand(cwd)
   local function key(path)
     path = vim.fs.normalize(path, { plain = true })
     return vim.fn.has("win32") == 1 and path:lower() or path
   end
   if expanded and key(cwd) == key(expanded) then return true end
   vim.notify(
-    ("%s cannot preserve the literal search directory %q"):format(backend, cwd),
+    ("Telescope cannot preserve the literal search directory %q"):format(cwd),
     vim.log.levels.WARN
   )
   return false
@@ -27,19 +23,20 @@ local function telescope_search(method, kind, action)
   return function()
     local search = require("config.search")
     local snapshot = search.snapshot()
-    local opts = search.telescope_options(kind, action == "include_ignored", snapshot)
-    if
-      opts.cwd:find("%$[%w_]+")
-      and not preserves_root(
-        opts.cwd,
-        require("telescope.utils").path_expand(opts.cwd),
-        "Telescope"
-      )
-    then
-      return
-    end
+    local alternate = action == "alternate"
+    local opts = search.telescope_options(
+      kind,
+      action == "include_ignored",
+      snapshot,
+      alternate and "fzf" or "telescope"
+    )
+    if not preserves_root(opts.cwd) then return end
     local builtin = require("telescope.builtin")
-    if kind == "grep" then
+    if alternate then
+      -- Keep <leader>fl dedicated to the primary grep, even if the two
+      -- profiles happen to have identical visibility settings.
+      opts.path_display = { "filename_first" }
+    elseif kind == "grep" then
       local prepare = require("config.grep_history")
       if prepare(opts, search.root_policy(kind, snapshot), action == "resume") then return end
     end
@@ -47,16 +44,8 @@ local function telescope_search(method, kind, action)
   end
 end
 
-local function fzf_search(method, kind)
-  return function()
-    local opts = require("config.search").fzf_options(kind)
-    if opts.cwd:find("[$*`?%[{]") then
-      -- Backtick expressions are not literal arguments to expand().
-      local expanded = not opts.cwd:find("`", 1, true) and require("fzf-lua.libuv").expand(opts.cwd)
-      if not preserves_root(opts.cwd, expanded, "fzf-lua") then return end
-    end
-    require("fzf-lua")[method](opts)
-  end
+local function keymaps()
+  require("config.keymap_picker").open()
 end
 
 -- Keep native jumplist positions stable even when invalid buffers are skipped
@@ -211,20 +200,6 @@ local function picker_delete_buffers(prompt_bufnr)
   end)
 end
 
--- fzf-lua ctrl-x for the buffers and tabs pickers (same shared helper).
-local fzf_delete_buffers = {
-  desc = "Close selected buffers (keep windows)",
-  fn = function(selected, opts)
-    local fzf_path = require("fzf-lua.path")
-    local bufs = {}
-    for _, sel in ipairs(selected) do
-      bufs[#bufs + 1] = fzf_path.entry_to_file(sel, opts).bufnr
-    end
-    require("config.util").delete_buffers_from_picker(bufs)
-  end,
-  reload = true,
-}
-
 return {
   -- -------------------------------------------------------------------------
   -- telescope.nvim
@@ -287,7 +262,7 @@ return {
       -- Vim things
       -- stylua: ignore start
       { "<leader>fh", "<cmd>Telescope help_tags<cr>",                 desc = "Help tags" },
-      { "<leader>fk", function() require("config.keymap_picker").open() end, desc = "Search keymaps by key or action" },
+      { "<leader>fk", keymaps,                                              desc = "Search keymaps by key or action" },
       { "<leader>fc", "<cmd>Telescope commands<cr>",                  desc = "Commands" },
       { "<leader>fm", "<cmd>Telescope marks<cr>",                     desc = "Marks" },
       { "<leader>fE", all_change_history,            desc = "Change history (loaded files)" },
@@ -306,6 +281,28 @@ return {
       { "<leader>fd", "<cmd>Telescope diagnostics<cr>", desc = "Diagnostics" },
       -- Git
       { "<leader>fG", "<cmd>Telescope git_status<cr>", desc = "Git status" },
+
+      -- Keep the existing upper-case entry points. Use the same buffer
+      -- actions in both menus so Ctrl-x always means horizontal split.
+      -- stylua: ignore start
+      { "<leader>Ff", telescope_search("find_files", "find", "alternate"), desc = "Find files (filename first)" },
+      { "<leader>Fg", telescope_search("live_grep", "grep", "alternate"),  desc = "Live grep (filename first)" },
+      { "<leader>Fw", telescope_search("grep_string", "grep", "alternate"), desc = "Grep word under cursor (filename first)" },
+      { "<leader>Fb", "<cmd>Telescope buffers<cr>",               desc = "Buffers (this tab)" },
+      { "<leader>Fr", "<cmd>Telescope oldfiles<cr>",              desc = "Recent files" },
+      { "<leader>Fh", "<cmd>Telescope help_tags<cr>",             desc = "Help tags" },
+      { "<leader>Fk", keymaps,                                    desc = "Search keymaps by key or action" },
+      { "<leader>Fs", "<cmd>Telescope lsp_document_symbols<cr>", desc = "Document symbols" },
+      -- stylua: ignore end
+      -- The pinned diagnostics picker requires numeric zero. A command-line
+      -- string can instead select the entire workspace.
+      {
+        "<leader>Fd",
+        function()
+          require("telescope.builtin").diagnostics({ bufnr = 0 })
+        end,
+        desc = "Diagnostics (current buffer)",
+      },
     },
     opts = function()
       local actions = require("telescope.actions")
@@ -354,9 +351,7 @@ return {
           -- to the available width without scanning other entries; matching
           -- and opening still use the original complete path.
           path_display = { "truncate" },
-          -- "ascending" puts the prompt at the top and results below it,
-          -- which matches fzf-lua's layout. The default "descending" feels
-          -- inverted once you're used to terminal fuzzy finders.
+          -- Put the prompt at the top with the best matches below it.
           sorting_strategy = "ascending",
           layout_config = {
             -- stylua: ignore start
@@ -368,7 +363,7 @@ return {
             i = {
               ["<F1>"] = telescope_action(actions.which_key, "Show picker shortcuts"),
               -- C-j / C-k for navigation are the dominant convention from
-              -- vim/tmux/fzf — easier on the wrist than the default arrows.
+              -- vim/tmux — easier on the wrist than the default arrows.
               ["<C-j>"] = telescope_action(actions.move_selection_next, "Select next result"),
               ["<C-k>"] = telescope_action(
                 actions.move_selection_previous,
@@ -456,8 +451,7 @@ return {
             -- <Tab>/<S-Tab> multi-select, then <C-d> deletes every selected
             -- buffer (or the highlighted one). Dirty buffers are skipped
             -- and keep their windows; the picker stays open with the
-            -- deleted rows removed. The logic is shared with fzf-lua's <C-x>
-            -- (util.delete_buffers_from_picker). <M-d> is telescope's own
+            -- deleted rows removed. <M-d> is Telescope's own
             -- default for the stock actions.delete_buffer, which closes
             -- every window showing the buffer (:h :bdelete) — it is bound to
             -- the same safe action so there is no layout-breaking variant.
@@ -494,68 +488,5 @@ return {
       -- failed, telescope still works with its Lua sorter.
       pcall(ts.load_extension, "fzf")
     end,
-  },
-
-  -- -------------------------------------------------------------------------
-  -- fzf-lua — similar pickers with the external fzf matching engine.
-  -- -------------------------------------------------------------------------
-  {
-    "ibhagwan/fzf-lua",
-    init = function()
-      require("config.selector").setup(require("config.settings").get("selector.provider", "fzf"))
-    end,
-    cmd = "FzfLua",
-    dependencies = { "nvim-tree/nvim-web-devicons" },
-    keys = {
-      -- stylua: ignore start
-      { "<leader>Ff", fzf_search("files", "find"),          desc = "Files (fzf)" },
-      { "<leader>Fg", fzf_search("live_grep", "grep"),      desc = "Live grep (fzf)" },
-      { "<leader>Fw", fzf_search("grep_cword", "grep"),     desc = "Grep word under cursor (fzf)" },
-      { "<leader>Fb", "<cmd>FzfLua buffers<cr>",        desc = "Buffers (fzf)" },
-      { "<leader>Fr", "<cmd>FzfLua oldfiles<cr>",       desc = "Recent files (fzf)" },
-      { "<leader>Fh", "<cmd>FzfLua help_tags<cr>",      desc = "Help (fzf)" },
-      { "<leader>Fk", "<cmd>FzfLua keymaps<cr>",        desc = "Keymaps (fzf)" },
-      -- stylua: ignore end
-      { "<leader>Fd", "<cmd>FzfLua diagnostics_document<cr>", desc = "Diagnostics (fzf)" },
-      { "<leader>Fs", "<cmd>FzfLua lsp_document_symbols<cr>", desc = "Document symbols (fzf)" },
-    },
-    opts = {
-      "default-title", -- preset; sets sane defaults including a title bar
-      -- Defaults applied to every picker that displays path entries
-      -- (files, buffers, oldfiles, grep results, LSP locations, etc.).
-      -- `formatter = "path.filename_first"` puts the filename at the
-      -- left of each row with the directory shown in dim color after
-      -- it, so the most-scanned part of the line is always visible
-      -- regardless of how narrow the picker is. This is fzf-lua's
-      -- built-in equivalent of the path display we couldn't get to
-      -- stick on telescope's buffers picker. The other valid value is
-      -- `"path.dirname_first"` for the inverse layout.
-      defaults = {
-        file_icons = require("config.settings").get("ui.icons", true),
-        formatter = "path.filename_first",
-      },
-      winopts = {
-        -- stylua: ignore start
-        height = 0.85, -- 85% of editor height; large enough to be useful
-        width  = 0.85,
-        border = "rounded",
-        -- stylua: ignore end
-        -- Previewer choice. "builtin" uses Neovim's own buffer with
-        -- treesitter highlighting where available, without requiring bat.
-        -- The picker itself still needs fzf. A bat preview needs its binary
-        -- on PATH; missing binaries produce an error in the preview pane.
-        -- Switch to a bat preview if you
-        -- install it (`scoop install bat` / `cargo install bat`).
-        preview = { default = "builtin", border = "rounded" },
-      },
-      -- Buffers picker <C-x>: the same layout-safe delete as telescope's
-      -- <C-d> (util.delete_buffers_from_picker) instead of the stock
-      -- actions.buf_del, which closes every window showing the buffer.
-      -- <Tab>/<S-Tab> mark entries; reload keeps the picker open with the
-      -- deleted rows removed.
-      buffers = { actions = { ["ctrl-x"] = fzf_delete_buffers } },
-      -- :FzfLua tabs (buffers grouped by tab) has the same stock ctrl-x.
-      tabs = { actions = { ["ctrl-x"] = fzf_delete_buffers } },
-    },
   },
 }

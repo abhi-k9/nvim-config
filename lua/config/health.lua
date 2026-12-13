@@ -7,7 +7,7 @@
 -- lua/config/health.lua and answers to `:checkhealth config`.
 --
 -- WHY THIS EXISTS. This config leans on a lot of EXTERNAL programs — clangd,
--- clang-format, clang-tidy, ripgrep, fzf, node, the debug adapters, a C
+-- clang-format, clang-tidy, ripgrep, node, the debug adapters, a C
 -- compiler for tree-sitter parsers, and so on. When one is missing or the
 -- wrong version, the failure is usually silent and far from its cause ("why is
 -- completion empty in this C++ file?" is really "clangd isn't on PATH"). This
@@ -309,30 +309,12 @@ function M.check()
   -- ── Search & pickers ──────────────────────────────────────────────────────
   h.start("Search & pickers")
   check("rg", "ripgrep (rg)", "warn", {
-    "Backs live-grep and file-finding in telescope and fzf-lua.",
-    "Without it those pickers fall back to slow built-ins or empty results.",
+    "Required for Telescope live grep and preferred for file searches.",
   })
-  do
-    local _, fzf_v = check("fzf", "fzf", "warn", {
-      "The fzf-lua backend (<leader>F…) needs the real fzf binary.",
-      "The telescope backend (<leader>f…) does not, so this is only a warning.",
-    })
-    -- Distro fzf packages lag badly (Ubuntu 24.04 ships 0.44). fzf-lua
-    -- drives fzf with the `transform` action (fzf 0.45+); with an older
-    -- binary pickers such as :FzfLua tabs fail with "unknown action:
-    -- transform" and never open (observed with 0.44.1).
-    local maj, minor = (fzf_v or ""):match("^(%d+)%.(%d+)")
-    if maj and tonumber(maj) == 0 and tonumber(minor) < 45 then
-      h.warn(("fzf %s is older than 0.45; some fzf-lua pickers will not open"):format(fzf_v), {
-        "Install a current release from https://github.com/junegunn/fzf/releases",
-        "(or mise / brew / scoop) instead of the distro package.",
-      })
-    end
-  end
-  -- Debian/Ubuntu install fd as `fdfind`; telescope and fzf-lua look for both.
+  -- Debian/Ubuntu install fd as fdfind.
   check_any({ "fd", "fdfind" }, "fd", "warn", {
     "Optional but recommended: faster file traversal for find_files.",
-    "Both pickers work without it (they fall back to rg / built-ins).",
+    "Telescope can also use ripgrep or its platform fallback.",
   })
 
   -- ── Optional image previews ───────────────────────────────────────────────

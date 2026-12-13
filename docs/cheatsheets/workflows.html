@@ -255,9 +255,7 @@
       (<kbd class="sky">&lt;leader&gt;ff</kbd>, <kbd class="sky">&lt;leader&gt;Ff</kbd>, <code>:ScoperFind</code>)
       matches <b>paths</b> with the fuzzy matcher, so operators go straight in the prompt.
       <b>Grepping contents</b> (<kbd class="sky">&lt;leader&gt;fg</kbd>, <kbd class="sky">&lt;leader&gt;Fg</kbd>, <code>:ScoperGrep</code>)
-      matches <b>line text</b> with ripgrep, so the prompt is a regex. Only fzf-lua's grep
-      (<kbd class="sky">&lt;leader&gt;Fg</kbd>) also takes file <b>globs</b> after a <code>&nbsp;--&nbsp;</code> separator;
-      telescope's live grep sends the whole prompt to ripgrep as the regex.
+      matches <b>line text</b> with ripgrep. Both shortcuts use the whole prompt as a regular expression.
     </td></tr>
 
     <tr class="divider"><td colspan="4">File finders — type operators directly (fzf syntax)</td></tr>
@@ -281,21 +279,17 @@
       Space = AND. <code>|</code> = OR (needs spaces around it: <code>a$ | b$</code>). <code>!</code> = exclude (exact substring).
       Unanchored terms can match directory names too; prefix/suffix anchors depend on the backend's match text.
       These examples assume the matcher sees the original path. Telescope needs the optional fzf-native extension for this syntax; its Lua fallback does not promise the same operators. Scoper follows its selected backend; native <code>:find</code> uses Vim patterns.
-      fzf-lua's configured <code>path.filename_first</code> formatter rearranges the match text to filename then directory, so <code>^src/</code> and <code>.cpp$</code> may not anchor the original path. Use unanchored path terms or switch its formatter when path anchors matter.
+      The filename-first display in <code>&lt;leader&gt;Ff</code> keeps the original match path.
     </td></tr>
 
-    <tr class="divider"><td colspan="4">Live grep — regex first; in fzf-lua (<kbd class="sky">&lt;leader&gt;Fg</kbd>) file globs after <code>&nbsp;--&nbsp;</code></td></tr>
+    <tr class="divider"><td colspan="4">Live grep — type the regex in the prompt</td></tr>
     <tr>
       <td><code>HBRRequest</code></td><td>ripgrep regex over line content</td>
       <td><code>foo|bar</code></td><td>regex alternation (a OR b) — no spaces</td>
     </tr>
     <tr>
-      <td><code>HBRRequest -- *.cpp</code></td><td>grep <code>HBRRequest</code> in <code>.cpp</code> files only</td>
-      <td><code>HBRRequest -- !*test*</code></td><td>…in every file whose path doesn't contain <code>test</code></td>
-    </tr>
-    <tr>
-      <td colspan="2"><code>compute -- src/** *.h</code></td>
-      <td colspan="2">grep <code>compute</code> under <code>src/</code> OR in <code>.h</code> files — each space-separated glob becomes an <code>rg --iglob</code>. This is a union, not “headers only under src”.</td>
+      <td colspan="2"><code>:Telescope live_grep glob_pattern=*.cpp</code></td>
+      <td colspan="2">Enter <code>HBRRequest</code> in the picker to search C++ files.</td>
     </tr>
     <tr>
       <td colspan="2"><code>(?=.*foo)(?=.*bar)</code></td>
@@ -303,22 +297,21 @@
     </tr>
     <tr><td colspan="4" class="note">
       In grep the prompt is a regex: a space is a literal space (<code>hello world</code> matches the phrase, no quotes needed),
-      and <code>!</code> / <code>.cpp$</code> are regex characters. After fzf-lua's <code>&nbsp;--&nbsp;</code> come ripgrep globs, not fzf operators:
-      <code>*.cpp</code>, not <code>.cpp</code> (which only matches a file literally named <code>.cpp</code>).
+      and <code>!</code> / <code>.cpp$</code> are regex characters. Pass file globs to the command before opening the picker.
     </td></tr>
 
     <tr class="divider"><td colspan="4">Restrict to / exclude a directory</td></tr>
     <tr>
       <td colspan="2"><b>In-query (no setup)</b></td>
-      <td colspan="2">With an original-path matcher, use <code>hbr ^src/</code> or <code>hbr !vendor/</code>; see the formatter caveat above. For fzf-lua grep, use file globs after <code>&nbsp;--&nbsp;</code>: <code>foo -- src/**</code> or <code>foo -- !vendor/**</code>.</td>
+      <td colspan="2">With the compiled sorter, use <code>hbr ^src/</code> or <code>hbr !vendor/</code> in the file picker.</td>
     </tr>
     <tr>
       <td colspan="2"><b>Telescope, as a command</b></td>
       <td colspan="2"><code>:Telescope find_files search_dirs=src,lib</code> (comma-separated). Same key works for <code>live_grep</code>.</td>
     </tr>
     <tr>
-      <td colspan="2"><b>fzf-lua, as a command</b></td>
-      <td colspan="2"><code>:FzfLua files cwd=src</code> selects one root. For persistent config-owned exclusions, set <code>search.fzf.exclude_dirs</code> in <code>local.lua</code>; raw backend commands retain fzf-lua's own option rules.</td>
+      <td colspan="2"><b>Alternate exclusions</b></td>
+      <td colspan="2">Set <code>search.fzf.exclude_dirs</code> in <code>local.lua</code> for the uppercase F file and grep shortcuts.</td>
     </tr>
     <tr>
       <td colspan="2"><b>Scope-wide</b></td>
@@ -451,8 +444,8 @@
     <tr>
       <td>Picker paths truncated</td>
       <td>Some Telescope picker entry makers do not use the usual <code>path_display</code>. In insert-mode file/buffer pickers, <kbd>&lt;C-y&gt;</kbd> copies the selected entry's resolved path (or URI) and notifies without closing. Non-file entries are ignored; clipboard access needs a working provider.</td>
-      <td>Same problem in fzf-lua pickers</td>
-      <td>fzf-lua uses <code>formatter = "path.filename_first"</code> for supported path pickers, placing the filename before its directory. Very long filenames can still truncate.</td>
+      <td>Need filenames first</td>
+      <td>Use <kbd>&lt;leader&gt;Ff</kbd> or <kbd>&lt;leader&gt;Fg</kbd>. Their default exclusions differ from the lowercase shortcuts.</td>
     </tr>
     <tr>
       <td>Swap-file prompt every time you open a file</td>

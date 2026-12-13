@@ -131,8 +131,24 @@ exit status, retained output and shutdown checks.
 Run `tests/search_policy_spec.lua` after changing search flags or Telescope.
 Test the final argument list that reaches Telescope’s job constructors. The
 file picker adds hidden, ignore and follow flags, while grep adds only hidden.
-The fzf backend needs a complete command and a trailing `-e` for grep.
-Keep filenames as individual arguments until the backend requires shell text.
+Keep paths and flags as individual arguments. `tests/alternate_picker_spec.lua`
+opens real uppercase pickers, checks literal paths and result sets, and
+distinguishes current-buffer diagnostics from workspace diagnostics.
+`tests/selector_spec.lua` covers the native menu and user-owned selection.
+
+To compare Telescope's Lua and compiled file sorters after building the
+native extension, run the following from the repository root. Append the
+Lazy plugin directory if it differs from `stdpath("data")/lazy`.
+
+```sh
+nvim --headless --noplugin -u NONE -i NONE -l tests/manual/telescope_sorters.lua
+```
+
+The probe scores identical synthetic paths with each sorter in alternating
+order. It discards a warm-up and reports the median and maximum over nine
+pairs, the match count and the first best match. Check case sensitivity and
+extended operators alongside speed. The timer excludes file enumeration,
+final ordering, previews and redraws.
 
 ### Adding a discoverable shortcut
 

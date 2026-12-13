@@ -18,7 +18,6 @@ return {
     exclude_dirs = { ".git", "node_modules", ".cache" },
     explorer = { respect_gitignore = false },
   },
-  selector = { provider = "native" },
   explorer = { auto_open = false },
   sessions = {
     auto_save = false,
@@ -33,7 +32,7 @@ return {
 
 ## Roots and visibility
 
-The config-owned Telescope and fzf file/grep mappings resolve their roots when
+Both families of Telescope file and grep mappings resolve their roots when
 invoked. `search.root` defaults to `"cwd"`; `find_root`, `grep_root` and
 `replace_root` override it independently. Accepted root intents are:
 
@@ -62,21 +61,23 @@ directory names** for file/grep searches, not globs or arbitrary paths. Empty li
 extra exclusions. Matching respects directory boundaries: excluding `.git` and
 `node_modules` retains `vendor.git` and `my_node_modules`. Invalid names containing
 separators or line breaks are ignored. Source flags and parsed-entry filtering
-are both used where supported. Backend leaves under `search.telescope`,
-`search.fzf` or `search.explorer` override the common leaves.
+are both used where supported. Use `search.telescope` for the
+lowercase shortcuts, `search.fzf` for the uppercase shortcuts and
+`search.explorer` for Neo-tree. These settings override the common leaves.
+The name `search.fzf` keeps existing overrides working without fzf-lua.
 
 Use booleans for visibility flags. Invalid types such as JSON `null` or
 `"false"` trigger a warning and use the backend default. An invalid
 `exclude_dirs` container also falls back to that backend's default list.
 
-The shipped backend defaults retain their intended differences:
+The default search profiles differ as follows.
 
-| Backend | Hidden | Gitignored | Extra excluded names |
+| Search | Hidden | Gitignored | Extra excluded names |
 | --- | --- | --- | --- |
-| Telescope files | Shown | Hidden | `.git`, `node_modules` |
-| Telescope grep | Hidden | Hidden | `.git`, `node_modules` |
-| fzf files | Shown | Hidden | `.git`, `.jj` |
-| fzf grep | Hidden | Hidden | `.git`, `.jj` |
+| `<leader>ff` | Shown | Hidden | `.git`, `node_modules` |
+| `<leader>fg`, `<leader>fw` | Hidden | Hidden | `.git`, `node_modules` |
+| `<leader>Ff` | Shown | Hidden | `.git`, `.jj` |
+| `<leader>Fg`, `<leader>Fw` | Hidden | Hidden | `.git`, `.jj` |
 | Neo-tree | Shown | Shown | `.DS_Store`, `thumbs.db`, `node_modules` |
 
 To find a generated file, use `<leader>fa`. It includes ignored files for one
@@ -91,9 +92,10 @@ For Neo-tree, `exclude_dirs` supplies `hide_by_name`: it hides matching files as
 well as directories. These are filtered entries, not `never_show` entries, so
 Neo-tree's `H` toggle can reveal them. They do not limit replacement operations.
 
-Extended fzf file-finder operators require fzf or Telescope's optional
-native fzf extension. If the native build is unavailable, Telescope keeps its
-Lua sorter; basic finding works, but fzf-specific operators are not guaranteed.
+Both file pickers can use extended fzf operators such as `!test cpp$` with
+the optional compiled Telescope sorter. It works without the `fzf` executable.
+If the build is unavailable, Telescope's Lua sorter still supports fuzzy
+search, with different case, ranking and operator behavior.
 Scoper's native `:find` fallback uses Vim patterns rather than the fuzzy syntax.
 
 Search/replace has a deliberate API boundary. The pinned grug-far version
@@ -173,7 +175,7 @@ With default root policies, the components respond as follows:
 | --- | --- |
 | Neo-tree | Its bound filesystem tree follows the directory change. Tree navigation can itself set a tab-local cwd, as above. |
 | Scoper | Loads the new project's saved scope/build state and reconciles automatic clangd integration. A subdirectory is a separate project unless a root resolver keeps the enclosing project fixed. |
-| Telescope/fzf file and grep mappings | New pickers resolve the active cwd at invocation. Reopen an existing picker after switching. |
+| Telescope file and grep mappings | New pickers resolve the active cwd at invocation. Reopen an existing picker after switching. |
 | Language servers | Discover roots independently for files. A cwd change does not turn an existing client into a client for another project; old buffers can retain old clients. |
 | Debugger | Newly selected launches use the new default debug root/launch file. Active sessions and Run Last retain their captured configuration. |
 | Terminal/lazygit | New jobs start at invocation cwd. Existing jobs retain their cwd/environment; the default lazygit handle is reused across projects. |
@@ -192,7 +194,7 @@ separate; changing cwd cannot import a new shell's SDK/setup variables.
 
 ## Picker responsiveness
 
-Telescope uses width-based path truncation for displayed results. Its `smart`
+Telescope defaults to width-based path truncation for displayed results. Its `smart`
 path formatter compares entries against a growing history of displayed paths;
 that work can slow redraws as you browse, even with a healthy native fzf sorter.
 Truncation changes only the label: matching, opening and `<C-y>` path copying
@@ -202,10 +204,28 @@ overrides remain available, but enabling `smart` restores that cost.
 In Telescope's prompt, the native insertion caret appears after the final
 character. Spaces you type retain their normal matching semantics.
 
-For a very large repository, `<leader>Ff` offers the existing external fzf file
-picker when `fzf` is installed. Or use `:ScoperFind` for a deliberately bounded
-working set. `:checkhealth telescope` checks the optional native sorter; a healthy
-sorter does not remove result-formatting, preview or UI rendering costs.
+Use `:ScoperFind` for a deliberately bounded working set.
+`:checkhealth telescope` checks the optional native sorter. Preview and
+display costs remain separate from matching.
+
+### Moving from fzf-lua
+
+All nine `<leader>F` shortcuts open Telescope. File and grep results show the
+filename first. Use `<leader>Fd` for current-buffer diagnostics and
+`<leader>fd` for the workspace. `<leader>fl` still resumes only the primary
+`<leader>fg` or `<leader>fw` search.
+
+- In `<leader>Fb`, **Ctrl-x opens a horizontal split**. Use Ctrl-d or Alt-d
+  to close selected buffers safely. F1 lists the active mappings.
+- Live grep sends the whole prompt to ripgrep as a regular expression.
+  Replace the old `needle -- *.cpp` prompt with
+  `:Telescope live_grep glob_pattern=*.cpp`, then type `needle`. Raw Telescope
+  commands use their own options. Use `:ScoperGrep` for persistent scope rules.
+- Use `:Telescope builtin` and `:Telescope resume` in place of `:FzfLua`
+  commands. The fzf-specific preview toggles and commands are no longer shipped.
+- After updating, review `:Lazy clean` for the unused `fzf-lua` checkout.
+  Keep `telescope-fzf-native.nvim` for fast matching. Other tools may still use
+  the external `fzf` program.
 
 ## Search edit locations without Git
 
@@ -253,10 +273,6 @@ extension is a separate picker and does not automatically inherit ordinary
 Telescope buffers-picker configuration. If the Scope extension is unavailable,
 `<leader>fB` opens Telescope’s listed-buffer picker and reports the fallback.
 
-fzf-lua already provides native F1 help; its Ctrl-x buffer-close action now has a
-readable description there. Native help is generated on demand from registered
-mappings, with no per-keystroke help rendering or duplicate manual to maintain.
-
 Neo-tree's F1 / `g?` / `?` show its native keymaps. `<leader>be` toggles its visible
 buffers/filesystem source in the current tab, preferring the focused tree if more
 than one exists. Switching back preserves the remembered filesystem root and
@@ -282,9 +298,10 @@ database filtering. Includes may be existing directories, individual files or
 Neovim glob patterns. A glob searches from its deepest complete literal ancestor
 and accepts only matching entries. A scope with no existing roots is refused.
 
-Telescope filters parsed entries. fzf filters raw file/grep rows before decorating
-them and keeps the captured predicate in the editor (`multiprocess=false`) for
-restricted queries. Native `:find` and `:vimgrep` fallbacks handle individual files
+The shipped configuration uses Telescope to filter parsed entries. Scoper
+also supports fzf-lua when installed separately. Without that plugin, even a
+saved `fzf` preference falls back to Telescope.
+Native `:find` and `:vimgrep` fallbacks handle individual files
 and filter final results. Without ripgrep, individual-file finding uses the
 native fallback because fd accepts directory roots. Picker results keep the scope
 captured when the picker opened; editing a scope does not mutate an open picker.
@@ -296,26 +313,12 @@ grug-far cannot retain the required per-instance directory and scope contract.
 
 ## Selector and explorer ownership
 
-`selector.provider` defaults to `"fzf"`. The existing fzf-lua plugin loads on
-first selection, with compact short menus and more room for code actions or
-caller-provided previews. Ordinary Telescope pickers and mappings are unchanged.
-The legacy `"telescope"` value now aliases `"fzf"`; `"native"` or `false` leaves
-`vim.ui.select` alone. Unknown values warn and preserve the prior selector.
-These settings take effect on restart.
-
-If `fzf` is missing from PATH, or picker loading raises an error, selection falls
-back to the prior provider (normally Neovim's numbered menu). Later requests
-retry when fzf becomes available. Install a supported fzf version; Windows users
-should use at least 0.52.1. Accept with Enter; cancel with Escape or Ctrl-C.
-Selection menus cannot be resumed: their callbacks belong to the original
-request. Ordinary fzf pickers retain their existing resume behavior.
-
-The provider preserves formatted items, original indices, cancellation, and
-single callback delivery. If fzf fails after scheduling a callback, only the
-fallback menu can accept or cancel that request. Code-action presentation differs from Telescope's
-client/title columns; previews depend on the caller and fzf-lua support. If the external fzf
-executable fails, set `selector.provider = "native"` to use the native
-selector after restarting. [fzf-lua selection implementation](https://github.com/ibhagwan/fzf-lua/blob/ab9617d6f61075aec53d648416d61aa9c0b1f8cf/lua/fzf-lua/providers/ui_select.lua)
+The config leaves `vim.ui.select` to Neovim or your own provider. The native
+menu shows numbered choices for code actions and `:ConfigHelp`. Enter the
+number and press Enter, or submit an empty response to cancel. This menu
+has no fuzzy filtering or preview. You can open a known guide directly,
+for example `:ConfigHelp quickstart`. The old `selector.provider` setting
+has no effect and can be removed from local overrides.
 
 `explorer.auto_open=false` disables the config-owned startup directory hook.
 The startup hook ignores preliminary buffer entries and checks again at VimEnter,
@@ -328,7 +331,7 @@ if cwd changes, but is discarded if you change tabs, replace the directory
 buffer, move/close its window or disable automatic opening before it runs.
 An unavailable explorer reports a warning. Use `<leader>e` to open it explicitly.
 Explorer toggle/reveal mappings remain available. `ui.icons=false` uses ASCII
-explorer markers and disables file-icon decoration in the owned Telescope/fzf
+explorer markers and disables file-icon decoration in the owned Telescope
 pickers. Third-party layouts can still be customized with normal plugin options.
 
 ## Optional Scoper markers in Neo-tree
@@ -579,7 +582,7 @@ threshold is met.
 ## Verification
 
 `tests/search_policy_spec.lua` checks literal exclusion boundaries with real
-ripgrep, dynamic roots, false/empty values, selector/explorer hooks, manual
+ripgrep, dynamic roots, false/empty values, explorer hooks, manual
 sessions, thresholds and global-buffer guards. `tests/scoper_telescope_spec.lua`
 uses real Telescope jobs for file/glob includes. Scoper's
 `tests/picker_query_spec.lua` verifies native results and captured fzf predicates;
@@ -593,11 +596,9 @@ contents and tab visibility. It also runs in Windows CI.
 
 Backend contracts were checked against the installed locked sources:
 [Telescope](https://github.com/nvim-telescope/telescope.nvim),
-[fzf-lua](https://github.com/ibhagwan/fzf-lua),
 [Neo-tree](https://github.com/nvim-neo-tree/neo-tree.nvim),
 [auto-session](https://github.com/abhi-k9/auto-session), and
 [grug-far](https://github.com/MagicDuck/grug-far.nvim).
-The pinned [session path matcher](https://github.com/abhi-k9/auto-session/blob/f7bb6a3ee0cb808788aeb4e9475d5e7d9d68f3eb/lua/auto-session/lib.lua#L620),
-[native fzf syntax](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/b25b749b9db64d375d782094e2b9dce53ad53a40/README.md), and
-[fzf filename-first formatter](https://github.com/ibhagwan/fzf-lua/blob/ab9617d6f61075aec53d648416d61aa9c0b1f8cf/lua/fzf-lua/defaults.lua#L403)
+The pinned [session path matcher](https://github.com/abhi-k9/auto-session/blob/f7bb6a3ee0cb808788aeb4e9475d5e7d9d68f3eb/lua/auto-session/lib.lua#L620) and
+[native fzf syntax](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/b25b749b9db64d375d782094e2b9dce53ad53a40/README.md)
 explain the matching boundaries described above.

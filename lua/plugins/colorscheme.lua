@@ -60,7 +60,6 @@ return {
         dap = true,
         dap_ui = true,
         flash = true,
-        fzf = true,
         ufo = true,
         diffview = true,
         grug_far = true,

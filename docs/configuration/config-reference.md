@@ -105,7 +105,7 @@ To disable one locally, add `{ "owner/repository", enabled = false }` under
 | `<leader>c`    | code (format, Mason, swap args, doc-gen, context jump) |
 | `<leader>d`    | debug (DAP)                              |
 | `<leader>f`    | find — Telescope pickers                 |
-| `<leader>F`    | find — fzf-lua pickers                   |
+| `<leader>F`    | find — alternate Telescope shortcuts                   |
 | `<leader>g`    | git (gitsigns + diffview+)               |
 | `<leader>l`    | LSP (rename, format, diagnostics, signature) |
 | `<leader>s`    | search / replace (grug-far)              |
@@ -232,11 +232,11 @@ Run `:checkhealth` for a top-down view. Start with this config's own check:
   parser-build requirements: compiler, tree-sitter CLI 0.26.1+, download/extraction
   tools), **Runtime state
   directories** (swap, and undo when `undofile` is on, must be writable),
-  **Search & pickers** (`rg`, `fzf`, `fd`), **Optional image previews**
+  **Search & pickers** (`rg`, `fd`), **Optional image previews**
   (opt-in state, ImageMagick and available system opener), the **C/C++ toolchain**
   (`clangd`, `clang-format`, `clang-tidy`), **Language runtimes** (`node`,
-  Python 3 as `python3` or `python`, Rust tools where selected; fzf older than 0.45 is flagged because some fzf-lua
-  pickers need newer), **Dev & test tooling**, and **Mason-managed servers /
+  Python 3 as `python3` or `python`, Rust tools where selected),
+  **Dev & test tooling**, and **Mason-managed servers /
   formatters / debug adapters** (deferred to `:checkhealth mason` rather
   than duplicated here), and **Optional tooling skipped on this machine**
   (automatic installs/builds and server runtimes skipped by prerequisite checks).

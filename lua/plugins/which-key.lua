@@ -125,7 +125,7 @@ return {
       },
       { "<leader>d", group = "debug" },
       { "<leader>f", group = "find" },
-      { "<leader>F", group = "fzf-lua" },
+      { "<leader>F", group = "Find (alternate)" },
       { "<leader>g", group = "git / review" },
       { "<leader>l", group = "lsp" },
       { "<leader>s", group = "search/replace" },

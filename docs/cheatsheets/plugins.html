@@ -451,36 +451,26 @@
 
 <!-- ═══════════════════ FINDERS ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--blue)"></div><h2>telescope + fzf-lua <span class="note">two finders, pick your favorite</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--blue)"></div><h2>Telescope <span class="note">file and text search</span></h2></div>
   <table>
     <tr class="divider"><td colspan="2">Telescope</td></tr>
     <tr><td><code>:Telescope</code></td><td>Pick a picker</td></tr>
     <tr><td><code>:Telescope builtin</code></td><td>List all pickers</td></tr>
     <tr><td><code>:Telescope resume</code></td><td>Reopen last picker</td></tr>
-    <tr><td colspan="2" class="note">Extensions: fzf (native sorter, very fast — compiled on install, so it needs
-      <code>make</code> + gcc or cmake; telescope carries on without it if the build failed).</td></tr>
-    <tr><td colspan="2" class="note">Loads on first use: a <kbd>&lt;leader&gt;f</kbd> key or <code>:Telescope</code>.
-      Selection dialogs use fzf-lua by default, with native fallback when fzf is unavailable.</td></tr>
+    <tr><td colspan="2" class="note">The optional native sorter builds with a C toolchain and Make or CMake.
+      Without it Telescope uses its Lua sorter. Neither requires the <code>fzf</code> executable.</td></tr>
+    <tr><td colspan="2" class="note">Both <kbd>&lt;leader&gt;f</kbd> and <kbd>&lt;leader&gt;F</kbd> load Telescope on demand.
+      Neovim handles numbered selection dialogs unless you supply a provider.</td></tr>
     <tr class="divider"><td colspan="2">Inside a Telescope picker (insert mode)</td></tr>
     <tr><td><kbd>&lt;C-j&gt;</kbd> / <kbd>&lt;C-k&gt;</kbd></td><td>Next / previous result</td></tr>
     <tr><td><kbd>&lt;C-q&gt;</kbd></td><td>Send all results to quickfix + open</td></tr>
     <tr><td><kbd>&lt;C-y&gt;</kbd></td><td>Yank highlighted entry's full path to clipboard &amp; show via notify <span class="note">non-closing — peek without leaving picker</span></td></tr>
     <tr><td><kbd>&lt;C-d&gt;</kbd></td><td>Close buffer <span class="note">buffers picker only; disk file stays</span></td></tr>
     <tr><td><kbd>&lt;Esc&gt;</kbd></td><td>Close picker (single press, no normal mode dance)</td></tr>
-    <tr class="divider"><td colspan="2">fzf-lua</td></tr>
-    <tr><td><code>:FzfLua</code></td><td>Pick a picker</td></tr>
-    <tr><td><code>:FzfLua resume</code></td><td>Reopen last picker</td></tr>
-    <tr><td><code>:FzfLua builtin</code></td><td>List all pickers</td></tr>
-    <tr><td><kbd>&lt;leader&gt;Fr</kbd></td><td>Recent files. Press <kbd>Ctrl-g</kbd> in this picker to toggle between all recent files and just those under the current directory.</td></tr>
-    <tr><td colspan="2" class="note">Backed by the <code>fzf</code> binary for interactive filtering.
-      Listing and preview speed still depend on the repository and storage. Preview via Neovim's builtin previewer
-      (treesitter-highlighted, no external binary). Switch to <code>bat</code> in
-      <code>finder.lua</code> if you install it. Path display uses
-      <code>formatter = "path.filename_first"</code> so filenames sit at the left
-      of each row with the directory dimmed after — useful in narrow split
-      layouts where the right side of the row gets truncated.</td></tr>
-    <tr><td colspan="2" class="note">In-picker keys are fzf-lua's stock set (<kbd>&lt;F1&gt;</kbd> lists them); the
-      only change is the buffers/tabs pickers' layout-safe <kbd>&lt;C-x&gt;</kbd> delete. See the keymaps cheatsheet.</td></tr>
+    <tr class="divider"><td colspan="2">Alternate shortcuts</td></tr>
+    <tr><td colspan="2" class="note">Uppercase F searches put filenames first.
+      <kbd>&lt;leader&gt;Fd</kbd> shows current-buffer diagnostics. Use <kbd>&lt;leader&gt;fd</kbd> for the workspace.
+      See the <a href="../configuration/search-session-configuration.md#moving-from-fzf-lua">migration guide</a> for changed keys and grep globs.</td></tr>
   </table>
 </div>
 
@@ -516,11 +506,10 @@
     <tr><td><code>:ScoperReload[!]</code></td><td>Resolve the root again and reload saved state. <code>!</code> can discard unsaved scope edits.</td></tr>
     <tr><td><code>:ScoperDatabase[!]</code></td><td>Show the selected build, give a path to select a database, or use <code>!</code> to clear the selection.</td></tr>
     <tr><td><code>:ScoperLspReload</code></td><td>Reconfigure clangd for the current scope and restart after confirmed exit. Slow exits recover automatically within the configured wait; retry after a final timeout. <a href="../scoper/scoper-integration-notes.md#slow-clangd-shutdown-and-restart-recovery">Shutdown settings</a>.</td></tr>
-    <tr><td><code>:ScoperTogglePicker</code></td><td>Switch backend: fzf-lua ↔ telescope</td></tr>
+    <tr><td><code>:ScoperTogglePicker</code></td><td>Toggle the preferred backend. The fzf option requires a separate fzf-lua installation.</td></tr>
     <tr class="divider"><td colspan="2">Picker backend</td></tr>
-    <tr><td colspan="2" class="note">Defaults to fzf-lua. Set <code>vim.g.scoper_picker = "telescope"</code>
-      (or call <code>:ScoperTogglePicker</code>) for the telescope backend, which adds
-      <kbd>&lt;M-p&gt;</kbd> (insert and normal mode): it shows the highlighted entry's full path
+    <tr><td colspan="2" class="note">Scoper uses Telescope in this config. Press
+      <kbd>&lt;M-p&gt;</kbd> in Insert or Normal mode to show the highlighted entry's full path
       in the prompt title without closing the picker.</td></tr>
     <tr class="divider"><td colspan="2">clangd integration</td></tr>
     <tr><td colspan="2" class="note">The host's automatic policy prepares a filtered compilation database for an active
@@ -529,7 +518,7 @@
       <code>disabled</code> modes provide other policies. Filtering build entries does not sandbox headers or files you open.
       Startup preparation can be immediate or wait-before-start according to policy.
       See the <a href="https://github.com/abhi-k9/scoper-lua/blob/692d24e6bfc03ec92cab57ca43df8bd18e4361b5/docs/neovim.md">full command/API reference</a> and
-      <a href="../scoper/scoper-integration-notes.md">integration guide</a>. In a narrow fzf-lua picker, <kbd>&lt;F4&gt;</kbd> toggles the preview.</td></tr>
+      <a href="../scoper/scoper-integration-notes.md">integration guide</a>.</td></tr>
   </table>
 </div>
 

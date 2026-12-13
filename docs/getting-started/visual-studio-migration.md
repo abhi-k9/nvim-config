@@ -121,7 +121,7 @@ see [customization](../configuration/customization.md#project-context-and-trust)
 
 | Familiar action | This configuration |
 | --- | --- |
-| Go to File / Ctrl+T | `<leader>ff`; `<leader>Ff` uses the fzf-lua alternative |
+| Go to File / Ctrl+T | `<leader>ff` or `<leader>Ff` for filename-first results with the [alternate exclusions](../configuration/search-session-configuration.md#roots-and-visibility) |
 | Recent files | `<leader>fr` |
 | Search navigation history | `<leader>fj` searches the current window's jumplist; Enter jumps to the selected location |
 | Search edit locations | `<leader>fC` for this file; `<leader>fE` across loaded, listed files in all tabs. No Git required; current line text, not historical contents. |

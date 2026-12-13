@@ -10,9 +10,8 @@
 --     variant for multi-select deletes.
 --   * notify_undeleted — the shared "why didn't that buffer close?"
 --     message for single deletes.
---   * delete_buffers_from_picker — the whole delete action of BOTH buffer
---     pickers (telescope <C-d>/<M-d>, fzf-lua <C-x>, lua/plugins/finder.lua);
---     each picker only turns its entries into bufnrs and refreshes its list.
+--   * delete_buffers_from_picker — close selected buffers while retaining
+--     windows in the current-tab and all-tabs Telescope pickers.
 --   * augroup, is_file_buffer, the buffer_menu hook set by ui.lua and windows_tar_shim.
 --
 -- The configured buffer-close mappings, menus and pickers share these helpers.

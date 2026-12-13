@@ -21,9 +21,9 @@ describe("live picker help", function()
     end
   end
 
-  local function open(all_tabs)
-    if all_tabs then
-      vim.cmd.normal(vim.g.mapleader .. "fB")
+  local function open(shortcut)
+    if shortcut then
+      vim.cmd.normal(vim.g.mapleader .. shortcut)
     else
       require("telescope.builtin").buffers({ initial_mode = "normal", previewer = false })
     end
@@ -86,7 +86,7 @@ describe("live picker help", function()
     local listed = vim.tbl_filter(function(buf)
       return vim.bo[buf].buflisted
     end, vim.api.nvim_list_bufs())
-    local ok, err = pcall(open, true)
+    local ok, err = pcall(open, "fB")
     telescope.load_extension = load
     assert.is_true(ok, tostring(err))
     local rows = {}
@@ -122,7 +122,7 @@ describe("live picker help", function()
   it(
     "bulk-closes marked buffers while retaining unsaved rows, the picker and editor windows",
     function()
-      open()
+      open("Fb")
       vim.bo[buffers[2]].modified = true
       local windows = {}
       for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
@@ -181,7 +181,7 @@ describe("live picker help", function()
     buffers[#buffers + 1] = other_buf
     vim.api.nvim_win_set_buf(0, other_buf)
     vim.api.nvim_set_current_tabpage(original_tab)
-    open(true)
+    open("fB")
     assert.equals("Scope Buffers", picker.prompt_title)
     assert.is_not_nil(mapping("i", "<C-d>"))
     assert.is_truthy(mapping("i", "<C-d>").desc:find("Close buffers", 1, true))

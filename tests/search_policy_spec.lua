@@ -2,12 +2,12 @@ local Settings = require("config.settings")
 local Search = require("config.search")
 
 describe("search and session policies", function()
-  local root, previous, old_select, old_notify
+  local root, previous, old_notify
 
   before_each(function()
     Settings.reset()
     previous, root = vim.fn.getcwd(), vim.fn.tempname()
-    old_select, old_notify = vim.ui.select, vim.notify
+    old_notify = vim.notify
     vim.fn.mkdir(root .. "/project/src", "p")
     vim.fn.mkdir(root .. "/other", "p")
     vim.cmd.cd(vim.fn.fnameescape(root .. "/project"))
@@ -15,7 +15,7 @@ describe("search and session policies", function()
 
   after_each(function()
     Settings.reset()
-    vim.ui.select, vim.notify = old_select, old_notify
+    vim.notify = old_notify
     vim.cmd("silent! %bwipeout!")
     vim.cmd.cd(vim.fn.fnameescape(previous))
     vim.fn.delete(root, "rf")
@@ -145,7 +145,7 @@ describe("search and session policies", function()
     assert.same({ ".gitignore", ".hidden.c", "my_node_modules/a.c", "vendor.git/a.c" }, files)
   end)
 
-  it("keeps grep query option termination while exposing hidden and ignore policy", function()
+  it("leaves the hidden flag to Telescope while supplying ignore and follow policy", function()
     Settings.configure({
       search = { hidden = true, respect_gitignore = false, follow_links = true },
     })
@@ -154,9 +154,7 @@ describe("search and session policies", function()
     assert.is_true(grep.hidden)
     assert.is_false(vim.tbl_contains(args, "--hidden"))
     assert.is_true(vim.tbl_contains(args, "--no-ignore"))
-    local opts = Search.fzf_options("grep")
-    assert.matches("%-%-follow", opts.rg_opts)
-    assert.matches(" %-e$", opts.rg_opts)
+    assert.is_true(vim.tbl_contains(args, "--follow"))
   end)
 
   it("emits each visibility switch once at Telescope's actual job boundary", function()
@@ -200,7 +198,7 @@ describe("search and session policies", function()
     assert.equals("-needle", grep[#grep])
   end)
 
-  it("passes literal exclusions and a dash-leading query through both grep backends", function()
+  it("passes literal exclusions and a dash-leading query through both search profiles", function()
     vim.fn.mkdir(".git", "p")
     vim.fn.writefile({ "ignored.txt" }, ".gitignore")
     for _, dir in ipairs({ "[vendor]", "build cache" }) do
@@ -218,29 +216,17 @@ describe("search and session policies", function()
       },
     })
 
-    local grep = Search.telescope_options("grep")
-    assert.is_function(grep.additional_args)
-    local argv = vim.list_extend({ "rg", "--files-with-matches" }, grep.additional_args())
-    vim.list_extend(argv, { "--", "-needle", "." })
-    local result = vim.system(argv, { text = true }):wait()
-    assert.equals(0, result.code, result.stderr)
-    local files =
-      vim.split(result.stdout:gsub("\\", "/"):gsub("\r", ""), "\n", { trimempty = true })
-    table.sort(files)
-    assert.same({ "./[vendor]", "./build cache", "./ignored.txt" }, files)
-
-    local opts = Search.fzf_options("grep")
-    assert.is_string(opts.rg_opts)
-    assert.matches(" %-e$", opts.rg_opts)
-    local rows = vim.fn.systemlist("rg " .. opts.rg_opts .. " -needle .")
-    assert.equals(0, vim.v.shell_error, vim.inspect(rows))
-    local matches = {}
-    for _, row in ipairs(rows) do
-      local plain = row:gsub("\27%[[0-9;]*m", ""):gsub("\\", "/")
-      matches[#matches + 1] = assert(plain:match("^(.-):1:1:%-needle kept$"), plain)
+    for _, profile in ipairs({ "telescope", "fzf" }) do
+      local grep = Search.telescope_options("grep", false, nil, profile)
+      local argv = vim.list_extend({ "rg", "--files-with-matches" }, grep.additional_args())
+      vim.list_extend(argv, { "--", "-needle", "." })
+      local result = vim.system(argv, { text = true }):wait()
+      assert.equals(0, result.code, result.stderr)
+      local files =
+        vim.split(result.stdout:gsub("\\", "/"):gsub("\r", ""), "\n", { trimempty = true })
+      table.sort(files)
+      assert.same({ "./[vendor]", "./build cache", "./ignored.txt" }, files)
     end
-    table.sort(matches)
-    assert.same(files, matches)
   end)
 
   it("keeps same-named files when fd excludes literal directories", function()
@@ -277,15 +263,6 @@ describe("search and session policies", function()
     assert.matches("cannot preserve a different root", messages[1])
     Settings.configure({ search = { replace_root = "cwd" } })
     assert.same({ prefills = { search = "needle" } }, Search.replace_options({ search = "needle" }))
-  end)
-
-  it("leaves the selector alone for native or disabled ownership", function()
-    local spec = dofile(previous .. "/lua/plugins/finder.lua")[2]
-    for _, provider in ipairs({ "native", false }) do
-      Settings.configure({ selector = { provider = provider } })
-      spec.init()
-      assert.equals(old_select, vim.ui.select)
-    end
   end)
 
   it("clears directory-open hooks when explorer automation is disabled", function()

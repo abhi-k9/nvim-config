@@ -69,7 +69,7 @@ For a previously skipped Telescope native sorter, run
 No global notification or diagnostic filter was added. Compiler failures,
 network failures with download tools present, broken servers, formatter failures,
 and errors from an explicitly requested feature remain visible. Missing ripgrep,
-fzf, a debugger, or lazygit can still prevent the corresponding command from
+a debugger, or lazygit can still prevent the corresponding command from
 working; the health report identifies those tools. This policy avoids predictable
 automatic failures rather than promising that every external feature works
 without its dependencies.

@@ -171,7 +171,7 @@ return {
         -- stylua: ignore start
         extensions = {
           "lazy", "mason", "trouble", "toggleterm", "quickfix",
-          "neo-tree", "nvim-dap-ui", "fzf",
+          "neo-tree", "nvim-dap-ui",
         },
         -- stylua: ignore end
       }

@@ -9,7 +9,6 @@
   "diffview-plus.nvim": { "branch": "main", "commit": "fc4438ab0be5a9c0f7d7e739be065a6ba73e0d39" },
   "flash.nvim": { "branch": "main", "commit": "8724b0d39065590406103623a7b645444c161fba" },
   "friendly-snippets": { "branch": "main", "commit": "7a1c9f7897a4eb078b157a04c7af81e5869215b1" },
-  "fzf-lua": { "branch": "main", "commit": "ab9617d6f61075aec53d648416d61aa9c0b1f8cf" },
   "gitsigns.nvim": { "branch": "main", "commit": "18afa45c4ca6dc8aaf6dacaca7559fc5c290cb48" },
   "grug-far.nvim": { "branch": "main", "commit": "91b7e58b6ffc6ddad5acb7a7c1df21257724449e" },
   "lazy.nvim": { "branch": "main", "commit": "306a05526ada86a7b30af95c5cc81ffba93fef97" },

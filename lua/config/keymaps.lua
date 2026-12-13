@@ -6,7 +6,7 @@
 --
 -- Convention:
 --   <leader>f...  → find / files / fuzzy (telescope)
---   <leader>F...  → fzf-lua mirror of the above
+--   <leader>F...  → alternate Telescope searches and shortcuts
 --   <leader>g...  → git
 --   <leader>l...  → LSP / diagnostics
 --   <leader>c...  → code-level actions (format, treesitter swap/jump)
@@ -429,9 +429,8 @@ end, { desc = "Toggle diagnostic virtual text / lines" })
 -- Terminal-mode escape
 -- ---------------------------------------------------------------------------
 -- `<Esc><Esc>` to leave terminal mode. Single <Esc> still reaches TUI apps
--- (vim/nvim inside :terminal, fzf prompts, etc.), but only after
+-- (vim/nvim inside :terminal, etc.), but only after
 -- 'timeoutlen' (400 ms), since Neovim waits to see whether a second <Esc>
 -- follows. Terminals that need an instant <Esc> override it with a
--- buffer-local `nowait` map (lazygit: plugins/terminal.lua; fzf-lua does
--- the same for its own pickers when <Esc> aborts).
+-- buffer-local `nowait` map (see lazygit in plugins/terminal.lua).
 map("t", "<Esc><Esc>", [[<C-\><C-n>]], { desc = "Exit terminal mode" })

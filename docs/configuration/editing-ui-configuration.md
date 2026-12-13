@@ -138,7 +138,7 @@ then select a destination and press Enter. Moving a tab's only listed
 buffer shares it to keep the source usable. Press Esc to cancel, `r` to
 refresh, `?` for help or `q` to close.
 
-Use `<leader>fb` (Telescope) or `<leader>Fb` (fzf-lua) for the current
+Use either Telescope shortcut, `<leader>fb` or `<leader>Fb`, for the current
 list and `<leader>fB` for cross-tab search. In the latter, Enter follows
 the owner and Ctrl-W opens the file here too. The overview and its mapping
 are disabled in `sessions.global_buffers` mode.

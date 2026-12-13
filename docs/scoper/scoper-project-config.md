@@ -87,7 +87,7 @@ Omitted scope includes default to empty. Without `active`, a new project's
 Allowed JSON settings are:
 
 - `default_excludes`: array of glob strings.
-- `picker`: `auto`, `fzf`, or `telescope`. A manual `g:scoper_picker` override wins.
+- `picker`: `auto`, `fzf`, or `telescope`. A manual `g:scoper_picker` override wins. This config ships Telescope. The `fzf` preference requires a separate fzf-lua installation and otherwise falls back to Telescope.
 - `compilation_database`: `path` (string or `false`) and `candidates` (array,
   maximum 256). Existing database resolution rules still apply.
 - `lsp`: `mode` (`disabled`, `native`, `selected`, `filtered`), `startup`

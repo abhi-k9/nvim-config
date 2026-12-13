@@ -145,7 +145,7 @@ describe("buffer deletion keeps windows", function()
   end)
 end)
 
-describe("picker buffer delete (shared by telescope and fzf-lua)", function()
+describe("Telescope picker buffer delete", function()
   local util = require("config.util")
   local notes, orig_notify
   before_each(function()

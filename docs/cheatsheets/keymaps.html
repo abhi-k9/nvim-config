@@ -89,7 +89,7 @@
     </tr>
     <tr>
       <td><kbd class="lavender">&lt;leader&gt;f</kbd></td><td>find — Telescope</td>
-      <td><kbd class="lavender">&lt;leader&gt;F</kbd></td><td>find — fzf-lua</td>
+      <td><kbd class="lavender">&lt;leader&gt;F</kbd></td><td>find — alternate Telescope shortcuts</td>
       <td><kbd class="lavender">&lt;leader&gt;g</kbd></td><td>git</td>
     </tr>
     <tr>
@@ -286,9 +286,9 @@
   </table>
 </div>
 
-<!-- ═══════════════════ FZF-LUA ═══════════════════ -->
+<!-- ═══════════════════ ALTERNATE TELESCOPE SHORTCUTS ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2>Find — fzf-lua <span class="note">snappier on huge repos</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2>Find — alternate Telescope shortcuts <span class="note">filename-first files and grep</span></h2></div>
   <table>
     <tr><td><kbd class="mauve">&lt;leader&gt;Ff</kbd></td><td>Files</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;Fg</kbd></td><td>Live grep</td></tr>
@@ -299,16 +299,10 @@
     <tr><td><kbd class="mauve">&lt;leader&gt;Fk</kbd></td><td>Keymaps</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;Fd</kbd></td><td>Diagnostics (current buffer)</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;Fs</kbd></td><td>Document symbols</td></tr>
-    <tr class="divider"><td colspan="2">Inside the picker <span class="note">fzf-lua's stock keys; <kbd>&lt;F1&gt;</kbd> lists them all</span></td></tr>
-    <tr><td><kbd class="mauve">&lt;F1&gt;</kbd></td><td>Toggle help</td></tr>
-    <tr><td><kbd class="mauve">&lt;F2&gt;</kbd></td><td>Toggle fullscreen</td></tr>
-    <tr><td><kbd class="mauve">&lt;F3&gt;</kbd></td><td>Toggle preview wrap</td></tr>
-    <tr><td><kbd class="mauve">&lt;F4&gt;</kbd></td><td>Toggle preview</td></tr>
-    <tr><td><kbd class="mauve">&lt;S-Down&gt;</kbd> <kbd class="mauve">&lt;S-Up&gt;</kbd></td><td>Scroll the preview a page down / up</td></tr>
-    <tr><td><kbd class="mauve">&lt;C-s&gt;</kbd> <kbd class="mauve">&lt;C-v&gt;</kbd> <kbd class="mauve">&lt;C-t&gt;</kbd></td><td>Open in a split / vertical split / tab</td></tr>
-    <tr><td><kbd class="mauve">&lt;M-q&gt;</kbd></td><td>Send the marked entries (<kbd>&lt;Tab&gt;</kbd>) to the quickfix list <span class="note"><kbd>&lt;M-a&gt;</kbd> marks all</span></td></tr>
-    <tr><td><kbd class="mauve">&lt;M-i&gt;</kbd> <kbd class="mauve">&lt;M-h&gt;</kbd></td><td>Files / grep: toggle ignored / hidden files</td></tr>
-    <tr><td><kbd class="mauve">&lt;C-x&gt;</kbd></td><td>Close buffer(s) (buffers and <code>:FzfLua tabs</code> pickers) <span class="note">same action as telescope's <kbd>&lt;C-d&gt;</kbd>: <kbd>&lt;Tab&gt;</kbd> marks, windows preserved, dirty buffers skipped. Needs fzf ≥ 0.45 for the tabs picker.</span></td></tr>
+    <tr><td colspan="2" class="note">Same Telescope controls as above. In buffers, Ctrl-x opens a horizontal split.
+      Use Ctrl-d or Alt-d to close selected buffers. F1 shows the current picker controls.</td></tr>
+    <tr><td colspan="2" class="note">File and grep shortcuts honor <code>search.fzf</code> overrides.
+      By default they exclude <code>.git</code> and <code>.jj</code>. Live grep takes a ripgrep regular expression.</td></tr>
   </table>
 </div>
 

@@ -107,7 +107,6 @@ alone does not define an LSP configuration, formatter mapping or debug adapter.
 
 | Tool       | What for                                                |
 |------------|---------------------------------------------------------|
-| `bat`      | Prettier file previews in fzf-lua. (Default is `builtin` for cross-platform safety; switch in `lua/plugins/finder.lua` if you install bat.) |
 | `luacheck` | Lint Lua files (`make lint`).                           |
 | `stylua`   | Lua formatter; `make format` / `make check` (CI pins version 2.6.0). |
 | `procdump` | Windows-only; dumps a frozen nvim process for triage.   |
@@ -121,7 +120,7 @@ These are the fastest paths I know on each OS to get the **required** tools and 
 
 ```powershell
 scoop bucket add main
-scoop install neovim git tree-sitter ripgrep fd fzf nodejs lazygit make mingw
+scoop install neovim git tree-sitter ripgrep fd nodejs lazygit make mingw
 # C compiler for treesitter parsers, only if you don't have the MSVC Build Tools:
 #   scoop install llvm
 #   [Environment]::SetEnvironmentVariable('CC', 'clang', 'User')   # then open a new terminal
@@ -144,7 +143,7 @@ must be set.
 **macOS** (using Homebrew):
 
 ```sh
-brew install neovim git tree-sitter ripgrep fd fzf node lazygit
+brew install neovim git tree-sitter ripgrep fd node lazygit
 brew install --cask font-jetbrains-mono-nerd-font
 # Optional extras:
 brew install bat stylua luacheck
@@ -166,15 +165,12 @@ sudo apt install git build-essential curl ripgrep fd-find nodejs npm
 #   https://github.com/jesseduffield/lazygit#installation
 # A clipboard tool, so "+y / "+p reach the system clipboard:
 sudo apt install xclip          # X11; on Wayland: sudo apt install wl-clipboard
-# Neovim and fzf: the distro packages are too old on Debian/Ubuntu
-# (Neovim below this config's 0.13.0 floor; Ubuntu 24.04's fzf 0.44 can't
-# run some fzf-lua pickers). Use the upstream releases instead:
+# Use the upstream Neovim release if your distribution ships a version below 0.13.0.
 #   https://github.com/neovim/neovim/releases  (tarball or AppImage)
-#   https://github.com/junegunn/fzf/releases   (single binary → ~/.local/bin)
 # tree-sitter CLI: see "Installing the tree-sitter CLI" (often cargo or a
 # release binary on Debian/Ubuntu — the apt package is usually too old).
 # Optional extras:
-sudo apt install bat gdb luarocks
+sudo apt install gdb luarocks
 cargo install stylua --version 2.6.0 --locked
 sudo luarocks install luacheck
 
