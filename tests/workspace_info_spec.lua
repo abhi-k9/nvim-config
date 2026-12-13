@@ -43,6 +43,24 @@ describe("workspace context inspection", function()
     assert.is_nil(package.loaded.dap)
     assert.equals(root, vim.fn.getcwd(-1, -1))
   end)
+  it("uses one public scope snapshot for all three search actions and the status report", function()
+    settings.configure({ search = { root = "scope" } })
+    local reads = 0
+    local function snapshot()
+      reads = reads + 1
+      return { root = root .. "/local", scope = "api", enabled = false }
+    end
+    package.loaded.scoper = { snapshot = snapshot, status_snapshot = snapshot }
+    local data = module.snapshot(current)
+    assert.same(
+      { { actions = "Find, Grep, Replace", policy = "scope", path = data.scope.root } },
+      data.search_roots
+    )
+    assert.equals(1, reads)
+    assert.equals(data.scope.root, require("config.search").root("find"))
+    assert.equals(2, reads)
+  end)
+
   it(
     "flags a stale Scoper project without changing it or mistaking a local cwd for a switch",
     function()

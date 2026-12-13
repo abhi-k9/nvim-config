@@ -64,7 +64,6 @@ describe("session scope ordering", function()
     vim.g.ScopeState =
       vim.json.encode({ cache = { { vim.api.nvim_buf_get_name(second_buf) }, {} } })
     spec.opts.post_restore_cmds[1]()
-    spec.opts.post_restore_cmds[2]()
     assert.same({ first_buf }, scope.buffers(first_tab))
     assert.same({ second_buf }, scope.buffers(second_tab))
     assert.is_false(vim.bo[first_buf].buflisted)
@@ -80,7 +79,6 @@ describe("session scope ordering", function()
     -- A partial map only records this file on the inactive tab.
     vim.g.ScopeState = vim.json.encode({ cache = { {}, { name } } })
     spec.opts.post_restore_cmds[1]()
-    spec.opts.post_restore_cmds[2]()
     assert.is_true(vim.bo[second_buf].buflisted)
     assert.same({ second_buf }, scope.buffers(second_tab))
     assert.same({ second_buf, first_buf }, scope.buffers(first_tab))
@@ -97,10 +95,53 @@ describe("session scope ordering", function()
     local name = vim.api.nvim_buf_get_name(second_buf)
     vim.g.ScopeState = vim.json.encode({ cache = { { name }, {} } })
     spec.opts.post_restore_cmds[1]()
-    spec.opts.post_restore_cmds[2]()
     assert.is_true(vim.bo[second_buf].buflisted)
     assert.same({ second_buf }, scope.buffers(first_tab))
     assert.is_true(vim.tbl_contains(scope.buffers(second_tab), second_buf))
+  end)
+
+  local function observe_restore(on_pins, reconcile)
+    local auto = require("auto-session")
+    local config = require("auto-session.config")
+    local previous, old_line = config.post_restore_cmds, package.loaded.bufferline
+    local api = "persistent-breakpoints.api"
+    local old_breakpoints, old_reconcile = package.loaded[api], scope.reconcile
+    local calls = {}
+    package.loaded.bufferline = {
+      restore_pins = function()
+        table.insert(calls, "pins")
+        if on_pins then on_pins() end
+      end,
+      restore_order = function()
+        table.insert(calls, "order")
+      end,
+    }
+    package.loaded[api] = {
+      load_breakpoints = function()
+        table.insert(calls, "breakpoints")
+      end,
+    }
+    scope.reconcile = reconcile or old_reconcile
+    config.post_restore_cmds = spec.opts.post_restore_cmds
+    local ok, err = pcall(auto.run_cmds, "post_restore", "incoming")
+    config.post_restore_cmds, package.loaded.bufferline = previous, old_line
+    package.loaded[api], scope.reconcile = old_breakpoints, old_reconcile
+    assert.is_true(ok, tostring(err))
+    return calls
+  end
+
+  it("skips dependent work when Scope throws but still reloads breakpoints", function()
+    local calls = observe_restore(nil, function()
+      error("reconciliation failed")
+    end)
+    assert.same({ "breakpoints" }, calls)
+  end)
+
+  it("stops applying buffer order when pin restoration replaces the session", function()
+    local calls = observe_restore(function()
+      vim.g.ScopeState = '{"cache":[[]]}'
+    end)
+    assert.same({ "pins", "breakpoints" }, calls)
   end)
 
   it("restores pins and order after scope recreates a hidden buffer", function()
@@ -126,7 +167,8 @@ describe("session scope ordering", function()
     local name = vim.fn.tempname() .. " hidden | let g:session_filename_executed = 1"
     vim.g.ScopeState = vim.json.encode({ cache = { { name }, {} }, last_tab = 0 })
     vim.g.session_filename_executed = nil
-    local ok, err = pcall(spec.opts.post_restore_cmds[1])
+    -- Inspect the serialized order before reconciliation adds the visible file.
+    local ok, err = pcall(require("config.session").restore_scopes)
     local executed = vim.g.session_filename_executed
     vim.g.session_filename_executed = nil
     assert.is_nil(executed)
@@ -142,10 +184,7 @@ describe("session scope ordering", function()
       before[b] = vim.bo[b].buflisted
     end
     vim.g.ScopeState = "{invalid JSON"
-    local ok, err = pcall(function()
-      spec.opts.post_restore_cmds[1]()
-      spec.opts.post_restore_cmds[2]()
-    end)
+    local ok, err = pcall(spec.opts.post_restore_cmds[1])
     assert.is_true(ok, tostring(err))
     for b, listed in pairs(before) do
       assert.equals(listed, vim.bo[b].buflisted)
@@ -195,7 +234,6 @@ describe("session scope ordering", function()
       save_scopes()
       assert.is_nil(vim.g.ScopeState)
       spec.opts.post_restore_cmds[1]()
-      spec.opts.post_restore_cmds[2]()
       assert.is_nil(package.loaded.scope)
     end)
     package.loaded.scope = saved
@@ -209,7 +247,6 @@ describe("session scope ordering", function()
     vim.bo[git].filetype = "gitcommit"
     vim.g.ScopeState = vim.json.encode({ cache = { { "term://expired" } } })
     spec.opts.post_restore_cmds[1]()
-    spec.opts.post_restore_cmds[2]()
     assert.equals(-1, vim.fn.bufnr("term://expired"))
     assert.is_false(vim.bo[git].buflisted)
     assert.same({ first_buf }, scope.buffers(first_tab))

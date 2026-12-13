@@ -71,6 +71,10 @@ inspect the install receipt and its recorded binary links and targets.
 For an incomplete package, reinstall with `:MasonInstall --force NAME`
 (include `@VERSION` for a pin), then repeat the check.
 
+Each Mason installer checks its own final options against the other
+installer's declarations. Tree-sitter parser options are independent. Use
+`:checkhealth config` to inspect all three lists together.
+
 Server/package aliases use metadata from an already loaded Mason-LSP bridge or
 Mason registry, with the shipped server aliases as a fallback. Resolving intent
 does not load the bridge or download registry metadata. Custom aliases therefore

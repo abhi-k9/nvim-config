@@ -35,6 +35,15 @@ describe("session save debugger layout ownership", function()
     assert.same({}, opened)
   end)
 
+  it("leaves replacement layouts alone when DAP UI is reconfigured during a save", function()
+    opts.pre_save_cmds[2]()
+    -- A compact layout rebuild replaces the layout list on the same debug session.
+    local state = package.loaded["dapui.windows"]
+    state.layouts = { state.layouts[2] }
+    opts.save_complete_cmds[1]({ success = false })
+    assert.same({}, opened)
+  end)
+
   it("keeps post-mortem panels out of a newly started session", function()
     current = nil
     opts.pre_save_cmds[2]()

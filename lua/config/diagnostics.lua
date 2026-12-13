@@ -260,7 +260,7 @@ local function collect(opts)
     table.insert(out, "(scoper not loaded)")
   else
     local ok_sc, err = pcall(function()
-      local snapshot = require("scoper").snapshot()
+      local snapshot = package.loaded.scoper.status_snapshot()
       local scope = snapshot.definition or { include = {}, exclude = {} }
       table.insert(
         out,
@@ -272,12 +272,11 @@ local function collect(opts)
           #scope.exclude
         )
       )
-      local lsp = package.loaded["scoper.lsp"]
-      if not lsp then
-        table.insert(out, "(scoper.lsp not loaded)")
-        return
+      if snapshot.lsp then
+        table.insert(out, "clangd integration = " .. values.inspect(snapshot.lsp, true))
+      else
+        table.insert(out, "(Scoper LSP integration not loaded)")
       end
-      table.insert(out, "clangd integration = " .. values.inspect(lsp.status(), true))
     end)
     if not ok_sc then table.insert(out, "(failed: " .. tostring(err) .. ")") end
   end
@@ -318,13 +317,14 @@ local function collect(opts)
 
   section("Plugins (lazy.nvim)")
   local ok_lazy, lazy_error = pcall(function()
-    local lazy = package.loaded.lazy
-    if type(lazy) ~= "table" or type(lazy.plugins) ~= "function" then
+    local plugins = require("config.plugin_spec")
+    local inventory = plugins.list()
+    if not inventory then
       table.insert(out, "(lazy not loaded)")
       return
     end
-    for _, p in ipairs(lazy.plugins()) do
-      table.insert(out, ("- %s%s"):format(p.name, p._ and p._.loaded and " [loaded]" or ""))
+    for _, p in ipairs(inventory) do
+      table.insert(out, ("- %s%s"):format(p.name, plugins.is_loaded(p) and " [loaded]" or ""))
     end
   end)
   if not ok_lazy then

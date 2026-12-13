@@ -39,6 +39,52 @@ describe("plugin metadata", function()
     assert.is_nil(specs.find("example"))
   end)
 
+  local function inventory(parsers)
+    local plugin = require("lazy.core.plugin").Spec.new({
+      { "example/mason-lspconfig.nvim", opts = { ensure_installed = { "ruff" } } },
+      { "example/mason-tool-installer.nvim", opts = { ensure_installed = { "stylua" } } },
+      { "example/nvim-treesitter", opts = parsers },
+    }, { pkg = false })
+    local reads = 0
+    package.loaded.lazy = {
+      plugins = function()
+        reads = reads + 1
+        return vim.tbl_values(plugin.plugins)
+      end,
+    }
+    return function()
+      return reads
+    end
+  end
+
+  it("validates both Mason owners without evaluating unrelated parser options", function()
+    local reads = inventory(function()
+      error("parser prerequisites unavailable")
+    end)
+    local intent = require("config.tool_intent")
+    local tools = intent.validate_installation("packages", { ensure_installed = { "debugpy" } })
+    assert.is_truthy(tools.debugpy)
+    assert.is_truthy(tools.ruff)
+    assert.is_nil(tools.stylua)
+    local servers = intent.validate_installation("servers", { ensure_installed = { "pyright" } })
+    assert.is_truthy(servers.pyright)
+    assert.is_truthy(servers.stylua)
+    assert.is_nil(servers.ruff)
+    assert.equals(2, reads())
+  end)
+
+  it("uses one current plugin list for each health inventory or Python policy", function()
+    local reads = inventory({ parsers = { "lua" } })
+    local intent = require("config.tool_intent")
+    assert.same(
+      { packages = { "stylua" }, servers = { "ruff" }, parsers = { "lua" } },
+      intent.resolved()
+    )
+    assert.equals(1, reads())
+    assert.is_true(intent.python_policy().ruff_hover)
+    assert.equals(2, reads())
+  end)
+
   it("uses Lazy's merged build options before the plugin loads", function()
     local resolved = require("lazy.core.plugin").Spec.new({
       { "example/fixture", opts = { keep = true } },

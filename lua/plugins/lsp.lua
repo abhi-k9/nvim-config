@@ -213,12 +213,12 @@ return {
       -- the LSP shares the SAME binary conform calls for ruff_format /
       -- ruff_organize_imports — installing it once (ensure_installed above)
       -- covers both roles.
+      local python = require("config.tool_intent").python_policy()
       vim.lsp.config("pyright", {
         settings = {
           pyright = {
             -- Let ruff be the single source of truth for import order.
-            disableOrganizeImports = require("config.tool_intent").python_policy().organize_imports
-              ~= "pyright",
+            disableOrganizeImports = python.organize_imports ~= "pyright",
           },
           python = {
             analysis = {
@@ -227,7 +227,7 @@ return {
               -- "strict" in pyrightconfig.json at the project root, or use
               -- the explicit trusted overlays documented in customization.md.
               -- Project .nvim.lua execution is off by default (exrc=false).
-              typeCheckingMode = require("config.tool_intent").python_policy().type_checking,
+              typeCheckingMode = python.type_checking,
             },
           },
         },

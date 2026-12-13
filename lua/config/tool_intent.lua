@@ -124,22 +124,29 @@ function M.packages(servers, packages, mapping)
   return wanted
 end
 
+local function requirements(plugin, list)
+  return require("config.plugin_spec").options(plugin, list).ensure_installed or {}
+end
+
+local LSP, TOOLS = "mason-lspconfig.nvim", "mason-tool-installer.nvim"
+
 function M.resolved()
-  local opts = require("config.plugin_spec").options
+  local specs = require("config.plugin_spec")
+  local list = specs.list() or {}
   return {
-    servers = opts("mason-lspconfig.nvim").ensure_installed or {},
-    packages = opts("mason-tool-installer.nvim").ensure_installed or {},
-    parsers = opts("nvim-treesitter").parsers or {},
+    servers = requirements(LSP, list),
+    packages = requirements(TOOLS, list),
+    parsers = specs.options("nvim-treesitter", list).parsers or {},
   }
 end
 
--- Validate BOTH owners' resolved options before either may schedule installs.
--- The current callback's options win, including native Lazy opts functions.
+-- Validate both owners before scheduling installs. Lazy already resolved the
+-- current callback's options. Only its peer can contribute a conflicting pin.
 function M.validate_installation(kind, opts)
-  assert(kind == "servers" or kind == "packages", "invalid tool requirement kind")
-  local declared = M.resolved()
-  declared[kind] = opts.ensure_installed or {}
-  return M.packages(declared.servers, declared.packages)
+  local current = opts.ensure_installed or {}
+  if kind == "servers" then return M.packages(current, requirements(TOOLS)) end
+  assert(kind == "packages", "invalid tool requirement kind")
+  return M.packages(requirements(LSP), current)
 end
 
 function M.parser_provisioning(parsers)
@@ -193,22 +200,19 @@ function M.missing_packages(wanted, registry)
   return missing
 end
 
-function M.server_selected(name)
-  if require("config.settings").get("lsp.servers." .. name) == false then return false end
-  local entries = require("config.settings").get("tools.servers")
-  if entries == nil then
-    entries = require("config.plugin_spec").options("mason-lspconfig.nvim").ensure_installed
-      or { "pyright", "ruff" }
-  end
-  for _, entry in ipairs(entries) do
-    if M.identity(entry) == name then return true end
-  end
-  return false
-end
-
 function M.python_policy()
-  local pyright, ruff = M.server_selected("pyright"), M.server_selected("ruff")
-  local opts = require("config.settings").get("lsp.python", {})
+  local settings = require("config.settings")
+  local entries = settings.get("tools.servers")
+  if entries == nil then
+    entries = require("config.plugin_spec").options(LSP).ensure_installed or { "pyright", "ruff" }
+  end
+  local selected = {}
+  for _, entry in ipairs(entries) do
+    selected[M.identity(entry)] = true
+  end
+  local pyright = selected.pyright and settings.get("lsp.servers.pyright") ~= false
+  local ruff = selected.ruff and settings.get("lsp.servers.ruff") ~= false
+  local opts = settings.get("lsp.python", {})
   assert(type(opts) == "table", "lsp.python must be a table")
   local policy = {
     ruff_hover = opts.ruff_hover == nil and not pyright or opts.ruff_hover == true,

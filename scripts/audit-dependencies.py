@@ -2,6 +2,7 @@
 """Read-only inventory of shipped Lazy specs, lock integrity and GitHub drift."""
 
 import argparse
+import hashlib
 import json
 from http.client import HTTPException
 import os
@@ -19,8 +20,8 @@ EXCEPTIONS = {
     "blink.cmp": "release tags, branch distance is advisory",
 }
 SLUG = r"[\w.-]+/[\w.-]+"
-# Same literal conventions as check-docs.sh. Inspect source without executing
-# user options, plugin code, or the network bootstrap. Retain explicit pins.
+# Read literal specs and adjacent identity fields without executing plugin
+# options or the network bootstrap. Used by docs, CI caches and drift reports.
 SPEC = re.compile(rf'(?:^\s*|[{{,]\s*|\bdependencies\s*=\s*)["\']({SLUG})["\']', re.M)
 OPTION = re.compile(r'''\s*,\s*(name|main|branch|commit|version)\s*=\s*["']([^"']+)["']''')
 
@@ -74,10 +75,24 @@ def inventory(root):
         for key in ("branch", "commit"):
             if key in options and options[key] != pin[key]:
                 errors.append(f"{slug}: declared {key} differs from lock")
-        rows[name] = dict(repo=slug, branch=branch, commit=commit, explicit="commit" in options,
+        rows[name] = dict(name=name, repo=slug, branch=branch, commit=commit, explicit="commit" in options,
                           maintained=slug.startswith(OWNER + "/"))
     errors.extend(f"{name}: undeclared lock entry" for name in sorted(lock.keys() - rows.keys()))
     return list(rows.values()), errors
+
+
+def cache_key(rows):
+    """Cover checkout identity, including aliases and forks that share a commit."""
+    identities = sorted((row["name"], row["repo"], row["branch"], row["commit"]) for row in rows)
+    return hashlib.sha256(json.dumps(identities, separators=(",", ":")).encode()).hexdigest()
+
+
+def check_reference(root, rows):
+    reference = (root / "docs/configuration/config-reference.md").read_text(encoding="utf-8")
+    documented = set(re.findall(rf"^\| `({SLUG})`", reference, re.M))
+    sources = {row["repo"] for row in rows}
+    return [f"configuration reference lists undeclared plugin {slug}"
+            for slug in sorted(documented - sources)]
 
 
 class Unavailable(Exception):
@@ -193,9 +208,22 @@ def inspect_remote(get, rows, mode, warnings):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["offline", "all", "maintained", "forks", "updates"], default="offline", nargs="?")
-    parser.add_argument("--json", action="store_true", help="emit a JSON report")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", help="emit a JSON report")
+    output.add_argument("--cache-key", action="store_true", help="print the offline checkout digest")
+    output.add_argument("--check-docs", action="store_true", help="also validate documented plugin sources")
     args = parser.parse_args()
+    if (args.cache_key or args.check_docs) and args.mode != "offline":
+        parser.error("--cache-key and --check-docs require offline mode")
     rows, errors = inventory(ROOT)
+    if args.check_docs:
+        errors.extend(check_reference(ROOT, rows))
+    if args.cache_key or args.check_docs:
+        if errors:
+            parser.error("\n".join(errors))
+        if args.cache_key:
+            print(cache_key(rows))
+        return 0
     warnings = []
     if args.mode != "offline" and not errors:
         inspect_remote(GitHub(), rows, args.mode, warnings)

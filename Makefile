@@ -24,14 +24,14 @@
 # ignore range; only `key   = value` alignment survives there.)
 #
 # Windows users without GNU make can run the underlying nvim command
-# directly; see README "Testing" for one-liners.
+# directly. See docs/development/testing.md for one-liners.
 
 NVIM      ?= nvim
 LUACHECK  ?= luacheck
 STYLUA    ?= stylua
 PYTHON    ?= python3
 
-.PHONY: test test-scoper test-seed lint format fmt-check check check-docs check-actions check-dependencies all ci hooks
+.PHONY: test test-scoper test-seed lint format fmt-check check check-docs check-actions check-inventory check-dependencies all ci hooks
 
 all: check check-docs test
 
@@ -41,8 +41,11 @@ all: check check-docs test
 # jobs (including the Windows adapter fixture) that this command cannot replace.
 ci: check check-docs check-actions check-dependencies test test-scoper test-seed
 
-check-dependencies:
-	$(PYTHON) scripts/audit-dependencies.py offline
+# Both gates need the same literal spec inventory. Make builds it once per run.
+check-inventory:
+	$(PYTHON) scripts/audit-dependencies.py offline --check-docs
+
+check-dependencies: check-inventory
 	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s tests -p "dependency_audit_test.py"
 
 check-actions:
@@ -77,9 +80,9 @@ fmt-check:
 	$(STYLUA) --check init.lua lua/ scripts/ tests/
 
 # Fail if the docs have drifted from the code (README tree, keymaps, user
-# commands, plugin list, version floor, template pairs; see the script
+# commands, plugin list, version floor, template pairs. See the script
 # header), then exercise the shell guard with disposable Python test fixtures.
-check-docs:
+check-docs: check-inventory
 	sh scripts/check-docs.sh
 	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s tests -p "docs_guard_test.py"
 

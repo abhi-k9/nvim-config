@@ -106,7 +106,9 @@ Save local plugin changes first, run `:Lazy restore todo-comments.nvim`, then re
 Use `Space w S` to save your layout and `Space w f` to find a saved session.
 The [maintained AutoSession fork](https://github.com/abhi-k9/auto-session)
 writes the session files. This config supplies the tab, review and panel
-behavior. Save edited text separately. See [session recovery](docs/workflows/state-files.md#sessions).
+behavior. Save edited text separately. If you close every file before
+quitting, AutoSession can remove the active layout. Use `:AutoSession disable`
+to keep it for next time. See [session recovery](docs/workflows/state-files.md#sessions).
 
 ## Guides by task
 
@@ -120,6 +122,6 @@ behavior. Save edited text separately. See [session recovery](docs/workflows/sta
 | Work in a large C++ project | [Build database selection](docs/scoper/scoper-integration-notes.md) · [Debugging and terminals](docs/configuration/debug-terminal-configuration.md) |
 | Change settings on this machine | [Personal and project settings](docs/configuration/customization.md) · [Search roots and sessions](docs/configuration/search-session-configuration.md) |
 | Update, roll back or recover work | [Install and update guide](docs/workflows/install-update-uninstall.md) · [Recover unsaved edits](docs/workflows/swap-files.md#recover-unsaved-work) · [Troubleshooting](docs/workflows/troubleshooting.md) |
-| Understand or contribute to the config | [Layout, plugins and keymaps](docs/configuration/config-reference.md) · [Integration ownership and testing](docs/development/testing.md) · [Dependency audit](docs/development/testing.md#dependency-audit) · [Benchmarks](docs/development/testing.md#paired-editor-measurements) |
+| Understand or contribute to the config | [Layout, plugins and keymaps](docs/configuration/config-reference.md) · [Integration ownership](docs/development/testing.md#integration-ownership) · [Run the checks](docs/development/testing.md#testing) · [Dependency audit](docs/development/testing.md#dependency-audit) · [Benchmarks](docs/development/testing.md#paired-editor-measurements) |
 
 [Browse all guides](docs/README.md)

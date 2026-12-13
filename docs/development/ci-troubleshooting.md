@@ -123,10 +123,16 @@ The workflow now sets explicit limits:
 
 | Job | Maximum job time | Test/check step limit |
 | --- | --- | --- |
-| Lint and documentation | 10 minutes | 3 minutes lint; 2 minutes each for docs and action-pin checks |
+| Lint and documentation | 10 minutes | 3 minutes for lint and format, 4 minutes for docs, action pins and dependency checks |
 | Full configuration | 20 minutes | 10 minutes tests |
 | Scoper, each OS | 10 minutes | 5 minutes specs; 2 minutes for the additional Windows adapter fixture |
 | Python seed tests, each OS | 5 minutes | 3 minutes tests |
+
+If **Fingerprint locked plugin checkouts** fails, run
+`python3 scripts/audit-dependencies.py offline --json`. Resolve any alias,
+branch or commit mismatch before retrying. No plugin cache is restored on
+an invalid inventory. For a valid lock with a cached checkout mismatch,
+see [test dependency verification](testing.md#verify-test-dependencies-after-a-fork-update).
 
 The Lua harness allows 60 seconds per spec process. If initialization throws in
 `tests/minimal_init.lua`, the child prints the traceback and exits before running

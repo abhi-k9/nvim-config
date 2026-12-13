@@ -96,14 +96,17 @@ local function file_decisions(matcher)
   end
 end
 
--- Promoting :tcd to :cd can skip DirChanged. Scoper observes the global
--- directory on access and emits ScoperChanged if its project moved. Let it
--- do that before consulting the cached matcher or starting a new capture.
--- Check once per scan or root redraw, never once per file.
+-- Promoting :tcd to :cd can skip DirChanged. Give Scoper a chance to
+-- emit ScoperChanged before reusing the matcher. Only a global cwd change
+-- warrants copying a public snapshot, never a file row or ordinary redraw.
+local observed_cwd
 local function observe_project()
-  local state = package.loaded["scoper.state"]
-  if type(state) == "table" and type(state.root) == "function" then
-    local ok = pcall(state.root)
+  local cwd = vim.fn.getcwd(-1, -1)
+  if observed_cwd == cwd then return end
+  observed_cwd = cwd
+  local scoper = package.loaded.scoper
+  if type(scoper) == "table" and type(scoper.snapshot) == "function" then
+    local ok = pcall(scoper.snapshot)
     if not ok then invalidate() end
   end
 end
@@ -302,6 +305,7 @@ function M.setup(opts, options)
   if not options or options == false or type(options) == "table" and not options.enabled then
     return
   end
+  observed_cwd = vim.fn.getcwd(-1, -1)
   install_filter()
   options = type(options) == "table" and options or {}
   opts.filesystem = opts.filesystem or {}

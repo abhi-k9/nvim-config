@@ -109,7 +109,7 @@
 <div class="card">
   <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2>mason.nvim <span class="note">LSP / DAP / formatter installer</span></h2></div>
   <table>
-    <tr><td><code>:Mason</code></td><td>Open package manager UI</td></tr>
+    <tr><td><code>:Mason</code></td><td>Open package manager UI. Check tool and parser requirements together with <code>:checkhealth config</code>.</td></tr>
     <tr><td><code>:MasonToolsInstall</code></td><td>Install missing tools and enforce pins</td></tr>
     <tr><td><code>:MasonToolsUpdate</code></td><td>Also update eligible unpinned tools</td></tr>
     <tr><td><code>:MasonToolsClean --dry-run</code></td><td>Preview removal of unlisted packages in <code>:messages</code></td></tr>
@@ -493,6 +493,7 @@
     <tr><td><code>:ScoperMarkersToggle</code></td><td>Toggle Neo-tree scope markers for this editor; does not change scope rules or open the tree</td></tr>
     <tr><td><code>:ScoperFilterToggle</code></td><td>Toggle the included-minus-excluded Neo-tree view; independent of markers. Keeps ancestors/uncertain folders. Off by default; set <code>explorer.scope_filter=true</code> for startup. <a href="../configuration/search-session-configuration.md#optional-scoped-only-neo-tree-view">Details</a>.</td></tr>
     <tr><td colspan="2" class="note">Markers are off by default. Excluded files and definitely excluded directory subtrees show <code>-</code> with muted names; folders disjoint from all include roots are also marked; ancestors and uncertain glob folders stay normal. The tree root shows <code>[scope: NAME]</code>. Nothing is hidden. Set <code>explorer.scope_markers.enabled=true</code> in local settings for the startup default. See <a href="../configuration/search-session-configuration.md#optional-scoper-markers-in-neo-tree">marker options</a>.</td></tr>
+    <tr><td><code>:WorkspaceInfo</code></td><td>Compare ordinary search roots with the active Scoper project and selected build. Press <kbd>r</kbd> to refresh.</td></tr>
     <tr><td><code>:ScoperToggle</code></td><td>Enable / disable scoping <span class="note">off ignores scope excludes; empty includes while enabled still apply them. Find/Grep use the loaded project root; unrestricted Replace opens ordinary grug-far at its normal current directory.</span></td></tr>
     <tr><td><code>:ScoperStatus</code></td><td>Show active scope + sizes</td></tr>
     <tr><td><code>:ScoperNew &lt;name&gt;</code></td><td>Create a new scope</td></tr>
@@ -555,7 +556,7 @@
       In tab-local mode <kbd>&lt;leader&gt;bo</kbd> opens <code>:ScopeList!</code>. Enter visits a file, <kbd>m</kbd> moves it,
       <kbd>c</kbd> shares edits with another tab. Pick a destination with Enter. <kbd>?</kbd> shows help.
       <code>+</code> means modified, <code>=</code> shared and <code>h</code> hidden here.
-      Auto-session restores file groups before Bufferline restores pins and order.</td></tr>
+      If Scope cannot restore file groups, the config skips pin and order replay. Check <code>:ScopeList</code> before saving again.</td></tr>
     <tr class="divider"><td colspan="2">File window bar</td></tr>
     <tr><td colspan="2" class="note">The native winbar shows the filename and <code>[+]</code> for unsaved edits.
       Set <code>ui.winbar = false</code> to reclaim its row. Diffview and debugger controls keep their own bars.</td></tr>
@@ -680,7 +681,7 @@
       <td><b>nvim-ufo</b></td><td>Folds start open. Press <kbd class="sapphire">K</kbd> on a closed fold to preview it. Use <kbd>]f</kbd> for a child and <kbd>[f</kbd> for its parent. <kbd>Tab</kbd> switches focus between the source and preview. In the preview, <kbd>Enter</kbd> jumps to the selected line and <kbd>q</kbd> dismisses the preview.</td>
     </tr>
     <tr>
-      <td><b>auto-session</b></td><td>The maintained fork saves each session file atomically on exit. It restores the directory layout when <code>nvim</code> starts without file arguments. By default, automatic sessions are suppressed in <code>~</code>, <code>~/Downloads</code>, the temp dir (<code>$TEMP</code>/<code>$TMP</code>/<code>$TMPDIR</code>) or the drive root (<code>C:\</code> on Windows; <code>/tmp</code>, <code>/</code> elsewhere). Set <code>sessions.suppressed_dirs = {}</code> to clear this list. <code>:AutoSession save|restore|delete|search</code>; browse sessions with <kbd class="lavender">&lt;leader&gt;wf</kbd> (Telescope picker).</td>
+      <td><b>auto-session</b></td><td>The maintained fork replaces each saved file atomically. An empty exit can remove your active layout. Run <code>:AutoSession disable</code> before quitting to keep it. Start <code>nvim</code> without file arguments to restore a directory layout. By default, automatic sessions are suppressed in <code>~</code>, <code>~/Downloads</code>, the temp dir (<code>$TEMP</code>/<code>$TMP</code>/<code>$TMPDIR</code>) or the drive root (<code>C:\</code> on Windows; <code>/tmp</code>, <code>/</code> elsewhere). Set <code>sessions.suppressed_dirs = {}</code> to clear this list. <code>:AutoSession save|restore|delete|search</code>; browse sessions with <kbd class="lavender">&lt;leader&gt;wf</kbd> (Telescope picker).</td>
       <td><b>which-key</b></td><td>Popup appears after which-key's own <code>delay</code> (200 ms; instantly for marks, registers and spelling). <code>'timeoutlen'</code> (400 ms) only decides when an ambiguous mapping fires. <kbd class="lavender">&lt;F1&gt;</kbd> (Normal mode) or <kbd class="lavender">&lt;leader&gt;?</kbd> shows buffer-local mappings; empty contexts or missing which-key open Neovim help. Native panel/picker F1 mappings take precedence. <code>:WhichKey</code> shows everything.</td>
     </tr>
   </table>

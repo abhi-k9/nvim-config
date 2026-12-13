@@ -53,7 +53,6 @@ end
 
 local session_policy = require("config.session")
 local panels = require("config.session_panels")()
-local scope_restore_failed = false
 
 return {
   "abhi-k9/auto-session",
@@ -153,28 +152,9 @@ return {
       session_policy.save_scopes,
     },
     save_complete_cmds = { panels.complete },
-    -- Restore saved groups first, then let Scope repair missing owners
-    -- from the layout using our file and draft policy. A failed or superseded
-    -- restore must not apply stale pins or positions over the newer session.
     post_restore_cmds = {
-      function()
-        scope_restore_failed = session_policy.restore_scopes() == false
-      end,
-      function()
-        if not scope_restore_failed then
-          scope_restore_failed = session_policy.reconcile_scopes() == false
-        end
-      end,
-      -- Scope can recreate hidden buffers after SessionLoadPost. Resolve their
-      -- saved pins and positions after restoring visibility.
-      function()
-        if scope_restore_failed then return end
-        local line = package.loaded.bufferline
-        if type(line) == "table" then
-          if type(line.restore_pins) == "function" then line.restore_pins() end
-          if type(line.restore_order) == "function" then line.restore_order() end
-        end
-      end,
+      session_policy.restore_buffers,
+      -- Independent of Scope and Bufferline, even if either hook fails.
       function()
         -- Reconcile files scope restored after SessionLoadPost without loading DAP.
         local persistence = package.loaded["persistent-breakpoints.api"]

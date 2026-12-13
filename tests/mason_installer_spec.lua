@@ -60,8 +60,9 @@ if arg and arg[1] == "offline-registry" then
     local registry, installer = install(seed)
     if scenario == "pins" then packages = { "debugpy@1.0.0" } end
     if scenario == "limited" then packages = { "debugpy", "stylua" } end
-    intent.resolved = function()
-      return { servers = servers, packages = packages }
+    require("config.plugin_spec").options = function(plugin)
+      assert(plugin == "mason-lspconfig.nvim")
+      return { ensure_installed = servers }
     end
     local probes, system, executable = 0, vim.system, vim.fn.executable
     -- Keep builds real. Control only prerequisite availability in CI.
@@ -153,11 +154,9 @@ if arg and arg[1] == "offline-registry" then
   })
   local spec = require("plugins.formatting")[2]
   local opts = spec.opts
-  require("config.tool_intent").resolved = function()
-    return {
-      servers = require("plugins.lsp")[2].opts.ensure_installed,
-      packages = opts.ensure_installed,
-    }
+  require("config.plugin_spec").options = function(plugin)
+    assert(plugin == "mason-lspconfig.nvim")
+    return require("plugins.lsp")[2].opts
   end
   spec.config(spec, opts)
   assert(#opts.ensure_installed == 1, "mutated declared package list")

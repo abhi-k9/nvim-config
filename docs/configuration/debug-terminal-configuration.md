@@ -73,6 +73,11 @@ Later disconnect notifications from that session leave them open. Terminate also
 works with the panel plugin disabled. If opening the panels fails, the launch
 response still reaches nvim-dap. Use `:messages` for the panel error.
 
+Saving a layout while debugging temporarily closes visible panels. If you
+switch debug sessions or a resize replaces the layouts during that save,
+the config leaves the new panels alone. Use `<leader>du` to toggle them.
+See [session behavior](search-session-configuration.md#sessions-and-global-buffers).
+
 Pre-set pause/auto-close globals win so existing configuration keeps working.
 Set the corresponding settings before DAP loads. Changing the global later also
 changes the live toggle. Repeated `require("config.dap").setup()` preserves user

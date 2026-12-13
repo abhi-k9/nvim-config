@@ -172,20 +172,17 @@ describe("diagnostic dump log I/O", function()
   it("uses copied public Scoper status without reading private integration fields", function()
     local scoper, integration = package.loaded.scoper, package.loaded["scoper.lsp"]
     package.loaded.scoper = {
-      snapshot = function()
+      status_snapshot = function()
         return {
           root = "/public/project",
+          lsp = { mode = "selected", selection = { path = "/external/compile_commands.json" } },
           scope = "headers",
           enabled = true,
           definition = { include = { "include" }, exclude = {} },
         }
       end,
     }
-    package.loaded["scoper.lsp"] = setmetatable({
-      status = function()
-        return { mode = "selected", selection = { path = "/external/compile_commands.json" } }
-      end,
-    }, {
+    package.loaded["scoper.lsp"] = setmetatable({}, {
       __index = function(_, name)
         error("Private field accessed: " .. name)
       end,
