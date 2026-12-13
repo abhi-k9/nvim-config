@@ -321,6 +321,36 @@ describe("search and session policies", function()
     end
   end)
 
+  it(
+    "matches suppression roots, including a leading environment variable and symlink globs",
+    function()
+      local project = assert(vim.uv.fs_realpath(root .. "/project"))
+      local matches = require("auto-session.lib").find_matching_directory
+      local function directories(paths)
+        Settings.configure({ sessions = { suppressed_dirs = paths } })
+        return dofile(previous .. "/lua/plugins/session.lua").opts.suppressed_dirs
+      end
+      local env = vim.env.NVIM_TEST_SUPPRESSED_ROOT
+      vim.env.NVIM_TEST_SUPPRESSED_ROOT = root .. "/project"
+      local dirs = directories({ "$NVIM_TEST_SUPPRESSED_ROOT/**" })
+      local suppressed = matches(project .. "/src", dirs)
+      vim.env.NVIM_TEST_SUPPRESSED_ROOT = env
+      assert.is_true(suppressed)
+      assert.is_false(matches(project .. "/src", directories({})))
+      assert.is_false(matches(project .. "/src/deeper", directories({ "src" })))
+      assert.is_true(matches(project .. "/src", directories({ "src" })))
+      assert.is_true(matches(project .. "/a #+%", directories({ "a #+%" })))
+      if vim.fn.has("win32") == 0 then
+        local alias = root .. "/alias"
+        assert(vim.uv.fs_symlink(project, alias))
+        assert.is_true(matches(project .. "/src/deeper", directories({ alias .. "/**" })))
+        local literal = root .. "/alias[1]"
+        assert(vim.uv.fs_symlink(project, literal))
+        assert.is_true(matches(project, directories({ literal })))
+      end
+    end
+  )
+
   it("supports manual sessions, empty suppression and independent save thresholds", function()
     Settings.configure({
       sessions = {
