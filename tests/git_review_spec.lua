@@ -170,6 +170,19 @@ describe("Diffview+ Git reviews", function()
     child("restore")
   end)
 
+  it("never attaches a delayed review to a replacement layout", function()
+    overlap("hold-publishing-review", "ordinary")
+    assert.is_nil(vim.uv.fs_stat(repo .. "/.git/sessions/Review.vim.diffview.json"))
+    child("read-ordinary")
+  end)
+
+  it("never recreates a deleted review from a delayed writer", function()
+    overlap("hold-publishing-review", "delete")
+    local path = repo .. "/.git/sessions/Review.vim"
+    assert.is_nil(vim.uv.fs_stat(path))
+    assert.is_nil(vim.uv.fs_stat(path .. ".diffview.json"))
+  end)
+
   it("returns to the exact split after moving a tab and refuses a dirty index pane", function()
     write("a.txt", "indexed")
     git("add", "a.txt")

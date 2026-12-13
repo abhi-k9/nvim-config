@@ -30,7 +30,21 @@ local function pause()
   end))
 end
 
-if phase == "save" or phase == "hold-review" then
+if phase == "hold-ordinary" or phase == "hold-publishing-review" then
+  vim.cmd.edit("b.txt")
+  -- Pause after publication and before the plugin sees SessionWritePost.
+  vim.api.nvim_create_autocmd("SessionWritePost", { once = true, callback = pause })
+  if phase == "hold-publishing-review" then
+    vim.cmd.DiffviewOpen()
+    assert(vim.wait(4000, review_ready), "review never opened")
+  else
+    require("lazy").load({ plugins = { "diffview-plus.nvim" } })
+  end
+  assert(session.save_session("Review"))
+  vim.cmd("qall!")
+elseif phase == "delete" then
+  assert(session.delete_session("Review"))
+elseif phase == "save" or phase == "hold-review" then
   vim.cmd.edit("b.txt")
   vim.cmd.DiffviewOpen()
   assert(vim.wait(4000, review_ready), "review never opened")
@@ -40,13 +54,6 @@ if phase == "save" or phase == "hold-review" then
     pause()
     vim.cmd("qall!")
   end
-elseif phase == "hold-ordinary" then
-  vim.cmd.edit("b.txt")
-  -- This callback runs before the plugin's own save handler.
-  vim.api.nvim_create_autocmd("SessionWritePost", { once = true, callback = pause })
-  require("lazy").load({ plugins = { "diffview-plus.nvim" } })
-  assert(session.save_session("Review"))
-  vim.cmd("qall!")
 elseif phase == "ordinary" or phase == "reuse" then
   if phase == "reuse" then
     assert(session.delete_session("Review"))
