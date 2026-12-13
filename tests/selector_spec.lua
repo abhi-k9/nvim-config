@@ -236,6 +236,21 @@ describe("UI selection ownership", function()
     assert.is_true(short.no_resume)
     assert.is_true(actions.no_resume)
     assert.is_true(short.winopts.width < actions.winopts.width)
-    assert.is_true(short.winopts.height <= 0.5)
+    assert.equals(0.6, actions.winopts.height)
+  end)
+
+  it("leaves a visible choice below the fzf prompt and separator", function()
+    Selector.setup()
+    vim.ui.select({ "one" }, {}, function() end)
+    local screen_rows = vim.o.lines - vim.o.cmdheight
+    local function rows(items)
+      -- fzf-lua rounds relative sizes down before removing both borders.
+      local height = menu({}, items).winopts.height
+      local outer = height <= 1 and math.floor(screen_rows * height) or height
+      return outer - 4
+    end
+    assert.equals(1, rows({ "only terminal" }))
+    assert.equals(2, rows({ "rename", "hide" }))
+    assert.is_true(rows(vim.fn.range(1, 100)) + 4 <= screen_rows / 2)
   end)
 end)
