@@ -11,7 +11,7 @@ local settings = require("config.settings")
 local function bufferline_highlights()
   if not (vim.g.colors_name or ""):match("^catppuccin") then return {} end
   local ok, theme = pcall(require, "catppuccin.special.bufferline")
-  return ok and theme.get_theme() or {}
+  return ok and theme.get_theme()() or {}
 end
 
 -- fg of a highlight group as a lualine colour, so it follows the
@@ -162,9 +162,8 @@ return {
       -- Cycle buffers in the BUFFERLINE'S VISUAL ORDER (pinned first,
       -- custom sort) rather than buffer-number order, which also scrolls
       -- hidden tabs into view: bufferline always keeps the current buffer
-      -- visible, so cycling IS the scroll. There is no view-only scroll,
-      -- and the "N tabs hidden" markers at the strip's edges have no click
-      -- handler. <S-l> / <S-h> ARE `L` / `H`, so they replace Vim's
+      -- visible. Click a hidden count or use <leader>bs for the full list.
+      -- <S-l> / <S-h> ARE `L` / `H`, so they replace Vim's
       -- "cursor to the bottom / top line of the window" motions.
       -- stylua: ignore start
       { "<S-l>",      "<cmd>BufferLineCycleNext<cr>",            desc = "Next buffer (scrolls bufferline)" },
@@ -194,6 +193,7 @@ return {
       },
       -- Quick-pick by letter — much faster than cycling with Shift-l.
       -- stylua: ignore start
+      { "<leader>bs", "<cmd>BufferLineSelect<cr>",               desc = "Select buffer by name (including off-screen)" },
       { "<leader>bj", "<cmd>BufferLinePick<cr>",                 desc = "Pick buffer" },
       { "<leader>bJ", "<cmd>BufferLinePickClose<cr>",            desc = "Pick buffer (close)" },
       -- stylua: ignore end
@@ -223,7 +223,8 @@ return {
     opts = function()
       -- Mouse and keyboard invocations share one menu. Track both handles so
       -- cleanup can distinguish the original menu from a repurposed window.
-      local current_menu_win, current_menu_buf
+      local buffers = require("config.bufferline")
+      local current_menu_win, current_menu_buf, menu_request
 
       -- `anchor` selects where the float opens: "mouse" (default, for
       -- right-click — the pointer is where the user's attention is) or
@@ -231,6 +232,8 @@ return {
       -- is useless from the keyboard: it returns wherever the pointer
       -- last was — (0,0) if it never moved.
       local function show_menu(actions, prompt, anchor, target)
+        local request = {}
+        menu_request = request
         -- Tear down any stale menu before opening a new one.
         if
           current_menu_win
@@ -316,13 +319,21 @@ return {
           end
         end
         local function pick(idx)
+          if
+            current_menu_win ~= win
+            or not vim.api.nvim_win_is_valid(win)
+            or vim.api.nvim_win_get_buf(win) ~= buf
+          then
+            return
+          end
           close()
           if actions[idx] and actions[idx][2] then
             -- Schedule so the window is fully torn down before the
             -- action runs (some actions open new windows / pickers).
             vim.schedule(function()
               local function valid()
-                return vim.api.nvim_buf_is_valid(target)
+                return request == menu_request
+                  and vim.api.nvim_buf_is_valid(target)
                   and vim.bo[target].buflisted
                   and vim.api.nvim_win_is_valid(source_win)
                   and vim.api.nvim_win_get_tabpage(source_win) == source_tab
@@ -374,20 +385,8 @@ return {
         })
       end
 
-      -- Shared "close one buffer" used by the menu's Close item AND by
-      -- bufferline's close_command (<leader>bJ, BufferLineCloseOthers,
-      -- BufferLineCloseLeft/Right). Routes through
-      -- util.delete_buffer_keep_windows so these close paths share one set
-      -- of rules: keep the window layout, never discard unsaved work, force
-      -- terminals, and say why when a buffer stays open. The pinned fork
-      -- also routes :BufferLineGroupClose through this callback.
-      local function close_buffer(bufnum)
-        local util = require("config.util")
-        util.notify_undeleted(bufnum, util.delete_buffer_keep_windows(bufnum))
-      end
-
       local function buffer_context_menu(bufnum, anchor)
-        if not vim.api.nvim_buf_is_valid(bufnum) then
+        if not vim.api.nvim_buf_is_valid(bufnum) or not vim.bo[bufnum].buflisted then
           vim.notify("This buffer is no longer available", vim.log.levels.INFO)
           return
         end
@@ -408,65 +407,22 @@ return {
           end
         end
 
-        -- Right-clicking the tabline keeps the previous window focused.
-        -- Run file actions from a normal window so they do not replace or
-        -- split a focused neo-tree, terminal, help, or trouble panel. If no
-        -- file window exists, use the current window.
-        local function is_file_window(win)
-          return vim.api.nvim_win_get_config(win).relative == ""
-            and vim.bo[vim.api.nvim_win_get_buf(win)].buftype == ""
-        end
-
-        local function in_file_window(fn)
-          local cur_win = vim.api.nvim_get_current_win()
-          if not is_file_window(cur_win) then
-            for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-              if is_file_window(w) then
-                vim.api.nvim_set_current_win(w)
-                break
-              end
-            end
-          end
-          fn()
-        end
-
+        local line = require("bufferline")
+        local pin_action = line.is_pinned(bufnum) and "Unpin buffer" or "Pin buffer"
         local actions = {
           -- stylua: ignore start
-          { "Open in vsplit",       function()
-              in_file_window(function() vim.cmd("vertical sbuffer " .. bufnum) end)
-            end },
-          { "Open in hsplit",       function()
-              in_file_window(function() vim.cmd("sbuffer " .. bufnum) end)
-            end },
-          { "Copy absolute path",   copy_path(":p") },
-          { "Copy relative path",   copy_path(":.") },
-          { "Copy filename",        copy_path(":t") },
-          { "Toggle pin",           function()
-              -- The public command reads the current buffer. Borrow the
-              -- target's context without replacing a preview or firing its
-              -- bufhidden=wipe policy in the user's window.
-              vim.api.nvim_buf_call(bufnum, function() vim.cmd("BufferLineTogglePin") end)
-            end },
+          { "Open in vsplit", function() buffers.open(bufnum, "vertical") end },
+          { "Open in hsplit", function() buffers.open(bufnum, "horizontal") end },
+          { "Copy absolute path", copy_path(":p") },
+          { "Copy relative path", copy_path(":.") },
+          { "Copy filename", copy_path(":t") },
+          { pin_action, function() line.toggle_pin(bufnum) end },
+          { "Close", function() line.close(bufnum) end },
           -- stylua: ignore end
-          {
-            "Close",
-            function()
-              -- Same routine as <leader>bd: dirty buffers are skipped
-              -- BEFORE any window is touched; terminals take force.
-              close_buffer(bufnum)
-            end,
-          },
           {
             "Close others",
             function()
-              -- Switch a FILE window to `bufnum` first so
-              -- BufferLineCloseOthers leaves the right buffer alive.
-              -- Keep focus on the requested buffer afterward. Modified
-              -- buffers among the others are preserved by close_command.
-              in_file_window(function()
-                vim.cmd("buffer " .. bufnum)
-                vim.cmd("BufferLineCloseOthers")
-              end)
+              if buffers.open(bufnum) then line.close_others() end
             end,
           },
         }
@@ -490,55 +446,41 @@ return {
         buffer_context_menu(cur, "cursor")
       end
 
-      -- Label only positions with a numeric shortcut.
-      local supers = { "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹" }
-
+      local sym = icons.diagnostics
       return {
         options = {
           show_buffer_icons = icons.enabled,
           mode = "buffers", -- "tabs" if you prefer tab-pages
           themable = true,
-          diagnostics = "nvim_lsp", -- show LSP error/warn counts on each tab
+          diagnostics = "nvim_lsp",
+          -- Keep selection and pin colors distinct from the severity badge.
+          diagnostics_highlight_name = false,
+          clickable_trunc_markers = true,
           diagnostics_cache = settings.get("ui.bufferline_diagnostic_cache", true),
           diagnostics_indicator = function(_, _, diag)
-            -- bufferline passes a table with error/warning/info/hint counts;
-            -- all four are shown, so an info-only buffer doesn't look clean.
-            -- Shared glyphs (config/icons.lua); bufferline calls the WARN
-            -- count "warning", hence the one-key adaptor.
-            local base = icons.diagnostics
-            local sym =
-              { error = base.error, warning = base.warn, info = base.info, hint = base.hint }
+            -- The shared glyph table calls the warning severity "warn".
             local parts = {}
             -- stylua: ignore start
             if diag.error   then table.insert(parts, sym.error   .. diag.error)   end
-            if diag.warning then table.insert(parts, sym.warning .. diag.warning) end
+            if diag.warning then table.insert(parts, sym.warn    .. diag.warning) end
             if diag.info    then table.insert(parts, sym.info    .. diag.info)    end
             if diag.hint    then table.insert(parts, sym.hint    .. diag.hint)    end
             -- stylua: ignore end
             return table.concat(parts, " ")
           end,
           numbers = function(opts)
-            return supers[opts.jump_position] or ""
+            return opts.jump_position <= 9 and opts.raise(opts.jump_position) or ""
           end,
-          -- Mouse behaviour. The defaults are surprising:
-          --   left   = "buffer %d"      → switch to the buffer (sensible)
-          --   middle = nil              → no-op  (sensible)
-          --   right  = "bdelete! %d"    → CLOSE the buffer  ← hostile default
-          --   close  = "bdelete! %d"    → close-icon click  (we hide the icon)
-          -- We override right-click to open the context menu and leave
-          -- middle disabled. Left-click keeps the default focus behaviour.
-          -- stylua: ignore start
-          left_mouse_command   = "buffer %d",
-          middle_mouse_command = nil,
-          right_mouse_command  = buffer_context_menu,
-          -- stylua: ignore end
-          -- BufferLinePickClose (<leader>bJ), the tab close button and the
-          -- close-others/left/right commands route through close_command —
-          -- the same close_buffer as the menu's "Close" (see above).
-          close_command = close_buffer,
+          -- Menu and keyboard closes both dispatch through close_command.
+          open_buffer = buffers.open,
+          left_mouse_command = buffers.open,
+          right_mouse_command = buffer_context_menu,
+          close_command = buffers.close_buffer,
           show_buffer_close_icons = false,
           show_close_icon = false,
-          separator_style = "slant",
+          separator_style = icons.enabled and "slant" or "thin",
+          left_trunc_marker = not icons.enabled and "<" or nil,
+          right_trunc_marker = not icons.enabled and ">" or nil,
           compact = true,
           always_show_bufferline = false, -- hide when only one buffer is open
           offsets = { -- shift bufferline when the file tree is open
@@ -549,7 +491,7 @@ return {
         },
         -- catppuccin's bufferline theme (catppuccin has no bufferline
         -- integration switch); a function, so it follows flavour changes.
-        highlights = bufferline_highlights(),
+        highlights = bufferline_highlights,
       }
     end,
   },

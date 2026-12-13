@@ -41,7 +41,7 @@ describe("portable UI policies", function()
     assert.are.equal("habamax", vim.g.colors_name)
     local ui = dofile("lua/plugins/ui.lua")
     local bufferline = plugin(ui, "abhi-k9/bufferline.nvim")
-    assert.are.same({}, bufferline.opts().highlights)
+    assert.are.same({}, bufferline.opts().highlights())
     assert.is_false(vim.tbl_contains(bufferline.dependencies, "catppuccin/nvim"))
   end)
 
