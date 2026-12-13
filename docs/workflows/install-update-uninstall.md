@@ -349,11 +349,18 @@ GitHub Actions have their own update mechanisms.
 ### Forks and compatibility checks
 
 Lazy follows each spec’s branch, version range or explicit commit. Blink selects
-release tags and LuaSnip selects v2 tags. Bufferline has an explicit commit in
-`lua/plugins/ui.lua`: change that SHA as well as the lock entry for an intentional
-update. Likewise, update the explicit Plenary commit in `lua/plugins/finder.lua`
-or Scoper commit in `lua/plugins/scoper.lua` together with its entry in
-`lazy-lock.json`. The standalone Scoper suite manages its own Plenary revision.
+release tags and LuaSnip selects v2 tags. Four plugins have explicit commits
+that stay in place during `:Lazy update`. For an intentional change, update
+the corresponding spec and `lazy-lock.json` together.
+
+| Plugin | Spec |
+|---|---|
+| Bufferline | `lua/plugins/ui.lua` |
+| Diffview+ (`dlyongemallo/diffview-plus.nvim`) | `lua/plugins/git.lua` |
+| Plenary | `lua/plugins/finder.lua` |
+| Scoper | `lua/plugins/scoper.lua` |
+
+The standalone Scoper suite manages its own Plenary revision.
 
 | Dependency | Contract to verify before switching source or removing a workaround |
 |---|---|

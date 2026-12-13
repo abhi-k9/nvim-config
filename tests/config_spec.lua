@@ -57,6 +57,12 @@ describe("nvim config", function()
       end
     end)
 
+    it("keeps Git review on the tested Diffview+ provider during Lazy updates", function()
+      local plugin = require("lazy.core.config").plugins["diffview-plus.nvim"]
+      assert.equals("dlyongemallo/diffview-plus.nvim", plugin[1])
+      assert.is_string(plugin.commit) -- Checked against the shipped lock above.
+    end)
+
     it("provides descriptions for every resolved plugin key binding", function()
       for name, plugin in pairs(require("lazy.core.config").plugins) do
         for _, key in pairs((plugin._.handlers or {}).keys or {}) do
