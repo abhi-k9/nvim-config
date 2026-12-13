@@ -120,6 +120,6 @@ behavior. Save edited text separately. See [session recovery](docs/workflows/sta
 | Work in a large C++ project | [Build database selection](docs/scoper/scoper-integration-notes.md) · [Debugging and terminals](docs/configuration/debug-terminal-configuration.md) |
 | Change settings on this machine | [Personal and project settings](docs/configuration/customization.md) · [Search roots and sessions](docs/configuration/search-session-configuration.md) |
 | Update, roll back or recover work | [Install and update guide](docs/workflows/install-update-uninstall.md) · [Recover unsaved edits](docs/workflows/swap-files.md#recover-unsaved-work) · [Troubleshooting](docs/workflows/troubleshooting.md) |
-| Understand or contribute to the config | [Layout, plugins and keymaps](docs/configuration/config-reference.md) · [Integration ownership and testing](docs/development/testing.md) · [Dependency audit](docs/development/testing.md#dependency-audit) |
+| Understand or contribute to the config | [Layout, plugins and keymaps](docs/configuration/config-reference.md) · [Integration ownership and testing](docs/development/testing.md) · [Dependency audit](docs/development/testing.md#dependency-audit) · [Benchmarks](docs/development/testing.md#paired-editor-measurements) |
 
 [Browse all guides](docs/README.md)
