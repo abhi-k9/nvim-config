@@ -81,10 +81,13 @@ Tree-sitter query metadata and injected languages where available. For example,
 a Lua code block in Markdown uses `--` with both parsers active. Otherwise
 check the buffer default with `:setlocal commentstring?`.
 
-Blink offers friendly-snippets alongside language-server completions. Accept
+Blink reads the friendly-snippets collection and offers its definitions
+alongside language-server completions. Neovim expands the selected snippet.
+Use Ctrl-e to dismiss the menu without inserting a suggestion. Accept
 with Ctrl-y, then use Tab and Shift-Tab to move between placeholders. Neogen
 uses the same native jumps for `<leader>cd`. Escape ends the snippet session.
-See `:help vim.snippet` for the native API. If you use custom LuaSnip snippets
+Neovim 0.13 can reject nested placeholder defaults. Use separate numbered
+stops when writing snippets. See `:help vim.snippet` for the native API. If you use custom LuaSnip snippets
 or mappings, migrate those overrides or configure that engine separately.
 
 ## Themes, fonts and motion

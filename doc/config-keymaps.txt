@@ -26,6 +26,14 @@
 :TermManage!            Include hidden helpers such as LazyGit.
 :3TermHide / :3TermFocus Hide shell 3 or return to it without restarting.
 
+[t / ]t                 Previous / next TODO comment.
+<leader>xt              Search saved text with Trouble or quickfix.
+<leader>fT              Search saved text with Telescope.
+:TodoLocList current_buffer_only=true
+                        Include unsaved text in this window's list.
+:ConfigHelp todo-comments.nvim.txt
+                        Open marker and search options.
+
 :ConfigHelp git          Review staged changes, branches and conflicts.
 <leader>cs              Swap the next parameter in ordinary editing.
                         In a merge pane, pause for whole-file choices.

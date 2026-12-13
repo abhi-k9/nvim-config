@@ -225,7 +225,7 @@
   {"keys": "<leader>xq", "desc": "Quickfix list", "context": "Diagnostics — Trouble"},
   {"keys": "<leader>xt", "desc": "Search TODO markers including strings (Trouble or quickfix)", "context": "Diagnostics — Trouble"},
   {"keys": "]q [q", "desc": "Next / previous item in this tab’s open Trouble list, otherwise quickfix", "context": "Diagnostics — Trouble / Navigate items"},
-  {"keys": "]t [t", "desc": "Next / previous TODO marker (can include strings)", "context": "Diagnostics — Trouble / Navigate items"},
+  {"keys": "]t [t", "desc": "Next / previous TODO comment (uses parser or syntax)", "context": "Diagnostics — Trouble / Navigate items"},
   {"keys": "<leader>sr", "desc": "Open replace UI", "context": "Search & Replace — grug-far"},
   {"keys": "<leader>sw", "desc": "Replace word under cursor", "context": "Search & Replace — grug-far"},
   {"keys": "<leader>sf", "desc": "Replace within current file only", "context": "Search & Replace — grug-far"},

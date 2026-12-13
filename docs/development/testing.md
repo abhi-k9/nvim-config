@@ -61,16 +61,77 @@ changes, independent clients and detach before retiring this note.
 
 ### Checking TODO marker matches
 
-With the Lua parser active, put `print("TODO: example")` before
-`-- TODO: task` and save. Only the comment is highlighted, while `]t`
-from the preceding line can land on the string. The pinned jump code
-excludes only an explicit false result from its comment check. With
-Tree-sitter the check can return nil for a string. Upstream should use
-the same column and comment predicate for jumps and highlighting.
+Use `tests/todo_comments_spec.lua` with real ripgrep. A timestamp such as
+`TODO: recorded at 10:20:30: UTC` used to be parsed as a second file
+location. Keep the separate `FIXME: second` row and check both byte columns.
+With a Lua parser, `]t` and `[t` skip a string containing `FIXME:`. Project
+searches include it. For a line with multiple markers the first requested
+spelling wins in ripgrep. The highlighted marker can differ.
 
-`:TodoQuickFix`, `<leader>xt` and `<leader>fT` use ripgrep and can return
-both lines. Turning off `highlight.comments_only` also highlights the
-string. It does not narrow the search results.
+Try `<leader>xt` with and without Trouble, `<leader>fT` in Telescope and
+`:TodoLocList current_buffer_only=true` on an unnamed draft. Change windows
+before results arrive. The list should belong to the invoking window and
+leave focus alone. Start two searches for different keywords in that
+window and check that the latest wins. For the fork's controlled callback
+tests, run `scripts/test` from its checkout.
+
+### Native feature comparisons
+
+These checks used Neovim 0.13.0 on Linux. Use separate disposable HOME and
+XDG trees, disable the candidate specs and remove their checkouts from the
+comparison tree. Do not share a writable plugin cache across revisions.
+Keep identical sources, viewport and tool settings on both sides.
+
+- **Lua development.** Compare LuaLS completion and hover on
+  `vim.api.nvim_get_current_buf`, `vim.uv.hrtime` and
+  `require("which-key").show`. Include an unknown global as a diagnostic
+  control. LuaLS 3.19.4 with static runtime and luv libraries knew both
+  built-in APIs. LazyDev also located the plugin library on demand and
+  offered module names through Blink. It stays unloaded in an empty editor.
+- **Snippets.** Run `tests/native_snippets_spec.lua`. The collection supplies
+  C, C++, JavaScript, TypeScript, Lua and Python entries. Without it the six
+  selected entries disappeared. Native expansion and navigation still
+  work with supported snippet text. A nested default such as
+  `${1:hello ${2:inner}}` can fail in Neovim's parser.
+- **Markdown and context.** Check actual rendered rows with an attached UI.
+  With both plugins removed, native parsing still found Lua inside fences.
+  It provided neither rendered tables and checkboxes nor sticky ancestors.
+  Check `tests/markdown_review_spec.lua` and `tests/treesitter_context_bigfile_spec.lua`
+  for rereads, raw content, hard breaks and counted jumps.
+- **Flash.** Run `tests/flash_review_spec.lua` and test `S`, `R` and
+  command-line Ctrl-s in a UI. Verify selected text and cursor positions.
+  Native search can find the same text in one window. It lacks labels
+  across splits and a remote operator that returns to the starting window.
+  Retest offscreen matches with both typed and pasted patterns. When a
+  pasted pattern scrolls the viewport, toggling labels off and on can be
+  necessary. Check the result after dot-repeat before continuing an edit.
+- **Plugin management.** The public `require("lazy").plugins()` list is
+  enough to decide whether to load help. The seed preflight still uses
+  private installed-state metadata and delegates resolved options to
+  `config.tool_intent.resolved()`. Build hooks need merged user options
+  before plugin setup. Direct field reads can lose function-valued overrides.
+  Keep option resolution and install checks separate from user-facing help.
+  A two-plugin `vim.pack` trial supported exact pins, explicit ordering,
+  updates and `PackChanged` builds. Switching the source left the original
+  checkout active until an update. Filetype, key, command and event dispatch
+  need their own loaders. The current seed validates Lazy's checkout layout
+  and lockfile. A native migration needs a tested transition for both.
+
+For timing, alternate fresh processes, discard a warm-up pair and report
+the median and range. Empty-editor tests include setup and shutdown with
+installed dependencies and warm filesystem caches. In eight runs per
+configuration the original host took 75 ms (71–82), the TODO fork 71 ms
+(64–91), and the host without LazyDev and friendly-snippets 71 ms (67–83).
+With just Flash and TODO loaded eagerly, Lazy took 18 ms (17–29) and
+`vim.pack` 14 ms (13–33). Those small trials omit the full loading policy.
+
+On a 102 × 32 attached UI, time 30 cursor moves and forced redraws, then
+repeat with a temporary space inserted and removed and `TextChanged` fired.
+Across five runs on a repeated 390-line Markdown document, the edit pass
+cost 5.16 ms per iteration (4.51–6.31) with rendering and context, and
+2.64 ms (1.13–3.01) without them. The same comparison on a Python class
+gave 2.44 ms (2.17–2.65) and 2.75 ms (1.51–3.33). These synthetic timings
+exclude later deferred redraws. They are observations, not CI thresholds.
 
 ### Checking an auto-session upgrade
 

@@ -270,6 +270,17 @@ error recurs on a fresh launch, run `:Lazy restore bufferline.nvim`, wait for
 completion and restart. Use `:lua =vim.api.nvim_get_runtime_file("lua/bufferline.lua", true)`
 to check for duplicate installations if it persists.
 
+### Upgrading TODO search
+
+Save any edits in the old plugin checkout first. Lazy replaces the checkout
+when its origin changes. Run `:Lazy restore todo-comments.nvim` and restart.
+Use `:lua =debug.getinfo(require("todo-comments").jump_next, "S").source`
+to locate the loaded plugin. In its directory check `git remote get-url origin`
+for `abhi-k9/todo-comments.nvim` and compare `git rev-parse HEAD` with
+`lazy-lock.json`. Rebuild offline seeds online after the restore.
+For rollback, restore the old config and matching lockfile together,
+repeat the restore and restart. Keep Plenary for Telescope and Neo-tree.
+
 ## Update and share plugin versions (Git checkout)
 
 The committed `lazy-lock.json` is the shared plugin-version baseline. Commit an
@@ -389,6 +400,7 @@ The standalone Scoper suite manages its own Plenary revision.
 | auto-session fork | [Check the fork writer and host hooks](../development/testing.md#checking-an-auto-session-upgrade), retry a failed deletion in Telescope and restore an active review after restart. |
 | Scope fork | Check `:ScopeList!` with a shared file and a modified draft. Verify the [session integration](../configuration/search-session-configuration.md#sessions-and-global-buffers) restores hidden files and leaves global-buffer mode alone. |
 | Bufferline fork | Check numeric labels against jump targets after pinning, `is_pinned(bufnr)`, diagnostic caching, and compact rendering. Restore a session with hidden buffers, a custom order and a pinned filename containing a comma. [Migration and rollback](../configuration/editing-ui-configuration.md#migrating-saved-pins) |
+| TODO comments fork | Check timestamps, comment jumps and [location-list ownership](../development/testing.md#checking-todo-marker-matches). |
 | Plenary fork | Run `make test` to exercise the host and its runner. |
 | scoper-lua | Run `make test` and `make test-scoper`. Check scoped search, build selection and clangd reloads. |
 | nvim-ufo and which-key forks | Open a folded buffer, peek a fold with `K`, then press Space and check the configured leader groups. |
