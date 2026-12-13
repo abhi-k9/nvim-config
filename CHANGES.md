@@ -6,6 +6,25 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Explorer caching, project checks and session recovery
+
+### Fixed
+
+- Neo-tree now reuses Scoper decisions after moving to a new subtree even
+  when the 8,192-entry cache is full. A scope change during filtering
+  discards the stale result.
+- Session saves stage extra commands privately and verify the winning
+  layout before replacing its companion. A failed write leaves the previous
+  commands intact. Layout and companion still have separate publication steps.
+
+### Changed
+
+- `:WorkspaceInfo` flags different configured and active Scoper project
+  directories. The directory guide covers `:tcd` followed by a global
+  switch to the same path.
+- Manual probes cover two live clangd clients in separate Git worktrees,
+  explorer cache turnover and Bufferline redraws with up to 1,000 buffers.
+
 ## 2026-12-13 — Delayed merge choices and literal worktree paths
 
 ### Fixed
