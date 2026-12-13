@@ -1,6 +1,7 @@
 -- A server can register and withdraw a feature without attaching again.
 -- Track one set of temporary mappings per buffer, shared by all its clients.
 local M = {}
+local util = require("config.util")
 local methods = vim.lsp.protocol.Methods
 local bindings = {}
 local hl_group = vim.api.nvim_create_augroup("user_lsp_highlight", { clear = false })
@@ -181,20 +182,18 @@ function M.setup()
       -- In that case there will be no later detach to restore user maps.
       local client = vim.lsp.get_client_by_id(ev.data.client_id)
       if not client then return end
-      -- Virtual buffers (diffview://, fugitive://, oil://, …) carry a
-      -- real filetype, so vim.lsp.enable attaches servers to them — but
-      -- servers only understand file:// URIs. Opening a C++ diff made
-      -- clangd reject every request ("clangd only supports 'file' URI
-      -- scheme"), shown as an error per request. The pre-read large-file
-      -- policy normally blocks attachment before didOpen. Keep this
-      -- fallback for integrations that bypass the standard LSP entry points.
-      if
-        vim.b[buf].big_file
-        or vim.bo[buf].buftype ~= ""
-        or (vim.api.nvim_buf_get_name(buf) ~= "" and not require("config.util").is_file_buffer(buf))
-      then
+      -- Provider buffers can have real filetypes, but servers like clangd
+      -- reject their URIs. Also catch large-file attaches that bypassed
+      -- the pre-read guard. Never reject a later, eligible reattachment.
+      if not util.is_tooling_buffer(buf) then
         vim.schedule(function()
-          pcall(vim.lsp.buf_detach_client, buf, ev.data.client_id)
+          if
+            vim.api.nvim_buf_is_loaded(buf)
+            and client.attached_buffers[buf]
+            and not util.is_tooling_buffer(buf)
+          then
+            vim.lsp.buf_detach_client(buf, client.id)
+          end
         end)
         return
       end

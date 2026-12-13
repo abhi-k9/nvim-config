@@ -32,16 +32,25 @@ describe("LSP buffer and capability lifecycle", function()
     return result
   end
 
-  local function attach(buf, c)
+  local function start_attach(buf, c)
     c.attached_buffers[buf] = vim.bo[buf].filetype
     vim.api.nvim_exec_autocmds("LspAttach", {
       group = "user_lsp_attach",
       buf = buf,
       data = { client_id = c.id },
     })
-    vim.wait(20, function()
-      return false
+  end
+
+  local function attach(buf, c)
+    start_attach(buf, c)
+    -- Drain callbacks queued by LspAttach, including deferred detaches.
+    local drained = false
+    vim.schedule(function()
+      drained = true
     end)
+    assert.is_true(vim.wait(1000, function()
+      return drained
+    end))
   end
 
   local enabled_configs, previous_hints, previous_linked
@@ -107,6 +116,19 @@ describe("LSP buffer and capability lifecycle", function()
     attach(buf, c)
     assert.are.same({ { buf, c.id } }, detached)
     assert.are.same({}, hints)
+  end)
+
+  it("does not detach a new file attachment while rejecting an old virtual buffer", function()
+    local buf = buffer("fixture:///preview.lua", "lua", "nofile")
+    local c = client({ inlayHintProvider = true })
+    start_attach(buf, c)
+    -- Reuse the same buffer and client before the deferred rejection runs.
+    c.attached_buffers[buf] = nil
+    vim.api.nvim_buf_set_name(buf, vim.fn.tempname() .. ".lua")
+    vim.bo[buf].buftype = ""
+    attach(buf, c)
+    assert.are.same({}, detached)
+    assert.are.same({ { true, buf } }, hints)
   end)
 
   it("also excludes named special buffers whose names resemble regular file paths", function()

@@ -327,15 +327,25 @@ function M.option_paths(value)
   return entries
 end
 
--- Is `buf` an ordinary file buffer: buftype "", a name, and that name not
--- a URI ("diffview://…", "fugitive://…", "oil://…"; file:// counts as a
--- file)? The single definition of "real file" for fold views, the LSP
--- attach guard, session rescue and file winbars.
-function M.is_file_buffer(buf)
+-- Reject provider-owned URIs (diffview://, fugitive://, etc.). A file://
+-- URI still names a file. The caller decides whether to include unnamed drafts.
+local function file_buffer(buf, drafts)
   if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= "" then return false end
   local name = vim.api.nvim_buf_get_name(buf)
-  if name == "" then return false end
+  if name == "" then return drafts end
   return not name:match("^%a[%w+.-]+://") or name:match("^file://") ~= nil
+end
+
+-- Keep the named-file predicate safe to pass directly to filters. Session
+-- membership, fold views and winbars have no tooling size restriction here.
+function M.is_file_buffer(buf)
+  return file_buffer(buf, false)
+end
+
+-- LSP and format-on-save share this boundary. Write permissions and
+-- formatter selection are separate decisions made by the save handler.
+function M.is_tooling_buffer(buf)
+  return file_buffer(buf, true) and not vim.b[buf].big_file
 end
 
 -- ---------------------------------------------------------------------------
