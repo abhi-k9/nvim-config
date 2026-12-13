@@ -82,6 +82,7 @@ Each is documented in its file and easy to remove if you don't want it.
 | `abhi-k9/scoper-lua`             | Named search scopes and compilation database selection for clangd. | `scoper.lua`      |
 | `nvim-mini/mini.surround`         | `gzaiw"`, `gzrb)`, etc. — surround verbs on the `gz` prefix (moved off `s`, which flash owns — keeps flash jumps delay-free). | `editor.lua`      |
 | `nvim-mini/mini.align`            | `ga=` column-aligns selected lines on a delimiter.           | `editor.lua`      |
+| `saghen/blink.indent` | Scope guides and `[i` / `]i` jumps. In Visual mode or after an operator, `iI` selects the block and `aI` includes its borders. Tree-sitter keeps `ii` / `ai` for conditionals. | `editor.lua` |
 | `folke/todo-comments.nvim`        | Highlight + jump between `TODO` / `FIXME` / `NOTE`.          | `editor.lua`      |
 | `rafamadriz/friendly-snippets` | VS Code snippets for Blink and Neovim’s built-in snippet engine. | `completion.lua` |
 | `abhi-k9/nvim-dap-virtual-text`  | Inline variable values at end-of-line while stopped (VS-style inline values). | `dap.lua`         |

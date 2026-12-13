@@ -72,6 +72,9 @@ return {
     "saghen/blink.indent",
     event = { "BufReadPost", "BufNewFile" },
     opts = {
+      -- Tree-sitter owns ai/ii for conditionals. The default indent
+      -- objects would replace them globally on the first file read.
+      mappings = { object_scope = "iI", object_scope_with_border = "aI" },
       static = {
         enabled = true,
         char = "│",

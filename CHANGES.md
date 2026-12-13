@@ -13,6 +13,14 @@ that a later change undid is marked *(Reverted in …)* where it appears.
 - In Atone's centered diff (`gd`), `q` returns to the tree without starting a
   macro or applying the selected edit. Press `q` again to close the tree.
 
+## 2026-12-13 — Conditional and indentation selections
+
+### Fixed
+
+- Opening a file no longer replaces Tree-sitter's `ai` / `ii` conditional
+  objects. Use `aI` / `iI` (capital I) for indentation with / without border
+  lines. Counts still select outer blocks, including `y2iI` for the parent.
+
 ## 2026-12-13 — Folding shortcuts and previews
 
 ### Docs

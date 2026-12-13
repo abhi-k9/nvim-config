@@ -68,6 +68,8 @@
   {"keys": "aa ia", "desc": "An / inner argument", "context": "Text Objects / Treesitter"},
   {"keys": "al il", "desc": "A / inner loop", "context": "Text Objects / Treesitter"},
   {"keys": "ai ii", "desc": "An / inner conditional", "context": "Text Objects / Treesitter"},
+  {"keys": "aI iI", "desc": "Indent block with / without border lines (capital I). Use y2iI to yank the parent block.", "context": "Text Objects / Indentation (blink.indent)"},
+  {"keys": "[i ]i", "desc": "Move to the top / bottom of the indent scope. A count selects an outer scope.", "context": "Text Objects / Indentation (blink.indent)"},
   {"keys": "gza{obj}{char}", "desc": "Surround add — gzaiw\" wraps word", "context": "Text Objects / mini.surround"},
   {"keys": "gzd{char}", "desc": "Surround delete — gzd\"", "context": "Text Objects / mini.surround"},
   {"keys": "gzr{old}{new}", "desc": "Replace surround — gzr\"'", "context": "Text Objects / mini.surround"},
