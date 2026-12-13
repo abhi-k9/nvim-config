@@ -286,35 +286,39 @@ return {
       local intent = require("config.tool_intent")
       local tools = require("config.tooling")
       local server_only = intent.validate_installation("packages", opts)
-      opts = vim.deepcopy(opts)
-      local supported = false
-      local integrations = opts.integrations or {}
-      local canonical_names = integrations["mason-lspconfig"] == false
-        and integrations["mason-null-ls"] == false
-        and integrations["mason-nvim-dap"] == false
+      local installer = require("mason-tool-installer")
+      local entries = {}
       for i, item in ipairs(opts.ensure_installed) do
-        local entry = type(item) == "string" and { item } or item
+        local entry = type(item) == "string" and { item } or vim.tbl_extend("force", {}, item)
         local package, pin = intent.package(entry)
         server_only[package] = nil
         entry[1], entry.version = package, pin
-        local condition = entry.condition
-        -- Startup needs one eligible package. The installer checks each
-        -- individual condition before deciding whether to refresh its registry.
-        if opts.run_on_start ~= false and not supported and intent.enabled(entry) then
-          supported = tools.install_supported(package)
-        end
-        entry.condition = function()
-          local selected = condition == nil
-            or condition == true
-            or type(condition) == "function" and condition() == true
-          if not selected then return false end
-          if canonical_names then
-            return tools.installer_needs_check(package, pin, entry.location)
+        -- Mason owns refresh, aliases, locations and version decisions. Keep
+        -- intent (also used by health and offline checks) separate from readiness.
+        local check = entry.install_condition
+        local ready = tools.install_supported
+        if check then
+          ready = function(name)
+            local allowed = check(name)
+            vim.validate("install_condition result", allowed, "boolean")
+            if not allowed then return false end
+            return tools.install_supported(name)
           end
-          return tools.install_supported(package)
         end
-        opts.ensure_installed[i] = entry
+        if installer.supports_install_condition then
+          entry.install_condition = ready
+        else
+          -- Before :Lazy restore an older installer rejects unknown fields.
+          -- It must still enforce prerequisites, even for explicit updates.
+          entry.install_condition = nil
+          entry.condition = function()
+            return intent.enabled(item) and ready(package)
+          end
+        end
+        entries[i] = entry
       end
+      opts = vim.tbl_extend("force", opts, { ensure_installed = entries })
+      if #entries == 0 or not tools.mason_download_ready() then opts.run_on_start = false end
       -- Clean considers every unlisted global package disposable. Protect
       -- the remaining server names even when their installation is disabled.
       -- Only mason-lspconfig may install these. Use a callback so a checkout
@@ -327,8 +331,7 @@ return {
           end,
         })
       end
-      if not supported then opts.run_on_start = false end
-      require("mason-tool-installer").setup(opts)
+      installer.setup(opts)
     end,
   },
 }
