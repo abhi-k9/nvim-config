@@ -60,39 +60,6 @@ return {
   branch = "main",
   commit = "38ae867274666fe977e3f2e6fc26557447dabc50",
   lazy = false, -- must hook into VimEnter early
-  config = function(_, opts)
-    local session = require("auto-session")
-    -- Setup captures save_session for :AutoSession save and <leader>wS.
-    -- Install the same atomic writer used by autosave before registration.
-    session_policy.attach(
-      session,
-      require("config.session_store"),
-      panels.recover,
-      panels.prepare_autosave
-    )
-    -- :restart! starts the new server before VimLeavePre saves the old
-    -- layout. Return from VimEnter first so the old server can finish.
-    if vim.v.startreason == "restart!" and opts.auto_restore ~= false then
-      local parent, start = vim.uv.os_getppid(), session.start
-      session.start = vim.schedule_wrap(function()
-        session.start = start
-        local function exited()
-          local _, _, code = vim.uv.kill(parent, 0) -- existence check only
-          return code == "ESRCH"
-        end
-        if parent > 1 and not vim.wait(5000, exited, 10, true) then
-          session.disable_auto_save()
-          vim.notify(
-            "Restart still pending. Check the previous editor before :AutoSession restore.",
-            vim.log.levels.WARN
-          )
-          return
-        end
-        start()
-      end)
-    end
-    session.setup(opts)
-  end,
   keys = {
     -- stylua: ignore start
     { "<leader>wf", "<cmd>AutoSession search<cr>",  desc = "Find session" },
@@ -117,6 +84,18 @@ return {
     -- Only the :AutoSession command; the Session* aliases print a
     -- deprecation notice on every use.
     legacy_cmds = false,
+    -- Nested SessionWritePost lets Diffview save its review even on exit.
+    atomic_save = { nested_events = true, follow_symlinks = false },
+    restart_wait_ms = 5000,
+    companion_files = {
+      {
+        suffix = ".diffview.json",
+        -- Without a listener, retire the previous review on publication.
+        clear_on_save = function()
+          return not package.loaded["diffview.session"]
+        end,
+      },
+    },
     -- Restoring another project wipes existing buffers, including hidden edits.
     preserve_buffer_on_restore = function(buf)
       return vim.bo[buf].modified
@@ -145,6 +124,15 @@ return {
       picker_opts = { previewer = true },
     },
 
+    -- Filter automatic requests before touching any windows. Preserve the
+    -- predicate's nil name for an ordinary global-directory autosave.
+    pre_autosave_cmds = {
+      function(name)
+        if name == vim.fn.getcwd(-1, -1) then name = nil end
+        if session_policy.suppressed(name) then return false end
+        panels.prepare_autosave()
+      end,
+    },
     -- pre_save_cmds runs right before auto-session writes the session
     -- file. We use it to close anything that can't survive a round-trip:
     --
@@ -164,7 +152,7 @@ return {
       -- buffers we're about to delete.
       session_policy.save_scopes,
     },
-    post_save_cmds = { panels.reopen },
+    save_complete_cmds = { panels.complete },
     -- Restore saved groups first, then let Scope repair missing owners
     -- from the layout using our file and draft policy. A failed or superseded
     -- restore must not apply stale pins or positions over the newer session.
@@ -194,7 +182,7 @@ return {
       end,
     },
 
-    -- The adapter handles this after checking suppression and ownership.
+    -- prepare_autosave keeps review panes and modified drafts.
     -- The backend's type filters cannot distinguish individual review panes.
     close_unsupported_windows = false,
     close_filetypes_on_save = { "checkhealth" },

@@ -111,9 +111,12 @@ describe("Diffview+ Git reviews", function()
   local function child(phase)
     local result = spawn(phase):wait(15000)
     assert.equals(0, result.code, phase .. ": " .. result.stderr)
+    if phase == "shutdown" or phase == "shutdown-ordinary" then
+      assert.same({ "writer" }, vim.fn.readfile(repo .. "/.git/exit-writers"))
+    end
   end
 
-  for _, phase in ipairs({ "delete-fork", "delete-host" }) do
+  for _, phase in ipairs({ "delete", "delete-file" }) do
     it(
       "preserves real review, extra and ShaDa bytes on failure and retries via " .. phase,
       function()
@@ -195,7 +198,7 @@ describe("Diffview+ Git reviews", function()
         )
         assert.same({ "restored" }, vim.fn.readfile(report))
         assert.same(
-          { "SessionWritePre", "SessionWritePost" },
+          { "writer", "SessionWritePre", "SessionWritePost" },
           vim.fn.readfile(repo .. "/.git/events")
         )
       end)
@@ -234,7 +237,7 @@ describe("Diffview+ Git reviews", function()
   end)
 
   it("never recreates a deleted review from a delayed writer", function()
-    overlap("hold-publishing-review", "delete")
+    overlap("hold-publishing-review", "remove")
     local path = repo .. "/.git/sessions/Review.vim"
     assert.is_nil(vim.uv.fs_stat(path))
     assert.is_nil(vim.uv.fs_stat(path .. ".diffview.json"))

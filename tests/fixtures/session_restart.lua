@@ -10,6 +10,13 @@ local config = require("auto-session.config")
 config.root_dir, config.suppressed_dirs = root .. "sessions/", {}
 config.auto_save, config.auto_restore = not restarted, true
 
+local atomic = require("auto-session.atomic")
+local save = atomic.save
+atomic.save = function(...)
+  vim.fn.writefile({ "writer" }, root .. "events", "a")
+  return save(...)
+end
+
 local function ready()
   local lib = package.loaded["diffview.lib"]
   return lib and lib.get_current_view() and vim.t.git_review

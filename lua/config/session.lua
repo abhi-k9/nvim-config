@@ -1,9 +1,5 @@
 -- Session policy and literal per-tab buffer persistence.
--- auto-session's pre-save hooks run after panel cleanup and cannot distinguish
--- manual from automatic saves. Apply our automatic-only veto at its public
--- save boundary instead, before it can change the visible layout.
 local M = {}
-local owners = setmetatable({}, { __mode = "kv" })
 
 function M.suppressed(session_name)
   -- A normal automatic save passes nil; restore passes a display name.
@@ -12,52 +8,6 @@ function M.suppressed(session_name)
   local predicate = require("config.settings").get("sessions.suppress")
   return type(predicate) == "function"
     and predicate({ cwd = vim.fn.getcwd(0, 0), session_name = session_name }) == true
-end
-
-function M.attach(session, store, recover, prepare_autosave)
-  if type(session.save_session) ~= "function" then return false end
-  local owned = owners[session]
-  if owned and session.save_session == owned.methods.save_session.wrapper then
-    owned.recover, owned.prepare_autosave = recover, prepare_autosave
-    return true
-  end
-  owned = { methods = {}, recover = recover, prepare_autosave = prepare_autosave }
-  local function guard(key, handler)
-    local original = session[key]
-    if type(original) ~= "function" or not handler then return end
-    local function wrapper(...)
-      -- The command can retain this callback even after detach.
-      if owned.detached then return original(...) end
-      return handler(original, ...)
-    end
-    owned.methods[key] = { original = original, wrapper = wrapper }
-    session[key] = wrapper
-  end
-  guard("save_session", function(original, name, opts, ...)
-    if opts and opts.is_autosave and M.suppressed(name) then return false end
-    if store then return store.save(session, name, opts, owned.recover, owned.prepare_autosave) end
-    return original(name, opts, ...)
-  end)
-  if store then
-    -- Command and picker paths both dispatch through the file-level API.
-    guard("copy_session_file", store.copy)
-    guard("restore_session_file", store.restore)
-    guard("delete_session_file", function(_, path, name)
-      return store.delete(session, path, name)
-    end)
-  end
-  owners[session] = owned
-  return true
-end
-
-function M.detach(session)
-  local owned = owners[session]
-  if not owned then return end
-  owned.detached = true
-  for key, entry in pairs(owned.methods) do
-    if session[key] == entry.wrapper then session[key] = entry.original end
-  end
-  owners[session] = nil
 end
 
 -- File-argument launches should not replace a project layout for one quick edit.

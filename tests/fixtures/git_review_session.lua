@@ -34,15 +34,19 @@ local function shutdown()
   vim.env.AUTOSESSION_UNIT_TESTING, vim.env.NVIM = "1", nil
   config.auto_save, config.suppressed_dirs = true, {}
   vim.v.this_session, session.manually_named_session = path, true
+  local writer = require("auto-session.atomic")
+  local save = writer.save
+  writer.save = function(...)
+    vim.fn.writefile({ "writer" }, ".git/exit-writers", "a")
+    return save(...)
+  end
   vim.cmd("qall!")
 end
 
-if phase == "delete-fork" or phase == "delete-host" then
-  local direct = phase == "delete-fork"
-  if direct then
-    -- A disposable process with the plugin's original methods and no host deletion guard.
-    require("config.session").detach(session)
-    config.atomic_save = true
+if phase == "delete" or phase == "delete-file" then
+  local function delete_session()
+    if phase == "delete-file" then return session.delete_session_file(path) end
+    return session.delete_session("Review")
   end
   config.save_extra_cmds = {
     function()
@@ -70,8 +74,7 @@ if phase == "delete-fork" or phase == "delete-host" then
   config.post_delete_cmds = {
     function()
       post = post + 1
-      -- Diffview belongs to the host. For a direct call simulate a companion owner.
-      if direct then assert(vim.fn.delete(review) == 0) end
+      assert(not vim.uv.fs_lstat(review), "review still present at post-delete")
     end,
   }
   local delete, attempts = vim.fn.delete, 0
@@ -82,13 +85,13 @@ if phase == "delete-fork" or phase == "delete-host" then
     end
     return delete(file, ...)
   end
-  assert(session.delete_session("Review") == false)
+  assert(delete_session() == false)
   assert(pre == 1 and post == 0 and attempts == 1)
   assert(vim.v.this_session == path and session.manually_named_session and config.auto_save)
   for file, bytes in pairs(before) do
     assert(vim.deep_equal(bytes, vim.fn.readfile(file, "b")), file)
   end
-  assert(session.delete_session("Review") == true)
+  assert(delete_session() == true)
   assert(pre == 2 and post == 1 and attempts == 2)
   assert(vim.v.this_session == "" and not config.auto_save)
   for file in pairs(before) do
@@ -104,9 +107,9 @@ elseif phase == "hold-ordinary" or phase == "hold-publishing-review" then
   else
     require("lazy").load({ plugins = { "diffview-plus.nvim" } })
   end
-  assert(session.save_session("Review"))
+  assert(session.save_session("Review") == false, "stale writer reported success")
   vim.cmd("qall!")
-elseif phase == "delete" then
+elseif phase == "remove" then
   assert(session.delete_session("Review"))
 elseif phase == "autosave" or phase == "autosave-hidden" or phase == "shutdown" then
   vim.cmd.edit("b.txt")

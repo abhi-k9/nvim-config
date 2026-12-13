@@ -31,7 +31,7 @@ describe("session save debugger layout ownership", function()
   it("leaves a replacement debug session's panels alone", function()
     opts.pre_save_cmds[2]()
     current = {}
-    opts.post_save_cmds[1]()
+    opts.save_complete_cmds[1]({ success = true })
     assert.same({}, opened)
   end)
 
@@ -39,7 +39,7 @@ describe("session save debugger layout ownership", function()
     current = nil
     opts.pre_save_cmds[2]()
     current = {}
-    opts.post_save_cmds[1]()
+    opts.save_complete_cmds[1]({ success = true })
     assert.same({}, opened)
   end)
 
@@ -49,7 +49,7 @@ describe("session save debugger layout ownership", function()
       table.insert(opened, layout.layout)
       current = {}
     end
-    opts.post_save_cmds[1]()
+    opts.save_complete_cmds[1]({ success = true })
     assert.same({ 2 }, opened)
   end)
 end)

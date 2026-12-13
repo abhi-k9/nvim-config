@@ -18,9 +18,8 @@ opts.post_cwd_changed_cmds = {
     finished = true
   end,
 }
-spec.config(spec, opts)
-
 local session = require("auto-session")
+session.setup(opts)
 vim.cmd.edit(root .. "/B")
 assert(session.save_session())
 local path = vim.v.this_session
@@ -29,13 +28,10 @@ vim.cmd("noautocmd cd " .. vim.fn.fnameescape(root))
 vim.v.this_session = ""
 vim.cmd.edit(root .. "/A")
 
-local host_writer, fork = require("config.session_script"), require("auto-session.atomic")
-local publish, save = host_writer.publish, fork.save
-local host_calls, fork_calls, posts = 0, 0, 0
-host_writer.publish = function(...)
-  host_calls = host_calls + 1
-  return publish(...)
-end
+assert(not pcall(require, "config.session_script"), "host writer still present")
+local fork = require("auto-session.atomic")
+local save = fork.save
+local fork_calls, posts = 0, 0
 fork.save = function(...)
   fork_calls = fork_calls + 1
   return save(...)
@@ -46,17 +42,37 @@ vim.api.nvim_create_autocmd("SessionWritePost", {
   end,
 })
 local function check(count)
-  assert(
-    host_calls == count and fork_calls == 0 and posts == count,
-    vim.inspect({ host_calls, fork_calls, posts })
-  )
+  assert(fork_calls == count and posts == count, vim.inspect({ fork_calls, posts }))
 end
+-- An automatic veto must precede the writer, even when a manual save is allowed.
+local settings = require("config.settings")
+local vetoes = 0
+settings.configure({
+  sessions = {
+    suppress = function(ctx)
+      if ctx.session_name == nil then vetoes = vetoes + 1 end
+      return true
+    end,
+  },
+})
+assert(not session.auto_save_session())
+assert(vetoes == 1)
+check(0)
 assert(session.save_session())
+assert(vetoes == 1)
+settings.reset()
 check(1)
 vim.cmd("AutoSession save")
 check(2)
-assert(session.auto_save_session())
+for _, binding in ipairs(spec.keys) do
+  if binding[1] == "<leader>wS" then
+    vim.keymap.set("n", binding[1], binding[2])
+    vim.api.nvim_feedkeys(vim.keycode("<leader>wS"), "mx", false)
+  end
+end
 check(3)
+assert(session.auto_save_session())
+check(4)
 
 local draft = vim.api.nvim_get_current_buf()
 vim.api.nvim_buf_set_lines(draft, 0, -1, false, { "unsaved" })
@@ -64,11 +80,11 @@ vim.cmd.cd(incoming)
 assert(vim.wait(3000, function()
   return finished
 end))
-check(4)
+check(5)
 assert(vim.api.nvim_get_current_buf() == draft and vim.bo[draft].modified)
 assert(vim.api.nvim_buf_get_lines(draft, 0, -1, false)[1] == "unsaved")
 assert(vim.fn.readfile(root .. "/A")[1] == "A")
 assert(vim.v.this_session == "" and not require("auto-session.config").auto_save)
 assert(not session.auto_save_session())
-check(4)
+check(5)
 assert(vim.deep_equal(saved, vim.fn.readfile(path, "b")))
