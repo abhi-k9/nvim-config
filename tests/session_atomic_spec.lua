@@ -487,12 +487,19 @@ describe("session replacement", function()
     assert.same(original, vim.fn.readfile(base .. "x.vim"))
   end)
 
-  it("protects adjacent sessions with alternate SessionLoad spacing", function()
+  it("protects adjacent layouts with unusual or interrupted SessionLoad assignments", function()
     local base = dir .. "/sessions/Example"
-    local legacy = { "let SessionLoad=1", "unlet SessionLoad" }
-    vim.fn.writefile(legacy, base .. "x.vim")
-    finish(spawn("collision"))
-    assert.same(legacy, vim.fn.readfile(base .. "x.vim"))
+    local original = vim.fn.readfile(base .. ".vim", "b")
+    for _, legacy in ipairs({
+      { "let SessionLoad=1", "unlet SessionLoad" },
+      { 'let SessionLoad = 1 " annotated', "unlet SessionLoad" },
+      { "let SessionLoad =" },
+    }) do
+      vim.fn.writefile(legacy, base .. "x.vim")
+      finish(spawn("collision"))
+      assert.same(original, vim.fn.readfile(base .. ".vim", "b"))
+      assert.same(legacy, vim.fn.readfile(base .. "x.vim"))
+    end
   end)
 
   it("lets the backend delete a legacy layout without deleting a second layout", function()

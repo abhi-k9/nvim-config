@@ -28,7 +28,11 @@ vim.cmd("noautocmd cd " .. vim.fn.fnameescape(root))
 vim.v.this_session = ""
 vim.cmd.edit(root .. "/A")
 
-assert(not pcall(require, "config.session_script"), "host writer still present")
+assert(#vim.api.nvim_get_runtime_file("lua/config/session_script.lua", true) == 0)
+local results = {}
+table.insert(require("auto-session.config").save_complete_cmds, function(result)
+  results[#results + 1] = result
+end)
 local fork = require("auto-session.atomic")
 local save = fork.save
 local fork_calls, posts = 0, 0
@@ -43,6 +47,12 @@ vim.api.nvim_create_autocmd("SessionWritePost", {
 })
 local function check(count)
   assert(fork_calls == count and posts == count, vim.inspect({ fork_calls, posts }))
+  -- The first attempt is vetoed. Filtered requests do not dispatch completion.
+  assert(#results == count + 1, vim.inspect(results))
+  local result = results[#results]
+  assert(result.success == (count > 0) and result.published == result.success)
+  assert(result.reason == (result.success and "success" or "veto"))
+  assert(result.is_autosave == (count == 0 or count >= 4))
 end
 -- An automatic veto must precede the writer, even when a manual save is allowed.
 local settings = require("config.settings")

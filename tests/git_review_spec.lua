@@ -179,8 +179,9 @@ describe("Diffview+ Git reviews", function()
   end
 
   if vim.fn.has("linux") == 1 then
-    for _, mode in ipairs({ "review", "ordinary" }) do
-      it("restores the outgoing editor's " .. mode .. " tabs after a delayed ZR save", function()
+    for _, mode in ipairs({ "review", "ordinary", "timeout", "draft" }) do
+      local outcome = (mode == "timeout" or mode == "draft") and "skips restore" or "restores tabs"
+      it(outcome .. " after a delayed ZR save (" .. mode .. ")", function()
         write("a.txt", "working copy")
         local init = vim.fn.fnamemodify("tests/fixtures/session_restart.lua", ":p")
         local result = vim
@@ -206,7 +207,7 @@ describe("Diffview+ Git reviews", function()
           end),
           result.stderr
         )
-        assert.same({ "restored" }, vim.fn.readfile(report))
+        assert.same({ "passed" }, vim.fn.readfile(report))
         assert.same(
           { "writer", "SessionWritePre", "SessionWritePost" },
           vim.fn.readfile(repo .. "/.git/events")
