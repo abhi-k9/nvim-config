@@ -18,6 +18,18 @@ describe("undo browser", function()
     vim.o.columns, vim.o.lines = columns, lines
   end)
 
+  it("does not load Atone or claim q from a matching scratch filetype", function()
+    local loaded = package.loaded.atone
+    local scratch = api.nvim_create_buf(false, true)
+    api.nvim_set_current_buf(scratch)
+    local before = vim.fn.maparg("q", "n", false, true)
+    vim.bo[scratch].filetype = "atone"
+    local after = vim.fn.maparg("q", "n", false, true)
+    api.nvim_buf_delete(scratch, { force = true })
+    assert.same(before, after)
+    assert.equals(loaded, package.loaded.atone)
+  end)
+
   it("ignores an ordinary buffer even if its filetype matches the panel", function()
     local q = vim.fn.maparg("q", "n", false, true)
     vim.bo[buf].filetype = "atone"
@@ -55,6 +67,24 @@ describe("undo browser", function()
     assert.equals(first, api.nvim_get_current_win())
   end)
 
+  it("keeps a user replacement when the centered preview is reopened", function()
+    press("iroot<C-g>u-draft<Esc>")
+    press(vim.g.mapleader .. "u")
+    local tree = api.nvim_get_current_win()
+    press("jgd")
+    local preview = api.nvim_get_current_buf()
+    local user_q = function() end
+    vim.keymap.set("n", "q", user_q, { buf = preview })
+    vim.cmd.close()
+    assert.equals(tree, api.nvim_get_current_win())
+    press("gd")
+    assert.equals(preview, api.nvim_get_current_buf())
+    assert.equals(user_q, vim.fn.maparg("q", "n", false, true).callback)
+    vim.keymap.del("n", "q", { buf = preview })
+    vim.cmd.close()
+    press("q")
+  end)
+
   it("dismisses the centered diff, then the tree, without applying a preview", function()
     press("iroot<C-g>u-draft<Esc>")
     local source = api.nvim_get_current_win()
@@ -69,15 +99,19 @@ describe("undo browser", function()
     local diff = api.nvim_get_current_win()
     assert.are_not.equal("", api.nvim_win_get_config(diff).relative)
     assert.equals("atone", vim.bo.filetype)
+    local preview = api.nvim_get_current_buf()
     assert.equals(1, vim.fn.maparg("q", "n", false, true).buffer)
     press("q")
     assert.is_false(api.nvim_win_is_valid(diff))
+    -- The plugin keeps the preview buffer for the next gd.
+    if api.nvim_buf_is_valid(preview) then
+      for _, map in ipairs(api.nvim_buf_get_keymap(preview, "n")) do
+        assert.are_not.equal("q", map.lhs)
+      end
+    end
     assert.equals(tree, api.nvim_get_current_win())
     local close_tree = vim.fn.maparg("q", "n", false, true).callback
-    api.nvim_exec_autocmds(
-      "FileType",
-      { group = "user_close_with_q", buf = api.nvim_get_current_buf() }
-    )
+    api.nvim_exec_autocmds("FileType", { buf = api.nvim_get_current_buf() })
     assert.equals(close_tree, vim.fn.maparg("q", "n", false, true).callback)
     press("q")
     assert.equals(source, api.nvim_get_current_win())
