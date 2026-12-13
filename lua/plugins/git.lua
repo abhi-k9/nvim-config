@@ -188,6 +188,15 @@ return {
       vim.keymap.set("n", "<leader>gi", function()
         require("config.git_review").staged()
       end, { desc = "Review staged vs HEAD" })
+      vim.keymap.set("n", "<leader>gw", function()
+        -- The overview's bare-repo fallback spawns Git even when adapter
+        -- discovery has already found that the executable is missing.
+        if vim.fn.executable("git") == 0 then
+          vim.notify("Git is not on PATH", vim.log.levels.WARN)
+          return
+        end
+        vim.cmd.DiffviewWorktreeOverview()
+      end, { desc = "Git worktrees overview" })
       vim.keymap.set("n", "<leader>gD", close_review, { desc = "Close review and return" })
     end,
     keys = {
@@ -197,7 +206,6 @@ return {
       { "<leader>gh", function() require("config.git_review").history(false, true) end, mode = "x", desc = "File history (selected lines)" },
       { "<leader>gH", "<cmd>DiffviewFileHistory<cr>",              desc = "File history (repo)" },
       { "<leader>gl", function() require("config.git_review").history(true, false) end, desc = "File history vs working copy" },
-      { "<leader>gw", "<cmd>DiffviewWorktreeOverview<cr>",         desc = "Git worktrees overview" },
       -- stylua: ignore end
     },
     opts = function()

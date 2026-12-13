@@ -12,7 +12,7 @@ panel or layout. Use `q` or Esc to dismiss help.
 | What the next commit would include | `<leader>gi` or `:DiffviewOpen --cached` | HEAD against the index |
 | All tracked local changes together | `:DiffviewOpen HEAD` | HEAD against the working tree |
 | This file against a branch, tag or commit | `<leader>gf` | Enter one revision such as `HEAD~2`. Press Enter to accept HEAD. |
-| Committed changes on my branch | `<leader>gm` | Type the base branch, for example `origin/main`. Compares its merge base with HEAD to HEAD. |
+| Committed changes on my branch | `<leader>gm` | Type the base branch, for example `origin/main`. Shows changes from the common ancestor through HEAD. |
 | Two exact snapshots | `:DiffviewOpen v1.0..v1.1` | The two named endpoints, even if they diverged |
 | A single commit | `:DiffviewOpen HEAD^!` | The commit against its parent |
 
@@ -131,6 +131,8 @@ Write only the intended output. These commands also work outside a repository.
   seconds. Diffview's own Git calls can still take longer. Check
   `:DiffviewLog`, `:pwd`, Git 2.31+ on PATH and whether the refs have a
   common ancestor.
+- Let history display its first entries before closing. Opening and closing
+  it in a single command can trigger a late plugin callback.
 - Use `:ConfigHelp diffview-commands`, `:ConfigHelp diffview-conflict-versions`
   or `:ConfigHelp gitsigns` for plugin references. See the
   [reproductions for the pinned revision](../development/diffview-notes.md).

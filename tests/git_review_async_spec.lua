@@ -59,8 +59,11 @@ describe("Git review requests", function()
       if name == "git" then return 0 end
       return executable(name)
     end
-    vim.cmd.normal(vim.g.mapleader .. "gi")
-    assert.is_truthy(notices[#notices]:find("not on PATH", 1, true))
+    for _, key in ipairs({ "gi", "gw" }) do
+      local count = #notices
+      vim.cmd.normal(vim.g.mapleader .. key)
+      assert.is_truthy(notices[count + 1]:find("not on PATH", 1, true))
+    end
     assert.equals(0, #requests)
     assert.is_nil(package.loaded.diffview)
   end)

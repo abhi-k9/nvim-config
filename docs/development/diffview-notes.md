@@ -9,7 +9,7 @@ See [Git reviews](../workflows/git-review.md) for the user workflow.
 ## BASE without ancestor markers
 
 Use Bash in a new temporary directory with a Git identity configured.
-Set `DV` to the absolute path of a checkout at the revision above.
+Export `DV` with the absolute path of a checkout at the revision above.
 
 ```bash
 cd "$(mktemp -d)" || exit 1
@@ -71,3 +71,42 @@ Pass the already resolved worktree path as a literal directory through the
 internal API, bypassing command-line expansion for this caller. Preserve
 interactive `-C` expansion. Test both sibling names together, assert the
 opened adapter's root and check that the two working copies remain unchanged.
+
+## History closed during initial population
+
+In a nonempty Git checkout with the same exported `DV`, run
+
+```bash
+nvim --headless -u NONE -i NONE --cmd 'lua vim.opt.rtp:prepend(vim.env.DV)' \
+  +'runtime plugin/diffview.lua' +'lua require("diffview").setup({})' \
+  +'lua vim.cmd.DiffviewFileHistory(); vim.cmd.DiffviewClose(); vim.wait(200)' +qa
+```
+
+The history tab closes, then `FileHistoryPanel:num_items` at line 458
+passes a nil entries table to `ipairs`. The scheduled callback in
+`FileHistoryView:post_open` still calls `file_safeguard` after the panel
+was destroyed. Waiting for the initial history to display before closing
+avoids this race.
+
+The upstream fix should check the view's closing signal and tab validity
+at the start of the scheduled callback and again in the completion handler
+before reading panel state. Test immediate close, close during a delayed log,
+and opening a second history before the first one returns. Delaying the
+host's close by one event-loop turn can also block during panel shutdown.
+
+## Missing Git in the native overview
+
+Start the same isolated editor with no Git executable available, using
+absolute paths for Neovim and the plugin. For example, on Linux run
+
+```bash
+NVIM_BIN=$(command -v nvim)
+PATH=/missing "$NVIM_BIN" --headless -u NONE -i NONE \
+  --cmd 'lua vim.opt.rtp:prepend(vim.env.DV)' +'runtime plugin/diffview.lua' \
+  +'lua require("diffview").setup({})' +DiffviewWorktreeOverview +qa
+```
+
+The fallback `resolve_git_overview_adapter` tries to spawn Git after adapter
+discovery skips the unavailable executable. Check the configured executable
+before the bare-repository probe and return a normal warning on spawn failure.
+The config's worktree shortcut checks PATH first.
