@@ -170,7 +170,15 @@ function M.restore(original, path, opts)
     )
     return false
   end
-  return original(path, opts)
+  -- The backend uses :silent source. With 'confirm', re-editing a dirty
+  -- file in the script can silently accept the default answer (write).
+  -- Let Neovim refuse that edit instead, even on the backend's retry.
+  if not vim.o.confirm or not lib.has_modified_buffers() then return original(path, opts) end
+  vim.o.confirm = false
+  local restored, result = pcall(original, path, opts)
+  vim.o.confirm = true
+  if not restored then error(result, 0) end
+  return result
 end
 
 return M

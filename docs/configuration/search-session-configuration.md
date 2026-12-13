@@ -485,7 +485,10 @@ Detaching restores only functions the host still owns. `config.session_store`
 keeps the backend's naming, pre-save veto and hook order. `config.session_script`
 checks paths and publishes the file. `SessionWritePost` and post-save hooks
 see the final path after a successful write. A failed script write triggers
-neither hook. The panel cleanup has a separate recovery path. The command
+neither hook. A veto or failure during a mid-session save restores the
+Neo-tree sources and debugger layouts the save closed. On success the active
+tab's explorer stays closed and explorers in other tabs reopen. Panels stay
+closed on exit. The command
 and picker share a file-level deletion guard that checks the selected script
 again after pre-delete hooks. If another editor replaced it, review the new
 layout before retrying. The restore guard rejects empty scripts and generated sessions
@@ -494,8 +497,13 @@ uses the backend's pre-restore hook for policy. Explicit saves retain debugger a
 serialization.
 
 Restoring a different session in the same editor keeps modified buffers,
-including hidden ones. Session files store names and layout. Save edited
-contents before quitting or keep the swap file for recovery. Session files are
+including hidden ones. During restore with unsaved edits the adapter temporarily
+disables `'confirm'` so a silent session script cannot accept a write prompt.
+If the script tries to re-edit a modified file, Neovim may report E37 and
+auto-session may disable autosave after restoring only part of the layout.
+Check `:ls!` and resolve the draft before retrying. Session files store names
+and layout. Save edited contents before quitting or keep the swap file for
+recovery. Session files are
 executable Vim scripts, so restore only files you trust. Session naming uses auto-session's global-cwd contract, even
 when a search or the suppression predicate observes a window-local directory.
 

@@ -73,6 +73,30 @@ local session_policy = require("config.session")
 local panels = require("config.session_panels")()
 local scope_restore_failed = false
 
+-- auto-session 02a5588 drops the delete result. Telescope interprets nil
+-- as success. Use its action API only for the lifetime of this picker.
+local function install_delete_action(picker)
+  picker.session_delete_retry = true
+  require("auto-session.pickers.telescope_actions").delete_session:replace(function(prompt)
+    local current = require("telescope.actions.state").get_current_picker(prompt)
+    current:delete_selection(function(entry)
+      return require("auto-session").delete_session_file(entry.path, entry.display())
+    end)
+  end)
+end
+
+local function enable_delete_retry(picker)
+  if picker.session_delete_retry then return end
+  install_delete_action(picker)
+  -- Resume clears action replacements and reuses attach_mappings without
+  -- running on_complete for the cached results. Keep the backend's bindings.
+  local attach = picker.attach_mappings
+  picker.attach_mappings = function(prompt, map)
+    install_delete_action(require("telescope.actions.state").get_current_picker(prompt))
+    return attach(prompt, map)
+  end
+end
+
 return {
   "rmagatti/auto-session",
   lazy = false, -- must hook into VimEnter early
@@ -80,7 +104,7 @@ return {
     local session = require("auto-session")
     -- Setup captures save_session for :AutoSession save and <leader>wS.
     -- Install the same atomic writer used by autosave before registration.
-    session_policy.attach(session, require("config.session_store"), panels.reopen)
+    session_policy.attach(session, require("config.session_store"), panels.recover)
     session.setup(opts)
   end,
   keys = {
@@ -131,7 +155,12 @@ return {
     -- :Telescope session-lens.
     session_lens = {
       load_on_setup = false,
-      picker_opts = { previewer = true },
+      picker_opts = {
+        previewer = true,
+        -- auto-session lists review metadata as if it were a layout.
+        file_ignore_patterns = { "%.vim%.diffview%.json$", "%.vim%.diffview%.json%.tmp$" },
+        on_complete = { enable_delete_retry },
+      },
     },
 
     -- pre_save_cmds runs right before auto-session writes the session
@@ -145,12 +174,7 @@ return {
     --                  ("No matching buffer for [dap-terminal] Debug…")
     --                  when the original child process is long gone.
     pre_save_cmds = {
-      -- Close neo-tree ONLY if it was ever loaded: a bare "Neotree close"
-      -- would hit lazy.nvim's command stub and LOAD neo-tree (and its
-      -- deps) during quit just to close a tree that was never open.
-      function()
-        if package.loaded["neo-tree"] then pcall(vim.cmd, "Neotree close") end
-      end,
+      panels.close_explorers,
       panels.close,
       -- Serialize scope.nvim's per-tab buffer map into a global so it lands
       -- in the session file (sessionoptions includes "globals"). Runs LAST,
@@ -188,8 +212,9 @@ return {
       end,
     },
 
-    -- Backend cleanup precedes pre_save_cmds. Leave debugger windows in place
-    -- until the save hook records which layouts to reopen in which tabs.
+    -- auto_save_session closes unsupported windows before pre_save_cmds.
+    -- Leave our panels for the hooks so a veto can preserve their layout.
+    close_unsupported_windows = { preserve_filetypes = panels.filetypes },
     close_filetypes_on_save = { "checkhealth" },
   },
 }

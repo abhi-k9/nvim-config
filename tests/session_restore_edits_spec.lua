@@ -70,3 +70,42 @@ describe("restoring a session over a different project", function()
     end
   )
 end)
+
+describe("restoring a session containing an edited file", function()
+  it("does not silently confirm a write of the draft", function()
+    local session = require("auto-session")
+    local config = require("auto-session.config")
+    local cwd, root = vim.fn.getcwd(-1, -1), vim.fn.tempname()
+    local dir, autosave, confirm = config.root_dir, config.auto_save, vim.o.confirm
+    local path, manual = vim.v.this_session, session.manually_named_session
+    vim.fn.mkdir(root, "p")
+    local ok, err = pcall(function()
+      vim.api.nvim_set_current_dir(root)
+      config.root_dir, config.auto_save, vim.o.confirm = root .. "/sessions/", false, true
+      vim.fn.writefile({ "saved" }, "draft.txt")
+      vim.cmd.edit("draft.txt")
+      assert.is_true(session.save_session("Draft"))
+      local buf = vim.api.nvim_get_current_buf()
+      vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "local edit" })
+      local writes = 0
+      vim.api.nvim_create_autocmd("BufWritePre", {
+        buffer = buf,
+        callback = function()
+          writes = writes + 1
+        end,
+      })
+      session.restore_session("Draft")
+      assert.equals(0, writes)
+      assert.same({ "saved" }, vim.fn.readfile(root .. "/draft.txt"))
+      assert.is_true(vim.bo[buf].modified)
+      assert.same({ "local edit" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+      assert.is_true(vim.o.confirm)
+    end)
+    config.root_dir, config.auto_save, vim.o.confirm = dir, autosave, confirm
+    vim.v.this_session, session.manually_named_session = path, manual
+    vim.cmd("silent! %bwipeout!")
+    vim.api.nvim_set_current_dir(cwd)
+    vim.fn.delete(root, "rf")
+    assert.is_true(ok, tostring(err))
+  end)
+end)
