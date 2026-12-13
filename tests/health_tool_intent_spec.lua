@@ -151,6 +151,27 @@ describe("health reports effective tool intent", function()
     assert.is_nil(package.loaded["mason-lspconfig"])
   end)
 
+  it("distinguishes a missing custom probe from a working Mason Python", function()
+    package.loaded["lazy.core.config"].plugins["mason-tool-installer.nvim"].opts.ensure_installed =
+      { "clang-format" }
+    require("config.settings").configure({ tools = { executables = { python = "custom-python" } } })
+    vim.fn.executable = function(bin)
+      return bin == "python3" and 1 or 0
+    end
+    vim.system = function()
+      return {
+        wait = function()
+          return { code = 0, stdout = "Python 3.12.0" }
+        end,
+      }
+    end
+    require("config.health").check()
+    local report = table.concat(messages, "\n")
+    assert.is_truthy(report:find("Python 3 — Python 3.12.0 (python3)", 1, true))
+    assert.is_truthy(report:find("custom-python", 1, true))
+    assert.is_falsy(report:find("Python 3 not found (looked for: python3, python)", 1, true))
+  end)
+
   it("bounds Python alias probes and continues from a shortcut to a working interpreter", function()
     package.loaded["lazy.core.config"].plugins["mason-tool-installer.nvim"].opts.ensure_installed =
       { "debugpy" }

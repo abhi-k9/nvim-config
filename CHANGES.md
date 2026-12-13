@@ -22,6 +22,13 @@ that a later change undid is marked *(Reverted in …)* where it appears.
   A weekly and manually triggered GitHub report highlights branch drift and
   divergent forks. Only local integrity failures block CI.
 
+## 2026-12-13 — Python health reporting
+
+### Fixed
+
+- `:checkhealth config` identifies a failed custom interpreter probe even
+  when Mason can use Python on PATH.
+
 ## 2026-12-13 — Mason installation readiness
 
 ### Changed

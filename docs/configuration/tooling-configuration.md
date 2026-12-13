@@ -246,8 +246,7 @@ A working Store-installed Python is accepted; the
 uninstalled App Installer shortcut fails the probe without opening the Store.
 Add the intended Python installation to PATH
 for Mason; use `debug.python` for the debugger's literal custom interpreter.
-The health report explains this boundary instead of claiming the installer will
-use the probe path.
+The health report names a failed custom probe separately from the PATH check.
 
 ## Missing tools, inspection and verification
 
