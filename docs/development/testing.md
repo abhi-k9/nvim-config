@@ -91,8 +91,11 @@ Keep identical sources, viewport and tool settings on both sides.
 - **Snippets.** Run `tests/native_snippets_spec.lua`. The collection supplies
   C, C++, JavaScript, TypeScript, Lua and Python entries. Without it the six
   selected entries disappeared. Native expansion and navigation still
-  work with supported snippet text. A nested default such as
-  `${1:hello ${2:inner}}` can fail in Neovim's parser.
+  work with supported snippet text. Check Python `ase` through Blink, including
+  Shift-Tab and removal of the optional message. Neovim 0.13 rejects mixed
+  text and nested defaults such as `${1:hello ${2:inner}}`. The default Blink
+  expander can retry those as a single outer stop. Test custom expanders and
+  mirrored fields with `tests/completion_spec.lua`.
 - **Markdown and context.** Check actual rendered rows with an attached UI.
   With both plugins removed, native parsing still found Lua inside fences.
   It provided neither rendered tables and checkboxes nor sticky ancestors.
@@ -102,15 +105,17 @@ Keep identical sources, viewport and tool settings on both sides.
   command-line Ctrl-s in a UI. Verify selected text and cursor positions.
   Native search can find the same text in one window. It lacks labels
   across splits and a remote operator that returns to the starting window.
-  Retest offscreen matches with both typed and pasted patterns. When a
-  pasted pattern scrolls the viewport, toggling labels off and on can be
-  necessary. Check the result after dot-repeat before continuing an edit.
-- **Plugin management.** The public `require("lazy").plugins()` list is
-  enough to decide whether to load help. The seed preflight still uses
-  private installed-state metadata and delegates resolved options to
-  `config.tool_intent.resolved()`. Build hooks need merged user options
-  before plugin setup. Direct field reads can lose function-valued overrides.
-  Keep option resolution and install checks separate from user-facing help.
+  The attached UI test pastes a pattern and reads the label from the
+  rendered grid at line 94 before selecting it. Check `dsd<Enter>` followed
+  by `j0.` on two lines containing `ab cde`. Both should become `e`.
+  A subsequent repeat on a line with no later match must preserve its text.
+- **Plugin management.** `config.plugin_spec` uses Lazy's public plugin
+  list for help, image availability and named option lookups. Only this
+  module reads Lazy's private installed flag and option resolver. Run
+  `tests/plugin_spec_spec.lua` after manager updates. Build hooks need
+  inherited and function-valued options before setup. Seed preflight must
+  fail when it cannot inspect installed plugins. Tool declarations still
+  come from `config.tool_intent.resolved()`.
   A two-plugin `vim.pack` trial supported exact pins, explicit ordering,
   updates and `PackChanged` builds. Switching the source left the original
   checkout active until an update. Filetype, key, command and event dispatch

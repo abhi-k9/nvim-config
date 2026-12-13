@@ -164,6 +164,14 @@ exact Treesitter node range by default. To yank whole C/C++ function definitions
 with `yS`, set `opts.treesitter.linewise.function_definition = true` in your
 local Flash plugin spec and select the enclosing function.
 
+In a `/` or `?` search, Ctrl-s toggles jump labels. After a paste, let the
+scroll finish and type the displayed label. Esc cancels the search.
+
+To delete through the next colon, type `ds:<Enter>`. Move to a similar line
+and press `.` to repeat. The repeat uses the confirmed pattern and count
+from the new cursor. It stops if it would have to wrap or reverse direction.
+Remote operations and other labeled targets can still require a choice.
+
 A few standalone motions worth knowing right away:
 
 - `s` / `S`  — flash jump (`s` + one char, then the label; `S` treesitter node picker; surround lives on `gz` so `s` stays delay-free)

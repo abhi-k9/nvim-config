@@ -6,6 +6,24 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-13 — Flash repeats, search labels and snippet defaults
+
+### Fixed
+
+- [Flash](https://github.com/abhi-k9/flash.nvim/pull/10) repeats a confirmed
+  local edit such as `ds:<Enter>` with `.` at a new cursor. Search labels
+  refresh when an animated scroll finishes after pasted input. Run
+  `:Lazy restore flash.nvim` and restart to pick up both fixes.
+- Blink can expand Python's `ase` assertion with the optional message selected
+  as one removable argument. The fallback runs only when the native parser
+  rejects a simple nested default. Custom expanders keep control.
+
+### Changed
+
+- Use Lazy's public plugin list for optional integrations. Isolate inherited
+  option resolution and offline installation checks in `config.plugin_spec`.
+  Seed verification reports an error if the plugin list is unavailable.
+
 ## 2026-12-13 — TODO searches, Markdown and native feature checks
 
 ### Fixed
