@@ -1,4 +1,4 @@
--- At fc4438a Diffview logs I/O failures and returns nil on both success and
+-- Diffview+ logs I/O failures and returns nil on both success and
 -- failure. Check the effect under the same lock so completion can recover
 -- the UI. Diffview owns serialization, including which panes to record.
 local function write_review(callback, ev, path)

@@ -1,19 +1,16 @@
 # Diffview+ integration notes
 
-Reproduced on Linux with Neovim 0.13.0, Git 2.56.1 and
-[Diffview+ fc4438a](https://github.com/dlyongemallo/diffview-plus.nvim/tree/fc4438ab0be5a9c0f7d7e739be065a6ba73e0d39).
-The examples use the plugin's default mappings in an isolated editor.
-The host guards missing BASE markers and ambiguous worktree activation.
-The reproductions below describe the underlying plugin behavior.
-See [Git reviews](../workflows/git-review.md) for the user workflow.
+The config pins [Diffview+ a64565c](https://github.com/dlyongemallo/diffview-plus.nvim/tree/a64565c39065e0e665766c3bac535ee8dfb3b2d0).
+This includes [BASE protection](https://github.com/dlyongemallo/diffview-plus.nvim/pull/401)
+and the [ribbon gutter fix](https://github.com/dlyongemallo/diffview-plus.nvim/pull/402).
+The original reproductions used Linux, Neovim 0.13.0, Git 2.56.1 and the
+plugin's default mappings at `fc4438a` in an isolated editor.
+See [Git reviews](../workflows/git-review.md) for the configured workflow.
 
-As of 2026-12-13 upstream main is still the pinned revision.
-[BASE protection PR 401](https://github.com/dlyongemallo/diffview-plus.nvim/pull/401)
-is open. All ten review fixes remain outside the upstream default branch.
-After adoption, retest the BASE guard, literal worktree selection, temporary
-sidecar name check and exit fallback separately. Private staging files do
-not establish session ownership. AutoSession still owns the publication
-lock and generation checks.
+The update leaves worktree selection and session publication unchanged.
+When upgrading, retest literal worktree selection, the temporary sidecar
+name check and the exit fallback separately. AutoSession still owns the
+publication lock and generation checks.
 
 ## Merge prefix and keyboard timing
 
@@ -69,16 +66,14 @@ nvim -u NONE -i NONE --cmd 'lua vim.opt.rtp:prepend(vim.env.DV)' \
 ```
 
 In LOCAL place the cursor on line 3 and press the default leader (backslash)
-then `cb`. The buffer now contains only `head` and `tail`, even though
-`git show :1:merge.txt` contains `ancestor`. Exit without writing. The
-whole-file `cB` action has the same ambiguity.
+then `cb`. At `fc4438a` this left only `head` and `tail`, even though
+`git show :1:merge.txt` contained `ancestor`. The bulk action `cB` had the
+same problem.
 
-In `lua/diffview/actions.lua`, `conflict_choose` and `resolve_all_conflicts`
-substitute an empty list when BASE content is missing. The proposed fix is
-to distinguish an absent ancestor **marker** from a present empty ancestor
-region in the parser. Refuse an unavailable BASE with a warning. Check every
-target before changing any region in the bulk action. Cover ordinary, diff3,
-empty-ancestor and mixed-marker fixtures. Keep explicit deletion available.
+At `a64565c` both actions warn and leave the buffer unchanged. The bulk
+action checks every conflict before editing. An empty ancestor with
+explicit diff3 markers remains a valid BASE. The host keeps `<leader>cb`
+and `<leader>cB` mapped to inspection guidance in both cases.
 
 ## Overview opens a different worktree
 
@@ -184,9 +179,8 @@ host cannot safely infer ownership from duplicate filenames alone.
 ## Session ownership and upgrade checks
 
 The [integration revision eec9879](https://github.com/abhi-k9/diffview-plus.nvim/commit/eec98792798bb788e13413b56d055e49039ed66d)
-was tested in a disposable profile. The configured revision remains
-`fc4438a`. A change on the integration branch does not establish that it
-has reached upstream or the lockfile.
+was tested in a disposable profile. Its session and worktree changes
+remain outside the upstream pin.
 
 | Reproduction on the pin | Observation with the integration revision |
 | --- | --- |
@@ -225,7 +219,7 @@ written to either destination by that listener.
 Managed saves request nested events, so the host skips the duplicate
 `VimLeave` callback for scripts in the session directory.
 
-At `fc4438a`, Diffview+ returns no status for a failed metadata rename.
+The pinned Diffview+ returns no status for a failed metadata rename.
 While holding the lock, the host checks the pinned plugin's
 `_session_record` on live views and verifies that a review was published
 or cleared. It also refuses to reuse an occupied `.diffview.json.tmp`.
