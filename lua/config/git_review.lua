@@ -144,8 +144,9 @@ local function unsupported(path)
   return path:find("[\r\n]") or (vim.fn.has("win32") == 0 and path:find("\\", 1, true))
 end
 
--- The pinned overview passes an unescaped -C value through expand(). Never
--- call expand() to test an untrusted name, particularly one with backticks.
+-- Overview selection now passes a literal root, but ordinary review actions
+-- still expand paths. Keep the configured row policy consistent across actions.
+-- Never probe an untrusted name with expand(), especially one with backticks.
 local function ambiguous(path)
   return path:find("[%*%?%[$`{]") or unsupported(path)
 end

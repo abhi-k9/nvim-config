@@ -6,6 +6,15 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-15 — Update Diffview+ to 0b02a40
+
+### Changed
+
+- Diffview+ preserves literal worktree roots when opening and restoring
+  overview selections. Closing file history cancels pending log streams.
+  The configured worktree shortcuts keep their existing path checks.
+- Run `:Lazy restore diffview-plus.nvim` and restart Neovim after pulling.
+
 ## 2026-12-14 — Update Diffview+ to a64565c
 
 ### Changed
