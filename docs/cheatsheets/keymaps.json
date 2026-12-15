@@ -172,7 +172,6 @@
   {"keys": "w H C", "desc": "Mark, hide or clear reviewed files", "context": "Git (gitsigns + diffview+) / Inside Diffview+"},
   {"keys": "g<C-x>", "desc": "Cycle layouts, including BASE during merge", "context": "Git (gitsigns + diffview+) / Inside Diffview+"},
   {"keys": "]x [x", "desc": "Next / previous conflict", "context": "Git (gitsigns + diffview+) / Inside Diffview+"},
-  {"keys": "<leader>cb <leader>cB", "desc": "Explain safe BASE inspection", "context": "Git (gitsigns + diffview+) / Inside Diffview+"},
   {"keys": "<leader>cs", "desc": "Show whole-file choices on pause", "context": "Git (gitsigns + diffview+) / Merge panes · Normal mode"},
   {"keys": "<leader>cso", "desc": "Replace entire result with OURS", "context": "Git (gitsigns + diffview+) / Merge panes · Normal mode"},
   {"keys": "<leader>cst", "desc": "Replace entire result with THEIRS", "context": "Git (gitsigns + diffview+) / Merge panes · Normal mode"},

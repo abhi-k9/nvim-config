@@ -72,8 +72,9 @@ same problem.
 
 At `a64565c` both actions warn and leave the buffer unchanged. The bulk
 action checks every conflict before editing. An empty ancestor with
-explicit diff3 markers remains a valid BASE. The host keeps `<leader>cb`
-and `<leader>cB` mapped to inspection guidance in both cases.
+explicit diff3 markers remains a valid BASE. The config uses the native
+`<leader>cb` and `<leader>cB` actions. `tests/git_review_spec.lua` exercises
+both Git marker styles and checks that the index and disk stay untouched.
 
 ## Literal worktree selection and restore
 
@@ -108,11 +109,19 @@ root. Opening a file in that checkout and calling `require("diffview").open({})`
 can still select `other`. The ordinary path resolver expands a whole variable
 component even without `-C`.
 
-The configured overview keeps the **BLOCKED** policy for all four activation
-keys. The status provider can finish after the first keypress, so the host
-uses the refresh hook and bare-row setting to track rows per tab. Recheck
-row order and refresh with `tests/git_review_spec.lua` on upgrades. A custom
-binding that invokes the plugin directly bypasses these checks.
+The overview and staged, file and merge-base comparisons pass literal
+roots. Two cases still need a check when opening a review.
+
+- With `REVIEW_TEST=other`, Neovim 0.13.0 expands `$REVIEW_TEST` in
+  `:tcd` even with `magic.file=false`. The plugin can display the intended
+  file while `:pwd` points at the sibling. Check the environment at
+  activation because it may have changed since the last refresh.
+- On POSIX, create worktrees named `tree\child` and `tree/child` with
+  different local changes. Even with `literal_cpath`, the adapter treats
+  the backslash as a separator and opens the sibling.
+
+`tests/git_review_spec.lua` checks the LOCAL pane and tab directory for
+literal paths, plus refusal of unsafe names after refreshing with `R`.
 
 ## History closed during initial population
 

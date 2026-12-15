@@ -10,16 +10,6 @@ local function close_review()
   require("config.git_review").close()
 end
 
--- Keep cb/cB as inspection help even when Diffview+ can safely choose
--- BASE from diff3 markers. Only an explicit hunk command should edit here.
-local function base_help()
-  vim.notify(
-    "BASE can be absent from conflict markers. Cycle layouts with g<C-x> to inspect BASE. "
-      .. "In the four-pane result, 1do obtains the BASE hunk.",
-    vim.log.levels.WARN
-  )
-end
-
 -- Reuse each native context's actual help action, including layout-specific
 -- merge keys. Do not emulate g? (it could be rebound) or copy a manual.
 local function review_keys()
@@ -39,8 +29,8 @@ local function review_keys()
     end
   end
   local actions = require("diffview.actions")
-  -- Guard every activation key, including double-click. Keep the plugin's
-  -- description, mode and normal dispatch for unambiguous rows.
+  -- Diffview opens literal Git paths, but the adapter and :tcd can still
+  -- change some names. Apply the same check to every key and double-click.
   for _, mapping in ipairs(defaults.worktree_overview) do
     if mapping[3] == actions.worktree_overview_enter then
       table.insert(keys.worktree_overview, {
@@ -61,13 +51,8 @@ local function review_keys()
   for _, group in ipairs({ "file_panel", "file_history_panel", "worktree_overview" }) do
     table.insert(keys[group], { "n", "q", close_review, { desc = "Close review and return" } })
   end
-  for _, group in ipairs({ "diff1", "diff3", "diff4", "file_panel" }) do
-    local help = { desc = "How to inspect BASE safely" }
-    if group ~= "file_panel" then
-      review.register_sides(defaults[group], keys[group])
-      table.insert(keys[group], { "n", "<leader>cb", base_help, help })
-    end
-    table.insert(keys[group], { "n", "<leader>cB", base_help, help })
+  for _, group in ipairs({ "diff1", "diff3", "diff4" }) do
+    review.register_sides(defaults[group], keys[group])
   end
   return keys
 end
@@ -228,7 +213,6 @@ return {
         keymaps = review_keys(),
         hooks = {
           view_opened = review.opened,
-          worktree_overview_opened = review.overview_opened,
           worktree_overview_refreshed = review.worktrees,
         },
         large_file_threshold = 20000,

@@ -6,6 +6,22 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-15 — Use Diffview+ native BASE actions and literal worktree paths
+
+### Changed
+
+- `<leader>cb` takes BASE for the current conflict and `<leader>cB` for all
+  conflicts. Both leave the result unchanged if a target lacks ancestor
+  markers. Use Git's `diff3` or `zdiff3` style to include them.
+- Worktree selection and staged, file and merge-base comparisons preserve
+  literal names like `tree [ab]`. The shortcuts still refuse paths that
+  expand environment variables or contain literal backslashes on POSIX.
+
+### Docs
+
+- Removed the advice to wait for history entries before closing. Diffview+
+  cancels the pending Git log when the view closes.
+
 ## 2026-12-15 — Update Diffview+ to 0b02a40
 
 ### Changed

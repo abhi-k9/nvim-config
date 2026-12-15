@@ -45,11 +45,11 @@ Ctrl-s during / or ?    Toggle Flash labels. Esc cancels the search.
                         In a merge pane, pause for whole-file choices.
                         Esc cancels. o, t or b takes OURS, THEIRS or BASE.
                         Stay in the same pane to finish the choice.
-                        Use g<C-x> for four panes before choosing BASE.
-<leader>gw              List worktrees. BLOCKED means the name may expand.
-                        For a bracketed path open a file there directly,
-                        then use <leader>gd for the working tree diff.
-                        Use Git directly for variable warnings.
+                        Use g<C-x> for four panes to take the entire BASE file.
+<leader>cb / <leader>cB Take BASE for one / all conflicts. Requires
+                        ancestor markers from Git's diff3 or zdiff3 style.
+<leader>gw              List worktrees. Enter opens the literal Git path.
+                        Use Git directly if a path warning appears.
 :ConfigHelp diffview.txt Load Diffview+ and open its native help.
 :ConfigHelp dap-adapter  Load the debugger and open its native help.
 :verbose nmap <leader>lh Check which Normal mapping is active in this file.

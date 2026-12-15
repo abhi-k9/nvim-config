@@ -304,15 +304,16 @@ describe("Diffview+ Git reviews", function()
     assert.same({ "disk" }, vim.fn.readfile(repo .. "/a.txt"))
   end)
 
-  it("keeps conflict markers and all three stages until an explicit decision", function()
+  local function open_conflict(style)
     git("switch", "-qc", "topic")
     write("a.txt", "theirs")
     git("commit", "-qam", "incoming")
     git("switch", "-q", "main")
     write("a.txt", "ours")
     git("commit", "-qam", "ours")
-    local merge =
-      vim.system({ "git", "-C", repo, "-c", "merge.conflictStyle=merge", "merge", "topic" }):wait()
+    local merge = vim
+      .system({ "git", "-C", repo, "-c", "merge.conflictStyle=" .. style, "merge", "topic" })
+      :wait()
     assert.equals(1, merge.code)
     local index = git("ls-files", "-u")
     assert.equals(3, #vim.split(index, "\n"))
@@ -326,6 +327,24 @@ describe("Diffview+ Git reviews", function()
     assert.equals("diff3_mixed", view().cur_layout.name)
     api.nvim_set_current_win(vim.fn.bufwinid(buf))
     api.nvim_win_set_cursor(0, { 2, 0 })
+    return buf, markers, index
+  end
+
+  it("chooses BASE for one or all conflicts with explicit ancestor markers", function()
+    local buf, markers, index = open_conflict("diff3")
+    -- Duplicate the real conflict in LOCAL to distinguish cb from cB.
+    api.nvim_buf_set_lines(buf, -1, -1, false, markers)
+    keys("<leader>cb")
+    assert.same(vim.list_extend({ "base" }, markers), api.nvim_buf_get_lines(buf, 0, -1, false))
+    keys("<leader>cB")
+    assert.same({ "base", "base" }, api.nvim_buf_get_lines(buf, 0, -1, false))
+    keys("<leader>gD")
+    assert.same(markers, vim.fn.readfile(repo .. "/a.txt"))
+    assert.equals(index, git("ls-files", "-u"))
+  end)
+
+  it("refuses BASE without ancestor markers and preserves all three stages", function()
+    local buf, markers, index = open_conflict("merge")
     keys("<leader>cb")
     keys("<leader>cB")
     assert.same(markers, api.nvim_buf_get_lines(buf, 0, -1, false))
@@ -479,7 +498,7 @@ describe("Diffview+ Git reviews", function()
   end)
 
   it("opens the selected worktree, scopes nested reviews and returns via the overview", function()
-    local linked = root .. "/linked tree"
+    local linked = root .. "/linked [ab]"
     git("worktree", "add", "-qb", "linked", linked)
     vim.fn.writefile({ "linked change" }, linked .. "/a.txt")
     git("-C", linked, "add", "a.txt")
@@ -540,106 +559,101 @@ describe("Diffview+ Git reviews", function()
     assert.same({ "draft" }, vim.fn.readfile(root .. "/output"))
   end)
 
-  it("blocks every overview activation of ambiguous paths and keeps safe rows usable", function()
-    local linked = root .. "/tree [ab]"
-    git("worktree", "add", "-qb", "brackets", linked)
-    local sibling, dollar = root .. "/tree a", root .. "/$REVIEW_TEST"
-    vim.env.REVIEW_TEST = "tree a"
-    git("worktree", "add", "-qb", "sibling", sibling)
-    git("worktree", "add", "-qb", "variable", dollar)
+  local function select_worktree(branch)
+    keys("gg")
+    assert.is_true(vim.fn.search(branch, "wc") > 0)
+  end
+
+  local function activate_worktree(lhs)
+    if lhs == "<2-LeftMouse>" then
+      vim.fn.maparg(lhs, "n", false, true).callback()
+    else
+      keys(lhs)
+    end
+  end
+
+  it("opens literal worktree names without selecting an expanded sibling", function()
+    local trees = {
+      brackets = root .. "/tree [ab]",
+      sibling = root .. "/tree a",
+      variable = root .. "/$REVIEW_TEST",
+      braces = root .. "/tree {a,b}",
+    }
     local function snapshot(path)
       return { vim.fn.readfile(path .. "/a.txt", "B"), git("-C", path, "ls-files", "--stage") }
     end
-    local braces = root .. "/tree {a,b}"
-    git("worktree", "add", "-qb", "braces", braces)
-    local blocked = { brackets = linked, variable = dollar, braces = braces }
-    local snapshots = {}
-    for path, text in pairs({
-      [linked] = "literal",
-      [sibling] = "sibling",
-      [dollar] = "variable",
-      [braces] = "braces",
-    }) do
-      vim.fn.writefile({ text }, path .. "/a.txt")
+    local snapshots = { [repo] = snapshot(repo) }
+    for branch, path in pairs(trees) do
+      git("worktree", "add", "-qb", branch, path)
+      vim.fn.writefile({ branch }, path .. "/a.txt")
       snapshots[path] = snapshot(path)
     end
     edit("a.txt")
     local draft = api.nvim_get_current_buf()
     api.nvim_buf_set_lines(draft, 0, -1, false, { "unsaved original" })
-    local original = snapshot(repo)
-    local warned
-    vim.notify = function(message)
-      if message:find(root, 1, true) then warned = message end
-    end
     keys("<leader>gw")
     wait_for(function()
-      return warned
+      return view() and #view().entries == 5 and vim.fn.line("$") == 5
     end)
     local overview = api.nvim_get_current_tabpage()
-    local function select_row(branch)
-      keys("gg")
-      assert.is_true(vim.fn.search(branch, "wc") > 0)
-    end
-    local function labelled(branch)
-      select_row(branch)
+    for lhs, branch in pairs({
+      ["<CR>"] = "brackets",
+      o = "variable",
+      l = "braces",
+      ["<2-LeftMouse>"] = "sibling",
+    }) do
+      select_worktree(branch)
+      activate_worktree(lhs)
+      local path = trees[branch]
+      local pattern = "^" .. vim.pesc(path) .. "/a%.txt$"
       wait_for(function()
-        return vim.fn.getline("."):find("BLOCKED", 1, true)
+        return window(pattern)
       end)
-      assert.is_nil(vim.fn.getline("."):find("BLOCKED BLOCKED", 1, true))
+      assert.equals(path, view().adapter.ctx.toplevel)
+      assert.equals(path, vim.fn.getcwd())
+      local buf = api.nvim_win_get_buf(window(pattern))
+      assert.same({ branch }, api.nvim_buf_get_lines(buf, 0, -1, false))
+      keys("<leader>gD")
+      assert.equals(overview, api.nvim_get_current_tabpage())
     end
-    for branch, path in pairs(blocked) do
-      labelled(branch)
-      for _, lhs in ipairs({ "<CR>", "o", "l", "<2-LeftMouse>" }) do
-        warned = nil
-        if lhs == "<2-LeftMouse>" then
-          vim.fn.maparg(lhs, "n", false, true).callback()
-        else
-          keys(lhs)
-        end
-        assert.equals(overview, api.nvim_get_current_tabpage())
-        assert.is_truthy(warned and warned:find(path, 1, true), lhs)
-        assert.same(snapshots[path], snapshot(path))
-        assert.same(snapshots[sibling], snapshot(sibling))
-        assert.same(original, snapshot(repo))
-        assert.same({ "unsaved original" }, api.nvim_buf_get_lines(draft, 0, -1, false))
-        assert.is_true(vim.bo[draft].modified)
-      end
-    end
-    -- A newly sorted entry shifts the unsafe rows. Rebuild the guard on R.
-    git("worktree", "add", "-qb", "earlier", root .. "/aaa")
-    keys("R")
-    wait_for(function()
-      return vim.fn.line("$") == 6
-    end)
-    labelled("brackets")
-    warned = nil
-    keys("<CR>")
-    assert.is_truthy(warned and warned:find(linked, 1, true))
-    assert.is_truthy(warned:find("<leader>gd", 1, true))
-    select_row("sibling")
-    assert.is_nil(vim.fn.getline("."):find("BLOCKED", 1, true))
-    keys("<CR>")
-    wait_for(function()
-      return vim.t.git_review.root == sibling and window("/:0:/a.txt$")
-    end)
-    keys("<leader>gD")
-    assert.equals(overview, api.nvim_get_current_tabpage())
     keys("q")
     assert.equals(source, api.nvim_get_current_tabpage())
     assert.same({ "unsaved original" }, api.nvim_buf_get_lines(draft, 0, -1, false))
     assert.is_true(vim.bo[draft].modified)
-    keys("<leader>gw")
-    wait_for(function()
-      return vim.fn.line("$") == 6
-    end)
-    labelled("brackets")
-    keys("q")
-    assert.equals(source, api.nvim_get_current_tabpage())
     for path, before_entry in pairs(snapshots) do
       assert.same(before_entry, snapshot(path))
     end
+  end)
+
+  it("refuses a root that :tcd would expand to a different worktree", function()
+    local path = root .. "/$REVIEW_TEST"
+    local sibling = root .. "/sibling"
+    git("worktree", "add", "-qb", "variable", path)
+    git("worktree", "add", "-qb", "sibling", sibling)
+    git("worktree", "add", "-qb", "embedded", root .. "/tree-$REVIEW_TEST")
+    vim.fn.writefile({ "variable" }, path .. "/a.txt")
+    edit("a.txt")
+    keys("<leader>gw")
+    wait_for(function()
+      return vim.fn.line("$") == 4
+    end)
+    local overview = api.nvim_get_current_tabpage()
+    -- The variable can be set after the overview has already loaded.
+    vim.env.REVIEW_TEST = "sibling"
+    local warned
+    vim.notify = function(message)
+      warned = message
+    end
+    for _, branch in ipairs({ "variable", "embedded" }) do
+      select_worktree(branch)
+      warned = nil
+      keys("<CR>")
+      assert.equals(overview, api.nvim_get_current_tabpage())
+      assert.is_truthy(warned and warned:find("environment variable", 1, true))
+    end
+    keys("q")
     api.nvim_cmd(
-      { cmd = "edit", args = { dollar .. "/a.txt" }, magic = { file = false, bar = false } },
+      { cmd = "edit", args = { path .. "/a.txt" }, magic = { file = false, bar = false } },
       {}
     )
     assert.equals("variable", vim.fn.getline(1))
@@ -648,20 +662,38 @@ describe("Diffview+ Git reviews", function()
       keys("<leader>" .. lhs)
       assert.equals(source, api.nvim_get_current_tabpage())
       assert.is_truthy(warned and warned:find("Use Git directly", 1, true), lhs)
-      assert.same(snapshots[dollar], snapshot(dollar))
-      assert.same(snapshots[sibling], snapshot(sibling))
     end
-    api.nvim_cmd(
-      { cmd = "edit", args = { linked .. "/a.txt" }, magic = { file = false, bar = false } },
-      {}
-    )
-    keys("<leader>gd")
+  end)
+
+  it("still refuses a POSIX backslash that resolves to another worktree", function()
+    if vim.fn.has("win32") == 1 then return end
+    local path = root .. "/tree\\child"
+    git("worktree", "add", "-qb", "backslash", path)
+    git("worktree", "add", "-qb", "sibling", root .. "/tree/child")
+    edit("a.txt")
+    keys("<leader>gw")
     wait_for(function()
-      return window("/:0:/a.txt$")
+      return vim.fn.line("$") == 3
     end)
-    assert.equals(linked, vim.t.git_review.root)
-    assert.equals(linked, vim.fn.getcwd())
-    keys("<leader>gD")
+    local overview = api.nvim_get_current_tabpage()
+    -- Shift the row and ensure the guard follows the refreshed list.
+    git("worktree", "add", "-qb", "earlier", root .. "/aaa")
+    keys("R")
+    wait_for(function()
+      return vim.fn.line("$") == 4
+    end)
+    select_worktree("backslash")
+    local warned
+    vim.notify = function(message)
+      warned = message
+    end
+    for _, lhs in ipairs({ "<CR>", "o", "l", "<2-LeftMouse>" }) do
+      warned = nil
+      activate_worktree(lhs)
+      assert.equals(overview, api.nvim_get_current_tabpage())
+      assert.is_truthy(warned and warned:find(path, 1, true), lhs)
+    end
+    keys("q")
   end)
 
   it("reports an empty history and a non-repository without opening a stray tab", function()
