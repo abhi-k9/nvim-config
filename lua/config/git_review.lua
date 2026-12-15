@@ -44,10 +44,12 @@ function M.close()
   end
 end
 
-local function open(args)
+local function open(args, root)
   local tab = api.nvim_get_current_tabpage()
   local from = origin(api.nvim_get_current_win())
-  require("diffview").open(args)
+  -- A resolved checkout goes through literal_cpath. Passing it as -C would
+  -- expand names such as "tree [ab]" again, including on session restore.
+  require("diffview").open(args, root)
   -- An identical comparison can reuse an existing tab without view_opened.
   local review = vim.t.git_review
   if review and tab ~= api.nvim_get_current_tabpage() then
@@ -138,97 +140,6 @@ function M.show_sides()
   end
 end
 
--- The adapter normalizes separators even on POSIX. A literal backslash
--- there cannot be recovered by quoting the -C argument.
-local function unsupported(path)
-  return path:find("[\r\n]") or (vim.fn.has("win32") == 0 and path:find("\\", 1, true))
-end
-
--- Overview selection now passes a literal root, but ordinary review actions
--- still expand paths. Keep the configured row policy consistent across actions.
--- Never probe an untrusted name with expand(), especially one with backticks.
-local function ambiguous(path)
-  return path:find("[%*%?%[$`{]") or unsupported(path)
-end
-
--- See :help diffview-worktree-overview-hooks. The column is advisory:
--- activation must be guarded even while providers are still running.
-local registered
-function M.overview_opened()
-  local overview = require("diffview.scene.views.worktree_overview.worktree_overview_view")
-  if registered == overview then return end
-  overview.register_status_provider(function(entry, done)
-    done(not entry.is_bare and ambiguous(entry.path) and "BLOCKED" or nil)
-  end)
-  registered = overview
-end
-
--- Even a path obtained from the current buffer can be re-expanded by
--- Diffview's path library when a whole component is an environment name.
--- This second expansion happens after command-line escaping.
-local function env_component(path)
-  if not path:find("$", 1, true) then return false end
-  for part in path:gmatch("[^/]+") do
-    local name = part:match("^%$(%S+)$")
-    if name and os.getenv(name) ~= nil then return true end
-  end
-  return false
-end
-
-local function path_warning(path)
-  if unsupported(path) then
-    return warn(
-      "Diffview cannot preserve this filename literally: "
-        .. path
-        .. ". Use Git directly in the intended checkout."
-    )
-  end
-  if env_component(path) then
-    return warn(
-      "Diffview may expand an environment variable in "
-        .. path
-        .. ". Use Git directly in the intended checkout."
-    )
-  end
-  warn(
-    "Worktree path may expand: "
-      .. path
-      .. ". For a working tree diff, open a file there and use <leader>gd."
-  )
-end
-
-function M.worktrees(view, entries)
-  -- The refresh hook supplies rows in display order, including hidden bare
-  -- repositories. Keep only ambiguous rows, scoped to this overview tab.
-  if not api.nvim_tabpage_is_valid(view.tabpage) then return end
-  local include_bare = require("diffview.config").get_config().worktree_overview.include_bare
-  local rows = { count = 0 }
-  local first
-  for _, entry in ipairs(entries) do
-    if include_bare or not entry.is_bare then
-      rows.count = rows.count + 1
-      if not entry.is_bare and ambiguous(entry.path) then
-        rows[tostring(rows.count)] = entry.path
-        first = first or entry.path
-      end
-    end
-  end
-  vim.t[view.tabpage].git_review_rows = rows
-  if first and view.tabpage == api.nvim_get_current_tabpage() then path_warning(first) end
-end
-
-function M.enter_worktree()
-  -- worktree_overview_entered is a notification, too late to veto dispatch.
-  -- Intercept the public action instead. Fail closed during initial loading.
-  local rows = vim.t.git_review_rows
-  if not rows or rows.count ~= vim.fn.line("$") then
-    return warn("Worktree list unavailable. Refresh with R before choosing a worktree.")
-  end
-  local path = rows[tostring(vim.fn.line("."))]
-  if path then return path_warning(path) end
-  require("diffview.actions").worktree_overview_enter()
-end
-
 -- expand() follows 'shellslash' on Windows. Compare its result in the
 -- same form as Git and Diffview, preserving literal backslashes on POSIX.
 local function git_separators(path)
@@ -243,13 +154,59 @@ local function current_file()
   end
 end
 
+-- literal_cpath protects the Git lookup, but :tcd still expands $NAME
+-- and braced variables even with magic.file=false. Check names directly.
+-- Calling expand() on a worktree name could evaluate backticks.
+local function expands_variable(path)
+  if not path:find("$", 1, true) then return false end
+  for name in path:gmatch("%$([%w_]+)") do
+    if os.getenv(name) ~= nil then return true end
+  end
+  for name in path:gmatch("%${([^}]+)}") do
+    if os.getenv(name) ~= nil then return true end
+  end
+  return false
+end
+
 local function safe_source(path)
   path = path or current_file() or git_separators(vim.fn.getcwd())
-  if unsupported(path) or env_component(path) then
-    path_warning(path)
+  -- Diffview normalizes separators even on POSIX, so a literal "a\b"
+  -- can open the separate checkout "a/b".
+  local reason
+  if path:find("[\r\n]") or (vim.fn.has("win32") == 0 and path:find("\\", 1, true)) then
+    reason = "Diffview cannot preserve this filename literally: "
+  elseif expands_variable(path) then
+    reason = "Git review may expand an environment variable in "
+  end
+  if reason then
+    warn(reason .. path .. ". Use Git directly in the intended checkout.")
     return false
   end
   return true
+end
+
+-- The public refresh hook includes hidden bare repositories. Keep the
+-- displayed paths in row order so activation checks the current environment,
+-- even if a variable changed since the last refresh.
+function M.worktrees(view, entries)
+  if not api.nvim_tabpage_is_valid(view.tabpage) then return end
+  local include_bare = require("diffview.config").get_config().worktree_overview.include_bare
+  local paths = {}
+  for _, entry in ipairs(entries) do
+    if include_bare or not entry.is_bare then paths[#paths + 1] = entry.path end
+  end
+  vim.t[view.tabpage].git_review_rows = paths
+end
+
+function M.enter_worktree()
+  -- worktree_overview_entered is a notification, too late to veto dispatch.
+  local paths = vim.t.git_review_rows
+  if not paths or #paths ~= vim.fn.line("$") then
+    return warn("Worktree list unavailable. Refresh with R before choosing a worktree.")
+  end
+  if safe_source(paths[vim.fn.line(".")]) then
+    require("diffview.actions").worktree_overview_enter()
+  end
 end
 
 function M.toggle()
@@ -270,8 +227,8 @@ function M.overview()
   if safe_source() then vim.cmd.DiffviewWorktreeOverview() end
 end
 
--- Diffview expands both -C and path arguments with expand(). Quote at that
--- boundary, then use Git's literal pathspec so [ab] never selects a sibling.
+-- History's -C and file arguments still pass through expand(). Quote
+-- there, then use Git's literal pathspec so [ab] never selects a sibling.
 local function literal(path)
   if path:find("[\r\n\\]") then return end
   local escaped = vim.fn.fnameescape(path)
@@ -348,17 +305,13 @@ local function context(file)
   end
   if not root then return warn("Open a file or directory in a Git worktree") end
   root = git_separators(root)
-  local dir = literal(root)
-  if not dir then return warn("Diffview cannot represent this worktree path literally") end
-  return root, { "--adapter=git", "-C=" .. dir }
+  if safe_source(root) then return root end
 end
 
 function M.staged()
   pending = nil
-  local root, args = context()
-  if not root then return end
-  table.insert(args, "--cached")
-  open(args)
+  local root = context()
+  if root then open({ "--adapter=git", "--cached" }, root) end
 end
 
 -- Resolve one revision as argv. Diffview only receives a verified object
@@ -367,7 +320,7 @@ function M.compare(file_only)
   pending = nil
   local file = file_only and current_file() or nil
   if file_only and not file then return warn("Choose an ordinary named file to compare") end
-  local root, args = context(file)
+  local root = context(file)
   if not root then return end
   local path = file and git_path(root, file)
   if file and not path then return warn("Diffview cannot represent this file path literally") end
@@ -419,12 +372,13 @@ function M.compare(file_only)
               or "No merge base found. Check HEAD and the chosen revision."
           )
         end
+        local args = { "--adapter=git" }
         if file_only then
           vim.list_extend(args, { sha, "--", path })
         else
           table.insert(args, sha .. "..HEAD")
         end
-        open(args)
+        open(args, root)
       end)
     )
     if not ok then

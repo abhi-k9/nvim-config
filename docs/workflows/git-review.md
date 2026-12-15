@@ -79,26 +79,17 @@ commits, Diffview can open a branch comparison. Otherwise it can show the
 working tree. Check the headers. Use `<leader>gi` for that checkout's index
 and close each nested review to return to the list.
 
-**Literal worktree names.** Diffview+ now opens overview rows literally.
-Other review commands can still expand parts of a path. The configured
-overview keeps its **BLOCKED** label for paths containing brackets,
-wildcards, braces, dollar signs or backticks. Enter, `o`, `l` and double-click
-refuse those rows even while the status column is loading. Safe rows still
-open normally. Press `R` after changing worktrees. A custom binding that
-calls the plugin action directly bypasses this check.
+**Literal worktree names.** Enter, `o`, `l` and double-click open the
+selected checkout literally, including names like `tree [ab]` and
+`tree {a,b}`. Staged, file and merge-base comparisons (`<leader>gi`,
+`<leader>gf` and `<leader>gm`) also pass the resolved checkout directly
+to Diffview+. Check `:pwd` and the pane labels before editing.
 
-For a bracketed name, open a file in the intended checkout directly and
-use `<leader>gd` for a working tree diff. To compare branches, use
-`<leader>gm` and choose the base. Check `:pwd` and the pane labels before
-editing. Each review has its own tab-local directory.
-
-If the warning mentions an **environment variable**, use Git directly in
-the intended checkout. For example, run `git status` and `git diff` from a
-shell there. A whole path component like `$PROJECT` can be expanded even
-when the current file was opened literally. The host review shortcuts
-refuse that case when the variable is set. Also use Git directly if the
-filename contains a line break or a literal backslash on POSIX. Raw
-Diffview commands still use the plugin's own path rules.
+The review shortcuts still refuse paths where a set environment variable
+like `$PROJECT` could redirect the tab's working directory. They also
+refuse line breaks and, on POSIX, literal backslashes that Diffview+
+treats as separators. If you see a path warning, run Git directly in the
+intended checkout.
 
 `<leader>tg` opens LazyGit for committing, fetching or continuing a merge.
 A running process keeps its old directory. Check the repository before
@@ -114,12 +105,14 @@ worktrees, enable [per-project LazyGit](../configuration/debug-terminal-configur
 2. In LOCAL, use `]x` / `[x` to move between conflict markers. Edit freely
    or choose `<leader>co` for OURS, `<leader>ct` for THEIRS or `<leader>ca`
    for all marker content, including any BASE text. `dx` deletes the region.
-3. To inspect BASE, cycle with `g<C-x>` to the four-pane view. In the
-   result, `1do` obtains a BASE **diff hunk**, `2do` OURS and `3do` THEIRS.
-   A hunk can have different boundaries from a conflict. Review the result.
-   `<leader>cb` and `<leader>cB` give guidance because the usual Git
-   conflict markers contain no BASE text.
-4. Uppercase `cO`, `cT`, `cA` after the leader and `dX` affect **every
+3. Use `<leader>cb` to take BASE for the current conflict or `<leader>cB`
+   for every conflict. These actions need ancestor markers from Git's
+   `diff3` or `zdiff3` conflict style. If any targeted conflict lacks
+   those markers, Diffview+ warns and leaves the result unchanged.
+   To inspect BASE with ordinary Git markers, cycle with `g<C-x>` to four
+   panes. In LOCAL, `1do` obtains a BASE **diff hunk**, `2do` OURS and
+   `3do` THEIRS. A hunk can have different boundaries from a conflict.
+4. Uppercase `cO`, `cT`, `cB`, `cA` after the leader and `dX` affect **every
    conflict**. A whole-file replacement also discards cleanly merged lines
    and unsaved edits in LOCAL. Use the [whole-file choices](#replace-the-whole-result)
    only if you intend that. For a modify/delete conflict, decide explicitly
@@ -179,8 +172,6 @@ Write only the intended output. These commands also work outside a repository.
   seconds. Diffview's own Git calls can still take longer. Check
   `:DiffviewLog`, `:pwd`, Git 2.31+ on PATH and whether the refs have a
   common ancestor.
-- Let history display its first entries before closing. Opening and closing
-  it in a single command can trigger a late plugin callback.
 - Use `:ConfigHelp diffview-commands`, `:ConfigHelp diffview-conflict-versions`
   or `:ConfigHelp gitsigns` for plugin references. See the
   [reproductions for the pinned revision](../development/diffview-notes.md).
