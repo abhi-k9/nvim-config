@@ -1,16 +1,16 @@
 # Diffview+ integration notes
 
-The config pins [Diffview+ a64565c](https://github.com/dlyongemallo/diffview-plus.nvim/tree/a64565c39065e0e665766c3bac535ee8dfb3b2d0).
+The config pins [Diffview+ 0b02a40](https://github.com/dlyongemallo/diffview-plus.nvim/tree/0b02a40451c9bf78ced0cba8298338a85bf19500).
 This includes [BASE protection](https://github.com/dlyongemallo/diffview-plus.nvim/pull/401)
 and the [ribbon gutter fix](https://github.com/dlyongemallo/diffview-plus.nvim/pull/402).
 The original reproductions used Linux, Neovim 0.13.0, Git 2.56.1 and the
 plugin's default mappings at `fc4438a` in an isolated editor.
 See [Git reviews](../workflows/git-review.md) for the configured workflow.
 
-The update leaves worktree selection and session publication unchanged.
-When upgrading, retest literal worktree selection, the temporary sidecar
-name check and the exit fallback separately. AutoSession still owns the
-publication lock and generation checks.
+The pin includes [literal worktree selection and replay](https://github.com/dlyongemallo/diffview-plus.nvim/pull/403)
+and [file history cancellation](https://github.com/dlyongemallo/diffview-plus.nvim/pull/404).
+Recheck sidecar publication and the exit fallback separately. AutoSession
+still owns the publication lock and generation checks.
 
 ## Merge prefix and keyboard timing
 
@@ -75,7 +75,7 @@ action checks every conflict before editing. An empty ancestor with
 explicit diff3 markers remains a valid BASE. The host keeps `<leader>cb`
 and `<leader>cB` mapped to inspection guidance in both cases.
 
-## Overview opens a different worktree
+## Literal worktree selection and restore
 
 In a separate temporary directory, with the same `DV` variable, run
 
@@ -95,31 +95,24 @@ nvim -u NONE -i NONE --cmd 'lua vim.opt.rtp:prepend(vim.env.DV)' \
   +'DiffviewWorktreeOverview' f
 ```
 
-Press Enter on `brackets`. The LOCAL pane shows `sibling` instead of
-`literal`. In `WorktreeOverviewView:enter_selected` the path from Git is
-appended to `-C=`, then `diffview_open` asks the argument parser to expand it.
-The lifecycle hook is a notification and cannot veto the dispatch.
+Press Enter on `brackets`. At `a64565c`, the overview passed the path
+through `-C=` expansion and the LOCAL pane showed `sibling`. At the current
+pin it shows `literal`. The overview passes Git's resolved root separately
+as `literal_cpath` and the session companion preserves it for replay.
+Interactive `-C` still expands variables. The plugin's
+`worktree_literal_spec.lua` exercises both paths.
 
-The host registers a status provider on the first overview open, as
-documented in `:help diffview-worktree-overview-hooks`. The **BLOCKED**
-column can arrive asynchronously. The guard uses the public refresh hook
-and the configured bare-row visibility to track ambiguous rows per tab. It guards all four default activation keys
-before invoking the native action. If the row count disagrees with the last
-refresh, it asks for a refresh. This assumes the pinned overview displays
-entries in the order supplied by the hook. Recheck that contract on upgrades.
-Direct plugin dispatch still needs an upstream fix.
+Repeat with worktrees named literally `$REVIEW_TEST` and `other` and set
+`REVIEW_TEST=other`. Native overview selection and replay keep the literal
+root. Opening a file in that checkout and calling `require("diffview").open({})`
+can still select `other`. The ordinary path resolver expands a whole variable
+component even without `-C`.
 
-A second reproduction uses sibling directories named literally `$REVIEW_TEST`
-and `other`. Set `REVIEW_TEST=other`, open the literal file with filename
-expansion disabled and call Diffview's ordinary open action. Its path
-library expands the whole component even with no explicit `-C`. The host
-checks for defined variable components before opening a review, including
-from a real file buffer. Raw plugin commands still need upstream handling.
-
-Pass the already resolved worktree path as a literal directory through the
-internal API, bypassing command-line expansion for this caller. Preserve
-interactive `-C` expansion. Test both sibling names together, assert the
-opened adapter's root and check that the two working copies remain unchanged.
+The configured overview keeps the **BLOCKED** policy for all four activation
+keys. The status provider can finish after the first keypress, so the host
+uses the refresh hook and bare-row setting to track rows per tab. Recheck
+row order and refresh with `tests/git_review_spec.lua` on upgrades. A custom
+binding that invokes the plugin directly bypasses these checks.
 
 ## History closed during initial population
 
@@ -131,17 +124,11 @@ nvim --headless -u NONE -i NONE --cmd 'lua vim.opt.rtp:prepend(vim.env.DV)' \
   +'lua vim.cmd.DiffviewFileHistory(); vim.cmd.DiffviewClose(); vim.wait(200)' +qa
 ```
 
-The history tab closes, then `FileHistoryPanel:num_items` at line 458
-passes a nil entries table to `ipairs`. The scheduled callback in
-`FileHistoryView:post_open` still calls `file_safeguard` after the panel
-was destroyed. Waiting for the initial history to display before closing
-avoids this race.
-
-The upstream fix should check the view's closing signal and tab validity
-at the start of the scheduled callback and again in the completion handler
-before reading panel state. Test immediate close, close during a delayed log,
-and opening a second history before the first one returns. Delaying the
-host's close by one event-loop turn can also block during panel shutdown.
+At `a64565c`, queued work could access the destroyed panel's entries.
+The current pin cancels pending log streams and ignores late callbacks.
+The plugin's `file_history_close_spec.lua` covers immediate close, a stream
+that has yet to deliver its first record, and a late completion after a
+second history opens.
 
 ## Missing Git in the native overview
 
@@ -179,8 +166,8 @@ host cannot safely infer ownership from duplicate filenames alone.
 ## Session ownership and upgrade checks
 
 The [integration revision eec9879](https://github.com/abhi-k9/diffview-plus.nvim/commit/eec98792798bb788e13413b56d055e49039ed66d)
-was tested in a disposable profile. Its session and worktree changes
-remain outside the upstream pin.
+was tested in a disposable profile. The following session differences
+remain relevant to the upstream pin.
 
 | Reproduction on the pin | Observation with the integration revision |
 | --- | --- |
@@ -188,7 +175,6 @@ remain outside the upstream pin.
 | Replace the script without updating its companion, then source it with Diffview loaded. The old review reopens. | A digest mismatch prevents replay of a newly written companion. |
 | Write a native session, close the review and exit without another write. The exit fallback deletes the saved review. | The unchanged script keeps its companion. |
 | Change sessions before deferred cleanup runs. The older callback can remove the newer session's virtual buffer. | The callback checks which load it belongs to. |
-| Select a worktree named `$REVIEW_TEST` with that variable pointing at a sibling. The wrong checkout can open. | Native overview selection keeps the literal path and LOCAL file. |
 
 The integration revision also records window ownership for new saves.
 A legacy companion can still leave an extra tab when the file was open

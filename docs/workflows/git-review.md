@@ -79,13 +79,13 @@ commits, Diffview can open a branch comparison. Otherwise it can show the
 working tree. Check the headers. Use `<leader>gi` for that checkout's index
 and close each nested review to return to the list.
 
-**Literal worktree names.** The pinned overview can expand a name such as
-`tree [ab]` to a sibling called `tree a`. Look for **BLOCKED** beside each
-ambiguous path. Examples include brackets, wildcards, braces, dollar signs
-and backticks. Enter, `o`, `l` and double-click refuse those rows even while
-the status column is loading. Safe rows still open normally. Press
-`R` after changing worktrees. A custom binding that calls the plugin action
-directly bypasses this check.
+**Literal worktree names.** Diffview+ now opens overview rows literally.
+Other review commands can still expand parts of a path. The configured
+overview keeps its **BLOCKED** label for paths containing brackets,
+wildcards, braces, dollar signs or backticks. Enter, `o`, `l` and double-click
+refuse those rows even while the status column is loading. Safe rows still
+open normally. Press `R` after changing worktrees. A custom binding that
+calls the plugin action directly bypasses this check.
 
 For a bracketed name, open a file in the intended checkout directly and
 use `<leader>gd` for a working tree diff. To compare branches, use
