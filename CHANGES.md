@@ -6,6 +6,16 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Save or discard edits from the buffer pickers
+
+### Changed
+
+- In [both buffer pickers](docs/configuration/search-session-configuration.md#context-help-and-buffer-actions),
+  Alt-s saves, Alt-x saves and closes, and Alt-r discards edits by reloading
+  the file. Alt-a and Alt-u mark and unmark matching rows. F1 lists the keys.
+- Confirm one buffer at a time or choose **All remaining**. Cancel backs out
+  before anything changes. Ctrl-d and Alt-d still skip modified buffers.
+
 ## 2026-12-16 — Show edits outside Git in the overview scrollbar
 
 ### Changed

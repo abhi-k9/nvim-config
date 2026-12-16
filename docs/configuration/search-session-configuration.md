@@ -312,10 +312,32 @@ Shift-Tab toggles a mark and moves up. In file and grep results, Alt-q sends
 the marked rows to quickfix. Ctrl-q sends every result. Both open the list.
 Enter opens only the highlighted result.
 
-In `<leader>fb` and `<leader>fB`, Ctrl-d or Alt-d closes the marked buffers
-or the highlighted buffer if nothing is marked. Both picker modes use the same
-action. Unsaved rows stay visible, including unlisted buffers owned by other
-tabs. Successful closes preserve editor windows and refresh the list.
+Open `<leader>fb` for this tab or `<leader>fB` for all tabs. Type part of a
+name and mark rows with Tab. With no marks, the action applies only to the
+highlighted row. These keys work in both Insert and Normal mode.
+
+| Key | Buffer action |
+|---|---|
+| Alt-a / Alt-u | Mark / unmark every match for the current query. |
+| Alt-s | Save modified files with the usual write checks and formatting hooks. |
+| Alt-x | Save and close. Clean files close directly after confirmation. Failed writes and files with further edits stay open. |
+| Alt-r | **Discard unsaved edits** and reload the current file from disk. Keep the buffer open. |
+| Ctrl-d / Alt-d | Close clean buffers and skip unsaved edits. Closing a terminal stops its job. |
+
+Before saving, reloading or closing, check the filename and choose **Yes**.
+With several eligible marks, **Skip** leaves one alone and **All remaining**
+includes the current row and the remaining eligible marks in marking order.
+**Cancel** (the default) or Esc abandons the whole request, including earlier
+Yes answers. Processing starts only after confirmation finishes.
+
+Marks survive changes to the query. **All remaining includes hidden marks.**
+Clear the query first to review them or press Alt-u with an empty query to
+unmark everything. A shared buffer changes in every tab that displays it.
+Closing a buffer keeps editor splits where possible and never deletes the file.
+
+Save and reload actions skip unnamed drafts, read-only files, unloaded
+buffers and special buffers. Reload also requires a readable file on disk.
+Use `:write path` in an unnamed draft to give it a filename first.
 
 `<leader>fB` explicitly shares these actions and hints with Scope's all-tabs
 picker while retaining its cross-tab Enter behavior and Ctrl-w action. This

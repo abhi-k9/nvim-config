@@ -472,8 +472,14 @@
     <tr><td><kbd>&lt;Tab&gt;</kbd> / <kbd>&lt;S-Tab&gt;</kbd></td><td>Toggle a mark and move down / up</td></tr>
     <tr><td><kbd>&lt;M-q&gt;</kbd> / <kbd>&lt;C-q&gt;</kbd></td><td>Open marked rows / all results in quickfix</td></tr>
     <tr><td><kbd>&lt;C-y&gt;</kbd></td><td>Yank highlighted entry's full path to clipboard &amp; show via notify <span class="note">non-closing — peek without leaving picker</span></td></tr>
-    <tr><td><kbd>&lt;C-d&gt;</kbd> / <kbd>&lt;M-d&gt;</kbd></td><td>In buffer pickers, close marked buffers or the highlighted buffer. Unsaved edits stay open.</td></tr>
     <tr><td><kbd>&lt;Esc&gt;</kbd></td><td>Close picker (single press, no normal mode dance)</td></tr>
+    <tr class="divider"><td colspan="2">Buffer pickers (Insert and Normal)</td></tr>
+    <tr><td><kbd>&lt;M-a&gt;</kbd> / <kbd>&lt;M-u&gt;</kbd></td><td>Mark / unmark all matching buffers</td></tr>
+    <tr><td><kbd>&lt;M-s&gt;</kbd></td><td>Save modified buffers</td></tr>
+    <tr><td><kbd>&lt;M-x&gt;</kbd></td><td>Save and close buffers. Failed writes stay open.</td></tr>
+    <tr><td><kbd>&lt;M-r&gt;</kbd></td><td>Discard unsaved edits and reload buffers from disk</td></tr>
+    <tr><td><kbd>&lt;C-d&gt;</kbd> / <kbd>&lt;M-d&gt;</kbd></td><td>Close clean buffers and keep windows. Unsaved edits stay open.</td></tr>
+    <tr><td colspan="2" class="note">Use marked buffers or the highlighted row. Confirm one at a time or choose All remaining, including hidden marks. Cancel aborts the whole batch. F1 shows keys.</td></tr>
     <tr><td colspan="2" class="note">Use <kbd>&lt;leader&gt;fd</kbd> for workspace diagnostics or <kbd>&lt;leader&gt;fD</kbd> for the current buffer.
       See the <a href="../configuration/search-session-configuration.md#moving-from-fzf-lua">migration guide</a> for changed keys and grep globs.</td></tr>
   </table>
