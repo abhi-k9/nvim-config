@@ -15,6 +15,16 @@ that a later change undid is marked *(Reverted in …)* where it appears.
   the statusline before the next key. Interrupting an operator with Ctrl-C
   leaves the next motion free to move the cursor.
 
+## 2026-12-16 — Remember debugger scope choices across steps
+
+### Fixed
+
+- Update [nvim-dap-ui](https://github.com/abhi-k9/nvim-dap-ui/pull/2) so
+  expanding Registers once keeps it open across steps and panel toggles.
+  Each debugger session gets its own choices. Expensive scopes start closed
+  on the next launch. Run `:Lazy restore nvim-dap-ui` and restart Neovim
+  to load the pinned fix.
+
 ## 2026-12-16 — Limit memory growth during explorer redraws
 
 ### Fixed
