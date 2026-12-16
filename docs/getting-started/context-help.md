@@ -14,6 +14,11 @@ inside a tool, ask that tool for its keys.
 See `:help config-keymaps` for a short reference. The which-key popup can
 shorten long descriptions to fit the window.
 
+Pause after `v` or `d` and the statusline can update while which-key waits
+for a motion. For linewise (`V`) and blockwise (`Ctrl-V`) selections, hints
+stay hidden until you type a prefix with more choices. Press Esc to cancel
+the selection or pending operator.
+
 Search for `indent block` to find `iI` and `aI` (capital I) in Visual or
 operator-pending mode. Lowercase `ii` and `ai` select conditionals when a
 Tree-sitter parser and conditional queries are available. Indentation

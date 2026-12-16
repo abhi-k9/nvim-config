@@ -1,6 +1,8 @@
 -- Which-key labels shortcut groups and shows available continuations
 -- when the user pauses. Register actions in the relevant plugin spec or
 -- config/keymaps.lua. Keep presentation and contextual help here.
+-- The fork schedules Visual and operator-pending reads after ModeChanged
+-- so statusline handlers can run without a second host-side trigger.
 
 local icon_options = { mappings = require("config.settings").get("ui.icons", true) ~= false }
 

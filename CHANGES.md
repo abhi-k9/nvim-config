@@ -6,6 +6,15 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Let the statusline follow mode changes while typing
+
+### Fixed
+
+- Updated [which-key to `467c7a1`](https://github.com/abhi-k9/which-key.nvim/pull/10).
+  When you pause after `v` or `d`, later `ModeChanged` handlers can refresh
+  the statusline before the next key. Interrupting an operator with Ctrl-C
+  leaves the next motion free to move the cursor.
+
 ## 2026-12-16 — Remember debugger scope choices across steps
 
 ### Fixed
