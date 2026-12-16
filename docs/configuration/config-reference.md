@@ -187,6 +187,10 @@ use `:TodoQuickFix current_buffer_only=true` or
 where you ran it. These searches include strings and long lines. Each
 matching line contributes one result. Use `keywords=FIX,FIXME` to include
 both spellings or `keywords=FIXME` to target a later marker on a line.
+
+Quickfix, location lists, Trouble and Telescope keep filenames intact even
+when they contain `:12:34:` or a literal newline on POSIX. Telescope escapes
+control characters for display. Selecting the match opens the original path.
 See `:ConfigHelp todo-comments.nvim.txt`.
 
 ### Jump labels and editing keys

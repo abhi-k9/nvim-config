@@ -6,6 +6,15 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Open the exact file from TODO search
+
+### Fixed
+
+- Updated [todo-comments.nvim to `4e6b322`](https://github.com/abhi-k9/todo-comments.nvim/pull/7).
+  Quickfix, location lists, Trouble and Telescope now open the right file
+  when a POSIX filename contains a newline or a sequence like `:12:34:`.
+  Run `:Lazy restore todo-comments.nvim` and restart Neovim to use the fix.
+
 ## 2026-12-16 — Check terminal directories before sending commands
 
 ### Fixed

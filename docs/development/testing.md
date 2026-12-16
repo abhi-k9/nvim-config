@@ -608,6 +608,12 @@ With a Lua parser, `]t` and `[t` skip a string containing `FIXME:`. Project
 searches include it. For a line with multiple markers the first requested
 spelling wins in ripgrep. The highlighted marker can differ.
 
+`tests/todo_paths_spec.lua` checks the installed search module and opens a
+match from quickfix, a location list, Trouble and Telescope. On POSIX the
+filename contains both `:12:34:` and a newline. A second file shares the
+suffix after the newline. Check the selected buffer's path, contents and
+byte column after the jump so a plausible label cannot hide a wrong target.
+
 Try `<leader>xt` with and without Trouble, `<leader>fT` in Telescope and
 `:TodoLocList current_buffer_only=true` on an unnamed draft. Change windows
 before results arrive. The list should belong to the invoking window and

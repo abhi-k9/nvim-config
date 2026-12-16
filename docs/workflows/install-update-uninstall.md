@@ -299,8 +299,9 @@ to check for duplicate installations if it persists.
 
 Save any edits in the old plugin checkout first. Lazy replaces the checkout
 when its origin changes. Run `:Lazy restore todo-comments.nvim` and restart.
-Use `:lua =debug.getinfo(require("todo-comments").jump_next, "S").source`
-to locate the loaded plugin. In its directory check `git remote get-url origin`
+After opening a file, use
+`:lua =debug.getinfo(require("todo-comments.search").search, "S").source`
+to locate the loaded search module. In its directory check `git remote get-url origin`
 for `abhi-k9/todo-comments.nvim` and compare `git rev-parse HEAD` with
 `lazy-lock.json`. Rebuild offline seeds online after the restore.
 For rollback, restore the old config and matching lockfile together,
