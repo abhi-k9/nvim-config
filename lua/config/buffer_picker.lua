@@ -1,0 +1,204 @@
+-- Shared by Telescope's listed buffers and Scope's all-tabs picker. Work on
+-- buffer IDs, never on the displayed (possibly shortened) paths.
+local api = vim.api
+local util = require("config.util")
+local M = {}
+
+local questions = {
+  close = "Close this buffer in all tabs?",
+  save = "Save changes to disk?",
+  save_close = "Save and close in all tabs?",
+  reload = "Discard unsaved edits and reload from disk in all tabs?",
+}
+
+local function ineligible(buf, action)
+  if not api.nvim_buf_is_valid(buf) then return "gone" end
+  local bo = vim.bo[buf]
+  if action == "close" then return bo.modified and "unsaved changes" or nil end
+  if not util.is_file_buffer(buf) or not api.nvim_buf_is_loaded(buf) then
+    return "needs a loaded, named file"
+  end
+  if bo.readonly or not bo.modifiable then return "read-only" end
+  if action ~= "save_close" and not bo.modified then return "unchanged" end
+  if action == "reload" then
+    local path = api.nvim_buf_get_name(buf)
+    local stat = vim.uv.fs_stat(path)
+    if not stat or stat.type ~= "file" or vim.fn.filereadable(path) == 0 then
+      return "no readable file"
+    end
+  end
+end
+
+-- Collect approvals before touching anything. Cancel (including Esc) backs
+-- out of the whole batch, even after Yes on an earlier row.
+local function approve(targets, action)
+  local approved, all = {}, false
+  local question = questions[action]
+  for _, target in ipairs(targets) do
+    if action == "close" and vim.bo[target.buf].buftype == "terminal" then
+      question = question .. " Closing a terminal stops its job."
+      break
+    end
+  end
+  for i, target in ipairs(targets) do
+    local answer = 1
+    if not all then
+      local msg = question .. "\n" .. target.label
+      if #targets == 1 then
+        if vim.fn.confirm(msg, "&Yes\n&Cancel", 2) ~= 1 then return end
+      else
+        msg = msg .. ("\n%d of %d eligible marks (including hidden marks)"):format(i, #targets)
+        answer = vim.fn.confirm(msg, "&Yes\n&Skip\n&All remaining\n&Cancel", 4)
+        if answer ~= 1 and answer ~= 2 and answer ~= 3 then return end
+        all = answer == 3
+      end
+    end
+    if answer ~= 2 then approved[#approved + 1] = target end
+  end
+  return approved
+end
+
+local function write(buf)
+  -- A hidden buffer's modified flag can be cleared when :write returns,
+  -- even if a BufWritePost hook made another edit. Observe the flag at
+  -- the end of that event, after formatting and the actual write.
+  local edited = false
+  local watch = api.nvim_create_autocmd("BufWritePost", {
+    buf = buf,
+    callback = function()
+      edited = vim.bo[buf].modified
+    end,
+  })
+  local ok, err = pcall(api.nvim_buf_call, buf, function()
+    vim.cmd("silent write")
+  end)
+  pcall(api.nvim_del_autocmd, watch)
+  if edited and api.nvim_buf_is_loaded(buf) then vim.bo[buf].modified = true end
+  return ok, err
+end
+
+local function reload(buf)
+  -- :edit! clears the text before BufReadPre can veto the read. Keep one
+  -- draft at a time so an error doesn't leave an empty, clean buffer.
+  local draft = api.nvim_buf_get_lines(buf, 0, -1, false)
+  local listed, tab = vim.bo[buf].buflisted, api.nvim_get_current_tabpage()
+  local ok, err = pcall(api.nvim_buf_call, buf, function()
+    vim.cmd("silent keepalt keepjumps edit!")
+  end)
+  if api.nvim_buf_is_loaded(buf) then
+    -- :edit! also lists hidden files owned by other Scope tabs.
+    if not listed and api.nvim_get_current_tabpage() == tab then vim.bo[buf].buflisted = false end
+    if not ok and not vim.bo[buf].modified then
+      -- Failed reads can set 'readonly'. Keep that protection on the
+      -- recovered draft without raising W10 while putting its text back.
+      local bo = vim.bo[buf]
+      local readonly, modifiable = bo.readonly, bo.modifiable
+      bo.readonly, bo.modifiable = false, true
+      api.nvim_buf_set_lines(buf, 0, -1, false, draft)
+      bo.readonly, bo.modifiable = readonly, modifiable
+      vim.bo[buf].modified = true
+    end
+  end
+  return ok, err
+end
+
+local function perform(target, action)
+  local buf = target.buf
+  -- A previous save/read hook can rename, edit or remove a later target.
+  -- "All" authorizes only the versions the user was asked about.
+  local reason = ineligible(buf, action)
+  if reason then return reason end
+  if
+    api.nvim_buf_get_name(buf) ~= target.name or api.nvim_buf_get_changedtick(buf) ~= target.tick
+  then
+    return "changed since confirmation"
+  end
+  if action == "close" or not vim.bo[buf].modified then return end
+  local update = action == "reload" and reload or write
+  local ok, err = update(buf)
+  if not ok then return tostring(err):match("^[^\n]+") end
+  if
+    not api.nvim_buf_is_valid(buf)
+    or api.nvim_buf_get_name(buf) ~= target.name
+    or vim.bo[buf].modified
+  then
+    return "buffer changed during operation"
+  end
+end
+
+local function collect(entries, action)
+  local targets, skipped = {}, {}
+  for _, entry in ipairs(entries) do
+    local buf = entry.bufnr
+    if buf and api.nvim_buf_is_valid(buf) then
+      local name = api.nvim_buf_get_name(buf)
+      local label = name ~= "" and vim.fn.strtrans(name) or ("[No Name] #%d"):format(buf)
+      local reason = ineligible(buf, action)
+      if reason then
+        skipped[#skipped + 1] = label .. " (" .. reason .. ")"
+      else
+        targets[#targets + 1] = {
+          buf = buf,
+          name = name,
+          label = label,
+          tick = api.nvim_buf_get_changedtick(buf),
+        }
+      end
+    end
+  end
+
+  return targets, skipped
+end
+
+local function apply(prompt, picker, action)
+  local entries = picker:get_multi_selection()
+  if #entries == 0 then entries = { picker:get_selection() } end
+  local targets, skipped = collect(entries, action)
+  local approved = approve(targets, action)
+  if not approved then return end
+  local close = {}
+  for _, target in ipairs(approved) do
+    if not api.nvim_buf_is_valid(prompt) then break end
+    local reason = perform(target, action)
+    if reason then
+      skipped[#skipped + 1] = target.label .. " (" .. reason .. ")"
+    elseif action == "close" or action == "save_close" then
+      close[#close + 1] = target.buf
+    end
+  end
+
+  if #close > 0 and api.nvim_buf_is_valid(prompt) then util.delete_buffers_from_picker(close) end
+  if #skipped > 0 then
+    vim.notify(
+      ("Skipped %d: %s"):format(#skipped, table.concat(vim.list_slice(skipped, 1, 3), ", ")),
+      vim.log.levels.WARN
+    )
+  end
+  -- Write and delete hooks may have closed the picker. Both pickers cache
+  -- the modified flag in the last column of Telescope's buffer indicator.
+  if #approved == 0 or not api.nvim_buf_is_valid(prompt) then return end
+  for _, entry in ipairs(entries) do
+    if entry.indicator and api.nvim_buf_is_valid(entry.bufnr) then
+      entry.indicator = entry.indicator:sub(1, -2) .. (vim.bo[entry.bufnr].modified and "+" or " ")
+    end
+  end
+  if #close > 0 then
+    picker:delete_selection(function(entry)
+      return not api.nvim_buf_is_valid(entry.bufnr)
+    end)
+  else
+    picker:refresh()
+  end
+end
+
+function M.action(action)
+  return function(prompt)
+    -- confirm() can move an Insert-mode cursor off the end of a query.
+    -- Keep the next character (and Ctrl-u) working at the original position.
+    local cursor = api.nvim_win_get_cursor(0)
+    apply(prompt, require("telescope.actions.state").get_current_picker(prompt), action)
+    if api.nvim_get_current_buf() == prompt then api.nvim_win_set_cursor(0, cursor) end
+  end
+end
+
+return M

@@ -1,6 +1,43 @@
 describe("live picker help", function()
   local prompt, picker, buffers, current, columns, lines, messages, notify, tabs
 
+  local confirm, questions, answers, files
+
+  local function make_file(suffix)
+    local path = vim.fn.tempname() .. " [picker] help-" .. suffix .. ".txt"
+    files[#files + 1] = path
+    vim.fn.writefile({ "original" }, path)
+    local buf = vim.fn.bufadd(path)
+    vim.fn.bufload(buf)
+    vim.bo[buf].buflisted = true
+    buffers[#buffers + 1] = buf
+    return buf
+  end
+
+  local function select_row(buf, mark)
+    for index = 1, picker.manager:num_results() do
+      if picker.manager:get_entry(index).bufnr == buf then
+        local row = picker:get_row(index)
+        picker:set_selection(row)
+        if mark then picker:add_selection(row) end
+        return
+      end
+    end
+    error("Missing buffer " .. buf)
+  end
+
+  local function edit(buf, text)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { text })
+  end
+
+  local function lines_of(buf)
+    return vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+  end
+
+  local function disk(buf)
+    return vim.fn.readfile(vim.api.nvim_buf_get_name(buf))
+  end
+
   local function mapping(mode, lhs)
     local function code(key)
       return vim.api.nvim_replace_termcodes(key, true, true, true)
@@ -47,11 +84,15 @@ describe("live picker help", function()
       tabs[tab] = true
     end
     vim.o.columns, vim.o.lines = 220, 60
-    buffers = {}
+    buffers, files = {}, {}
     for i = 1, 3 do
-      local buf = vim.api.nvim_create_buf(true, false)
-      vim.api.nvim_buf_set_name(buf, vim.fn.tempname() .. "-help-" .. i .. ".txt")
-      buffers[#buffers + 1] = buf
+      make_file(i)
+    end
+    confirm, questions, answers = vim.fn.confirm, {}, {}
+    vim.fn.confirm = function(text, choices, default)
+      questions[#questions + 1] = { text = text, choices = choices, default = default }
+      assert.is_true(#answers > 0, "Unexpected confirmation: " .. text)
+      return table.remove(answers, 1)
     end
     notify, messages = vim.notify, {}
     vim.notify = function(message)
@@ -60,6 +101,7 @@ describe("live picker help", function()
   end)
 
   after_each(function()
+    vim.fn.confirm = confirm
     if prompt and vim.api.nvim_buf_is_valid(prompt) then
       require("telescope.actions").close(prompt)
     end
@@ -72,6 +114,9 @@ describe("live picker help", function()
     if vim.api.nvim_win_is_valid(current) then vim.api.nvim_set_current_win(current) end
     for _, buf in ipairs(buffers) do
       if vim.api.nvim_buf_is_valid(buf) then vim.api.nvim_buf_delete(buf, { force = true }) end
+    end
+    for _, path in ipairs(files) do
+      vim.fn.delete(path)
     end
     vim.o.columns, vim.o.lines, vim.notify = columns, lines, notify
     prompt, picker = nil, nil
@@ -111,12 +156,257 @@ describe("live picker help", function()
     local text = help_text()
     assert.is_truthy(text, vim.inspect(messages))
     assert.is_truthy(text:find("Close buffers (keep windows)", 1, true), text)
+    for _, desc in ipairs({
+      "Save buffers",
+      "Save and close",
+      "Discard edits",
+      "Mark all matches",
+      "Unmark matches",
+    }) do
+      assert.is_truthy(text:find(desc, 1, true), text)
+    end
     assert.is_truthy(text:find("Mark buffer and next", 1, true), text)
     assert.is_truthy(text:find("Show picker shortcuts", 1, true), text)
     assert.is_truthy(mapping("i", "<C-y>").desc:find("Copy full path", 1, true))
     assert.same(before, vim.api.nvim_buf_get_lines(prompt, 0, -1, false))
     assert.equals(win, vim.api.nvim_get_current_win())
     assert.is_not_nil(mapping("n", "g?"))
+  end)
+
+  it("marks just the filtered results and saves those rows in place", function()
+    local a, b, c = unpack(buffers)
+    for _, buf in ipairs(buffers) do
+      edit(buf, "draft " .. buf)
+    end
+    open("fb")
+    picker:set_prompt("help-2")
+    assert.is_true(vim.wait(2000, function()
+      return picker.manager:num_results() == 1 and picker:get_selection().bufnr == b
+    end, 10))
+    mapping("i", "<M-a>").callback()
+    assert.equals(1, #picker:get_multi_selection())
+    mapping("n", "<M-u>").callback()
+    assert.equals(0, #picker:get_multi_selection())
+    mapping("i", "<M-a>").callback()
+    answers = { 1 }
+    mapping("i", "<M-s>").callback()
+    assert.same({ "draft " .. b }, disk(b))
+    assert.is_false(vim.bo[b].modified)
+    assert.is_true(vim.wait(2000, function()
+      local row = picker:get_selection()
+      return row and row.bufnr == b and not row.indicator:find("+", 1, true)
+    end, 10))
+    assert.equals(prompt, vim.api.nvim_get_current_buf())
+    assert.is_truthy(vim.api.nvim_get_current_line():find("help-2", 1, true))
+    for _, buf in ipairs({ a, c }) do
+      assert.is_true(vim.bo[buf].modified)
+      assert.same({ "original" }, disk(buf))
+    end
+  end)
+
+  it("honors hidden marks without acting on the unmarked highlight", function()
+    local a, b, c = unpack(buffers)
+    for _, buf in ipairs(buffers) do
+      edit(buf, "draft")
+    end
+    open("fB")
+    select_row(a, true)
+    select_row(b, true)
+    picker:set_prompt("help-3")
+    assert.is_true(vim.wait(2000, function()
+      return picker.manager:num_results() == 1 and picker:get_selection().bufnr == c
+    end, 10))
+    answers = { 3 }
+    mapping("i", "<M-s>").callback()
+    assert.equals(1, #questions)
+    assert.is_truthy(questions[1].text:find("hidden marks", 1, true))
+    assert.same({ "draft" }, disk(a))
+    assert.same({ "draft" }, disk(b))
+    assert.same({ "original" }, disk(c))
+    assert.is_true(vim.bo[c].modified)
+  end)
+
+  it("asks in mark order and cancels before discarding any edits", function()
+    local a, b, c = unpack(buffers)
+    for _, buf in ipairs(buffers) do
+      edit(buf, "unsaved")
+    end
+    open("fb")
+    select_row(c, true)
+    select_row(a, true)
+    select_row(b, true)
+    answers = { 1, 0 }
+    mapping("n", "<M-r>").callback()
+    assert.equals(2, #questions)
+    assert.is_truthy(questions[1].text:find("help-3", 1, true))
+    assert.is_truthy(questions[2].text:find("help-1", 1, true))
+    assert.is_truthy(questions[1].choices:find("&All", 1, true))
+    assert.equals(4, questions[1].default)
+    assert.equals(3, #picker:get_multi_selection())
+    for _, buf in ipairs(buffers) do
+      assert.same({ "unsaved" }, lines_of(buf))
+    end
+
+    answers = { 2, 3 }
+    mapping("i", "<M-r>").callback()
+    assert.equals(4, #questions)
+    assert.same({ "unsaved" }, lines_of(c))
+    assert.is_true(vim.bo[c].modified)
+    for _, buf in ipairs({ a, b }) do
+      assert.same({ "original" }, lines_of(buf))
+      assert.is_false(vim.bo[buf].modified)
+    end
+    for _, buf in ipairs(buffers) do
+      assert.same({ "original" }, disk(buf))
+    end
+  end)
+
+  it("does not discard a newer edit or a file that vanished after approval", function()
+    local a, b, c = unpack(buffers)
+    for _, buf in ipairs(buffers) do
+      edit(buf, "draft")
+    end
+    open("fb")
+    for _, buf in ipairs(buffers) do
+      select_row(buf, true)
+    end
+    vim.api.nvim_create_autocmd("BufReadPost", {
+      buf = a,
+      once = true,
+      callback = function()
+        edit(b, "newer")
+        vim.fn.delete(vim.api.nvim_buf_get_name(c))
+      end,
+    })
+    answers = { 3 }
+    mapping("i", "<M-r>").callback()
+    assert.same({ "original" }, lines_of(a))
+    assert.same({ "newer" }, lines_of(b))
+    assert.same({ "draft" }, lines_of(c))
+    assert.is_true(vim.bo[b].modified)
+    assert.is_true(vim.bo[c].modified)
+  end)
+
+  it("keeps the original edits when a reload hook aborts the read", function()
+    local buf = buffers[1]
+    edit(buf, "irreplaceable")
+    open("fb")
+    select_row(buf)
+    vim.api.nvim_create_autocmd("BufReadPre", {
+      buf = buf,
+      once = true,
+      callback = function()
+        error("cannot reload")
+      end,
+    })
+    answers = { 1 }
+    mapping("n", "<M-r>").callback()
+    assert.same({ "original" }, disk(buf))
+    assert.same({ "irreplaceable" }, lines_of(buf))
+    assert.is_true(vim.bo[buf].modified)
+    assert.equals(prompt, vim.api.nvim_get_current_buf())
+  end)
+
+  it("never writes or reloads unnamed drafts or read-only files", function()
+    local draft = vim.api.nvim_create_buf(true, false)
+    buffers[#buffers + 1] = draft
+    local file = buffers[1]
+    edit(draft, "draft")
+    edit(file, "protected")
+    vim.bo[file].readonly = true
+    open("fb")
+    select_row(draft, true)
+    select_row(file, true)
+    for _, key in ipairs({ "<M-s>", "<M-r>", "<M-x>", "<C-d>" }) do
+      mapping("i", key).callback()
+    end
+    assert.equals(0, #questions)
+    assert.same({ "draft" }, lines_of(draft))
+    assert.same({ "protected" }, lines_of(file))
+    assert.same({ "original" }, disk(file))
+    assert.is_true(vim.bo[draft].modified)
+    assert.is_true(vim.bo[file].modified)
+  end)
+
+  it("saves before closing and keeps failed writes and post-save edits open", function()
+    local a, b, c = unpack(buffers)
+    local path = vim.api.nvim_buf_get_name(a)
+    for _, buf in ipairs(buffers) do
+      edit(buf, "write me")
+    end
+    open("fb")
+    for _, buf in ipairs(buffers) do
+      select_row(buf, true)
+    end
+    vim.api.nvim_create_autocmd("BufWritePre", {
+      buf = b,
+      once = true,
+      callback = function()
+        error("refused write")
+      end,
+    })
+    vim.api.nvim_create_autocmd("BufWritePost", {
+      buf = c,
+      once = true,
+      callback = function()
+        edit(c, "after write")
+      end,
+    })
+    answers = { 3 }
+    mapping("n", "<M-x>").callback()
+    assert.equals(1, #questions)
+    assert.is_false(vim.api.nvim_buf_is_valid(a))
+    assert.same({ "write me" }, vim.fn.readfile(path))
+    assert.same({ "original" }, disk(b))
+    assert.same({ "write me" }, lines_of(b))
+    assert.same({ "write me" }, disk(c))
+    assert.same({ "after write" }, lines_of(c))
+    assert.is_true(vim.bo[b].modified)
+    assert.is_true(vim.bo[c].modified)
+    assert.equals(prompt, vim.api.nvim_get_current_buf())
+  end)
+
+  it("honors Cancel and then Yes for one highlighted buffer on either close key", function()
+    local buf = buffers[1]
+    open("fb")
+    select_row(buf)
+    answers = { 2, 1 }
+    mapping("i", "<M-d>").callback()
+    assert.is_true(vim.api.nvim_buf_is_valid(buf))
+    assert.equals(2, questions[1].default)
+    assert.is_nil(questions[1].choices:find("&All", 1, true))
+    mapping("n", "<C-d>").callback()
+    assert.is_false(vim.api.nvim_buf_is_valid(buf))
+    assert.is_true(vim.api.nvim_buf_is_valid(buffers[2]))
+  end)
+
+  it("saves and reloads a different tab's file without adopting it", function()
+    local tab = vim.api.nvim_get_current_tabpage()
+    vim.cmd.tabnew()
+    local owner = vim.api.nvim_get_current_tabpage()
+    local buf = make_file("other")
+    vim.api.nvim_win_set_buf(0, buf)
+    edit(buf, "first")
+    vim.api.nvim_set_current_tabpage(tab)
+    open("fB")
+    assert.is_false(vim.bo[buf].buflisted)
+    select_row(buf)
+    answers = { 1, 1 }
+    mapping("n", "<M-s>").callback()
+    assert.same({ "first" }, disk(buf))
+    assert.is_false(vim.bo[buf].buflisted)
+    edit(buf, "second")
+    select_row(buf)
+    mapping("i", "<M-r>").callback()
+    assert.same({ "first" }, lines_of(buf))
+    assert.is_false(vim.bo[buf].modified)
+    assert.is_false(vim.bo[buf].buflisted)
+    assert.equals(tab, vim.api.nvim_get_current_tabpage())
+    assert.equals(prompt, vim.api.nvim_get_current_buf())
+    select_row(buf)
+    require("telescope.actions").select_default(prompt)
+    assert.equals(owner, vim.api.nvim_get_current_tabpage())
+    assert.equals(buf, vim.api.nvim_get_current_buf())
   end)
 
   it(
@@ -128,14 +418,11 @@ describe("live picker help", function()
       for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
         if vim.api.nvim_win_get_config(win).relative == "" then windows[#windows + 1] = win end
       end
-      for index = 1, picker.manager:num_results() do
-        local entry = picker.manager:get_entry(index)
-        if entry.bufnr == buffers[1] or entry.bufnr == buffers[2] then
-          picker:add_selection(picker:get_row(index))
-        end
-      end
+      select_row(buffers[1], true)
+      select_row(buffers[2], true)
       assert.equals(2, #picker:get_multi_selection())
       assert.is_not_nil(mapping("n", "<C-d>"))
+      answers = { 1 }
       mapping("i", "<C-d>").callback()
       assert.is_false(vim.api.nvim_buf_is_valid(buffers[1]) and vim.bo[buffers[1]].buflisted)
       assert.is_true(vim.api.nvim_buf_is_valid(buffers[2]))
@@ -150,12 +437,7 @@ describe("live picker help", function()
 
   it("does not refresh a picker closed by a buffer deletion hook", function()
     open()
-    for index = 1, picker.manager:num_results() do
-      if picker.manager:get_entry(index).bufnr == buffers[1] then
-        picker:set_selection(picker:get_row(index))
-        break
-      end
-    end
+    select_row(buffers[1])
     vim.api.nvim_create_autocmd("BufDelete", {
       buf = buffers[1],
       once = true,
@@ -167,6 +449,7 @@ describe("live picker help", function()
     picker.delete_selection = function()
       refreshed = true
     end
+    answers = { 1 }
     mapping("n", "<C-d>").callback()
     assert.is_false(vim.api.nvim_buf_is_valid(prompt))
     assert.is_false(refreshed)
@@ -190,12 +473,7 @@ describe("live picker help", function()
     assert.is_truthy(picker.results_title:find("F1", 1, true))
     assert.is_false(vim.bo[other_buf].buflisted)
     vim.bo[other_buf].modified = true
-    for index = 1, picker.manager:num_results() do
-      if picker.manager:get_entry(index).bufnr == other_buf then
-        picker:set_selection(picker:get_row(index))
-        break
-      end
-    end
+    select_row(other_buf)
     mapping("i", "<C-d>").callback()
     assert.is_true(
       vim.wait(2000, function()

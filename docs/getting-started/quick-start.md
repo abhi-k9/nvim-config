@@ -109,8 +109,12 @@ For adapter setup, program input or slow CodeLLDB launches, see
 ## Keep a useful layout and resume work
 
 - **Split** the focused window with `<leader>wv` or `<leader>ws`. Ctrl-h/j/k/l move between windows.
-- **Close** the current buffer with `<leader>bd` to keep the split. To close
-  several, open `<leader>fb`, mark rows with Tab and press Ctrl-d. Unsaved buffers are skipped.
+- **Close** the current buffer with `<leader>bd` to keep the split.
+- **Manage several buffers** with `<leader>fb` in this tab or `<leader>fB` across
+  tabs. Filter by name and mark rows with Tab. Ctrl-d closes clean buffers,
+  Alt-s saves, Alt-x saves and closes, and Alt-r discards edits and reloads
+  from disk. Confirm each file or choose **All remaining**. Press F1 for
+  [all picker keys](../configuration/search-session-configuration.md#context-help-and-buffer-actions).
 - **Resume** a project with `nvim .`. To save a session explicitly use
   `<leader>wS`; `<leader>wf` picks a saved session. Save edited files first.
   Sessions restore layout and file names. [Session settings](../configuration/search-session-configuration.md#sessions-and-global-buffers)

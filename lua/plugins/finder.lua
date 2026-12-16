@@ -167,30 +167,6 @@ local function telescope_action(fn, description)
   return { fn, type = "action", opts = { desc = description } }
 end
 
--- After Ctrl-d or Alt-d, keep unsaved and skipped buffers in the list.
-local function picker_delete_buffers(prompt_bufnr)
-  local state = require("telescope.actions.state")
-  local picker = state.get_current_picker(prompt_bufnr)
-  local targets = picker:get_multi_selection()
-  if #targets == 0 then
-    local entry = state.get_selected_entry()
-    if not entry then return end
-    targets = { entry }
-  end
-  local bufs = {}
-  for _, entry in ipairs(targets) do
-    bufs[#bufs + 1] = entry.bufnr
-  end
-  require("config.util").delete_buffers_from_picker(bufs)
-  -- Deleting a buffer can synchronously close the picker via user hooks.
-  if not vim.api.nvim_buf_is_valid(prompt_bufnr) then return end
-  picker:delete_selection(function(selection)
-    -- Scope can show valid, unlisted buffers from other tabs. A skipped
-    -- dirty row must remain visible there too; the helper wipes on success.
-    return not vim.api.nvim_buf_is_valid(selection.bufnr)
-  end)
-end
-
 return {
   -- -------------------------------------------------------------------------
   -- telescope.nvim
@@ -282,9 +258,16 @@ return {
       local actions = require("telescope.actions")
       local search = require("config.search")
       local visibility = search.visibility("telescope", "find")
+      local buffer_action = require("config.buffer_picker").action
+      local close = telescope_action(buffer_action("close"), "Close buffers (keep windows)")
       local buffer_maps = {
-        ["<C-d>"] = telescope_action(picker_delete_buffers, "Close buffers (keep windows)"),
-        ["<M-d>"] = telescope_action(picker_delete_buffers, "Close buffers (keep windows)"),
+        ["<C-d>"] = close,
+        ["<M-d>"] = close,
+        ["<M-s>"] = telescope_action(buffer_action("save"), "Save buffers"),
+        ["<M-x>"] = telescope_action(buffer_action("save_close"), "Save and close buffers"),
+        ["<M-r>"] = telescope_action(buffer_action("reload"), "Discard edits and reload"),
+        ["<M-a>"] = telescope_action(actions.select_all, "Mark all matches"),
+        ["<M-u>"] = telescope_action(actions.drop_all, "Unmark matches"),
         ["<Tab>"] = telescope_action(
           actions.toggle_selection + actions.move_selection_worse,
           "Mark buffer and next"
@@ -379,7 +362,7 @@ return {
             find_command = search.find_command(visibility, "find"),
           },
           buffers = {
-            results_title = "F1: keys | Tab: mark | Ctrl-d: close",
+            results_title = "F1: keys | Tab: mark | Ctrl-d: close | Alt-s: save | Alt-r: discard",
             -- Route both deletion keys through the same split-preserving
             -- action. Pass descriptions explicitly so picker help includes
             -- these local bindings.

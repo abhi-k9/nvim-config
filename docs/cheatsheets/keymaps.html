@@ -306,7 +306,13 @@
     <tr><td><kbd class="blue">&lt;CR&gt;</kbd> / <kbd class="blue">&lt;C-x&gt;</kbd></td><td>Open the highlighted file or grep result here / in a horizontal split</td></tr>
     <tr><td><kbd class="blue">&lt;C-y&gt;</kbd></td><td>Yank the entry's full path <span class="note">to the clipboard and <code>"</code>; picker stays open</span></td></tr>
     <tr><td><kbd class="blue">&lt;Esc&gt;</kbd></td><td>Close at once <span class="note">no normal-mode stop; <kbd>&lt;C-u&gt;</kbd> clears the prompt as in any input line</span></td></tr>
-    <tr><td><kbd class="blue">&lt;C-d&gt;</kbd> / <kbd class="blue">&lt;M-d&gt;</kbd></td><td>Close marked buffers or the highlighted buffer. Unsaved buffers, windows and the picker stay open.</td></tr>
+    <tr class="divider"><td colspan="2">Buffer pickers (Insert and Normal)</td></tr>
+    <tr><td><kbd class="blue">&lt;M-a&gt;</kbd> / <kbd class="blue">&lt;M-u&gt;</kbd></td><td>Mark / unmark all matching buffers</td></tr>
+    <tr><td><kbd class="blue">&lt;M-s&gt;</kbd></td><td>Save modified buffers</td></tr>
+    <tr><td><kbd class="blue">&lt;M-x&gt;</kbd></td><td>Save and close buffers. Failed writes stay open.</td></tr>
+    <tr><td><kbd class="blue">&lt;M-r&gt;</kbd></td><td>Discard unsaved edits and reload buffers from disk</td></tr>
+    <tr><td><kbd class="blue">&lt;C-d&gt;</kbd> / <kbd class="blue">&lt;M-d&gt;</kbd></td><td>Close clean buffers and keep windows. Unsaved edits stay open.</td></tr>
+    <tr><td colspan="2" class="note">Use marked buffers or the highlighted row. Confirm one at a time or choose All remaining, including hidden marks. Cancel aborts the whole batch. F1 shows keys.</td></tr>
   </table>
 </div>
 

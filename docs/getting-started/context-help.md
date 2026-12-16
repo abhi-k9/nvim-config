@@ -144,7 +144,7 @@ navigation and list commands.
 
 | Feature / entry point | Help / hints | Return to work |
 | --- | --- | --- |
-| Files, buffers, grep, symbols, diagnostics and sessions (Telescope) | F1 in either picker mode; `g?` / `?` in Normal mode; Ctrl-/ or Ctrl-_ while typing. Buffer pickers advertise mark/close keys. | F1 again or another action dismisses the overlay. Esc closes the picker. Query/selection stay intact. |
+| Files, buffers, grep, symbols, diagnostics and sessions (Telescope) | F1 in either picker mode; `g?` / `?` in Normal mode; Ctrl-/ or Ctrl-_ while typing. Buffer pickers show mark, save, reload and close keys. | F1 again or another action dismisses the overlay. Esc closes the picker. Query/selection stay intact. |
 | Neo-tree files, buffers and Git-status views | F1, `g?` or `?`; native help reflects the source. `<leader>be` switches buffers/files. | Esc cancels help. Pressing an action key in help runs that tree action. `<leader>e` toggles the tree. |
 | TODO comments | `:ConfigHelp todo-comments.nvim.txt` explains markers and search options. `:TodoLocList current_buffer_only=true` includes unsaved edits. | Use `:lclose` for the location list and `:cclose` for quickfix. |
 | Trouble diagnostics, TODO and quickfix lists | F1, `g?` or `?`. | Native help shows close keys; `q` in the main list closes that list. |
@@ -165,7 +165,10 @@ navigation and list commands.
 In file and grep results, Tab or Shift-Tab toggles a mark. Alt-q opens the
 marked rows in quickfix and Ctrl-q opens all results. Enter opens only the
 highlighted row. In the [buffer pickers](../configuration/search-session-configuration.md#context-help-and-buffer-actions),
-Ctrl-d or Alt-d closes marked buffers and skips unsaved edits.
+Alt-a marks all matches and Alt-u unmarks matches. Alt-s saves, Alt-x saves
+and closes, Alt-r discards edits and reloads, and Ctrl-d or Alt-d closes
+clean buffers. Confirm each row or all remaining marks, including hidden
+ones. Cancel leaves the entire selection untouched.
 
 Telescope's native help is a compact, current-mode overlay. Long lists can be
 clipped on small terminals; use mapping/help search for a larger reference.

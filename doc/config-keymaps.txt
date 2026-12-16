@@ -5,7 +5,7 @@ READING THE KEYS ~
 Press Esc to return to Normal mode. By default, <leader> is Space.
 For <leader>ff, press Space, then f, then f to find a file. Pause after
 Space to see which-key suggestions. Uppercase letters matter.
-<C-s> means hold Ctrl and press s. <CR> means Enter.
+<C-s> means Ctrl-s, <M-s> means Alt-s and <CR> means Enter.
 
 FIND A SHORTCUT ~
 
@@ -50,6 +50,13 @@ CHECK THE WORKSPACE ~
 
 MANAGE BUFFERS AND SHELLS ~
 
+<leader>fb / <leader>fB Pick buffers in this tab / all tabs. F1 shows keys.
+                        Tab marks rows. <M-a> marks all matches and <M-u>
+                        unmarks matches. Without marks, use the highlighted row.
+                        <M-s> saves, <M-x> saves and closes, <M-r> discards
+                        edits and reloads from disk. <C-d> or <M-d> closes
+                        clean buffers. Confirm each or all remaining buffers.
+                        Cancel stops the batch before any changes.
 <leader>bs              Choose a buffer by name, including off-screen entries.
 <leader>bj / <leader>bJ Jump to or close a visible buffer by its letter.
 <leader>bm              Open the current buffer's action menu. Use j/k and

@@ -229,8 +229,11 @@ buffer shares it to keep the source usable. Press Esc to cancel, `r` to
 refresh, `?` for help or `q` to close.
 
 Use `<leader>fb` for this tab’s buffers and `<leader>fB` for all tabs.
-In either picker, press Tab to mark buffers and Ctrl-d or Alt-d to close them.
-Unsaved buffers stay open. In the all-tabs picker, Enter follows
+In either picker, press Tab to mark buffers. Ctrl-d or Alt-d closes clean
+buffers, Alt-s saves, Alt-x saves and closes, and Alt-r discards edits by
+reloading from disk. Press F1 for the [buffer actions and confirmation
+choices](search-session-configuration.md#context-help-and-buffer-actions).
+In the all-tabs picker, Enter follows
 the owner and Ctrl-W opens the file here too. The overview and its mapping
 are disabled in `sessions.global_buffers` mode.
 
