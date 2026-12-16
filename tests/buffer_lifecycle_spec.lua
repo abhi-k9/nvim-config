@@ -119,6 +119,9 @@ describe("buffer deletion under window autocmds", function()
     local second = vim.api.nvim_get_current_win()
     local survivor = vim.api.nvim_create_buf(true, false)
 
+    -- Both tabs really own the same survivor.
+    assert.is_true(require("scope").add(survivor, vim.api.nvim_win_get_tabpage(first)))
+
     assert.are.same(
       { deleted = 1, skipped = {}, failed = {} },
       util.delete_buffers_keep_windows({ 0, victim })
@@ -126,6 +129,18 @@ describe("buffer deletion under window autocmds", function()
     assert.are.equal(second, vim.api.nvim_get_current_win())
     assert.are.equal(survivor, vim.api.nvim_win_get_buf(first))
     assert.are.equal(survivor, vim.api.nvim_win_get_buf(second))
+  end)
+
+  it("closes a fixed split but keeps the last fixed window and its buffer", function()
+    local victim = vim.api.nvim_get_current_buf()
+    vim.wo.winfixbuf = true
+    vim.cmd.vsplit()
+    vim.wo.winfixbuf = true
+    local status = util.delete_buffer_keep_windows(victim)
+    vim.wo.winfixbuf = false
+    assert.equals("failed", status)
+    assert.equals(1, #vim.api.nvim_tabpage_list_wins(0))
+    assert.equals(victim, vim.api.nvim_get_current_buf())
   end)
 
   it("treats a target removed by a replacement hook as deleted", function()

@@ -214,6 +214,14 @@ progress("begin", 2, ".")
 progress("end", 1, ".")
 progress("end", 2, "done")
 vim.lsp.get_clients = clients
+-- With global buffers a file created in one tab can replace a shared target in both.
+local api = vim.api
+local target, first = api.nvim_get_current_buf(), api.nvim_get_current_win()
+vim.cmd("tab split")
+local survivor = api.nvim_create_buf(true, false)
+assert(require("config.util").delete_buffer_keep_windows(target) == "deleted")
+assert(api.nvim_get_current_buf() == survivor and api.nvim_win_get_buf(first) == survivor)
+assert(not package.loaded.scope, "closing a global buffer loaded Scope")
 assert(#errors == 0, table.concat(errors, "\n"))
 io.stdout:write("portable UI profile passed\n")
 ]=]):format(checkout, local_file, checkout .. "/init.lua")

@@ -107,84 +107,142 @@ function M.same_file_version(before, after)
     and before.mtime.nsec == after.mtime.nsec
 end
 
--- Exclude the entire batch of buffers being closed. Prefer the window's
--- loaded alternate (#), then the most recently used loaded buffer. Reading
--- an unloaded file can trigger swap prompts or start plugins. If no listed
--- buffer survives, the caller creates an empty buffer for the tab.
-local function pick_replacement(win, excluded, cache)
+-- Reject provider-owned URIs (diffview://, fugitive://, etc.). A file://
+-- URI still names a file. The caller decides whether to include unnamed drafts.
+local function file_buffer(buf, drafts)
+  if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= "" then return false end
+  local name = vim.api.nvim_buf_get_name(buf)
+  if name == "" then return drafts end
+  return not name:match("^%a[%w+.-]+://") or name:match("^file://") ~= nil
+end
+
+-- Scope exposes the active tab through 'buflisted'. For another tab the
+-- same flag answers the wrong question. Read that tab's membership once,
+-- outside nvim_win_call (which temporarily changes the current tab).
+local function replacement_group(cache, tab)
+  local scope = cache.scope
+  if not scope or tab == vim.api.nvim_get_current_tabpage() then return cache.live end
+  if not cache.groups[tab] then
+    local group = { buffers = scope.buffers(tab), members = {} }
+    for _, buf in ipairs(group.buffers) do
+      group.members[buf] = true
+    end
+    cache.groups[tab] = group
+  end
+  return cache.groups[tab]
+end
+
+-- Keep window-local alternates ahead of recency. Never read a file from
+-- disk or redirect an editor split into a terminal, picker or other panel.
+local function pick_replacement(win, excluded, cache, group)
+  local function eligible(buf)
+    if not buf or buf <= 0 or excluded[buf] or not vim.api.nvim_buf_is_loaded(buf) then
+      return false
+    end
+    if group.members then
+      if not group.members[buf] then return false end
+    elseif vim.fn.buflisted(buf) == 0 then
+      return false
+    end
+    return file_buffer(buf, true)
+  end
+
   local alt = vim.api.nvim_win_call(win, function()
     return vim.fn.bufnr("#")
   end)
-  if
-    alt > 0
-    and not excluded[alt]
-    and vim.api.nvim_buf_is_valid(alt)
-    and vim.bo[alt].buflisted
-    and vim.api.nvim_buf_is_loaded(alt)
-  then
-    return alt
-  end
-  -- MRU scan, computed once per operation and cached across windows.
-  if not cache.scanned then
-    cache.scanned = true
-    local best
-    for _, info in ipairs(vim.fn.getbufinfo({ buflisted = 1 })) do
-      if not excluded[info.bufnr] then
-        if
-          not best
-          or info.loaded > best.loaded
-          or info.loaded == best.loaded
-            and (info.lastused > best.lastused or info.lastused == best.lastused and info.bufnr > best.bufnr)
-        then
-          best = info
-        end
-      end
+  if eligible(alt) then return alt end
+  if group.best == false or eligible(group.best) then return group.best end
+
+  -- One inventory for the whole batch. Rank each inactive tab over only
+  -- its own members, and reuse the result until a hook invalidates it.
+  if not cache.used then
+    cache.used, cache.live.buffers = {}, {}
+    local filter = { bufloaded = 1 }
+    if not cache.background then filter.buflisted = 1 end
+    for _, info in ipairs(vim.fn.getbufinfo(filter)) do
+      cache.used[info.bufnr] = info.lastused
+      if info.listed == 1 then table.insert(cache.live.buffers, info.bufnr) end
     end
-    cache.replacement = best and best.bufnr
   end
-  return cache.replacement
+  local best, last
+  -- Timestamps have second precision. Check newer buffer numbers first
+  -- so a large batch of ties rarely needs more than one option lookup.
+  for i = #group.buffers, 1, -1 do
+    local buf = group.buffers[i]
+    local used = cache.used[buf]
+    if used and (not last or used > last or used == last and buf > best) and eligible(buf) then
+      best, last = buf, used
+    end
+  end
+  group.best = best or false
+  return best
 end
 
--- Share one search for replacement buffers across all tabs and splits.
+local function replace_in_window(win, buf, group)
+  -- nvim_win_set_buf runs BufEnter in the target window without a tab
+  -- switch. Scope can relist a background file there. Restore the live
+  -- tab's flag afterwards, leaving genuinely shared files listed.
+  local api = vim.api
+  local active = api.nvim_get_current_tabpage()
+  local private = group.members and not vim.bo[buf].buflisted
+  local ok = pcall(api.nvim_win_set_buf, win, buf)
+  if private and api.nvim_get_current_tabpage() == active and vim.fn.buflisted(buf) == 1 then
+    vim.bo[buf].buflisted = false
+  end
+  return ok
+end
+
 local function detach_set_from_windows(excluded)
-  local cache, empty_by_tab = {}, {}
-  for _, win in ipairs(vim.api.nvim_list_wins()) do
-    -- A replacement's BufWinEnter hooks may close other windows in this
-    -- snapshot. Revalidate before inspecting each one and after a switch.
-    if vim.api.nvim_win_is_valid(win) and excluded[vim.api.nvim_win_get_buf(win)] then
-      local alt = pick_replacement(win, excluded, cache)
-      -- An unreadable file or an aborted swap prompt can make the switch
-      -- fail. Recheck the window before attempting a fallback.
-      if
-        not (alt and pcall(vim.api.nvim_win_set_buf, win, alt))
-        and vim.api.nvim_win_is_valid(win)
-        and excluded[vim.api.nvim_win_get_buf(win)]
-      then
-        if vim.wo[win].winfixbuf then
-          -- 'winfixbuf' refuses every buffer switch (E1513), [No Name]
-          -- included, so the window closes with its buffer.
-          pcall(vim.api.nvim_win_close, win, false)
-        else
-          -- :enew can reuse the buffer being closed. Create a distinct
-          -- replacement and share it among affected splits in the same tab.
-          local tab = vim.api.nvim_win_get_tabpage(win)
-          local empty = empty_by_tab[tab]
-          if not empty or not vim.api.nvim_buf_is_valid(empty) then
-            local ok, buf = pcall(vim.api.nvim_create_buf, true, false)
-            empty = ok and buf or nil
-            empty_by_tab[tab] = empty
-          end
-          -- BufNew/BufAdd hooks can close or repurpose the original window.
-          if
-            empty
-            and vim.api.nvim_win_is_valid(win)
-            and excluded[vim.api.nvim_win_get_buf(win)]
-          then
-            pcall(vim.api.nvim_win_set_buf, win, empty)
-          end
-        end
+  local api = vim.api
+  -- Scope is disabled at startup for sessions.global_buffers. Don't load
+  -- an optional plugin just to close a file.
+  local scope = package.loaded.scope
+  local cache = { scope = scope, groups = {}, live = {} }
+  local empty_by_tab = {}
+  local function targeted(win)
+    return api.nvim_win_is_valid(win) and excluded[api.nvim_win_get_buf(win)]
+  end
+  -- Most closes affect just the active tab. Include unlisted buffers
+  -- in the MRU lookup only when a background tab needs a replacement.
+  local targets = {}
+  for _, win in ipairs(api.nvim_list_wins()) do
+    if targeted(win) then
+      targets[#targets + 1] = win
+      if scope and api.nvim_win_get_tabpage(win) ~= api.nvim_get_current_tabpage() then
+        cache.background = true
       end
     end
+  end
+
+  local function detach(win)
+    if vim.wo[win].winfixbuf then
+      -- A fixed window refuses even [No Name]. Keep the buffer if
+      -- Neovim can't close the window (for example, the last one).
+      pcall(api.nvim_win_close, win, false)
+      return
+    end
+    local tab = api.nvim_win_get_tabpage(win)
+    local group = replacement_group(cache, tab)
+    local alt = pick_replacement(win, excluded, cache, group)
+    if alt and replace_in_window(win, alt, group) then return end
+    if not targeted(win) then return end
+
+    -- :enew can reuse the target. Share a fresh blank among this
+    -- tab's splits only, registering background blanks with Scope.
+    local empty = empty_by_tab[tab]
+    if not empty or not api.nvim_buf_is_valid(empty) then
+      local ok, buf = pcall(api.nvim_create_buf, not group.members, false)
+      if not ok then return end
+      empty = buf
+      empty_by_tab[tab] = empty
+    end
+    if targeted(win) and replace_in_window(win, empty, group) and group.members then
+      scope.add(empty, tab)
+    end
+  end
+  for _, win in ipairs(targets) do
+    -- A replacement's hooks may close or repurpose other windows.
+    if targeted(win) then detach(win) end
   end
 end
 
@@ -326,15 +384,6 @@ function M.option_paths(value)
     end
   end
   return entries
-end
-
--- Reject provider-owned URIs (diffview://, fugitive://, etc.). A file://
--- URI still names a file. The caller decides whether to include unnamed drafts.
-local function file_buffer(buf, drafts)
-  if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= "" then return false end
-  local name = vim.api.nvim_buf_get_name(buf)
-  if name == "" then return drafts end
-  return not name:match("^%a[%w+.-]+://") or name:match("^file://") ~= nil
 end
 
 -- Keep the named-file predicate safe to pass directly to filters. Session
