@@ -60,29 +60,6 @@ local function close_ui_if_idle(dap, ending)
   if package.loaded.dapui and ui_action("close") then panel_generation = panel_generation + 1 end
 end
 
--- Keep partial answers out of DAP. Input callbacks can also move to a
--- different buffer or line before the final prompt returns.
-local function prompt_breakpoint(prompts)
-  local buf, line = vim.api.nvim_get_current_buf(), vim.fn.line(".")
-  local cancel, fields = string.char(27), {}
-  for _, question in ipairs(prompts) do
-    local answer = vim.fn.input({ prompt = question[2], cancelreturn = cancel })
-    if answer == cancel then return end
-    if vim.api.nvim_get_current_buf() ~= buf or vim.fn.line(".") ~= line then
-      vim.notify("Breakpoint cancelled because the target changed", vim.log.levels.WARN)
-      return
-    end
-    if answer ~= "" then fields[question[1]] = answer end
-  end
-  if next(fields) == nil then
-    vim.notify("Breakpoint cancelled (no fields entered)")
-    return
-  end
-  -- The persistence plugin checks the file and Run to Cursor state before
-  -- changing signs, then saves the edit through the same path as F9.
-  require("persistent-breakpoints.api").set_breakpoint(fields)
-end
-
 local Settings = require("config.settings")
 
 return {
@@ -92,8 +69,9 @@ return {
     cmd = { "DapLoadLaunchJSON" },
     dependencies = { "mason-org/mason.nvim" }, -- resolve its configured root before adapter defaults
     keys = {
-      -- Route all breakpoint changes through the persistence plugin. The
-      -- extra prompts support hit counts and log-message interpolation.
+      -- The persistence plugin checks project ownership before editing and
+      -- rechecks the original target after each answer. Pass true to include
+      -- a hit count without keeping a separate prompt loop in this config.
       {
         "<leader>db",
         function()
@@ -104,17 +82,14 @@ return {
       {
         "<leader>dB",
         function()
-          prompt_breakpoint({
-            { "condition", "Condition (empty = none): " },
-            { "hitCondition", "Hit count, e.g. 5 or >= 5 (empty = none): " },
-          })
+          require("persistent-breakpoints.api").set_conditional_breakpoint(true)
         end,
         desc = "Conditional breakpoint (condition / hit count)",
       },
       {
         "<leader>dP",
         function()
-          prompt_breakpoint({ { "logMessage", "Log message ({expr} for variables): " } })
+          require("persistent-breakpoints.api").set_log_point()
         end,
         desc = "Log point (no break, just print)",
       },

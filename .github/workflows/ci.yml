@@ -247,7 +247,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Use the standard Intel pool when Arm64 jobs expire in the queue.
+        os: [ubuntu-latest, windows-latest, macos-26-intel]
     steps:
       - *checkout
 
@@ -276,7 +277,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.performance && '["windows-latest","macos-latest","ubuntu-latest"]' || '["windows-latest","macos-latest"]') }}
+        # Preserve the Arm64 performance series. Routine smoke uses the
+        # same macOS pool as the offline installation checks.
+        os: ${{ fromJSON(inputs.performance && '["windows-latest","macos-latest","ubuntu-latest"]' || '["windows-latest","macos-26-intel"]') }}
         nvim: *nvim-versions
     steps:
       - *checkout

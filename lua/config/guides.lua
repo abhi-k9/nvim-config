@@ -34,6 +34,7 @@ local topics = {
     "Launch configurations and debugging",
     "configuration/debug-terminal-configuration.md",
   },
+  { "breakpoints", "Saved breakpoints and recovery", "workflows/breakpoint-persistence.md" },
   {
     "formatting",
     "Formatting and save decisions (:FormatInfo)",
@@ -86,6 +87,7 @@ local help_plugins = {
   ["dap-providers"] = "nvim-dap",
   ["dap-terminal"] = "nvim-dap",
   ["dap.repl.open()"] = "nvim-dap",
+  ["persistent-breakpoints"] = "persistent-breakpoints.nvim",
 }
 
 local help_tags = vim.tbl_keys(help_plugins)

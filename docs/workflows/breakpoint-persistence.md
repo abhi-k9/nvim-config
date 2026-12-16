@@ -2,7 +2,9 @@
 
 The [breakpoint plugin](https://github.com/abhi-k9/persistent-breakpoints.nvim)
 saves breakpoints by project. Toggle one in a file, quit Neovim and reopen
-that file from the same working directory to see its marker again.
+that file from the same working directory to see its marker again. Open this
+guide in Neovim with `:ConfigHelp breakpoints`. Use
+`:ConfigHelp persistent-breakpoints` for the plugin's commands and Lua API.
 
 | Task | Shortcut or command |
 | --- | --- |
@@ -13,10 +15,15 @@ that file from the same working directory to see its marker again.
 | Inspect the saved project, including unopened files | `:PBList` |
 | Clear all active breakpoints and save the empty project list | `<leader>dX` |
 
-Press Esc at any prompt to cancel the entire edit. Leaving both condition
-fields empty or submitting an empty log message also cancels. During Run
-to Cursor, wait for the debugger to restore the original markers before
-changing breakpoints.
+Press Esc or Ctrl-C at any prompt to discard all answers. Leaving both
+condition fields empty or submitting an empty log message also cancels.
+In `:PBEdit`, delete a field to clear it. Clear all three fields to keep an
+ordinary breakpoint.
+
+The mappings and prompt commands check the original cursor, window, buffer,
+filename, text, project and breakpoint after each answer. A change cancels
+the edit. Check the location before trying again. During Run to Cursor, wait
+for the debugger to restore the original markers before changing breakpoints.
 
 ## Inspect and repair breakpoints
 
@@ -63,14 +70,34 @@ shares. It rejects relative filenames and embedded NUL bytes.
 While the debugger is active, changing directory triggers a warning.
 Breakpoint edits still belong to the original project. After termination
 or disconnect, a scheduled refresh or the next buffer or directory event
-checks which project to load. A failed save or unreadable destination also
-blocks the switch.
+checks which project to load. Closing or keeping debugger panels open does
+not determine ownership.
 
 Direct calls to nvim-dap in untracked files stay outside automatic
 persistence. In tracked files, changes made through the DAP UI or direct
 calls can be saved on write, unload or exit. Avoid relying on them for
 temporary breakpoints. If a saved line now falls past the end of a file,
 the plugin warns and keeps that file's stored data.
+
+## Recover a failed workspace switch
+
+Suppose you switch from A to B with `:cd`, a window or tab change, or a
+session restore. If saving A or reading B fails, the warning names A as the
+retained owner. F9, `<leader>db`, the prompted mappings and `<leader>dX` are
+blocked. The same rule applies to commands and Lua calls. Clear reports
+success only after the owned store accepts the empty list.
+
+1. Run `:pwd` in the source window. `:PBList` shows A's retained snapshot and
+   `:PBDiff` compares it with A's saved data. Use `:PBExport {new-file}` to
+   keep a recovery copy before closing the editor.
+2. Return to A to keep working there. Review direct DAP edits before leaving.
+   To include untracked files with live signs, run
+   `:lua require("persistent-breakpoints.api").store_breakpoints()` in A.
+3. To enter B, resolve the reported problem first. Back up damaged JSON
+   before repairing it. For a concurrent edit in A, follow the conflict
+   instructions below. In B, retry with
+   `:lua require("persistent-breakpoints.api").load_breakpoints()`.
+   A directory or session refresh also retries the switch.
 
 ## Storage and migration
 
@@ -116,9 +143,10 @@ ACLs are not rewritten. Store-file symlinks are rejected; a symlink at the writa
 directory blocks saving. Parent directories are trusted user storage, not a
 sandbox against a process running as the same OS user.
 
-Saving exclusively creates `<store>.lock`, compares current bytes with this
-instance's baseline, writes/fsyncs/closes a unique sibling, then renames over the
-destination and verifies readback. There is no delete-old-file fallback on Windows.
+Saving exclusively creates `<store>.lock` and compares current bytes with this
+instance's baseline. The plugin writes, flushes, closes and verifies a unique
+sibling file before renaming it over the destination. There is no
+delete-old-file fallback on Windows.
 Partial writes complete or fail without replacing the previous store.
 
 **Keep the editor open if a save fails.** Your pending edits stay in memory.

@@ -342,7 +342,8 @@
     <tr><td><kbd class="mauve">&lt;leader&gt;dX</kbd></td><td>Clear all project breakpoints</td></tr>
     <tr class="divider"><td colspan="2">Inspect and recover</td></tr>
     <tr><td><code>:PBList</code></td><td>List project entries, including unloaded files and unresolved lines</td></tr>
-    <tr><td><code>:PBEdit [saved-line]</code></td><td>Edit at the cursor or move an unresolved entry here. Esc cancels.</td></tr>
+    <tr><td><code>:PBEdit [saved-line]</code></td><td>Edit here or move an unresolved entry. Esc, Ctrl-C or a changed target cancels the edit.</td></tr>
+    <tr><td><code>:ConfigHelp breakpoints</code></td><td>Recover after a failed switch. Edits pause while the previous project owns the snapshot.</td></tr>
     <tr><td><code>:PBDiff</code></td><td>Compare this editor’s breakpoints with disk</td></tr>
     <tr><td><code>:PBExport path</code></td><td>Save a recovery copy to a new file before quitting</td></tr>
   </table>

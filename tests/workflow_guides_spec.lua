@@ -53,6 +53,7 @@ describe("in-editor workflow references", function()
       ["dap-providers"] = "dap.txt",
       ["dap-terminal"] = "dap.txt",
       ["dap.repl.open()"] = "dap.txt",
+      ["persistent-breakpoints"] = "persistent-breakpoints.txt",
     }) do
       assert.is_true(vim.tbl_contains(require("config.guides").complete(tag:sub(1, 3)), tag))
       vim.cmd.ConfigHelp(tag)
@@ -67,6 +68,7 @@ describe("in-editor workflow references", function()
       navigation = "## Find files, text and symbols",
       buffers = "## Keep a useful layout and resume work",
       workspace = "## Changing directories after startup",
+      breakpoints = "# Reliable breakpoint persistence",
     }) do
       vim.cmd.ConfigHelp(name)
       assert.equals(heading, vim.api.nvim_get_current_line(), name)

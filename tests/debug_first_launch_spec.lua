@@ -1,3 +1,25 @@
+-- A prompt callback can move the cursor even while a session owns the signs.
+-- A cancelled mapping should leave both the breakpoint and panel choices alone.
+local function check_prompt(source)
+  local buf = vim.fn.bufnr(source)
+  local win = vim.fn.bufwinid(buf)
+  assert.is_true(win > 0)
+  vim.api.nvim_win_call(win, function()
+    vim.api.nvim_win_set_cursor(win, { 2, 0 })
+    vim.schedule(function()
+      vim.api.nvim_win_set_cursor(win, { 3, 0 })
+      vim.api.nvim_feedkeys(vim.keycode("ignored<CR>"), "t", false)
+    end)
+    vim.api.nvim_feedkeys(vim.g.mapleader .. "dP", "xt", false)
+    assert.equals(3, vim.api.nvim_win_get_cursor(win)[1])
+    local signs = require("dap.breakpoints").get(buf)[buf]
+    assert.equals(1, #signs)
+    assert.equals(2, signs[1].line)
+    assert.is_nil(signs[1].logMessage)
+    vim.api.nvim_win_set_cursor(win, { 2, 0 })
+  end)
+end
+
 -- Recycle both handles so a cached value from the first stop cannot satisfy
 -- the check after F10. The fixture only answers requests from nvim-dap.
 local function check_registers(client, source)
@@ -50,6 +72,7 @@ local function check_registers(client, source)
   -- A manual save must honor a deliberately hidden sidebar while leaving
   -- the other layout and live debugger alone.
   ui.close({ layout = 1 })
+  check_prompt(source)
   assert.is_true(require("auto-session").save_session("Paused"))
   assert.is_false(windows.visible("scopes"))
   assert.is_true(windows.visible("repl"))
@@ -142,6 +165,7 @@ describe("first debug session", function()
       assert.is_true(vim.wait(5000, function()
         return dap.session() == nil
       end))
+      check_prompt(source)
       assert.is_true(windows.visible("repl"))
       config.save_extra_data = extra
       assert.is_true(require("auto-session").save_session("Finished"))
