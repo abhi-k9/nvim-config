@@ -39,6 +39,42 @@ describe("auto-session deletion", function()
     vim.fn.delete(root, "rf")
   end)
 
+  for _, verb in ipairs({ "delete", "restore" }) do
+    for _, missing in ipairs({ "one%20two", "one/20two" }) do
+      it("keeps the active review and draft after " .. verb .. " " .. missing, function()
+        config.auto_save = false
+        assert.is_true(session.save_session("one two"))
+        local active = vim.v.this_session
+        assert.equals(vim.fs.normalize(root .. "one%20two.vim"), vim.fs.normalize(active))
+        local review = active .. ".diffview.json"
+        assert.equals(
+          0,
+          vim.fn.writefile({ '{"version":1,"views":[],"marker":"original"}' }, review)
+        )
+        local script_id, review_id = vim.uv.fs_stat(active).ino, vim.uv.fs_stat(review).ino
+        local draft = vim.api.nvim_create_buf(true, false)
+        vim.api.nvim_buf_set_lines(draft, 0, -1, false, { "unsaved draft" })
+        local before, scopes = contents(), vim.g.ScopeState
+        local ok, err = pcall(function()
+          vim.cmd("AutoSession " .. verb .. " " .. missing)
+          assert.same(before, contents())
+          assert.same(scopes, vim.g.ScopeState)
+          assert.equals(script_id, vim.uv.fs_stat(active).ino)
+          assert.equals(review_id, vim.uv.fs_stat(review).ino)
+          assert.equals(active, vim.v.this_session)
+          assert.is_true(session.manually_named_session)
+          assert.is_false(config.auto_save)
+          assert.is_true(vim.bo[draft].modified)
+          assert.same({ "unsaved draft" }, vim.api.nvim_buf_get_lines(draft, 0, -1, false))
+        end)
+        if vim.api.nvim_buf_is_valid(draft) then
+          vim.api.nvim_buf_delete(draft, { force = true })
+        end
+        if not ok then error(err) end
+      end)
+    end
+  end
+
   it("does not treat another layout's extra commands as a deletable session", function()
     local before = contents()
     assert.is_false(session.delete_session("Examplex"))
@@ -265,6 +301,15 @@ describe("auto-session deletion", function()
     vim.fn.writefile(layout, legacy)
     vim.fn.writefile(layout, adjacent)
     vim.v.this_session = legacy
+    if vim.fn.has("win32") == 1 then
+      -- legacy-project.vim is a valid current name on Windows.
+      local before = contents()
+      assert.is_false(session.delete_session(name))
+      assert.same(before, contents())
+      assert.equals(legacy, vim.v.this_session)
+      assert.is_true(config.auto_save)
+      return
+    end
     assert.is_true(session.delete_session(name))
     assert.is_nil(vim.uv.fs_stat(legacy))
     assert.same(layout, vim.fn.readfile(adjacent))
