@@ -6,6 +6,17 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Check terminal directories before sending commands
+
+### Fixed
+
+- [Toggleterm #10](https://github.com/abhi-k9/toggleterm.nvim/pull/10)
+  rejects missing path components before `..` and follows symlinks to
+  their actual parents. Quoted literal names and the invoking window's
+  working directory now survive command parsing and background launches.
+- A rejected `:TermExec` leaves the job and focus intact. The host tests
+  verify command destinations and the directory inherited by LazyGit.
+
 ## 2026-12-16 — Keep Trouble results on the original file
 
 ### Fixed
