@@ -171,6 +171,7 @@ describe("settings inspection commands", function()
 
   it("checks nested host fields, list entries, aliases, obsolete keys and thresholds", function()
     settings.configure({
+      big_file = { recovery = "sometimes" },
       images = { timeout_ms = 1.5, fallback = "SYNTHETIC_SECRET" },
       search = { alternate = { hidden = true }, fzf = { hidden = false }, exclude_dirs = { "a/b" } },
       editing = { prose_undo = { chars = { ".." }, filetyps = {} } },
@@ -185,6 +186,7 @@ describe("settings inspection commands", function()
     })
     local result = report("ConfigValidate")
     for _, text in ipairs({
+      "big_file.recovery — expected never|on_edit|always",
       "images.timeout_ms",
       "external|notify",
       "shadowed by search.alternate.hidden",

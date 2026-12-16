@@ -20,6 +20,7 @@ add("mappings.navigation", "boolean", true, "startup")
 add("retention.log_max_bytes", "limit", 20 * 1024 * 1024, "startup")
 add("retention.views_days", "limit", 90, "startup")
 
+add("big_file.recovery", "never|on_edit|always", "never", "file read")
 add("editing.trim_whitespace", "predicate", true, "write")
 add("editing.trim_skip_filetypes", "strings", "markdown, diff", "write")
 add("editing.format_on_save", "boolean", false, "write")
