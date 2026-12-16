@@ -238,9 +238,12 @@ def main():
             path.mkdir(parents=True, exist_ok=True)
             env[f"XDG_{kind}_HOME"] = str(path)
         fixture = REPO / "tests" / "manual" / "portable_smoke.lua"
-        command = [nvim, "--headless", "--noplugin", "-u", "NONE", "-i", "NONE", "-l", str(fixture)]
+        command = [nvim, "--headless", "--noplugin", "-u", "NONE", "-i", "NONE", "-l"]
         try:
-            run_phase([*command, "prepare"], config, env, 180)
+            if not args.bench:
+                context = REPO / "tests" / "fixtures" / "window_context.lua"
+                run_phase([*command, str(context)], config, env, 15)
+            run_phase([*command, str(fixture), "prepare"], config, env, 180)
             if args.bench:
                 benchmark(nvim, config, env, root, args.bench)
             else:
