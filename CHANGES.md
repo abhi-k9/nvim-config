@@ -17,6 +17,17 @@ that a later change undid is marked *(Reverted in …)* where it appears.
 - Telescope results follow a symlink before stepping through `..`. Scratch
   previews treat brackets in filenames literally and reuse unsaved text.
 
+## 2026-12-16 — Keep debugger values and navigation on the exact source
+
+### Fixed
+
+- Updated [virtual text](https://github.com/abhi-k9/nvim-dap-virtual-text/pull/8)
+  and [DAP UI](https://github.com/abhi-k9/nvim-dap-ui/pull/3). A stop in
+  `sample[1].lua` no longer annotates or highlights `sample1.lua`. Frame
+  navigation preserves edited buffers and honors adapter source references.
+- The config suite and portable smoke now check real Lua extmarks and the
+  contents of an edited source reopened through a file URI.
+
 ## 2026-12-16 — Show Trouble diagnostics for unnamed buffers
 
 ### Fixed

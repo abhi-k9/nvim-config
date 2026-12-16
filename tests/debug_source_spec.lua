@@ -1,0 +1,5 @@
+describe("locked debugger sources", function()
+  it("isolates literal frame paths and preserves edited URI targets", function()
+    dofile("tests/fixtures/debug_source.lua")
+  end)
+end)
