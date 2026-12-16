@@ -63,6 +63,12 @@ returning an empty string selects the global working directory.
 Choosing a search root leaves Neovim's working directory unchanged. Direct
 plugin commands such as `:Telescope` use their own options.
 
+On Linux and macOS, Find, Grep and Replace follow symlinks before stepping
+up with `..`. See [working directories](customization.md#choose-a-working-directory).
+An unresolved parent stops the action. Replace also checks that Grug-far
+would start in the selected window's directory. Use `:WorkspaceInfo` to
+inspect the resolved roots or errors.
+
 If Scoper status or optional project metadata is temporarily unavailable,
 `<leader>fl` starts a fresh grep. Ordinary searches still use their selected
 root. A failure resolving that required root continues to stop the search.

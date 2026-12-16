@@ -313,6 +313,19 @@ a temporary `viewdir` and the same unmodified file.
    Expect `2 4`. A result of `-1 4` means the cursor survived but the fold
    reopened. Check the closed state as well as the presence of a fold.
 
+### Checking configured filesystem roots
+
+Run `nvim --headless --noplugin -u NONE -l tests/run.lua tests/filesystem_roots_spec.lua`
+on Linux or macOS with ripgrep. The fixture puts different text and launch
+configurations in two directories named `src`. It reads the file found by
+the configured command, runs ripgrep and calls the installed DAP provider.
+It also checks that a missing directory before `..` blocks replacement.
+
+`python3 scripts/portable-smoke.py --stress` runs the bare editor fixture
+`tests/fixtures/window_context.lua` before loading the plugins. It exercises
+window-local directories, POSIX symlink traversal and Windows drive and
+UNC handling on their respective platforms.
+
 ### Checking terminal integration
 
 After `make ci`, run `python3 scripts/portable-smoke.py --stress` with the

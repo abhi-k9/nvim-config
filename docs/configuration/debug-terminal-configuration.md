@@ -77,6 +77,12 @@ menu. No global terminal-input help binding intercepts program input. See the
 | `debug.auto_open_ui` | `true`. Setting it to `false` suppresses automatic opening; manual UI commands still work. |
 | `debug.auto_close_ui` | `true`, unless `vim.g.dap_autoclose_ui` was already set. Closing still respects other live debug sessions. |
 
+The debugger joins relative launch filenames to the debug root before
+resolving `..`, including filenames returned by a callback. On Linux and
+macOS a path with `..` needs a traversable parent directory. The filename
+itself can be new. `:DapEditLaunch` opens a buffer without writing the file
+or creating directories.
+
 A failed launch or attach leaves your current panels alone. After the last
 session exits, you can reopen the panels with `<leader>du` to inspect output.
 Later disconnect notifications from that session leave them open. Terminate also

@@ -141,6 +141,12 @@ On Windows use fully qualified drive/UNC paths. Drive-relative `C:folder` roots
 are rejected; both `/folder` and `\folder` use the global cwd's drive and require an explicit
 fully qualified path when that cwd is on a UNC share.
 
+On Linux and macOS, a path containing `..` must traverse real directories.
+If `repoAlias` points to `other/build`, then `repoAlias/../src` reaches
+`other/src`. A missing `repoAlias` stops resolution. These rules apply to
+paths returned by callbacks and to `for_project()` registrations too.
+Paths without `..` keep their symlink spelling.
+
 Commands that use `require("config.settings").resolve(intent)` choose their
 directory when you invoke them. Here `cwd` means current working directory.
 
