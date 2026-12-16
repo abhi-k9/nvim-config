@@ -6,6 +6,15 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Keep saved breakpoints separate after a buffer rename
+
+### Fixed
+
+- Updated [persistent-breakpoints.nvim to `c44398f`](https://github.com/abhi-k9/persistent-breakpoints.nvim/pull/7).
+  Renaming a buffer over an unopened file preserves both breakpoint lists.
+  See [breakpoint recovery](docs/workflows/breakpoint-persistence.md#lifecycle-and-debugger-contract)
+  for how to resolve a conflicting name.
+
 ## 2026-12-16 — Save or discard edits from the buffer pickers
 
 ### Changed

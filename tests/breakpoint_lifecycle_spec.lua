@@ -121,6 +121,38 @@ describe("persistent breakpoint lifecycle", function()
     restart()
     assert.equals(0, #points(buf))
   end)
+  it("protects an unopened file from mapped edits after a buffer-only rename", function()
+    local a, b = root .. "/a.py", root .. "/b.py"
+    vim.fn.writefile({ "source", "second" }, a)
+    vim.fn.writefile({ "other", "destination" }, b)
+    local disk = Store.new(root .. "/store", root)
+    local saved = {
+      [a] = { { line = 1, condition = "A" } },
+      [b] = { { line = 2, condition = "B", hitCondition = "5" } },
+    }
+    assert(disk.load())
+    assert(disk.save(saved))
+    restart()
+    vim.cmd.edit("a.py")
+    local buf, keys = vim.api.nvim_get_current_buf(), mappings()
+    buffers[#buffers + 1] = buf
+    assert.equals(0, vim.fn.bufloaded(b))
+    vim.cmd("file b.py")
+    keys["<F9>"]()
+    assert.equals("A", points(buf)[1].condition)
+    assert.is_false(require("persistent-breakpoints.api").store_breakpoints())
+    assert.matches("a.py.-b.py.-:file", table.concat(notices))
+    assert.same(saved, vim.json.decode(vim.fn.readfile(disk.path)[1]).breakpoints)
+    vim.cmd.bwipeout()
+    vim.cmd.edit("b.py")
+    local reopened = vim.api.nvim_get_current_buf()
+    buffers[#buffers + 1] = reopened
+    assert.equals(1, #points(reopened))
+    assert.equals(2, points(reopened)[1].line)
+    assert.equals("B", points(reopened)[1].condition)
+    assert.equals("5", points(reopened)[1].hitCondition)
+  end)
+
   it("exports a mapped breakpoint to a new recovery file", function()
     local buf = buffer("recovery.cpp")
     for _, key in ipairs(dofile(cwd .. "/lua/plugins/dap.lua")[1].keys) do
