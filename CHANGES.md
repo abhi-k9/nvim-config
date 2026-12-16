@@ -6,6 +6,13 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Check the swap path in WorkspaceInfo
+
+### Fixed
+
+- If an open swap file disappears, `:WorkspaceInfo` now warns that the
+  path is unavailable. Save a copy before closing the buffer.
+
 ## 2026-12-16 — Track editor performance and resource growth
 
 ### Fixed
