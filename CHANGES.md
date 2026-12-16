@@ -6,6 +6,15 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Standalone UFO folding
+
+### Changed
+
+- Update `abhi-k9/nvim-ufo` to `0619729` and remove `promise-async` from
+  the default install. Run `:Lazy restore nvim-ufo` and restart before
+  [cleaning up the old dependency](docs/workflows/install-update-uninstall.md#update-an-installed-git-checkout).
+  Existing fold settings and shortcuts still work.
+
 ## 2026-12-16 — Follow symlinks before resolving parent directories
 
 ### Fixed
