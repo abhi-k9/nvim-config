@@ -172,20 +172,34 @@ use file lines, so folding and wrapping can make the scale approximate.
 
 | Mark | Meaning | Next action |
 | --- | --- | --- |
-| `+` / `~` / `-` | Start of an added, changed or deleted Git hunk, in the gutter's colors | `]h` / `[h` to visit a hunk, `<leader>gp` to preview |
+| `+` / `~` / `-` | Start of an addition, change or deletion (green, yellow or red in the default theme) | Check the comparison below |
+| `*` | Latest edit location (blue), even after a save | Press `g;` for an older edit or `g,` for a newer one |
 | `E` / `W` | Diagnostic error or warning | `<leader>fD` to list diagnostics in this buffer |
 | `=` | Highlighted search match | `n` / `N` to move, Escape to clear highlighting |
 
-The one-column display gives errors priority over warnings, then Git
-changes, then search matches. It yields to text and the cursor at the
-right edge. It leaves normal mouse bindings and left gutter signs alone.
-Git marks follow Gitsigns' buffer comparison with the index by default.
-Saving can leave a mark in place. Staging the hunk removes it from the
-unstaged overview. See [Git comparisons](../workflows/git-review.md#choose-the-comparison).
+**Which changes am I seeing?**
 
-Use `:ScrollViewToggle` for the same switch, or `:ScrollViewToggle search`
-to toggle just the search marks. The other groups are `gitsigns` and
-`diagnostics`. To start hidden, merge the following into `local.json`
+- **Git files** follow Gitsigns, normally comparing the buffer to the index.
+  Saving can leave marks in place. Staging a hunk clears its unstaged mark.
+  Use `]h` / `[h` to visit hunks and `<leader>gp` to preview one.
+  See [Git comparisons](../workflows/git-review.md#choose-the-comparison).
+- **Standalone text files** show edits since the last read or successful
+  save of that file. Try changing a line, pressing `u`, then Ctrl-r. The
+  mark disappears and returns. Saving clears the change marks. Writing a
+  copy keeps them. During typing they update on idle or leaving Insert mode.
+  A new named file starts empty. These marks appear only on the right.
+  Use `:ScrollViewNext saved` and `:ScrollViewPrev saved` to visit them.
+- **The star** follows Neovim's last change mark in either case. It can
+  remain after undo or save. For the full undo tree, use `<leader>u`.
+
+Each row has room for one mark. Errors take priority over warnings, then
+changes, search matches and finally the star. The bar yields to text and
+the cursor. Mouse bindings and left gutter signs stay unchanged.
+
+Use `:ScrollViewToggle` for the whole bar. To hide just the star, run
+`:ScrollViewToggle latestchange`. Other groups are `saved` (standalone
+edits), `gitsigns`, `diagnostics` and `search`. Toggling a group changes
+visibility only. To start hidden, merge the following into `local.json`
 or set `ui = { scrollbar = false }` in the table returned by `local.lua`.
 Restart Neovim. The shortcut still works. `:ConfigInfo ui.scrollbar` reports
 the startup preference.

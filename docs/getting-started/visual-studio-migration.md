@@ -135,7 +135,7 @@ see [customization](../configuration/customization.md#project-context-and-trust)
 | Split editor vertically/horizontally | `<leader>wv` / `<leader>ws`; focus a code window first |
 | Move between splits | `<C-h>` / `<C-j>` / `<C-k>` / `<C-l>` |
 | Close the focused split | `<leader>wc` |
-| Locate changes in the scroll bar | `<leader>wb` toggles the [overview](../configuration/editing-ui-configuration.md#overview-scrollbar). Marks follow Git hunks and can remain after saving. |
+| Locate changes in the scroll bar | `<leader>wb` toggles the [overview](../configuration/editing-ui-configuration.md#overview-scrollbar). Saving clears standalone change marks. Git hunks can remain until staged. The blue `*` marks the latest edit. |
 | Temporarily maximize a split | `<leader>wm`; press again to restore while the layout is unchanged |
 
 Closing a buffer differs from closing a window. `<leader>bd` redirects windows

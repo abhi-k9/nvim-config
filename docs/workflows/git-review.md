@@ -12,7 +12,9 @@ if you want Git to see them.
 The left gutter shows changes beside the code. The right-hand
 [overview scrollbar](../configuration/editing-ui-configuration.md#overview-scrollbar)
 marks hunk locations across the file, including unsaved edits. Press
-`<leader>wb` to toggle it. The gutter remains visible.
+`<leader>wb` to toggle it. The gutter remains visible. Outside Git, the
+overview compares text with its last save. The star tracks the latest edit
+independently of staging.
 
 ## Choose the comparison
 
