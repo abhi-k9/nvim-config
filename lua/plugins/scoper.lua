@@ -26,9 +26,12 @@ return {
       opts.project = opts.project or {}
       -- Resolve the default root when Scoper asks for it. The editor's
       -- project can change after this spec has loaded.
-      if opts.project.root == nil then
-        opts.project.root = function()
-          return settings.project_root()
+      local override = opts.project.root
+      if override == nil then
+        opts.project.root = settings.project_root
+      elseif vim.fn.has("win32") == 0 then
+        opts.project.root = function(cwd)
+          return settings.scoper_root(override, cwd)
         end
       end
       return opts

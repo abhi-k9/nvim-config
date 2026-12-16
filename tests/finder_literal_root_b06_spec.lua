@@ -44,6 +44,17 @@ describe("finder mapping project roots", function()
     assert.is_truthy(notices[1]:find("$B06_PROJECT", 1, true))
   end)
 
+  local posix_it = vim.fn.has("win32") == 0 and it or pending
+  posix_it("rejects an expansion that only looks identical after collapsing ..", function()
+    vim.fn.mkdir(root .. "/other/build", "p")
+    vim.fn.mkdir(root .. "/other/$B06_PROJECT", "p")
+    assert(vim.uv.fs_symlink(root .. "/other/build", root .. "/alias"))
+    vim.env.B06_PROJECT = "alias/../$B06_PROJECT"
+    invoke(root .. "/$B06_PROJECT")
+    assert.same({}, opened)
+    assert.equals(6, #notices)
+  end)
+
   it("passes literal brackets and trailing dollar signs to Telescope", function()
     vim.fn.mkdir(root .. "/[ab]", "p")
     vim.fn.mkdir(root .. "/a", "p")

@@ -8,11 +8,8 @@
 local function preserves_root(cwd)
   if not cwd:find("%$[%w_]+") then return true end
   local expanded = require("telescope.utils").path_expand(cwd)
-  local function key(path)
-    path = vim.fs.normalize(path, { plain = true })
-    return vim.fn.has("win32") == 1 and path:lower() or path
-  end
-  if expanded and key(cwd) == key(expanded) then return true end
+  -- Expansion can itself introduce a symlink followed by "..".
+  if require("config.util").same_directory_path(cwd, expanded) then return true end
   vim.notify(
     ("Telescope cannot preserve the literal search directory %q"):format(cwd),
     vim.log.levels.WARN

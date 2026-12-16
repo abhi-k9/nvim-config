@@ -150,16 +150,19 @@ end
 -- It can run later, after the user changes windows. Only offer replace
 -- when the selected root matches the current working directory.
 function M.replace_accepts_root(root, cwd)
-  cwd = vim.fs.normalize(cwd, { plain = true })
-  local selected = vim.fs.normalize(root, { plain = true })
-  if vim.fn.has("win32") == 1 then
-    cwd, selected = cwd:lower(), selected:lower()
-  end
-  return cwd == selected
+  return require("config.util").same_directory_path(root, cwd) and vim.fn.isdirectory(root) == 1
 end
 
 function M.replace_options(prefills)
-  if not M.replace_accepts_root(M.root("replace"), vim.fn.getcwd()) then
+  local ok, root = pcall(M.root, "replace")
+  if not ok then
+    vim.notify("Cannot resolve replacement root: " .. tostring(root), vim.log.levels.WARN)
+    return nil
+  end
+  -- grug-far calls getcwd() when spawning rg. Inside nvim_win_call that
+  -- can differ from the source window's directory even for a "cwd" policy.
+  local cwd = vim.fn.getcwd(0, 0)
+  if cwd ~= vim.fn.getcwd() or not M.replace_accepts_root(root, cwd) then
     vim.notify(
       "Search/replace cannot preserve a different root with this grug-far version. "
         .. "Change the working directory explicitly before opening it.",

@@ -31,14 +31,67 @@ end
 -- Option directories have no leaf and may end in a doubled separator.
 function M.literal_path(path, directory)
   if vim.fn.has("win32") == 0 and ("/" .. path .. "/"):find("/../", 1, true) then
-    if directory then return vim.uv.fs_realpath(path) end
+    -- A trailing slash also rejects a regular file in a directory position.
+    if directory then return vim.uv.fs_realpath(path .. "/") end
     local parent, leaf = path:match("^(.*)/([^/]+)$")
     if not parent or leaf == "." or leaf == ".." then return nil end
-    local resolved = vim.uv.fs_realpath(parent)
-    if not resolved then return nil end
+    local resolved, err = vim.uv.fs_realpath(parent .. "/")
+    if not resolved then return nil, err end
     return M.join_relative(resolved, leaf)
   end
   return vim.fs.normalize(path, { plain = true })
+end
+
+-- Compare directory spellings, preserving distinct symlink aliases unless
+-- ".." requires traversal. Two failed lookups never identify the same path.
+function M.same_directory_path(root, cwd)
+  if type(root) ~= "string" or root == "" or type(cwd) ~= "string" or cwd == "" then
+    return false
+  end
+  local selected = M.literal_path(root, true)
+  cwd = M.literal_path(cwd, true)
+  if not selected or not cwd then return false end
+  if vim.fn.has("win32") == 1 then
+    cwd, selected = cwd:lower(), selected:lower()
+  end
+  return cwd == selected
+end
+
+-- Anchor configured paths before resolving parent components. A relative
+-- launch file can have a different base from the editor's working directory.
+function M.anchor_path(path, base)
+  -- Do not expand $NAME, %, # or a literal POSIX backslash in real paths.
+  local windows = vim.fn.has("win32") == 1
+  if windows then path = path:gsub("\\", "/") end
+  path = M.expand_home(path)
+  if windows and path:match("^%a:") and not path:match("^%a:[/\\]") then
+    error("Use a fully qualified Windows root; drive-relative paths are ambiguous: " .. path)
+  end
+  if windows and path:sub(1, 1) == "/" and path:sub(1, 2) ~= "//" then
+    local drive = base:match("^%a:")
+    assert(drive, "Use a fully qualified Windows root when the project is on a UNC share")
+    path = drive .. path
+  end
+  local is_absolute = path:sub(1, 1) == "/"
+    or windows and (path:match("^%a:[/\\]") or path:sub(1, 2) == "\\\\")
+  return is_absolute and path or M.join_relative(base, path)
+end
+
+-- A configured path that cannot be resolved must never turn into a
+-- plugin's default cwd. Pattern consumers only need anchor_path above.
+function M.absolute_path(path, base, directory)
+  path = M.anchor_path(path, base)
+  local resolved, err = M.literal_path(path, directory)
+  if not resolved then
+    error(
+      ("Cannot resolve %s %q: %s"):format(
+        directory and "directory" or "file",
+        path,
+        err or "invalid path"
+      )
+    )
+  end
+  return resolved
 end
 
 -- Recheck both identity and in-place edits before removing recovery data.

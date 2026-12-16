@@ -37,23 +37,7 @@ local function global_cwd()
 end
 
 local function absolute(path, base)
-  -- Do not expand $NAME, %, # or a literal POSIX backslash in real paths.
-  local windows = vim.fn.has("win32") == 1
-  if windows then path = path:gsub("\\", "/") end
-  local util = require("config.util")
-  path = util.expand_home(path)
-  if windows and path:match("^%a:") and not path:match("^%a:[/\\]") then
-    error("Use a fully qualified Windows root; drive-relative paths are ambiguous: " .. path)
-  end
-  if windows and path:sub(1, 1) == "/" and path:sub(1, 2) ~= "//" then
-    local drive = base:match("^%a:")
-    assert(drive, "Use a fully qualified Windows root when the project is on a UNC share")
-    path = drive .. path
-  end
-  local is_absolute = path:sub(1, 1) == "/"
-    or windows and (path:match("^%a:[/\\]") or path:sub(1, 2) == "\\\\")
-  if not is_absolute then path = util.join_relative(base, path) end
-  return vim.fs.normalize(path, { plain = true })
+  return require("config.util").absolute_path(path, base, true)
 end
 
 local function key(path, cwd)
@@ -337,15 +321,18 @@ local function evaluate(value, base, fallback)
   return absolute(value, base)
 end
 
+-- Scoper passes a directory string to its callback and accepts an empty
+-- path as its default. Resolve before Scoper normalizes the path lexically.
+function M.scoper_root(selected, cwd)
+  if type(selected) == "function" then selected = selected(cwd) end
+  if selected == "" then return cwd end
+  return evaluate(selected, cwd, cwd)
+end
+
 function M.project_root()
   local cwd = global_cwd()
   local selected = M.get("project.root")
-  if selected == nil then
-    selected = M.get("scoper.project.root")
-    -- Scoper passes a directory string to its root callback. Our callback takes a table.
-    if type(selected) == "function" then selected = selected(cwd) end
-    if selected == "" then return cwd end -- Scoper treats an empty path as its default root.
-  end
+  if selected == nil then return M.scoper_root(M.get("scoper.project.root"), cwd) end
   return evaluate(selected, cwd, cwd)
 end
 
