@@ -29,7 +29,6 @@ end
 
 return {
   "abhi-k9/nvim-ufo",
-  dependencies = { "kevinhwang91/promise-async" },
   event = { "BufReadPost", "BufNewFile" },
   keys = {
     -- stylua: ignore start
@@ -51,9 +50,8 @@ return {
   opts = {
     open_fold_hl_timeout = 0, -- no animation on unfold
 
-    -- Skip special and large buffers. For ordinary files without an override,
-    -- try the language server first. Fall back to Tree-sitter when its fold
-    -- query is available, otherwise use indentation.
+    -- Return provider names only. UFO runs them in order and handles
+    -- asynchronous results and cancellation. Skip special and large buffers.
     provider_selector = function(bufnr, filetype, buftype)
       if buftype ~= "" or vim.b[bufnr].big_file then return "" end
       if FT_PROVIDER[filetype] ~= nil then return FT_PROVIDER[filetype] end

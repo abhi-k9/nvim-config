@@ -255,7 +255,12 @@ your session backup or re-pin the files you want to keep.
 
 ## Fold persistence and split sizing
 
-UFO supplies fold ranges. Use `zM` to close all folds and `zR` to open them
+UFO tries LSP first. Its fallback is Tree-sitter when the parser has a
+folds query, or indentation otherwise. Python and Vim script use
+indentation directly. UFO skips the `git` filetype, special buffers and
+large files.
+
+Use `zM` to close all folds and `zR` to open them
 without changing `'foldlevel'`. With the shipped settings, `zr` also opens
 all folds. If you set `close_fold_kinds_for_ft` in UFO's options, `zr`
 closes ranges of the specified kinds again when the provider labels them.
@@ -270,6 +275,11 @@ preview the updated text. Attaching a hover-only language server leaves
 closed folds alone. After a parser or folding query finishes installing,
 UFO can choose it on the next provider update. Use `:UfoInspect` to check
 which provider supplied the current ranges.
+
+For a custom fold provider in `local.lua`, return ranges directly, a
+`vim.async` task that produces them, or a promise from `require("ufo.promise")`.
+Load the module inside the provider so UFO can still load on demand.
+See `:ConfigHelp ufo.txt` and search for `ufo-promise`.
 
 Open and closed states are saved per file in native view files, independently
 of sessions. Restoring folds preserves the live cursor and scroll. Modified

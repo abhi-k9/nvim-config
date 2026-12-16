@@ -297,9 +297,14 @@ nvim --headless --noplugin -u NONE -l tests/run.lua tests/dap_sidebar_width_spec
 
 ### Checking folding changes
 
+Run `tests/fold_provider_spec.lua` in a fresh test cache to exercise UFO
+without `promise-async`. Its unindented Lua functions need Tree-sitter to
+supply ranges, including the one added after opening the file.
 Run `tests/fold_interaction_spec.lua` for Python block headers, manual ranges,
-`zR`, `zr` and nested `K` previews. Run `tests/fold_view_freshness_spec.lua`
+`zM`, `zR`, `zr` and nested `K` previews. Run `tests/fold_view_freshness_spec.lua`
 and `tests/fold_split_write_b04_spec.lua` for saved views and split ownership.
+`tests/fold_session_spec.lua` restores two splits in a fresh editor and
+delivers a delayed LSP response after `CursorHold`.
 
 Check late LSP attachment separately with two fresh Neovim processes sharing
 a temporary `viewdir` and the same unmodified file.
