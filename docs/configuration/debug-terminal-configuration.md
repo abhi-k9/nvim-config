@@ -280,6 +280,17 @@ The pinned fork fixes control-panel callback accumulation directly in the plugin
 It also retires old client listeners during repeated setup and gives floating
 windows their own close callbacks.
 
+In Scopes, press `<CR>` to expand or collapse a scope. Scopes marked expensive
+by the adapter start closed. For example, if Registers starts closed, expand it
+once and press `F10` to step. Registers stays open and shows the new values.
+Use `zR` to expand the next level or `zM` to collapse the tree.
+
+Choices follow each debugger session across frames and panel toggles. Switching
+back to a paused session restores its choices. A manual editor session save
+reopens only the panels you had visible. Restoring the saved editor session
+doesn't start a debugger or carry these choices into the next launch.
+Keeping the console open after exit with `<leader>dU` still works.
+
 The earlier upstream revision registered more `WinClosed`/`BufWinLeave` handlers
 on repeated opens: the `DAPUIControls` group grew from 4 to 30 entries over 25
 cycles. The fork's [control lifecycle fix](https://github.com/abhi-k9/nvim-dap-ui/commit/a1bbef8)
