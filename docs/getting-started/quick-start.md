@@ -81,6 +81,7 @@ use `:WorkspaceInfo` to compare the [directories used by each feature](../config
   preview before pressing `\r` (backslash, then `r`) in grug-far's Normal mode.
 - **Compare undo states** — Open `<leader>u`, highlight the first state and
   press `=`. Move to the second state to preview the diff. Enter restores it.
+- **Overview** — `Space w b` toggles the right-hand [change, diagnostic and search marks](../configuration/editing-ui-configuration.md#overview-scrollbar).
 - **Git** — `]h` / `[h` visit hunks. `<leader>gp` previews a hunk and
   `<leader>gs` toggles staging. Use `<leader>gd` for the working tree,
   `<leader>gi` for staged changes and `<leader>tg` for LazyGit. See

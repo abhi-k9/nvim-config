@@ -6,6 +6,16 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — See changes across the active file
+
+### Changed
+
+- Added the [overview scrollbar](docs/configuration/editing-ui-configuration.md#overview-scrollbar)
+  with Git hunks, errors, warnings and search matches. Press `Space w b`
+  to toggle it. Set `ui.scrollbar = false` to start hidden.
+- Added `:ConfigHelp scrollbar` and pinned `dstein64/nvim-scrollview`.
+  Restore the new plugin before using this version offline.
+
 ## 2026-12-16 — Open the exact file from TODO search
 
 ### Fixed

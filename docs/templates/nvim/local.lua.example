@@ -3,6 +3,7 @@
 -- Merge personal settings into this one returned table.
 -- Check with :ConfigValidate and :ConfigInfo editing.trim_whitespace.
 return {
+  ui = { scrollbar = true }, -- Space w b toggles the overview for this editor.
   -- Use "on_edit" for a checkpoint on the first change or "always" for native swap.
   big_file = { recovery = "never" },
   explorer = {

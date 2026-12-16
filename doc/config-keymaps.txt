@@ -43,6 +43,7 @@ or Lua callback when available. Reopen the list after changing a mapping.
 
 CHECK THE WORKSPACE ~
 
+<leader>wb              Toggle the overview scrollbar. See :ConfigHelp scrollbar.
 <leader>wi              Inspect search roots and builds with :WorkspaceInfo.
 <leader>wp              Open :ScoperShow. Press s for scopes, b for builds,
                         f to find, g to grep, r to refresh or q to close.

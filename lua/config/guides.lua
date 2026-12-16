@@ -18,6 +18,12 @@ local topics = {
     "## Keep a useful layout and resume work",
   },
   {
+    "scrollbar",
+    "Overview scrollbar and change markers",
+    "configuration/editing-ui-configuration.md",
+    "## Overview scrollbar",
+  },
+  {
     "workspace",
     "Directories, scopes and sessions",
     "configuration/search-session-configuration.md",
