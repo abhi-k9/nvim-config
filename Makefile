@@ -12,13 +12,13 @@ LUACHECK  ?= luacheck
 STYLUA    ?= stylua
 PYTHON    ?= python3
 
-.PHONY: test test-scoper test-seed lint format fmt-check check check-docs check-actions check-inventory check-dependencies all ci hooks
+.PHONY: test test-scoper test-seed lint format fmt-check check check-docs check-actions check-performance check-inventory check-dependencies all ci hooks
 
 all: check check-docs test
 
 # Local CI includes all three suites. Platform-specific checks, such as
 # the Windows debugger fixture, also need their native runners.
-ci: check check-docs check-actions check-dependencies test test-scoper test-seed
+ci: check check-docs check-actions check-performance check-dependencies test test-scoper test-seed
 
 # Both gates need the same literal spec inventory. Make builds it once per run.
 check-inventory:
@@ -26,6 +26,10 @@ check-inventory:
 
 check-dependencies: check-inventory
 	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s tests -p "dependency_audit_test.py"
+
+# Statistics and compatibility checks only. Real timings are opt-in.
+check-performance:
+	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s tests -p "performance_test.py"
 
 check-actions:
 	$(PYTHON) scripts/update-ci-actions.py --check

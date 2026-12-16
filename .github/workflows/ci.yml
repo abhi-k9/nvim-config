@@ -71,9 +71,9 @@ jobs:
         run: python3 scripts/ci-run.py make check
 
       # Run together so the docs and dependency gates share one inventory.
-      - name: Documentation, immutable action pins and dependency checks
+      - name: Documentation, action pins, performance reports and dependency checks
         timeout-minutes: 4
-        run: python3 scripts/ci-run.py make check-docs check-actions check-dependencies
+        run: python3 scripts/ci-run.py make check-docs check-actions check-performance check-dependencies
 
   test:
     if: github.event_name != 'workflow_dispatch'
