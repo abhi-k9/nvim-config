@@ -119,6 +119,7 @@ See [session recovery](docs/workflows/state-files.md#sessions).
 | Check a local setting or project override | `:ConfigValidate` finds likely mistakes. `:ConfigInfo editing.trim_whitespace` shows which setting wins. |
 | Change settings on this machine | [Personal and project settings](docs/configuration/customization.md) · [Search roots and sessions](docs/configuration/search-session-configuration.md) |
 | Edit a large file safely | [Choose swap recovery or use `:BigFileSwap` for one buffer](docs/workflows/swap-files.md#editing-large-files) |
+| Ask for troubleshooting help | Run [`:DiagnosticShare`](docs/workflows/troubleshooting.md#share-diagnostics) and review the local summary before sending it. Use `:ConfigHelp diagnostics` for the report options. |
 | Update, roll back or recover work | [Install and update guide](docs/workflows/install-update-uninstall.md) · [Recover unsaved edits](docs/workflows/swap-files.md#recover-unsaved-work) · [Troubleshooting](docs/workflows/troubleshooting.md) |
 | Make a first change | [Trace a shortcut and run its test](docs/development/contributing.md) · [Layout, plugins and keymaps](docs/configuration/config-reference.md) |
 | Maintain a plugin integration | [Integration ownership](docs/development/testing.md#integration-ownership) · [Dependency audit](docs/development/testing.md#dependency-audit) · [Benchmarks](docs/development/testing.md#paired-editor-measurements) |

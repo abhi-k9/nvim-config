@@ -444,7 +444,7 @@
     </tr>
     <tr>
       <td>nvim hangs / sluggish</td>
-      <td><code>:DiagnosticDump</code> writes a snapshot (version, messages, LSPs, buffers, plugin list, lsp.log tail) to <code>stdpath('log')</code>. Review paths/messages/log content before attaching it; <code>:DiagnosticDump!</code> also includes unredacted DAP configuration.</td>
+      <td>Review <code>:DiagnosticShare</code> before asking for help. For local investigation <code>:DiagnosticDump</code> writes a snapshot (version, messages, LSPs, buffers, plugin list, lsp.log tail) to <code>stdpath('log')</code>. Review paths/messages/log content before attaching it; <code>:DiagnosticDump!</code> also includes unredacted DAP configuration.</td>
       <td>Hang is total</td>
       <td>If Neovim cannot respond, terminate it with the OS and preserve recovery/log files. A dump after restarting describes the new process, not the frozen one; startup rotation may move the previous log to <code>lsp.log.old</code>.</td>
     </tr>

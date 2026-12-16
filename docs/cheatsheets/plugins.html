@@ -719,6 +719,11 @@
   <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2>Diagnostics <span class="note">when something is wrong</span></h2></div>
   <table class="wide">
     <tr>
+      <td><code>:DiagnosticShare</code></td>
+      <td colspan="3">Creates a local <code>diagnostic-share_…txt</code> summary of versions, features and counts.
+        Review before sharing. No upload. See <code>:ConfigHelp diagnostics</code>.</td>
+    </tr>
+    <tr>
       <td><code>:DiagnosticDump</code></td>
       <td colspan="3">Writes a snapshot (version, paths, swap/undo settings, <code>:messages</code>, active LSP
         clients, loaded buffers w/ treesitter state, swap files, scoper's scope and clangd filter state,

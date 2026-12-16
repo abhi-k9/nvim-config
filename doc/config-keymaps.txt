@@ -24,6 +24,10 @@ FIND A SHORTCUT ~
 :ConfigHelp customization
                         Read the load order and project rules.
 
+:DiagnosticShare        Write a local summary. Review it before sharing.
+:DiagnosticDump         Write detailed state, messages and log tails.
+:ConfigHelp diagnostics Compare report contents and privacy limits.
+
 After :ConfigHelp and a space, press Tab to complete topics and plugin tags.
 Try :ConfigHelp recovery, :ConfigHelp swap or :ConfigHelp troubleshooting.
 Use :ConfigHelp search [words] to find titles and headings. Press Enter on

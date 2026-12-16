@@ -298,11 +298,17 @@ an incident from before the upgrade, look in the parent state directory as well.
   `:lua =vim.lsp.log.get_filename()`. Delete or empty it, and remove
   `lsp.log.old` if unwanted, while no Neovim runs.
 - `mason.log` and others: same treatment.
+- `diagnostic-share_*.txt` files are local [`:DiagnosticShare` summaries](troubleshooting.md#share-diagnostics).
+  Review the contents and filename before sharing. They contain no log tails
+  or launch settings. Delete unwanted copies in `stdpath('log')` directly.
 - `diagnostic_*.txt` files are `:DiagnosticDump` snapshots in
-  `stdpath('log')`. Keep the ones you attached to a report; the rest can
-  go. Review a snapshot before sharing: paths, messages and the LSP log tail
-  can include project data. `:DiagnosticDump!` additionally includes unredacted
-  DAP configuration.
+  `stdpath('log')`. Keep these private. Paths, messages and log tails can
+  include project data. `:DiagnosticDump!` additionally includes unredacted
+  DAP configuration. Delete the files once you finish troubleshooting.
+
+Both commands create new files exclusively and add a numeric suffix on
+collision. They request owner-only access on POSIX systems. On Windows,
+check the log directory permissions. Reports have no automatic expiry.
 
 Dumping state does not load an unused debugger. Debugger or plugin-inventory
 inspection failures are included in the snapshot, while the other sections

@@ -78,6 +78,7 @@ search either report and `q` or Escape to close. See
 | Start using Neovim | `quickstart`, `navigation`, `buffers`, `help`, `keymaps` |
 | Set up your environment | `install`, `offline`, `tools`, `migration` |
 | Work on a project | `workspace`, `git`, `debugging` |
+| Compare `:DiagnosticShare` with the detailed dumps | [`diagnostics`](../workflows/troubleshooting.md#share-diagnostics) |
 | Adjust the config | `customization`, `images` |
 | Recover work or diagnose problems | `recovery`, `swap`, `troubleshooting` |
 | Browse titles and headings | `search` |

@@ -35,6 +35,12 @@ local topics = {
   { "swap", "Swap files and cleanup", "workflows/swap-files.md" },
   { "troubleshooting", "Troubleshooting and recovery", "workflows/troubleshooting.md" },
   { "help", "Help inside each feature", "getting-started/context-help.md" },
+  {
+    "diagnostics",
+    "Choose :DiagnosticShare or :DiagnosticDump",
+    "workflows/troubleshooting.md",
+    "## Share diagnostics",
+  },
   { "tools", "Missing tools and limited systems", "getting-started/limited-environments.md" },
   { "images", "Optional local-image previews", "configuration/image-previews.md" },
   { "install", "Install, update and roll back", "workflows/install-update-uninstall.md" },

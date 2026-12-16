@@ -57,3 +57,7 @@ end, {
   bang = true,
   desc = "Write a diagnostic snapshot to stdpath('log') (! = DAP config unredacted)",
 })
+
+vim.api.nvim_create_user_command("DiagnosticShare", function()
+  require("config.diagnostics").share()
+end, { desc = "Write a local diagnostic summary for review before sharing" })

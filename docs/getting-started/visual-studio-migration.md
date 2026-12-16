@@ -533,7 +533,8 @@ by default; opt in deliberately and review code before trusting it.
 | A tool cannot find company setup variables | Start Neovim from the initialized parent shell; restart tools after environment changes |
 
 Use `:messages`, the relevant health report, and `:ConformInfo` / `:MasonLog` for
-the failing layer. `:DiagnosticDump` can collect broader state, but inspect its
-paths, messages and log tails before sharing it. The [general quick start](quick-start.md)
+the failing layer. For a support request, review the
+[`:DiagnosticShare` summary](../workflows/troubleshooting.md#share-diagnostics).
+Keep the detailed `:DiagnosticDump` file local. The [general quick start](quick-start.md)
 and [feature-guide index](../configuration/customization.md#feature-guides-and-inspection) provide
 the next steps without changing the entire configuration at once.

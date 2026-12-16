@@ -247,5 +247,6 @@ first. Close them and confirm the previous owner has exited. Remove **only
 the lock named in the error**, then retry `:TSInstall <lang>`. Cache paths
 vary by environment.
 
-For other problems, `:DiagnosticDump` writes a report to `stdpath('log')`.
-Review paths, messages and the LSP log tail for private data before sharing.
+When asking for help, review a [`:DiagnosticShare` summary](../workflows/troubleshooting.md#share-diagnostics)
+first. For detailed local investigation, `:DiagnosticDump` writes paths,
+messages and LSP log tails to a separate file in `stdpath('log')`.

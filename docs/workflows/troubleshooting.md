@@ -9,6 +9,7 @@
 | Scoper commands or builds disappeared | [Check the installed plugin and project root](#scoper-after-an-update). |
 | A selected development tool is missing | [Check the Mason entry and PATH](#a-selected-tool-is-missing). |
 | Generated files seem stale after an update | [Review the reset options](#clearing-caches) before deleting anything. |
+| Someone asks for diagnostics | [Choose a local report and review it](#share-diagnostics). |
 | Neovim stopped responding | [Collect evidence and recover](#troubleshooting-hangs). |
 | You lost unsaved edits | [Check swap files](swap-files.md#recover-unsaved-work) before clearing any state. |
 
@@ -174,7 +175,7 @@ With no `XDG_*` or `NVIM_APPNAME` overrides they resolve to:
 | `stdpath('data')`   | `%LOCALAPPDATA%\nvim-data`   | `~/.local/share/nvim`    | Plugins (lazy), Mason packages, installed parsers, sessions and breakpoints |
 | `stdpath('state')`  | (same as data)               | `~/.local/state/nvim`    | ShaDa, logs, undo, swap and fold views in this config |
 | `stdpath('cache')`  | `%TEMP%\nvim`                | `~/.cache/nvim`          | luac bytecode cache, parser downloads, scoper's compile_commands copies |
-| `stdpath('log')`    | `%LOCALAPPDATA%\nvim-data\logs` | `~/.local/state/nvim/logs`    | lsp.log, DiagnosticDump output                        |
+| `stdpath('log')`    | `%LOCALAPPDATA%\nvim-data\logs` | `~/.local/state/nvim/logs`    | lsp.log and diagnostic reports                        |
 
 The Unix commands below work in bash, zsh and fish. They target the default paths
 in the table: substitute the actual `stdpath()` values if using XDG overrides or
@@ -295,6 +296,43 @@ If `Remove-Item` fails with "file in use" on Windows, make sure every
 nvim instance (including ones in VS Code's terminal or in tmux) is
 closed — Mason binaries and the LSP log are held open while nvim runs.
 
+## Share diagnostics
+
+Start with **`:DiagnosticShare`** in the affected editor. It takes no
+arguments and writes a local text file. No diagnostic command uploads a
+report or copies it to the clipboard. For this guide inside Neovim, use
+`:ConfigHelp diagnostics`.
+
+1. Find the exact file named in the notification. If you missed it,
+   use `:messages` locally. Look for **`diagnostic-share_`** in
+   `:echo stdpath('log')`. A name starting with `diagnostic_` is a
+   detailed dump and can contain private text.
+2. Read the summary before sending it. Language choices, tool availability,
+   versions and counts can still identify a setup. Remove anything you
+   would prefer to keep private. The filename includes a local timestamp.
+3. Share only the relevant lines with a short description of what happened.
+   Keep the notification, its local path and the log directory private.
+   [Delete old reports](state-files.md) when you no longer need them.
+
+| Command | Use it for | What reaches the file |
+| --- | --- | --- |
+| `:DiagnosticShare` | A first report to someone else | Neovim version, OS family, editor and buffer counts, swap and undo defaults, active LSP and diagnostic totals, selected plugin modules and executable availability. |
+| `:DiagnosticDump` | Detailed local investigation | Includes paths, filenames, messages, log tails and launch arguments. Hides DAP environment values and values under sensitive-looking keys. |
+| `:DiagnosticDump!` | Inspecting a launch when redaction hides the cause | The same detailed report with DAP redaction disabled. Treat the file as sensitive. |
+
+The summary uses a fixed list of labels. Unrecognized filetypes and LSP
+client names count as `other`. Buffer details cover at most the first
+4,096 buffers and LSP counts cover at most 256 active clients. A failed
+section says `unavailable` without including the error text. Loaded modules
+show which selected plugins have been required, not whether setup succeeded.
+An executable marked `yes` was found without running it. For a specific
+plugin revision or tool version, check locally and decide what to disclose.
+
+The summary never reads message history, LSP log contents, launch settings
+or plugin repository details. It includes no source text or individual paths.
+It cannot recover a draft. After a crash, [recover unsaved work](swap-files.md#recover-unsaved-work)
+before clearing caches. A new report describes the restarted editor.
+
 ## Troubleshooting hangs
 
 When nvim becomes unresponsive — frozen for tens of seconds, won't take
@@ -331,10 +369,11 @@ The dump inspects already loaded debugger/plugin-manager state. It does not
 activate an unused debugger to collect its section. If either inspection fails,
 the report records that failure and continues to the log sections.
 
-Run `:DiagnosticDump`, inspect the file, and share only the parts needed for the
-issue. Redaction is limited: filenames, messages, source fragments and LSP logs
-can contain private information even without `!`. A dump is a snapshot, not a
-stack trace of code that was blocked before the command could execute.
+Use the dump locally to identify the failing component. Send a reviewed
+[`:DiagnosticShare` summary](#share-diagnostics) first. If more detail is
+needed, check each excerpt for filenames, messages, source fragments and
+credentials, even without `!`. A dump cannot reconstruct the blocked stack
+once the editor responds again.
 
 ### When nvim is *fully* hung
 
@@ -350,7 +389,8 @@ stack trace of code that was blocked before the command could execute.
    old LSP messages may remain in `lsp.log` or its rotated `lsp.log.old`, but
    startup rotation can replace the older generation. Preserve logs before
    repeated restarts if they matter to the investigation.
-5. Review the report and logs before sharing them with a note about the trigger.
+5. Share a reviewed summary with a note about the trigger. Mention that
+   you restarted Neovim. Keep full reports and logs private.
 
 For especially nasty hangs on Windows, [ProcDump](https://learn.microsoft.com/sysinternals/downloads/procdump)
 captures a memory snapshot of the still-frozen process so the call

@@ -16,6 +16,7 @@ for examples, precedence and project settings.
 | --- | --- |
 | `:ConfigValidate` | Advisory checks on loaded settings and matching projects, including whether Lua shadows JSON. |
 | `:ConfigInfo [section or key]` | Current source order, selected values, defaults, timing and warnings. Try `:ConfigInfo search.grep_root`. |
+| `:DiagnosticShare` | A local [summary for review](../workflows/troubleshooting.md#share-diagnostics). Use `:ConfigHelp diagnostics` for the differences from `:DiagnosticDump` and `:DiagnosticDump!`. |
 | `:ConfigHelp customization` | [Inspection examples and privacy limits](customization.md#inspect-a-setting), startup order and project rules. |
 
 To show scope exclusions in Neo-tree, use `:ScoperMarkersToggle`. To hide

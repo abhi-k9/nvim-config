@@ -6,6 +6,20 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Review a local diagnostic summary before sharing
+
+### Changed
+
+- `:DiagnosticShare` writes a separate summary of editor state, tool availability
+  and diagnostic counts. It omits messages, paths, logs and launch settings.
+  Review the file before sending it. Nothing is uploaded.
+- `:DiagnosticDump` and `:DiagnosticDump!` keep their full troubleshooting
+  output, debugger redaction choices and size limits.
+
+### Docs
+
+- Open `:ConfigHelp diagnostics` to [choose a report and review what it reveals](docs/workflows/troubleshooting.md#share-diagnostics).
+
 ## 2026-12-16 — Development tool health
 
 ### Fixed
