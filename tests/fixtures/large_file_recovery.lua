@@ -52,16 +52,29 @@ local function exercise()
     assert(vim.bo.modified and not vim.bo.swapfile and vim.fn.swapname("%") == "")
   ]]
   )
-  local owner, peer = open(), open()
-  local swap = run(
+  local owner = open()
+  -- An automatic reload can detach a listener after BufReadPost. Start
+  -- typing in Insert mode and crash without ever leaving that mode.
+  lines[2] = "external change"
+  assert(vim.fn.writefile(lines, file) == 0)
+  run(
     owner,
     [[
-    vim.api.nvim_buf_set_lines(0, 1, 2, false, { "unsaved checkpoint" })
-    assert(vim.wait(3000, function() return vim.fn.swapname("%") ~= "" end, 1),
-      "First edit did not create a swap")
-    return vim.fn.swapname("%")
+    vim.bo.autoread = true
+    vim.cmd.checktime()
+    assert(vim.fn.getline(2) == "external change" and vim.fn.swapname("%") == "")
   ]]
   )
+  local peer = open()
+  assert(vim.rpcrequest(owner, "nvim_input", "iZ") == 2)
+  assert(
+    vim.wait(3000, function()
+      return run(owner, 'return vim.fn.swapname("%") ~= ""')
+    end, 10),
+    "First insert after automatic reload did not create a swap"
+  )
+  assert(run(owner, 'return vim.fn.mode() == "i" and vim.fn.getline(1):sub(1,1) == "Z"'))
+  local swap = run(owner, 'return vim.fn.swapname("%")')
   assert(vim.fn.swapinfo(swap).dirty == 1)
   -- Both readers opened before the first writer took ownership.
   run(
@@ -103,7 +116,7 @@ local function exercise()
   end
   local original = bytes(file)
   assert(original == table.concat(lines, "\n") .. "\n")
-  lines[2] = "unsaved checkpoint"
+  lines[1] = "Z" .. lines[1]
   assert(bytes(recovered) == table.concat(lines, "\n") .. "\n")
 end
 

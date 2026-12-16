@@ -126,6 +126,10 @@ function M.watch(buf)
   if not watches[buf] then
     api.nvim_buf_attach(buf, false, {
       on_lines = changed,
+      -- Without on_reload, Neovim detaches even a freshly registered
+      -- listener after :checktime finishes BufReadPost. The read hooks
+      -- already handle the replacement contents.
+      on_reload = function() end,
       on_detach = function()
         watches[buf] = nil
       end,
