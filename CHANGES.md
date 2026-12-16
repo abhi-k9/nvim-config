@@ -6,6 +6,24 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Track editor performance and resource growth
+
+### Fixed
+
+- Keep timed profiles free of automatic Mason registry refreshes and
+  isolate project data between samples. Verify restored file contents
+  instead of accepting a delayed explorer draw.
+
+### Changed
+
+- The portable runner records complete samples with `--json-out` and can
+  measure another checkout with the same plugin lock. Compare reports
+  with `scripts/performance.py`. Stress checks trace callback owners,
+  diagnostic buffers, handles, jobs and memory through idle cleanup.
+- Enable **performance** in the manual CI workflow to collect five
+  cold/warm pairs on Linux, Windows and macOS. Reports are retained for
+  30 days. Timings remain advisory.
+
 ## 2026-12-16 — Review a local diagnostic summary before sharing
 
 ### Changed

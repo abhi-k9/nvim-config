@@ -79,6 +79,7 @@ nvim/
 │   ├── check-docs.sh             checks the tree, keymaps, commands, version floor, templates and health
 │   ├── keymap-index.py           regenerate searchable guide rows from keymaps.html
 │   ├── ci-run.py                 stream CI output and annotate bounded failure details
+│   ├── performance.py            summarize portable reports and compare measured revisions
 │   ├── portable-smoke.py         isolated native smoke/stress runner with process deadlines
 │   ├── terminal-parity.py        opt-in terminal comparison using installed test plugins
 │   ├── audit-dependencies.py      check plugin docs and pins, fingerprint checkouts and report fork divergence
