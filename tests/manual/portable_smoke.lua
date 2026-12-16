@@ -209,6 +209,25 @@ if vim.fn.has("win32") == 1 then
   assert(vim.uv.chdir(cwd))
   vim.cmd.lcd(".")
 end
+checkpoint("close a shared file without crossing tab boundaries")
+do
+  local api = vim.api
+  local left = api.nvim_get_current_tabpage()
+  vim.cmd.edit("shared.txt")
+  local shared = api.nvim_get_current_buf()
+  vim.cmd.tabedit("other.txt")
+  local other, right = api.nvim_get_current_buf(), api.nvim_get_current_win()
+  api.nvim_set_current_buf(shared)
+  api.nvim_set_current_tabpage(left)
+  vim.cmd.normal(vim.g.mapleader .. "bd")
+  assert(api.nvim_get_current_win() == source_win and api.nvim_get_current_buf() == source)
+  assert(not api.nvim_buf_is_valid(shared) and api.nvim_win_get_buf(right) == other)
+  assert(vim.bo[source].buflisted and not vim.bo[other].buflisted)
+  api.nvim_set_current_win(right)
+  assert(vim.bo[other].buflisted and not vim.bo[source].buflisted)
+  vim.cmd.tabclose()
+  if api.nvim_buf_is_valid(other) then api.nvim_buf_delete(other, {}) end
+end
 checkpoint("exercise sessions, pickers and debugger UI")
 local session = require("config.session")
 session.save_scopes()

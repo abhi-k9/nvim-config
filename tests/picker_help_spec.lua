@@ -455,6 +455,32 @@ describe("live picker help", function()
     assert.is_false(refreshed)
   end)
 
+  for _, shortcut in ipairs({ "fb", "fB" }) do
+    it("keeps the prompt and both tabs' own files after a shared close via " .. shortcut, function()
+      local first, second, shared = unpack(buffers)
+      local left = vim.api.nvim_get_current_tabpage()
+      vim.bo[second].buflisted = false
+      vim.api.nvim_set_current_buf(first)
+      vim.api.nvim_set_current_buf(shared)
+      vim.cmd.tabnew()
+      local other = vim.api.nvim_get_current_win()
+      vim.bo[second].buflisted = true
+      vim.api.nvim_set_current_buf(second)
+      vim.api.nvim_set_current_buf(shared)
+      vim.api.nvim_set_current_tabpage(left)
+      open(shortcut)
+      select_row(shared)
+      answers = { 1 }
+      mapping("i", "<C-d>").callback()
+      assert.equals(prompt, vim.api.nvim_get_current_buf())
+      assert.is_false(vim.api.nvim_buf_is_valid(shared))
+      assert.equals(first, vim.api.nvim_win_get_buf(current))
+      assert.equals(second, vim.api.nvim_win_get_buf(other))
+      assert.is_false(vim.bo[second].buflisted)
+      assert.is_true(vim.bo[first].buflisted)
+    end)
+  end
+
   it("shares buffer actions and hints with the all-tabs extension", function()
     local original_tab = vim.api.nvim_get_current_tabpage()
     vim.cmd("tabnew")

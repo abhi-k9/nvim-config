@@ -6,6 +6,14 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Keep buffer replacements in the right tab
+
+### Fixed
+
+- [Closing a shared buffer](docs/configuration/editing-ui-configuration.md#closing-a-file-shared-by-several-tabs)
+  now returns each split to a file or draft in its own tab. Closing the last
+  eligible file in several tabs gives each tab its own empty buffer.
+
 ## 2026-12-16 — Keep saved breakpoints separate after a buffer rename
 
 ### Fixed
