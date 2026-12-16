@@ -85,7 +85,7 @@
 <div class="card col-full">
   <div class="card-header"><h2>Start here</h2></div>
   <table><tr><td colspan="3" class="col-what" style="padding:8px 10px">
-    New to this setup? Read the <a href="../getting-started/visual-studio-migration.md" style="color:var(--blue)">Visual Studio migration and feature guide</a>, including its quick start, project/build setup and debugger recipes. The <a href="../getting-started/quick-start.md" style="color:var(--blue)">everyday workflow quick start</a> is the shorter route. Keep this page as the compact shortcut reference.
+    Use the <a href="../getting-started/quick-start.md" style="color:var(--blue)">quick start</a> for your first editing session. The <a href="../getting-started/visual-studio-migration.md" style="color:var(--blue)">Visual Studio migration guide</a> walks through project setup, builds and debugging. Keep this page open to look up shortcuts.
   </td></tr></table>
 </div>
 
@@ -94,17 +94,16 @@
   <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>How Vim is different from Visual Studio <span class="note">read this first</span></h2></div>
   <table>
     <tr><td colspan="3" class="col-what" style="padding:8px 10px">
-      <strong>Modal editing.</strong> VS is always typing. Vim has <em>modes</em>: NORMAL (default — keys are commands), INSERT (keys type text), VISUAL (selecting). You enter INSERT with
-      <kbd class="green">i</kbd>/<kbd class="green">a</kbd>/<kbd class="green">o</kbd> and leave it with <kbd class="green">&lt;Esc&gt;</kbd>. <strong>Most "shortcuts" below are pressed in NORMAL mode.</strong> If a binding doesn't work, hit <kbd class="green">&lt;Esc&gt;</kbd> first.
+      <strong>Modes.</strong> Most shortcuts below start in Normal mode, where keys run commands. Press <kbd class="green">i</kbd> to enter Insert mode and type, or <kbd class="green">v</kbd> to select text in Visual mode. Press <kbd class="green">&lt;Esc&gt;</kbd> to return to Normal mode.
     </td></tr>
     <tr><td colspan="3" class="col-what" style="padding:8px 10px">
-      <strong>Leader key.</strong> <kbd class="lavender">&lt;leader&gt;</kbd> is <kbd class="lavender">Space</kbd> in this config. So "<kbd class="lavender">&lt;leader&gt;ff</kbd>" means: press Space, then f, then f — three separate keystrokes, not chorded. Press <kbd class="lavender">Space</kbd> alone and wait — <strong>which-key</strong> pops up a menu of what's available, which is the fastest way to discover bindings.
+      <strong>Leader key.</strong> In this config <kbd class="lavender">&lt;leader&gt;</kbd> means <kbd class="lavender">Space</kbd>. To find a file with <kbd class="lavender">&lt;leader&gt;ff</kbd>, press Space, then f, then f. Pause after Space to see the available shortcuts in <strong>which-key</strong>.
     </td></tr>
     <tr><td colspan="3" class="col-what" style="padding:8px 10px">
-      <strong>Verbs and motions.</strong> Many editing commands are <em>verb + motion</em>: <kbd class="green">d</kbd> (delete) + <kbd class="blue">w</kbd> (word) = <kbd>dw</kbd> deletes a word. <kbd class="green">c</kbd> (change) + <kbd class="blue">i)</kbd> (inside parens) = <kbd>ci)</kbd> changes the contents of the nearest parens. There's no VS equivalent — once it clicks, it's the single biggest productivity gain.
+      <strong>Combine commands.</strong> Pair <kbd class="green">d</kbd> (delete) with <kbd class="blue">w</kbd> (next word) to delete up to the next word. Try <kbd>ci)</kbd> inside parentheses. It changes the text between them and puts you in Insert mode, keeping the parentheses.
     </td></tr>
     <tr><td colspan="3" class="col-what" style="padding:8px 10px">
-      <strong>No menu bar.</strong> Everything is keys, plus <kbd class="lavender">:</kbd> commands (e.g. <code>:w</code> to save). Discovery: <kbd class="lavender">&lt;leader&gt;fc</kbd> (command picker), <kbd class="lavender">&lt;leader&gt;fk</kbd> (keymap picker), <kbd class="lavender">&lt;leader&gt;fh</kbd> (help docs).
+      <strong>Commands and help.</strong> Type <code>:w</code> and press Enter to save. Use <kbd class="lavender">&lt;leader&gt;fc</kbd> to find commands, <kbd class="lavender">&lt;leader&gt;fk</kbd> for keyboard shortcuts and <kbd class="lavender">&lt;leader&gt;fh</kbd> for help topics.
     </td></tr>
   </table>
 </div>
@@ -377,7 +376,7 @@
     <tr>
       <td><kbd class="vs">F5</kbd></td>
       <td>Start / continue</td>
-      <td><kbd class="mauve">&lt;F5&gt;</kbd> or <kbd class="mauve">&lt;leader&gt;dc</kbd> <span class="note">picks from <code>.vscode/launch.json</code></span></td>
+      <td><kbd class="mauve">&lt;F5&gt;</kbd> or <kbd class="mauve">&lt;leader&gt;dc</kbd> <span class="note">Continue an active session or choose a launch for this filetype. Check the launch path in <code>:WorkspaceInfo</code>.</span></td>
     </tr>
     <tr>
       <td><kbd class="vs">Shift+F5</kbd></td>

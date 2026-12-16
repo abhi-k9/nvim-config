@@ -1,18 +1,15 @@
--- lua/plugins/scoper.lua
---
--- Setup options:
---   lsp.mode          – disabled/native/selected/filtered integration policy
---   lsp.clangd        – legacy opt-in to automatic filtered-cache refresh
---   lsp.query_drivers – explicit trusted compiler paths (no auto-trust globs)
---   default_excludes  – seed every new scope, including a fresh project's default scope
+-- Scoper owns project scopes and the clangd compilation database integration.
+-- Set scoper.lsp.mode in local settings to choose disabled, native, selected
+-- or filtered behavior. Keep trusted compiler paths in lsp.query_drivers.
+-- For the optional Neo-tree display, see config.scoper_explorer.
 
 return {
   {
     "abhi-k9/scoper-lua",
     main = "scoper",
     commit = "692d24e6bfc03ec92cab57ca43df8bd18e4361b5",
-    -- Loaded eagerly so :Scoper* commands are registered up front. The
-    -- heavy modules inside scoper itself are still lazy-required on demand.
+    -- Register :Scoper* commands at startup. Scoper defers heavier modules
+    -- until it needs them.
     lazy = false,
     opts = function()
       local settings = require("config.settings")
@@ -20,13 +17,15 @@ return {
       -- Use the headless Neovim worker unless the user opts into a companion.
       if opts.executable == nil then opts.executable = false end
       opts.lsp = opts.lsp or {}
-      -- Preserve the shipped automatic-filtering behavior. An explicit mode
-      -- or the legacy boolean wins; compiler execution trust is opt-in.
+      -- Enable automatic filtering by default. Honor an explicit mode or
+      -- legacy clangd flag. Compiler execution requires separate permission.
       if opts.lsp.mode == nil and opts.lsp.clangd == nil then opts.lsp.clangd = true end
       if opts.default_excludes == nil then
         opts.default_excludes = { "**/node_modules/**", "**/.git/**", "**/target/**" }
       end
       opts.project = opts.project or {}
+      -- Resolve the default root when Scoper asks for it. The editor's
+      -- project can change after this spec has loaded.
       if opts.project.root == nil then
         opts.project.root = function()
           return settings.project_root()

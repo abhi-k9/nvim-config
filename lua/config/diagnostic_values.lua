@@ -1,3 +1,6 @@
+-- Prepare debugger settings for :DiagnosticDump. Redaction matches key
+-- names and cannot identify credentials embedded in arbitrary text.
+-- Limit the work and output even for cyclic or shared Lua tables.
 local SECRET =
   { "token", "secret", "passw", "pwd", "auth", "credential", "api_?key", "cookie", "private" }
 

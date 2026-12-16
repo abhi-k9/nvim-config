@@ -1,12 +1,13 @@
--- Mason owns provisioning. Both installers check their final requirements
--- against each other before scheduling any work. Keep a single installer
--- for each package to avoid competing builds on a fresh installation.
+-- mason-lspconfig installs language servers from tools.servers.
+-- mason-tool-installer installs tools.packages, including formatters and
+-- debug adapters. config.tool_intent checks both lists for conflicts.
+-- config.tooling checks which tools this machine can install or run.
 return {
   {
     "mason-org/mason.nvim",
     cmd = "Mason",
-    -- Before Mason can install anything: on Windows, make sure `tar` is
-    -- Windows' own bsdtar (see util.windows_tar_shim for the failure).
+    -- On Windows, prefer the system bsdtar so extraction works with
+    -- drive-letter paths and Mason's archive flags.
     config = function(_, opts)
       require("config.util").windows_tar_shim()
       require("mason").setup(opts)
@@ -36,18 +37,16 @@ return {
     "mason-org/mason-lspconfig.nvim",
     -- FileType also covers scratch buffers that never read a file.
     event = { "BufReadPre", "BufNewFile", "FileType" },
-    -- Configure overrides and completion capabilities BEFORE setup() can
-    -- automatically enable installed servers. vim.lsp.enable() immediately
-    -- activates existing buffers, so configuring after it is too late for
-    -- the first client. Keep the dependency one-way to avoid a cycle.
+    -- vim.lsp.enable() can start a client for an open buffer immediately.
+    -- Load the LSP settings and completion capabilities before the bridge
+    -- enables servers. Keep this dependency one-way to avoid a cycle.
     dependencies = { "mason-org/mason.nvim", "neovim/nvim-lspconfig" },
     opts = {
       -- StyLua belongs to Conform. Enabling its server as well would
       -- bypass the formatter's per-file checks.
       automatic_enable = { exclude = { "stylua" } },
-      -- Selected servers are installed automatically when prerequisites
-      -- are available, then enabled when usable (config.tooling gates both).
-      -- Remove languages you do not need through tools.servers.
+      -- tools.servers controls automatic installation. To prevent activation
+      -- of an already installed server, set its lsp.servers entry to false.
       ensure_installed = require("config.tool_intent").option("servers", {
         "lua_ls", -- Lua
         "bashls", -- Bash
@@ -73,8 +72,7 @@ return {
   {
     "abhi-k9/mason-tool-installer.nvim",
     dependencies = { "mason-org/mason.nvim" },
-    -- Eager by design. Empty editor starts need the deferred VimEnter
-    -- check even when no formatter or debugger has been loaded.
+    -- Register the VimEnter check even when Neovim starts with no files.
     opts = {
       ensure_installed = require("config.tool_intent").option("packages", {
         "stylua", -- Lua
@@ -113,8 +111,8 @@ return {
         local package, pin = intent.package(entry)
         server_only[package] = nil
         entry[1], entry.version = package, pin
-        -- Mason owns refresh, aliases, locations and version decisions. Keep
-        -- intent (also used by health and offline checks) separate from readiness.
+        -- Keep this entry visible to health and offline checks even if
+        -- missing prerequisites prevent installation today.
         local check = entry.install_condition
         local ready = tools.install_supported
         if check then
@@ -128,8 +126,8 @@ return {
         if installer.supports_install_condition then
           entry.install_condition = ready
         else
-          -- Before :Lazy restore an older installer rejects unknown fields.
-          -- It must still enforce prerequisites, even for explicit updates.
+          -- Until :Lazy restore updates older installers, use their supported
+          -- condition hook to check prerequisites on explicit updates too.
           entry.install_condition = nil
           entry.condition = function()
             return intent.enabled(item) and ready(package)
@@ -139,10 +137,9 @@ return {
       end
       opts = vim.tbl_extend("force", opts, { ensure_installed = entries })
       if #entries == 0 or not tools.mason_download_ready() then opts.run_on_start = false end
-      -- Clean considers every unlisted global package disposable. Protect
-      -- the remaining server names even when their installation is disabled.
-      -- Only mason-lspconfig may install these. Use a callback so a checkout
-      -- awaiting its first :Lazy restore can still evaluate the condition.
+      -- The installer's clean command can remove unlisted packages. Keep
+      -- server packages on its list with a false condition, so only
+      -- mason-lspconfig installs them. Older installer versions expect a function.
       for name in pairs(server_only) do
         table.insert(opts.ensure_installed, {
           name,

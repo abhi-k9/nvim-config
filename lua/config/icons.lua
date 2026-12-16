@@ -1,18 +1,9 @@
--- lua/config/icons.lua
+-- Share diagnostic symbols across signs, the status line and the buffer
+-- line. Keep trailing spaces when callers append text or counts directly.
 --
--- Shared icon glyphs. The diagnostic set is used by vim.diagnostic sign
--- text (plugins/lsp.lua), lualine's diagnostics symbols and bufferline's
--- diagnostics_indicator (both in plugins/ui.lua); keeping it in one place
--- keeps the gutter, statusline and tabline in agreement. Edit here; every
--- consumer follows.
---
--- Nerd Font glyphs are private-use code points, which some editors and
--- archive tools silently drop. Write them only as \u{XXXX} escapes, never
--- as literal characters, and only from Nerd Fonts v3 (the old Material
--- Design range U+F500-U+FD46 is retired; it now lives at U+F0001 and up).
---
--- Values keep their trailing space where the consumer concatenates a
--- count or message directly after the glyph.
+-- Use Nerd Fonts v3 code points written as \u{XXXX}. Some editors and
+-- archive tools drop literal private-use glyphs. Supply an ASCII fallback
+-- for users who disable icons.
 
 local M = { enabled = require("config.settings").get("ui.icons", true) ~= false }
 

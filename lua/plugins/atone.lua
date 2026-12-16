@@ -1,34 +1,11 @@
--- lua/plugins/atone.lua
---
--- atone.nvim — modern undo-tree visualizer.
---
--- Pressing <leader>u opens a side pane showing the buffer's retained undo
--- *tree* (not just the linear history). Each node is a buffer state;
--- arrow / j / k walk between nodes, <CR> reverts the buffer to the node
--- under the cursor. A live diff pane shows what each node changed, with
--- treesitter-powered syntax highlighting and word-level inline diff.
---
--- With `undofile = true` the tree includes earlier sessions' edits.
---
--- Neovim ships a plain tree view (`:packadd nvim.undotree`, then
--- :Undotree). Atone adds the diff pane and node marks.
---
--- Default in-tree keymaps (set by the plugin once :Atone runs; see the
--- plugin README for the full table):
---   j / k         move between nodes
---   <CR>          revert buffer to the node under cursor
---   u / <C-r>     undo / redo one step in the attached buffer
---   gd            toggle a centred floating diff window
---   m / x         set / delete a node mark
---   '             jump to mark slot
---   s             open mark picker (fuzzy find)
---   q / <C-c>     close all atone panes
+-- <leader>u opens the current buffer's undo history, including branches
+-- from earlier edits. Persistent undo can bring back entries across sessions.
+-- Browse with j/k, preview with gd and press Enter to apply a state.
+-- The plugin lists the remaining actions in its own help panel.
 
 return {
   {
     "XXiaoA/atone.nvim",
-    -- Lazy-load until first :Atone command or the <leader>u keymap.
-    -- Plugin setup is deferred until the first command/key invocation.
     cmd = "Atone",
     keys = {
       { "<leader>u", "<cmd>Atone toggle<cr>", desc = "Undo tree (atone)" },
@@ -36,8 +13,7 @@ return {
     ---@module "atone"
     ---@type AtoneConfig
     opts = {
-      -- Use the native help page in both tree and diff panes; keep its
-      -- existing ? / g? bindings. No separate help renderer is needed.
+      -- Add F1 alongside Atone's own help bindings in both panes.
       keymaps = {
         tree = { help = { "?", "g?", "<F1>" } },
         auto_diff = { help = { "?", "g?", "<F1>" } },
@@ -46,8 +22,8 @@ return {
     },
     config = function(_, opts)
       require("atone").setup(opts)
-      -- Atone creates its scratch buffers before mapping the tree, side
-      -- diff and help. Wait for display so those panes have first refusal.
+      -- Atone sets up its own shortcuts after creating the scratch buffers.
+      -- Wait until the centered preview is visible and claim q only if free.
       vim.api.nvim_create_autocmd("BufWinEnter", {
         group = require("config.util").augroup("atone_preview"),
         callback = function(ev)

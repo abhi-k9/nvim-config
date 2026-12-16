@@ -1,27 +1,29 @@
 # Offline install: plugins, Mason tools and parsers without internet
 
-A first start with the shipped selections can download about 50 plugins, 22
-Mason packages and 29 treesitter parsers when prerequisites are available. Custom
-tool lists change those requirements. On a machine without internet access, install an
-**offline seed** instead: one archive with all of them, built on a machine
-where the config already works. `scripts/offline-seed.py` builds, checks and
-installs it. It needs only Python 3.8+ (standard library) and runs the same
-from fish, bash, zsh, PowerShell or cmd.
+An **offline seed** is an archive of installed plugins, Mason tools and
+Tree-sitter parsers. The config travels separately. Use the same
+`lazy-lock.json` on both machines so the installed plugins match the config.
 
-Below, `python3` stands for your Python: on Windows that's usually `py -3`
-or `python`.
+1. On a connected machine, [build the seed](#1-build-the-seed-on-a-machine-with-internet)
+   from a working installation.
+2. Transfer the config zip, the seed and its checksum to the offline machine.
+3. [Install the seed](#2-install-on-the-offline-machine) before starting
+   Neovim with the new config.
+
+The [seed installer](../../scripts/offline-seed.py) uses the Python 3.8+
+standard library. On Windows, replace `python3` in the examples with
+`py -3` or `python` as appropriate.
 
 ## What the offline machine needs
 
-- Neovim 0.13 or newer, ideally the version the seed was built with (the
-  manifest records it).
+- Neovim 0.13.0 or newer, ideally the version recorded in the seed manifest.
 - The config zip **and** a seed built for the **same OS and CPU**. Mason's
   tools and the compiled parsers and plugin binaries (blink.cmp's matcher,
   telescope-fzf-native) are native code. A Windows seed doesn't work on
   Linux or macOS, and an x64 seed doesn't work on arm64.
-  Matching OS/CPU is necessary, but not sufficient: native artifacts may also
-  depend on compatible system libraries, C runtimes and Linux libc versions.
-  The platform check records OS/CPU, not every ABI or shared-library dependency.
+  The platform check compares the OS and CPU. Native tools can also depend
+  on specific system libraries, C runtimes and Linux libc versions. Verify
+  the tools on the destination machine.
 - Python 3.8+ to run the installer. Mason's PyPI tools (`debugpy`,
   `clang-format`) run in their own virtual environments and need the
   **same major.minor Python** as the build machine (the installer says
@@ -29,33 +31,34 @@ or `python`.
 - `node` on PATH if using the selected Node-based tools: pyright, ts_ls, bashls,
   jsonls, yamlls, html, cssls, prettierd and the Bash debug adapter. Other language
   workflows still need their runtimes/toolchains (for example Rust's cargo/rustc).
-- **Not** needed: git, curl, tar, the tree-sitter CLI, a C compiler. They're
-  only used to download or build, which the seed has already done.
+
+The installer can unpack a finished seed without Git, curl, tar, the
+tree-sitter CLI or a C compiler. Features such as Git review still need
+their usual tools.
 
 ## 1. Build the seed (on a machine with internet)
 
-1. Install the config as usual using the [first-time setup checklist](../getting-started/setup-reference.md#first-time-setup-checklist) and let
-   the first start finish: plugins, Mason tools and parsers. The `gitcommit`
-   parser takes a few minutes to compile; don't quit Neovim before it's done.
-2. Check that nothing is still pending. Run this from the config folder
-   (`~/.config/nvim`, or `%LOCALAPPDATA%\nvim` on Windows):
+1. Follow the [first-time setup checklist](../getting-started/setup-reference.md#first-time-setup-checklist).
+   Wait for plugins, Mason tools and parsers to finish installing before
+   quitting Neovim. Compiling the `gitcommit` parser can take several minutes.
+2. Check for missing tools from the config folder, usually
+   `~/.config/nvim` or `%LOCALAPPDATA%\nvim` on Windows.
 
    ```sh
    python3 scripts/offline-seed.py check
    ```
 
-   It prints `complete: …` (exit 0), or one `missing plugin|mason|parser
-   <name>` line per gap (exit 1). Fix the gaps online (`:Lazy install`,
-   `:MasonToolsInstall`, `:TSInstall <lang>`) and check again. Exit 2 means
-   the check itself couldn't run: `nvim` isn't on PATH, Neovim errored or
-   didn't finish within 5 minutes, or it wrote no report. That never counts
-   as complete.
+   | Exit code | Next step |
+   | --- | --- |
+   | 0 | The check reports `complete`. Build the seed. |
+   | 1 | Read each `missing` line. Use `:Lazy install`, `:MasonToolsInstall` or `:TSInstall <lang>` to fill the gaps, then check again. |
+   | 2 | The check failed. Verify that `nvim` is on PATH, runs without errors and produces a report within five minutes. |
 
    The check reads server aliases from the local Mason registry and uses
    built-in names for the default servers. It does not start the LSP bridge
    to discover package names. Refresh stale metadata with `:MasonUpdate`
    on the build machine before checking a custom server.
-3. Build:
+3. Build the archive in a transfer directory.
 
    ```sh
    python3 scripts/offline-seed.py build --out-dir ~/transfer
@@ -101,9 +104,11 @@ machine and pass it with `--sha256` on the offline one.
 
 ## 2. Install (on the offline machine)
 
-1. Extract the config zip ([install-update-uninstall.md](install-update-uninstall.md),
-   Install, step 3).
-2. In the Neovim profile you want to seed, run `:echo stdpath('config')`.
+1. [Verify and extract the config zip](install-update-uninstall.md#install-from-a-zip).
+   Stop after the extraction step.
+2. In the shell for the intended profile, run
+   `nvim --headless -u NONE -i NONE -c "echo stdpath('config')" -c qa`.
+   This prints the config directory without starting the plugin manager.
    Change to that exact directory in your shell. Its copy of the installer
    selects the matching data folder, including for a side-by-side profile
    such as `nvim-new`. Substitute your seed's path in the command below.
@@ -143,11 +148,9 @@ machine and pass it with `--sha256` on the offline one.
       `offline-seed-backup-<date>-*/` in the data folder. This includes a
       link named `lazy`, so nothing is ever written through it. If a move
       fails (often because a running Neovim holds a file), it attempts to undo
-      earlier moves. Without `--force`, a destination that appears during
-      extraction is also refused. A failed rollback reports `rollback incomplete`
-      and the backup location, rather than claiming the original layout was
-      restored; inspect the reported
-      paths and backup before retrying rather than assuming recovery succeeded.
+      earlier moves. Without `--force`, the installer also refuses a destination
+      that appears during extraction. If it reports `rollback incomplete`,
+      inspect the listed paths and backup directory before retrying.
    6. Re-points Mason's Python venvs at this machine's Python. On POSIX it also
       rebases recognized console-script launchers to the installed venv,
       including paths with spaces. On Windows it rebases recognized unsigned

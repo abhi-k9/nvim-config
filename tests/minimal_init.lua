@@ -1,12 +1,6 @@
--- tests/minimal_init.lua
---
--- Headless init used by the config smoke test.
---
--- We DO load the real config (init.lua) — the whole point of the smoke
--- test is to assert that loading the real config doesn't error. Lazy also
--- supplies the same Plenary checkout to plugins and the test runner.
-
--- The runner copied the current checkout into a disposable config directory.
+-- tests/run.lua starts each test editor with a temporary config directory.
+-- Load the actual init.lua from that copy so the tests exercise the shipped
+-- mappings and plugins. Lazy also provides the Plenary test runner.
 local config = vim.fn.stdpath("config")
 assert(config == vim.env.NVIM_TEST_CONFIG, "use tests/run.lua")
 vim.opt.rtp:prepend(config)
@@ -17,34 +11,19 @@ vim.g.config_local_file = false
 -- every child would race over the same grammar checkout on a fresh CI runner.
 vim.g.treesitter_auto_install = false
 
--- Record the global keymaps registered DURING config load, so config_spec can
--- detect genuine duplicate <leader> maps. This cannot be read from the live
--- keymap table afterwards: Neovim keys it on (mode, lhs) and keeps only the
--- last rhs, so a second mapping of the same leader key silently overwrites the
--- first and the collision vanishes before any test could see it. We must
--- observe the registrations themselves.
+-- A second mapping for the same key and mode replaces the first. Record
+-- each registration during startup so config_spec.lua can see collisions
+-- that disappear from the final keymap table.
 --
--- Hook ONLY vim.api.nvim_set_keymap — the single low-level chokepoint. The
--- high-level vim.keymap.set (which the config's map()/k() helpers, lazy and
--- which-key all use) is implemented ON TOP of nvim_set_keymap, so hooking both
--- layers records every mapping twice and reports phantom duplicates. Global
--- maps funnel through nvim_set_keymap; buffer-local maps use
--- nvim_buf_set_keymap and are intentionally not captured (we only care about
--- global leader maps).
---
--- Capture only the SYNCHRONOUS load: install right before dofile, restore right
--- after. That window holds the config's own global maps. It deliberately
--- excludes everything deferred onto the event loop (lazy creating keys-spec
--- stubs and later swapping them for the real keymap when a plugin loads,
--- LspAttach buffer maps) — that is where benign re-registration lives, and
--- counting it would cause false positives.
+-- Intercept only nvim_set_keymap. vim.keymap.set calls it for global
+-- mappings, so wrapping both functions would count each mapping twice.
+-- Buffer-local bindings and callbacks scheduled after startup have separate
+-- lifetimes and need their own tests.
 _G.__config_keymap_registrations = {}
 do
   local log = _G.__config_keymap_registrations
-  -- lazy.nvim registers a `keys` entry twice by design (a stub, then the
-  -- real map once the plugin loads). Those are tagged so the raw log check
-  -- can skip them; duplicates BETWEEN lazy specs are checked separately
-  -- from lazy's own spec table (config_spec.lua).
+  -- Lazy replaces a placeholder mapping when a plugin loads. Tag those
+  -- registrations so the spec can check Lazy's declarations separately.
   local from_lazy = false
   local function record(mode, lhs)
     from_lazy = false
@@ -73,13 +52,8 @@ do
   end
 end
 
--- Now load the real config. If anything inside throws, the spec that
--- requires this init will fail with a useful traceback.
--- The runner starts Neovim with --noplugin (so the user's own packages
--- can't leak in), but lazy.nvim's setup() returns immediately when
--- 'loadplugins' is off, which would leave the suite with ZERO plugin
--- specs. Re-enable it just for lazy; everything lazy loads is sourced by
--- lazy itself.
+-- The runner uses --noplugin to isolate the editor from user packages.
+-- Enable plugin loading now because Lazy skips setup when this flag is off.
 vim.go.loadplugins = true
 dofile(config .. "/init.lua")
 require("lazy").load({ plugins = { "plenary.nvim" } })
@@ -89,6 +63,5 @@ require("lazy").load({ plugins = { "plenary.nvim" } })
 local installer = package.loaded["mason-tool-installer"]
 if installer then installer.setup({ run_on_start = false }) end
 
--- Stop recording: from here on it's asynchronous plugin loading, not a
--- config-declared mapping.
+-- Stop recording before the event loop runs deferred plugin callbacks.
 _G.__config_keymap_restore()

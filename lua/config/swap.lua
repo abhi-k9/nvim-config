@@ -1,16 +1,16 @@
--- Read-only swap discovery. Never prompt, register handlers, or unlink files
--- here. Commands must check file identity and ownership again after prompting.
+-- Read swap headers for recovery, :SwapClean and :DiagnosticDump.
+-- Keep discovery read-only. config.swap_commands handles confirmation
+-- and rechecks files before removal.
 local Util = require("config.util")
 local M = {}
 
--- A confirmation can stay open while another editor creates, replaces or
--- updates a swap. Compare both identity and contents' metadata afterward;
--- checking only the inode misses an in-place update of recovery data.
+-- An editor can rewrite a swap in place while a confirmation is open.
+-- Compare both identity and metadata to detect this case.
 M.same_swap_file = Util.same_file_version
 
--- Neovim stores at most 39 hostname bytes in the swap header and compares
--- them case-insensitively. A PID is meaningful only on that same host;
--- a shared state directory may contain a swap from a running remote editor.
+-- Neovim records up to 39 hostname bytes in a swap header and compares
+-- them case-insensitively. Only check a PID on the matching host. A shared
+-- directory can contain swaps from editors running on another machine.
 function M.local_swap_host(info)
   return type(info.host) == "string"
     and info.host ~= ""
@@ -29,11 +29,8 @@ function M.live_owner(info)
   local _, _, code = vim.uv.kill(pid, 0)
   return code ~= "ESRCH" and pid or nil
 end
--- Decode the stored 'directory' option like Neovim's copy_option_part().
--- Only a backslash immediately before a comma is removed; other
--- backslashes (including Windows/UNC separators) are literal. Even two
--- backslashes before a comma still quote that comma, retaining one slash.
--- :set's own escaping has already happened before we read vim.o.directory.
+-- Resolve each configured swap directory once. Util.option_paths handles
+-- escaped commas while preserving Windows path separators.
 local function swap_dirs(file)
   local dirs, seen = {}, {}
   for _, dir in ipairs(Util.option_paths(vim.o.directory)) do
@@ -51,8 +48,8 @@ local function swap_dirs(file)
     end
     if dir then dir = Util.literal_path(dir, true) end
     if dir then
-      -- Keep the existing share spelling in inventory output. Unlike a
-      -- drive root, a UNC share is still absolute without a final slash.
+      -- A UNC share is absolute even without its trailing slash. Keep
+      -- the inventory's existing spelling and preserve drive roots.
       if
         vim.fn.has("win32") == 1
         and dir:match("^//[^/]+/[^/]+/$")
@@ -95,7 +92,7 @@ end
 -- Both recovery lookup and inventory must recognize the same filenames.
 -- The caller decides how to handle unreadable headers and relative dirs.
 local function each_swap(dirs, visit)
-  -- A missing or unreadable dir is skipped: there is nothing to list.
+  -- A missing or unreadable directory must not stop the rest of the scan.
   for _, dir in ipairs(dirs) do
     local prefix = dir:gsub("/$", "") .. "/"
     local handle = vim.uv.fs_scandir(dir)
@@ -112,7 +109,7 @@ local function each_swap(dirs, visit)
   end
 end
 
--- Every swap in the 'directory' dirs whose recorded fname is this path.
+-- Match the source path recorded in each readable swap header.
 function M.swaps_for(path)
   local want, found = norm(path), {}
   if not want then return found end
@@ -122,12 +119,10 @@ function M.swaps_for(path)
   return found
 end
 
--- Every swap in the scannable 'directory' dirs, classified:
---   { swap, fname, pid, kind, error }, kind one of
---   own · live (another running local Nvim) · remote (unknown host owner)
---   · empty (unreadable, 0 bytes, over a
---   minute old) · unreadable · dirty (unsaved changes) · clean.
--- Returns the list and the dirs scanned. Also used by :DiagnosticDump.
+-- Return the swap records and the directories searched. Check ownership
+-- before treating a file as clean or dirty. A remote or unknown host means
+-- we cannot establish whether its editor is still running. For unreadable
+-- headers, only a zero-byte file over a minute old qualifies as empty.
 function M.inventory()
   local dirs = swap_dirs()
   local mypid, now, list = vim.fn.getpid(), os.time(), {}

@@ -1,26 +1,18 @@
-# .clang-format — project formatting style (modern C++).
+# Copy to the project root as .clang-format. To extend the project style
+# in a subdirectory, put BasedOnStyle: InheritParentConfig in its own file.
 #
-# PLACEMENT: project root (e.g. <project-root>/.clang-format), NOT your
-# Neovim config. clang-format finds it by walking up from the file being
-# formatted. A subdirectory may carry its own .clang-format; use
-# `BasedOnStyle: InheritParentConfig` there to extend rather than replace.
+# <leader>cf asks Conform to format the file. Use :ConformInfo to see
+# which executable it found. <leader>lf requests formatting via the
+# language server. clang-format and clangd both read this file.
 #
-# HOW IT APPLIES IN THIS SETUP: <leader>cf (conform.nvim) runs the
-# clang-format binary Mason installs; <leader>lf asks clangd, which uses
-# clang-format's library. Both read this file, as does clang-format run
-# directly. It mainly changes layout, but this style also inserts braces,
-# updates namespace comments and sorts/deduplicates includes. Review those
-# changes: clang-format has no full semantic model. It doesn't provide a
-# general `=`-to-`{}` initialization rewrite; see clang-tidy for refactorings.
+# Review the diff after formatting. These rules can add braces, update
+# namespace comments and reorder or deduplicate includes.
 #
-# DESIGN: start from a predefined base and override only deliberate
-# choices, so the file stays short and upgrades cleanly between
-# clang-format versions (new options inherit sane base defaults instead of
-# being frozen here). Regenerate a fully-expanded reference any time with:
-#     clang-format -style=llvm -dump-config > full-reference.clang-format
+# To inspect the complete style after applying these overrides, run
+# clang-format --style=file --dump-config from this file's directory.
 #
-# VERSION: needs clang-format 15 or newer (InsertBraces). A few keys keep
-# their original spelling, which newer releases still accept:
+# InsertBraces requires clang-format 15 or newer. Newer versions still
+# accept several older option names used here, including
 # AlignTrailingComments / AlignConsecutive* as booleans, BinPackArguments /
 # BinPackParameters, AlwaysBreakTemplateDeclarations and
 # KeepEmptyLinesAtTheStartOfBlocks. `--dump-config` prints the current names

@@ -1,18 +1,11 @@
--- lua/config/autocmds/glue.lua
---
--- Restore missing filetypes after loading a session.
+-- A session normally restores filetypes through the localoptions setting.
+-- Retry detection only for loaded files that still lack a filetype.
 
 local augroup = require("config.util").augroup
 
--- ---------------------------------------------------------------------------
--- Re-run filetype detection on session-restored buffers. Restored buffers
--- normally get `filetype` back through sessionoptions' `localoptions`;
--- this native SessionLoadPost handler (not a User event) is the fallback
--- for any buffer still without one. (The treesitter re-attach for
--- restored buffers lives with its FileType handler in plugins/treesitter.lua.)
--- :doautoall emits SessionLoadPost for every loaded buffer. Queue a single
--- pass over the final layout, even when a second restore arrives first.
--- ---------------------------------------------------------------------------
+-- :doautoall can fire SessionLoadPost once per buffer. Schedule a single
+-- pass over the final layout. The FileType handlers in plugins/treesitter.lua
+-- take care of highlighting when detection succeeds.
 local rescue_pending = false
 vim.api.nvim_create_autocmd("SessionLoadPost", {
   group = augroup("filetype_session_restore"),

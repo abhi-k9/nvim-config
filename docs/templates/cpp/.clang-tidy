@@ -1,15 +1,11 @@
-# .clang-tidy — minimal, ready to copy to your project ROOT (not your Neovim
-# config). clang-tidy / clangd discover it by walking up from the edited file.
-# Your clangd runs with --clang-tidy, so these surface as live diagnostics.
-# The fully-annotated companion (every line explained, when to drop each check)
-# is clang-tidy.example next to this file — settings here are identical to it,
-# and clangd.example's Diagnostics.ClangTidy block carries the same checks and
-# options (scripts/check-docs.sh enforces both).
-
-# Enable the high-signal modern-C++/bug families, then subtract the noisy or
-# self-contradictory checks. `-*` clears the default selection; family
-# globs can still gain checks when LLVM is updated. Remove a `-check` line
-# to get that warning back.
+# Copy to the project root as .clang-tidy. The standalone tool and clangd
+# can share this policy. Scoper's default clangd arguments include
+# --clang-tidy. The supported checks depend on the installed LLVM version.
+#
+# The first pattern clears the default checks. Enable families, then remove
+# individual checks with a minus sign. Delete an exclusion to turn that
+# warning back on. Keep this selection in sync with clang-tidy.example
+# and the Diagnostics.ClangTidy block of clangd.example.
 Checks: >
   -*,
   bugprone-*,

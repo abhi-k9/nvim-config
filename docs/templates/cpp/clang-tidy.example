@@ -1,29 +1,15 @@
-# clang-tidy.example — the ANNOTATED REFERENCE for clang-tidy.
+# Annotated version of .clang-tidy. Copy the shorter dotfile into the
+# project root and use this file to decide which checks to keep.
+# Add InheritParentConfig: true in a subdirectory's .clang-tidy to extend
+# the parent policy.
 #
-# This is the fully-explained companion to the minimal `.clang-tidy` dotfile
-# shipped alongside it (same relationship as clangd.example -> .clangd and
-# clang-format.example -> .clang-format). The two carry the SAME settings; the
-# dotfile is what you copy into a project, this file explains every line so you
-# know what to keep or drop. Change both together: scripts/check-docs.sh fails
-# when their settings differ.
+# Scoper's default clangd arguments include --clang-tidy. Supported checks
+# can produce diagnostics and suggested fixes as you edit. Some settings
+# below apply only to the standalone command. For the same selection in CI
+# and locally, use the same LLVM version.
 #
-# PLACEMENT: project root (e.g. <project-root>/.clang-tidy), NOT your
-# Neovim config. clang-tidy / clangd discover it by walking up from the
-# edited file. A subdirectory may contain its own .clang-tidy to override
-# or extend this one (use `InheritParentConfig: true` there to merge
-# rather than replace).
-#
-# HOW IT APPLIES IN THIS SETUP: your clangd runs with `--clang-tidy`, so
-# these checks surface as live diagnostics (and fix-its via code actions)
-# while you edit — no separate `clang-tidy` invocation needed. A few
-# options below only affect the standalone `clang-tidy` CLI and are
-# ignored by clangd; those are called out inline.
-#
-# TUNING PHILOSOPHY: enable the high-signal modern-C++ and bug-catching
-# families, then subtract the checks that are noisy, opinionated, or
-# actively conflict with each other (clang-tidy ships several mutually
-# contradictory checks). Start here and remove a `-check` line if you
-# decide you want that warning back.
+# If you change the shipped defaults, update .clang-tidy and the matching
+# block in clangd.example, then run make check-docs.
 
 # ---------------------------------------------------------------------------
 # Checks. Leading `-*` clears clang-tidy's default selection. Globs enable

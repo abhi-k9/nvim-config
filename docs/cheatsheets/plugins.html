@@ -73,7 +73,7 @@
 <body>
 <header>
   <h1>My Neovim Config — Plugins</h1>
-  <span class="meta">Each plugin's commands, behaviors &amp; config file</span>
+  <span class="meta">Press Space for &lt;leader&gt; · Use <code>:ConfigHelp</code> for guides and <code>:checkhealth config</code> for setup problems.</span>
 </header>
 <div class="grid">
 
@@ -82,10 +82,10 @@
   <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>lazy.nvim <span class="note">plugin manager</span></h2></div>
   <table>
     <tr><td><code>:Lazy</code></td><td>Open dashboard</td></tr>
-    <tr><td><code>:Lazy sync</code></td><td>Install + update + clean</td></tr>
-    <tr><td><code>:Lazy update</code></td><td>Update all</td></tr>
-    <tr><td><code>:Lazy clean</code></td><td>Remove unused plugin dirs</td></tr>
-    <tr><td><code>:Lazy restore</code></td><td>Restore from lockfile</td></tr>
+    <tr><td><code>:Lazy sync</code></td><td>Install missing plugins, update versions and remove unused checkouts</td></tr>
+    <tr><td><code>:Lazy update</code></td><td>Update plugins within their version constraints and write the lockfile</td></tr>
+    <tr><td><code>:Lazy clean</code></td><td>Remove unused plugin directories. Back up local edits first.</td></tr>
+    <tr><td><code>:Lazy restore</code></td><td>Install the revisions in the current lockfile. Use this after pulling a config update.</td></tr>
     <tr><td><code>:Lazy profile</code></td><td>Startup time breakdown</td></tr>
     <tr><td><code>:Lazy health</code></td><td>Health checks</td></tr>
     <tr><td><kbd class="lavender">&lt;leader&gt;L</kbd></td><td>Dashboard</td></tr>
@@ -143,10 +143,10 @@
     <tr><td colspan="2" class="note">lua_ls · bashls · clangd · pyright · ruff · ts_ls · rust_analyzer ·<br>
       jsonls · yamlls · html · cssls · marksman · taplo<br>
       <span style="opacity:0.75">For Go, install the Go toolchain and add <code>gopls</code> through the server policy in <code>local.lua</code>; see the tooling guide.</span></td></tr>
-    <tr><td colspan="2" class="note"><b>Python runs two servers:</b> <b>pyright</b> for types + completion + hover,
-      <b>ruff</b> for lint diagnostics + import sorting. pyright's import organizer is off (ruff owns it) and
-      ruff's hover is silenced (pyright's wins), so they don't double up. The one <code>ruff</code> binary
-      also backs conform's <code>ruff_format</code> / <code>ruff_organize_imports</code>.</td></tr>
+    <tr><td colspan="2" class="note">With both default Python servers enabled, <b>Pyright</b> handles types, completion and hover.
+      <b>Ruff</b> reports lint issues and organizes imports. Changing the selected servers can change which one handles hover and imports.
+      See the <a href="../configuration/tooling-configuration.md">Python settings</a> for overrides.
+      Conform also uses Ruff for formatting and organizing imports.</td></tr>
     <tr class="divider"><td colspan="2">Features auto-enabled</td></tr>
     <tr><td colspan="2" class="note">Inlay hints (toggle <kbd class="teal">&lt;leader&gt;lh</kbd>) ·
       Linked tag editing — HTML/XML/JSX closing tags follow the opening tag (toggle <kbd class="teal">&lt;leader&gt;lt</kbd>) ·
@@ -300,24 +300,23 @@
       See <a href="../configuration/debug-terminal-configuration.md">the debugger guide</a>.</td></tr>
     <tr class="divider"><td colspan="2">Workflow</td></tr>
     <tr><td colspan="2" class="note">1. Place breakpoints (<kbd class="mauve">&lt;leader&gt;db</kbd>).<br>
-      2. <kbd class="mauve">&lt;leader&gt;dc</kbd> to start — UI opens automatically.<br>
+      2. <kbd class="mauve">&lt;leader&gt;dc</kbd> to choose a launch or continue. Panels open by default on a successful start.<br>
       3. <kbd class="mauve">&lt;leader&gt;de</kbd> on an expression to evaluate it.<br>
-      4. <kbd class="mauve">&lt;leader&gt;dt</kbd> to terminate — UI closes.</td></tr>
+      4. <kbd class="mauve">&lt;leader&gt;dt</kbd> to terminate. Panels close by default after the last session ends.</td></tr>
     <tr class="divider"><td colspan="2">Sign symbols</td></tr>
     <tr><td>● red</td><td>Breakpoint</td></tr>
     <tr><td>◆ red</td><td>Conditional / hit-count breakpoint</td></tr>
     <tr><td>◆ blue</td><td>Log point</td></tr>
     <tr><td>▶ yellow</td><td>Currently stopped line</td></tr>
     <tr class="divider"><td colspan="2">launch.json (per-project)</td></tr>
-    <tr><td colspan="2" class="note">Drop a <code>.vscode/launch.json</code> in the project root —
-      nvim-dap reads it when selecting a new launch configuration. Continuing an existing session does not reload it.
-      <kbd class="mauve">&lt;leader&gt;dL</kbd> validates the file and previews its configs
-      without launching anything (same as <code>:DapLoadLaunchJSON</code>). <code>${workspaceFolder}</code> uses the resolved debug root;
-      the default inherits nvim-dap's current-directory discovery, while <code>debug.root</code> can override it.
-      See <code>docs/templates/dap/launch.json.example</code> for a template.</td></tr>
-    <tr><td><code>:DapLaunch</code> / <code>:DapLaunchInfo</code></td><td>Choose with program/cwd/adapter command status / inspect full read-only details. Computed fields stay unevaluated until launch. q / Esc closes the details.</td></tr>
-    <tr><td><code>:DapEditLaunch</code></td><td>Open configured launch file in a split without creating/writing it; disabled launch-file policy is respected.</td></tr>
-    <tr class="divider"><td colspan="2">QOL (Visual-Studio-like)</td></tr>
+    <tr><td colspan="2" class="note">Use <code>:WorkspaceInfo</code> to find the debug root. The default launch file is
+      <code>.vscode/launch.json</code> under that root. See the <a href="../templates/dap/launch.json.example">launch template</a>.
+      Press <kbd class="mauve">&lt;leader&gt;dL</kbd> or run <code>:DapLoadLaunchJSON</code> to parse and preview the file.
+      Choose a fresh launch to use saved changes. Continue resumes the current session.</td></tr>
+    <tr><td><code>:DapLaunch</code></td><td>Choose a launch and check the program, working directory and adapter command.</td></tr>
+    <tr><td><code>:DapLaunchInfo</code></td><td>Read full details without starting the program. Press q or Esc to close.</td></tr>
+    <tr><td><code>:DapEditLaunch</code></td><td>Open the configured file in a split. Save when ready.</td></tr>
+    <tr class="divider"><td colspan="2">Debugger controls</td></tr>
     <tr><td>inline values</td><td>nvim-dap-virtual-text paints each variable's value at end-of-line while stopped (VS inline values)</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dp</kbd> / <kbd class="mauve">&lt;leader&gt;dT</kbd></td><td>Pause without the thread picker / toggle the picker back for non-stop adapters</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dE</kbd></td><td>Exception breakpoints — break on thrown/caught (VS Exception Settings)</td></tr>
@@ -593,10 +592,9 @@
       search saved text with ripgrep, including examples in strings. If Trouble is disabled, <kbd>&lt;leader&gt;xt</kbd> uses quickfix.
       Use <code>:TodoLocList current_buffer_only=true</code> for unsaved edits in the current window.</td></tr>
     <tr class="divider"><td colspan="2">mini.surround</td></tr>
-    <tr><td colspan="2" class="note">Verbs <code>gza / gzd / gzr / gzf / gzF / gzh / gzn</code>. Order
-      is action → object → char. Lives on the <code>gz</code> prefix (not mini's default
-      <code>s</code>): flash.nvim owns <code>s</code> for jumps, and sharing the prefix made
-      every flash jump wait <code>timeoutlen</code> for disambiguation.</td></tr>
+    <tr><td colspan="2" class="note">Use <code>gza</code> to add a surrounding pair, <code>gzd</code> to delete one and
+      <code>gzr</code> to replace one. For example, <code>gzaiw)</code> wraps the current word in parentheses.
+      Other actions use <code>gzf / gzF / gzh / gzn</code>. The <code>gz</code> prefix leaves <code>s</code> free for Flash jumps.</td></tr>
     <tr class="divider"><td colspan="2">mini.align</td></tr>
     <tr><td colspan="2" class="note">Visual-select lines, then <kbd class="yellow">ga</kbd>
       + delimiter char (e.g. <code>=</code>) to column-align. <kbd class="yellow">gA</kbd>
@@ -642,7 +640,10 @@
     <tr><td><kbd class="rosewater">&lt;C-s&gt;</kbd></td><td>Quick-jump — labelled jump + open/toggle</td></tr>
     <tr><td><kbd class="rosewater">&lt;Tab&gt;</kbd> <kbd class="rosewater">&lt;C-;&gt;</kbd></td><td>Multi-select toggle / clear selection</td></tr>
     <tr><td><kbd class="rosewater">Y</kbd> <kbd class="rosewater">&lt;C-S-c&gt;</kbd></td><td>Copy node's absolute path to system clipboard (text)</td></tr>
-    <tr><td colspan="2" class="note">quick_jump / select / clear_selection exist only on neo-tree's <code>main</code> branch (this config tracks it — run <code>:Lazy sync</code> after a branch change). <kbd>y</kbd>/<kbd>x</kbd>/<kbd>p</kbd> use neo-tree's internal FILE clipboard, not the system one — use <kbd>Y</kbd> to copy a path as text. <kbd>&lt;C-S-c&gt;</kbd> is usually grabbed by the terminal; <kbd>Y</kbd> is reliable.</td></tr>
+    <tr><td colspan="2" class="note">If quick jump or selection keys are missing after an update, run
+      <code>:Lazy restore neo-tree.nvim</code> and restart. Neo-tree uses its own clipboard for
+      <kbd>y</kbd>/<kbd>x</kbd>/<kbd>p</kbd> file operations. Press <kbd>Y</kbd> to copy the absolute path as text,
+      especially if your terminal intercepts <kbd>&lt;C-S-c&gt;</kbd>.</td></tr>
   </table>
 </div>
 

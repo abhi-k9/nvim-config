@@ -4,6 +4,11 @@ Press Space, then `g`, to see the Git shortcuts. Open this guide with
 `:ConfigHelp git`. Inside a review, F1 or `g?` shows actions for the focused
 panel or layout. Use `q` or Esc to dismiss help.
 
+Git tracks three versions during ordinary editing. **HEAD** is the current
+commit. The **index** contains the changes staged for the next commit.
+The **working tree** is the set of files on disk. Save your edits first
+if you want Git to see them.
+
 ## Choose the comparison
 
 | I want to see | Shortcut or command | What Git compares |
@@ -69,7 +74,7 @@ repository history. The history panel offers `L` for details, `y` to copy
 a hash and `g!` to change options. A new, uncommitted path has no history.
 The file shortcuts handle spaces, Unicode, Git pathspec characters such as
 brackets, and Windows separators. A literal POSIX backslash is ambiguous
-to Diffview. Use repository history in that case. Raw commands still
+to Diffview. Use Git directly for that file. Raw Diffview commands still
 accept patterns.
 
 Open a file in the intended checkout, including a nested repository.
@@ -98,16 +103,17 @@ worktrees, enable [per-project LazyGit](../configuration/debug-terminal-configur
 
 ## Resolve a conflict deliberately
 
-1. Open `<leader>gd` and select a conflicted file. In the initial mixed
+1. Press `<leader>gd` and select a conflicted file. In the initial mixed
    layout OURS and THEIRS are above the editable LOCAL result. During a
    rebase, OURS is typically the branch being rebased onto and THEIRS is
    the commit being replayed. Check the labels before choosing.
 2. In LOCAL, use `]x` / `[x` to move between conflict markers. Edit freely
    or choose `<leader>co` for OURS, `<leader>ct` for THEIRS or `<leader>ca`
    for all marker content, including any BASE text. `dx` deletes the region.
-3. Use `<leader>cb` to take BASE for the current conflict or `<leader>cB`
-   for every conflict. These actions need ancestor markers from Git's
-   `diff3` or `zdiff3` conflict style. If any targeted conflict lacks
+3. BASE is the common ancestor. Use `<leader>cb` to take BASE for the
+   current conflict or `<leader>cB` for every conflict. These actions need
+   ancestor markers from Git's `diff3` or `zdiff3` conflict style.
+   If any targeted conflict lacks
    those markers, Diffview+ warns and leaves the result unchanged.
    To inspect BASE with ordinary Git markers, cycle with `g<C-x>` to four
    panes. In LOCAL, `1do` obtains a BASE **diff hunk**, `2do` OURS and

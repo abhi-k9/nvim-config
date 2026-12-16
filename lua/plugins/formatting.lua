@@ -1,25 +1,15 @@
--- lua/plugins/formatting.lua
---
--- conform.nvim — runs external formatters (prettier, stylua, clang-format,
--- …) and falls back to LSP formatting when no external one is available.
--- We deliberately do NOT format-on-save by default: it's a foot-gun on
--- shared repos where everyone has slightly different formatter versions.
--- Use `<leader>lf` (LSP) or `<leader>cf` (conform) to format explicitly.
---
--- Opt in with editing.format_on_save = true in local.lua or local.json.
--- A custom Conform save callback takes precedence over the built-in policy.
---
--- Conform runs the tools it finds on PATH. The optional installers
--- in mason.lua also provide Ruff and Taplo through their LSP packages.
--- Rustfmt comes from the Rust toolchain.
+-- <leader>cf runs Conform on the buffer or selection. <leader>lf requests
+-- LSP formatting directly. Use :ConformInfo to see the active formatters.
+-- Set editing.format_on_save = true in local.lua or local.json to opt in.
+-- A custom Conform save callback takes precedence over the policy below.
 
 -- A copied npm launcher can remain executable after Node is removed.
 local function has_node()
   return vim.fn.executable("node") == 1
 end
 
--- Keep the command available before the formatter loads. Registering it as a
--- lazy command would delete it when Conform loads, since Conform never defines it.
+-- The config defines :FormatToggle. Register it in init so it works even
+-- before Conform loads and survives Lazy removing its command stubs.
 local function register_save_policy(plugin)
   local function enabled()
     return require("config.settings").boolean("editing.format_on_save", false)
@@ -106,23 +96,16 @@ return {
       { "<leader>cF", "<cmd>ConformInfo<cr>", desc = "Conform info" },
     },
     opts = {
-      -- LSP formatting when a filetype has no formatter available. Set
-      -- here rather than in each format() call: an explicit lsp_format
-      -- in the call would override the per-filetype one on `_` below.
+      -- Keep the default here. Passing it to format() would override the
+      -- per-filetype preference for unlisted filetypes below.
       default_format_opts = { lsp_format = "fallback" },
 
-      -- ------------------------------------------------------------------
-      -- formatters_by_ft: list of formatters to run for each filetype, in
-      -- order. Conform skips ones that aren't installed; see `:Mason` ->
-      -- "Formatter", or rely on the mason-tool-installer spec below.
-      -- ------------------------------------------------------------------
+      -- Run available tools in order. stop_after_first selects the first
+      -- available alternative. Project overrides live in tools.formatters.
       formatters_by_ft = require("config.tooling").formatters({
         lua = { "stylua" },
-        -- C / C++: conform's formatter name is `clang_format` (underscore);
-        -- the Mason PACKAGE is `clang-format` (dash — see the installer
-        -- spec below). clang-format auto-discovers your project-root
-        -- .clang-format, so `<leader>cf` follows the same style as
-        -- `<leader>lf` (clangd drives clang-format under the hood).
+        -- Conform calls this formatter clang_format. Mason installs the
+        -- clang-format binary. Both the binary and clangd read .clang-format.
         -- stylua: ignore start
         c          = { "clang_format" },
         cpp        = { "clang_format" },
@@ -145,24 +128,17 @@ return {
         bash       = { "shfmt" },
         toml       = { "taplo" },
         -- stylua: ignore end
-        -- Fallback for any other filetype: LSP formatting when a client
-        -- offers it (cssls for scss/less, clangd for objc/cuda), else
-        -- whitespace trimming — e.g. Scheme and Windows batch (.bat/.cmd),
-        -- for which this config selects no external formatter.
-        -- "prefer", not the default "fallback": trim_whitespace is always
-        -- available, so "fallback" would never reach the LSP.
+        -- For unlisted filetypes, prefer an attached LSP formatter. Otherwise
+        -- trim whitespace. The built-in trim_whitespace is always available,
+        -- so the usual "fallback" policy would never reach the server.
         ["_"] = { "trim_whitespace", lsp_format = "prefer" },
       }),
 
-      -- Formatter-specific tweaks.
       formatters = {
         prettierd = { condition = has_node },
         prettier = { condition = has_node },
-        -- Visual-selection formatting (<leader>cf in x mode): conform's
-        -- built-in passes the offset of the selection's LAST character as
-        -- --range-end, but stylua only reformats statements that end BEFORE
-        -- range-end, so a linewise selection would never cover its own last
-        -- statement. Same arguments as conform's built-in, end offset + 1.
+        -- Conform returns the last selected character's offset. StyLua uses
+        -- an exclusive end offset, so add one to include the last statement.
         stylua = {
           range_args = function(_, ctx)
             local s, e = require("conform.util").get_offsets_from_range(ctx.buf, ctx.range)
@@ -178,9 +154,8 @@ return {
             }
           end,
         },
-        -- Indent switch cases, unless the project has an .editorconfig:
-        -- shfmt ignores EditorConfig as soon as it gets a formatting flag.
-        -- (conform itself adds `-i <shiftwidth>` only without one.)
+        -- shfmt ignores EditorConfig when given formatting flags. Indent
+        -- switch cases with -ci only when the project has no .editorconfig.
         shfmt = {
           prepend_args = function(_, ctx)
             local found = vim.fs.find(".editorconfig", { path = ctx.dirname, upward = true })

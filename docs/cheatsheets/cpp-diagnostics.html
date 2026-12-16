@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>My Neovim Config — C++ Diagnostic Suppression</title>
+<title>C++ diagnostics and suppression rules</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap');
   :root {
@@ -72,17 +72,17 @@
 <body>
 <header>
   <h1>C++ Diagnostic Suppression</h1>
-  <span class="meta">clang-format · clang-tidy · clangd &nbsp;·&nbsp; magic comments &amp; pragmas</span>
+  <span class="meta">clang-format · clang-tidy · clangd &nbsp;·&nbsp; suppression comments and pragmas</span>
 </header>
 <div class="grid">
 
 <!-- ═══════════════════ ORIENTATION ═══════════════════ -->
 <div class="card col-full">
-  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>Which tool emits which warning? <span class="note">work out where to put the suppression</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>Which tool reported the problem?</h2></div>
   <table>
     <tr><td class="desc">
-      Identify the diagnostic producer before choosing suppression syntax. clang-format is a formatter, while clangd combines compiler, tidy and include diagnostics.<br>
-      <strong style="color:var(--peach)">clang-format</strong> · formats whitespace, line breaks, braces and includes. It can report formatting/configuration errors, but does not publish source lint diagnostics in this setup; it edits the buffer when you format (<kbd>&lt;leader&gt;cf</kbd>, or on save if you enabled that).<br>
+      Check the diagnostic code before suppressing a warning. clangd reports compiler warnings, clang-tidy checks and include problems in the same editor.<br>
+      <strong style="color:var(--peach)">clang-format</strong> · edits whitespace, line breaks, braces and includes. For unexpected changes after <kbd>&lt;leader&gt;cf</kbd> or format on save, check the formatting rules.<br>
       <strong style="color:var(--yellow)">clang-tidy</strong> · semantic linting (modernize-*, performance-*, bugprone-*, readability-*, cppcoreguidelines-*). Diagnostics have a check name in brackets.<br>
       <strong style="color:var(--red)">compiler warnings</strong> · produced by clangd's Clang frontend on every platform, even with GCC/MSVC build commands. Codes may appear as <code>-W...</code> groups or <code>clang-diagnostic-...</code> names.<br>
       <strong style="color:var(--sky)">clangd itself</strong> · include checks (unused-includes, missing-includes) that you configure in <code>.clangd</code>.

@@ -1,8 +1,9 @@
 local api = vim.api
 local buffers = require("config.bufferline")
 
--- Both entry points share one request even if Lazy recomputes the plugin
--- options. A newer menu supersedes a pick still waiting on the event loop.
+-- Right-click and <leader>bm share one menu. Keep the active request here
+-- so opening a new menu cancels a queued action from the previous one,
+-- even if Lazy has rebuilt the Bufferline options.
 local current
 
 local function owns_window(menu)
@@ -62,8 +63,7 @@ local function show_menu(actions, prompt, anchor, target)
     local mp = vim.fn.getmousepos()
     row, col = mp.screenrow, mp.screencol
   end
-  -- Keep the menu on-screen: if it would overflow the bottom or
-  -- right edge, flip / shift it.
+  -- Move the menu above or to the left if it would run off the screen.
   if row + height + 2 > rows then row = math.max(0, row - height - 2) end
   col = math.max(0, math.min(col, vim.o.columns - width - 2))
 
@@ -126,7 +126,7 @@ local function show_menu(actions, prompt, anchor, target)
     end)
   end
 
-  -- 1..9 keys jump straight to that item.
+  -- Number keys select an action even when it has scrolled out of view.
   for i = 1, math.min(#actions, 9) do
     vim.keymap.set("n", tostring(i), function()
       pick(i)

@@ -1,12 +1,17 @@
 # Using the config without a full development environment
 
-Neovim 0.13+ and Git are enough to obtain and run the plugin configuration.
-No separate Lua, LuaRocks, or Rust installation is required. Plugin cloning still
-needs network access, or a prepared offline seed. A Nerd Font affects glyphs,
-not whether the editor works.
-Set `ui.icons=false` in the ignored root `local.lua` for ASCII indicators.
-See [customization](../configuration/customization.md) and [tool selection](../configuration/tooling-configuration.md)
-to choose languages, explicit executables or deliberate provisioning opt-outs.
+For an online install, start with Neovim 0.13.0 or newer and Git.
+Without network access, prepare an [offline seed](../workflows/offline-install.md)
+on another machine. Neovim includes Lua. LuaRocks and Rust are optional.
+
+If a feature is missing, run `:checkhealth config`, look up its
+prerequisites below and restart after installing them. To choose fewer
+languages or supply your own executables, see
+[tool selection](../configuration/tooling-configuration.md).
+
+If icons appear as boxes, set `ui.icons = false` in the
+[local settings](../configuration/customization.md) beside `init.lua`.
+This switches to ASCII indicators.
 
 Terminal image previews are also off by default. `:ImageOpen path/to/image.png`
 uses the system viewer unless you opt into rendering; missing renderers or
@@ -14,11 +19,9 @@ ImageMagick use the selected fallback. Set `images.fallback = "notify"` on a
 headless/remote system to avoid opening an application. Details and platform
 requirements are in the [image-preview guide](../configuration/image-previews.md).
 
-Automatic tool installation remains enabled when prerequisites are available.
-The config checks known prerequisites for the shipped package selections before
-queuing installs or native builds. Custom packages retain their upstream
-installer requirements. It records unsupported work for `:checkhealth config`
-instead of generating a popup for every failed attempt.
+The config checks prerequisites before attempting to install its default
+tools. Each check applies to the affected features only. Custom packages
+follow their own installer requirements.
 
 | Missing prerequisite | Behavior |
 | --- | --- |
@@ -52,27 +55,17 @@ an explicit `debug.python` still takes precedence. See the
 
 ## Reporting and recovery
 
-Run `:checkhealth config` to see the **Optional tooling skipped on this machine**
-section alongside the existing system-tool checks. Health checks still flag
-missing prerequisites and invalid versions. These reports describe available
-integrations; missing optional components do not mean basic editing is broken.
+1. Run `:checkhealth config` and look for **Optional tooling skipped on
+   this machine**. Check the version warnings as well.
+2. Install the prerequisites for the features you need. Restart Neovim so
+   it checks your environment again and can enable the affected servers.
+3. Inspect packages in `:Mason`. To retry an install, use
+   `:MasonInstall <package>` for a tool, `:TSInstall <language>` for a parser
+   or `:Lazy build telescope-fzf-native.nvim` for Telescope's native sorter.
 
-Installing tools after startup does not invalidate every cached probe or re-enable
-every skipped LSP in the existing process. Install the relevant prerequisites,
-then restart Neovim to restore automatic
-installation/activation. `:Mason` and `:MasonInstall <package>` remain available
-for explicit installation; `:TSInstall <language>` can be used directly too.
-The explicit commands retain their normal errors when prerequisites are absent.
-For a previously skipped Telescope native sorter, run
-`:Lazy build telescope-fzf-native.nvim` after adding its build tools.
-
-No global notification or diagnostic filter was added. Compiler failures,
-network failures with download tools present, broken servers, formatter failures,
-and errors from an explicitly requested feature remain visible. Missing ripgrep,
-a debugger, or lazygit can still prevent the corresponding command from
-working; the health report identifies those tools. This policy avoids predictable
-automatic failures rather than promising that every external feature works
-without its dependencies.
+Explicit commands still report failures. For example, a download can fail
+even if curl is installed. Check `:MasonLog` for installer errors or
+`:messages` for a build failure.
 
 ## Periodic reminder
 
@@ -89,56 +82,28 @@ return { globals = { tooling_reminder_days = 7 } } -- weekly; default is 30
 -- Use 0 to disable reminders.
 ```
 
-The last reminder time is saved as `tooling-reminder` under `stdpath('state')`,
-so restarting the editor does not reset the interval. Headless tests and scripts
-do not notify or consume that timestamp. Concurrent starts use a short filesystem
-lease; an interrupted lease is cleared after a minute and retried on the next
-focus/start. Future-dated leases after a clock correction are also cleared.
-A paused editor whose claim has been reclaimed cannot replace the newer
-timestamp or send a duplicate reminder.
-If state cannot be saved, the prompt explains that and still avoids
-repeating within the current session.
+Neovim records the reminder in `stdpath('state')/tooling-reminder`.
+Closing and reopening the editor preserves the interval. Headless tests and
+scripts leave it alone. If two editors start together, a short-lived file
+lock prevents duplicate reminders. Neovim retries an interrupted lock after
+a minute on the next focus or startup. If the timestamp cannot be saved,
+the prompt explains why and appears only once in that session.
 
 ## Verification
 
-On Linux with Neovim 0.13.0, a headless launch with the locked plugins,
-an empty Mason cache and only `git` and `sh` on PATH opened Lua, Rust, Python,
-Markdown, C++ and JavaScript buffers without notifications or startup errors.
+After a restart, open a file in the language you care about. Try completion,
+look for highlighting and run `:checkhealth vim.lsp` for the current buffer.
+Use `:checkhealth config` to confirm which optional tools remain unavailable.
 
-In the original check, a disposable Linux environment used Neovim 0.12.6 with only `git` and `sh` on
-PATH, installed plugin sources, and isolated config/data/cache/state directories.
-There was no Rust, Lua executable, LuaRocks, Node/npm, Python, C compiler,
-Treesitter CLI, make, ripgrep, or fzf. Opening Lua, Rust, Python, Markdown, C++,
-and JavaScript buffers before the change produced nine Mason installation
-errors and Blink binary download/checksum warnings.
+For contributors, start with [the test instructions](../development/testing.md#testing).
+These files exercise the checks without changing your installed tools.
 
-The same startup after the change produced **zero notifications and zero
-messages**. A second environment with no cached Mason registry also started
-quietly. Explicit health checks retained the skipped-install, runtime, parser,
-sorter, and completion-fallback reasons.
-These integration probes were headless; interactive use also gets the periodic
-informational reminder described above.
-
-Regression specs cover missing and complete toolsets, already-installed Node
-servers without npm, Windows Store Python aliases, incomplete Python installs,
-per-package installer conditions and version pins, native sorter fallback, compiler-free parser
-startup/first use, MSVC discovery, and automatic-enable exclusions/allowlists.
-Windows prerequisite behavior is tested at the executable/process API boundary;
-the reduced-PATH integration runs were on Linux.
-
-At introduction, `make ci` passed **534 tests** locally: 229 configuration, 261 portable Scoper,
-and 44 Python tests. One additional Windows API test is skipped on Linux.
-Lint, formatting, and documentation checks passed as well.
-Reminder regressions cover default/custom cadence, restart
-persistence, disabling, headless runs, corrupt/future state, interrupted or
-concurrent/future-dated leases, write failures, and focus checks in long-running sessions.
-
-Two further PTY-backed launches with an attached terminal UI verified the same
-reduced toolset interactively: the first showed only the informational health
-reminder, and the restart had no notifications or messages. The prerequisite
-regressions also verify that Mason table entries retain versions and caller
-conditions, and that version-pinned LSP entries receive the same prerequisite
-checks as unversioned entries.
+| What changed | Where to look |
+| --- | --- |
+| Missing runtimes, Python aliases, MSVC discovery or native builds | `tests/tooling_spec.lua` |
+| Package selection, version pins or installer conditions | `tests/tool_intent_spec.lua` and `tests/mason_installer_spec.lua` |
+| Reporting missing tools | `tests/health_tool_intent_spec.lua` |
+| Reminder timing, interrupted writes or concurrent starts | `tests/health_reminder_spec.lua` |
 
 ## Upstream implementation references
 

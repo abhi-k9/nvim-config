@@ -1,30 +1,9 @@
--- lua/plugins/folding.lua
+-- UFO computes fold ranges for the current buffer. For the initial fold
+-- level and column, see config.options. To change which folds reopen when
+-- you revisit a file, see the native view handling in config.autocmds.folds.
 --
--- nvim-ufo — drop-in upgrade for Vim's folding. Uses LSP and/or treesitter
--- to compute fold ranges, which gives you much smarter folds than the
--- built-in `foldmethod=indent` or `=syntax`. The fold UI is also nicer:
--- collapsed folds show their first line with a "↙ N" suffix (N hidden
--- lines).
---
--- foldcolumn, foldlevel and foldlevelstart are set globally in
--- `lua/config/options.lua` (they run before any plugin loads; 'foldenable'
--- keeps its default, on). We do NOT duplicate them in this file — having
--- one source of truth keeps "did I change this here or there?" questions
--- from arising.
---
--- ufo computes fold STRUCTURE (where folds are) fresh on every load; it does
--- not remember which folds you had open or closed. That STATE is persisted
--- separately, per file, by the `fold_persistence` autocmds in
--- `lua/config/autocmds/folds.lua` using native view files (:mkview / :loadview),
--- with `viewoptions = { "folds" }` set in options.lua. That mechanism is
--- intentionally decoupled from ufo (it never calls into it — it just restores
--- native fold state on entry and the first idle event), so nothing here
--- needs to change if fold persistence is tuned or turned off, and vice versa.
-
--- ---------------------------------------------------------------------------
--- Filetype overrides for ufo's provider selection. Module-level so it's
--- built once, not on every buffer open.
--- ---------------------------------------------------------------------------
+-- These filetype overrides take precedence over the normal provider order.
+-- An empty string disables UFO for that filetype.
 local FT_PROVIDER = {
   -- stylua: ignore start
   vim    = "indent",
@@ -58,9 +37,8 @@ return {
     { "zM", function() require("ufo").closeAllFolds() end, desc = "Close all folds" },
     { "zr", function() require("ufo").openFoldsExceptKinds() end, desc = "Open folds (all by default)" },
     { "K",  function()
-        -- Peek the folded text under the cursor. Otherwise LSP hover when a
-        -- client offers it, else the built-in K ('keywordprg': :help in Vim
-        -- script and help files, man pages, …) with its count.
+        -- Try a fold preview, then LSP hover. Preserve the count when
+        -- falling back to Neovim's built-in K and the buffer's 'keywordprg'.
         if require("ufo").peekFoldedLinesUnderCursor() then return end
         if next(vim.lsp.get_clients({ bufnr = 0, method = "textDocument/hover" })) then
           vim.lsp.buf.hover()
@@ -73,19 +51,17 @@ return {
   opts = {
     open_fold_hl_timeout = 0, -- no animation on unfold
 
-    -- Provider selector: ask LSP first, fall back to treesitter (or indent
-    -- where treesitter has no fold query). For "special" buffers (terminal,
-    -- quickfix, neo-tree, nofile, etc.) and big files
-    -- (autocmds/bigfile.lua) return "" so ufo disables itself entirely on
-    -- them.
+    -- Skip special and large buffers. For ordinary files without an override,
+    -- try the language server first. Fall back to Tree-sitter when its fold
+    -- query is available, otherwise use indentation.
     provider_selector = function(bufnr, filetype, buftype)
       if buftype ~= "" or vim.b[bufnr].big_file then return "" end
       if FT_PROVIDER[filetype] ~= nil then return FT_PROVIDER[filetype] end
       return has_ts_folds(bufnr, filetype) and { "lsp", "treesitter" } or { "lsp", "indent" }
     end,
 
-    -- Custom fold-line text: the first line + a "↙ N" suffix (N = hidden
-    -- lines).
+    -- Reserve display cells for the hidden line count before truncating the
+    -- first line. A glyph can occupy more than one screen column.
     fold_virt_text_handler = function(virtText, lnum, endLnum, width, truncate)
       local newVirtText = {}
       local suffix = (" " .. require("config.icons").misc.fold .. " %d "):format(endLnum - lnum)

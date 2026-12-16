@@ -1,15 +1,21 @@
 # Install, update and uninstall (Windows, Linux, macOS)
 
-Install by cloning the repository directly into Neovim's config folder, or
-extract a release zip with its top-level `nvim/` folder into the config's
-parent folder. Everything else (plugins, Mason tools, parsers, sessions, undo
-history) lives in Neovim's own data, state and cache folders, which the
-config fills on first start.
+Neovim expects `init.lua` directly inside its config folder. Plugins,
+language tools and saved work live in separate data, state and cache folders.
+Check [where those folders are](#where-things-live) before replacing a setup.
 
-Commands are given for PowerShell (Windows) and bash/zsh (Linux/macOS).
-Fish users can run `bash` first for examples containing variable assignments.
-For machines without internet,
-see [offline-install.md](offline-install.md).
+| Goal | Start here |
+| --- | --- |
+| Keep your current installation and try this one | [Use a separate Neovim profile](#try-it-next-to-your-current-config) |
+| Install from Git or contribute changes | [Clone into the config folder](#clone-directly-into-neovims-config-folder) |
+| Install a packaged release | [Verify and extract the zip](#install-from-a-zip) |
+| Set up a machine without internet | [Prepare an offline installation](offline-install.md) |
+| Update an existing installation | [Git checkout](#update-an-installed-git-checkout) or [release zip](#update-to-a-new-zip) |
+| Test new plugin versions for the shared config | [Review and update the lockfile](#update-and-share-plugin-versions-git-checkout) |
+| Remove this setup | [Back up your work and uninstall](#uninstall) |
+
+Use PowerShell on Windows and Bash or Zsh on Linux and macOS. In Fish,
+run `bash` first for examples containing variable assignments.
 
 ## Where things live
 
@@ -21,8 +27,9 @@ see [offline-install.md](offline-install.md).
 | Cache: Lua bytecode, scoper's compile_commands copies (`stdpath('cache')`) | `%TEMP%\nvim\` | `~/.cache/nvim/` |
 
 `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME`
-move these folders, on Windows too. `NVIM_APPNAME` renames them (see "Try it
-next to your current config"). Inside Neovim, this shows the real paths:
+move these folders, including on Windows. `NVIM_APPNAME` selects a
+[separate profile](#try-it-next-to-your-current-config). Run this command
+inside Neovim to see your actual paths.
 
 ```vim
 :echo stdpath('config') . "\n" . stdpath('data') . "\n" . stdpath('state') . "\n" . stdpath('cache')
@@ -216,19 +223,21 @@ from a compatible [offline seed](offline-install.md).
 
 ## Update an installed Git checkout
 
-Quit Neovim and open a shell in its config repository. Run `git status` and
-save any edits you want to keep. With a clean checkout on the branch you
-normally follow, run `git pull --ff-only`. If Git reports a lockfile conflict,
-use the [lockfile recovery steps](#pull-blocked-by-local-lockfile-changes).
+1. Save your work and quit Neovim. Open a shell in the config repository,
+   run `git status` and preserve any local config or plugin edits.
+2. With a clean checkout on the branch you normally follow, run
+   `git pull --ff-only`. If Git reports a lockfile conflict, follow the
+   [lockfile recovery steps](#pull-blocked-by-local-lockfile-changes).
+3. Start Neovim and run `:Lazy restore` to install the revisions in the new
+   lockfile. Wait for it to finish, then restart Neovim. Use `:Lazy update`
+   only when you intend to [change the shared versions](#update-and-share-plugin-versions-git-checkout).
 
-Start Neovim, run `:Lazy restore`, wait for it to finish, then restart. This
-uses the plugin revisions shipped with the configuration you pulled.
 After restarting, try `<leader>bs` to choose a buffer, `:ScopeList!` to
 inspect tab membership in tab-local mode and `:TermManage` to manage
 existing shells. If a command is missing, check the corresponding plugin
 in `:Lazy` before changing your mappings.
 
-When upgrading from bundled Scoper, Lazy installs `abhi-k9/scoper-lua`.
+**Bundled Scoper.** Lazy installs `abhi-k9/scoper-lua`.
 Keep the same project root and Neovim profile. Existing scopes and build
 selections load from `stdpath('data')/scoper` without conversion. Leave
 `SCOPER_STATE_DIR` unset to keep that default. After restarting, check
@@ -237,7 +246,7 @@ commands or unexpected defaults, see [Scoper after an update](troubleshooting.md
 Offline users need a new [seed](offline-install.md#keeping-a-seed-current)
 containing the locked plugin.
 
-For the AutoSession upgrade, back up the complete sessions directory,
+**AutoSession.** Before upgrading, back up the complete sessions directory,
 including any `.vim.diffview.json`, `x.vim` and `.shada` companions. Close
 other editors using it. Preserve local plugin edits and run
 `:Lazy restore auto-session`, then restart. The directory and session names
@@ -258,7 +267,7 @@ the empty-session policy upgrade used `38ae867`. That revision lacks the
 new suppression and window callbacks. Changing only the plugin can leave
 automatic cleanup unprotected. Test with a copy of your sessions first.
 
-For Neogen and Mason Tool Installer, save any local plugin edits before
+**Neogen and Mason Tool Installer.** Save any local plugin edits before
 running `:Lazy restore neogen mason-tool-installer.nvim`. Restart Neovim
 and verify both plugins show the `abhi-k9` owner in `:Lazy`. Update any
 local plugin overrides to use the new owner too. Offline users should
@@ -266,12 +275,12 @@ rebuild their seed after restoring online. Existing Mason tools stay in
 place. No cleanup is needed for the upgrade. Before any later cleanup,
 [preview the affected packages](../configuration/tooling-configuration.md).
 
-When upgrading from upstream Plenary, preserve any local plugin edits first.
+**Plenary.** When switching from upstream, preserve any local plugin edits first.
 Run `:Lazy restore plenary.nvim` and restart Neovim. Lazy replaces the old
 origin in its existing plugin slot. Offline users should rebuild the seed
 with the new lockfile after restoring online.
 
-If Bufferline reports `component is not implemented yet` during a restore,
+**Bufferline.** If it reports `component is not implemented yet` during a restore,
 save your files and quit the editor completely. An open editor can still have
 the previous renderer in memory while loading newly installed modules. If the
 error recurs on a fresh launch, run `:Lazy restore bufferline.nvim`, wait for

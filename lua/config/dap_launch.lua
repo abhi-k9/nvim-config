@@ -1,5 +1,6 @@
--- A local chooser over DAP's documented configuration providers. Inspect only
--- literal fields: dynamic launch values and adapter factories belong to DAP.
+-- F5 and <leader>dc call start() to resume an active session or choose a
+-- launch. :DapLaunch opens the picker directly. :DapLaunchInfo reads the
+-- same providers. Only nvim-dap evaluates launch functions and inputs.
 local M = {}
 
 local function literal(value, fallback)
@@ -27,8 +28,8 @@ function M.adapter_status(dap, name)
   local command = rawget(adapter, "command")
   local executable = rawget(adapter, "executable")
   local options = rawget(adapter, "options")
-  -- DAP/libuv own executable lookup in a custom spawn environment/directory.
-  -- The editor's executable() result cannot establish availability there.
+  -- A custom environment or working directory changes executable lookup.
+  -- Only the adapter process can establish whether that command works.
   local custom_context = type(options) == "table"
       and (rawget(options, "cwd") ~= nil or rawget(options, "env") ~= nil)
     or type(executable) == "table" and rawget(executable, "cwd") ~= nil
@@ -77,8 +78,8 @@ function M.label(row)
   )
 end
 
--- A newer launch supersedes discovery as well as an open picker. Reports
--- have no request token and must never cancel a launch.
+-- Starting another launch invalidates pending provider results and picker
+-- callbacks. :DapLaunchInfo has no request token and leaves launches alone.
 local active_request
 local function superseded(context)
   return context and context.request and context.request ~= active_request
@@ -97,6 +98,8 @@ local function unchanged(context, check_focus)
     and (not check_focus or vim.api.nvim_get_current_win() == context.win)
 end
 
+-- Call providers in name order to keep the list stable. A provider can
+-- change the active window, so verify the source before and after each call.
 function M.collect(dap, buf, context)
   local rows = {}
   local providers = type(dap.providers) == "table" and dap.providers.configs

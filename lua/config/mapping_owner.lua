@@ -1,9 +1,11 @@
--- A temporary buffer-local mapping can hide a filetype mapping or a global
--- default. Restore only the former. A global mapping may change while hidden.
+-- Manage temporary shortcuts for one buffer. Call owner.set() on attach
+-- and owner.release() on detach. Restore the previous buffer-local binding
+-- only if our mapping still occupies the key. Removing it also reveals
+-- any global binding that changed while the feature was active.
 local M = {}
 
 -- Compare Neovim's canonical mappings, including the callback and script
--- origin. Matching the RHS alone would also claim a later user's remap.
+-- origin. Two mappings can run the same command and still have different owners.
 function M.same(a, b)
   return a.lhsraw == b.lhsraw
     and a.buffer == b.buffer

@@ -1,13 +1,23 @@
 # Search, selection and session policy
 
-Put machine preferences in the ignored root `local.lua` and return a table.
-These examples use the shared settings loader described in
-[local configuration](customization.md). Ordinary Lazy `plugins` overrides
-remain available for advanced backend options and appearance.
+Run `:WorkspaceInfo` in the file you're working on. Compare **Window cwd**
+(the working directory for this window), **Global cwd**, **Configured project
+root** and **Ordinary search roots**. Use `q` to return to the file.
+
+- If a search runs in the wrong folder, check [search roots](#roots-and-visibility)
+  and [directory changes](#changing-directories-after-startup).
+- If a file is missing from Neo-tree, check [visibility settings](#roots-and-visibility)
+  and the [optional scope filter](#optional-scoped-only-neo-tree-view).
+- For tab membership, autosave or restoring your layout, see
+  [sessions and global buffers](#sessions-and-global-buffers).
+
+The example below changes the defaults. It searches for files from the
+project root, greps from the current directory, turns off automatic session
+saves and restores, and shares buffers across tabs. Copy only the fields
+you need into [local.lua](customization.md), then restart Neovim.
 
 ```lua
 return {
-  project = { root = function(ctx) return ctx.cwd end },
   search = {
     find_root = "project",
     grep_root = "cwd",
@@ -23,9 +33,6 @@ return {
   sessions = {
     auto_save = false,
     auto_restore = false,
-    suppressed_dirs = {},
-    min_files = 2,
-    min_tabs = 2,
     global_buffers = true,
   },
 }
@@ -33,9 +40,11 @@ return {
 
 ## Roots and visibility
 
-Telescope file and grep mappings resolve their roots when
-invoked. `search.root` defaults to `"cwd"`; `find_root`, `grep_root` and
-`replace_root` override it independently. Accepted root intents are:
+By default, file search, text search and replacement use the working
+directory of the active window (`"cwd"`). Set `search.root` to change all
+three. Use `search.find_root`, `search.grep_root` or `search.replace_root`
+to override one action. The config resolves each root when you start
+that action.
 
 | Value | Meaning |
 | --- | --- |
@@ -45,29 +54,30 @@ invoked. `search.root` defaults to `"cwd"`; `find_root`, `grep_root` and
 | `"file"` | Current file's parent; unnamed/URI buffers fall back to the current working directory. |
 | A path or `function(ctx)` | Explicit path/resolver; relative results resolve against the global working directory. The context contains `cwd`, `filename` and `bufnr`. |
 
-`project.root` is an explicit string or callback; the config does not guess a
-repository root by scanning arbitrary parent markers. If both roots are set,
-host commands requesting `"project"` use `project.root`, while Scoper uses its
-own resolver. A Scoper resolver returning an empty string selects global cwd. Root resolution does not
-change process cwd. Invoking backend commands directly, such as `:Telescope`,
-continues to use that backend's own options.
+Set `project.root` to a path or a function if the global directory is
+the wrong starting point. The config does not search parent directories
+for repository markers. If both root settings exist, `"project"` follows
+`project.root` and Scoper follows `scoper.project.root`. A Scoper resolver
+returning an empty string selects the global working directory.
+
+Choosing a search root leaves Neovim's working directory unchanged. Direct
+plugin commands such as `:Telescope` use their own options.
 
 If Scoper status or optional project metadata is temporarily unavailable,
 `<leader>fl` starts a fresh grep. Ordinary searches still use their selected
 root. A failure resolving that required root continues to stop the search.
 
-Visibility fields are `hidden`, `respect_gitignore`, `follow_links` and
-`exclude_dirs`. `exclude_dirs` is a replacement list of **literal single
-directory names** for file/grep searches, not globs or arbitrary paths. Empty lists disable these
-extra exclusions. Matching respects directory boundaries: excluding `.git` and
-`node_modules` retains `vendor.git` and `my_node_modules`. Invalid names containing
-separators or line breaks are ignored. Source flags and parsed-entry filtering
-are both used where supported.
+If you're searching the right directory but a file is missing, check
+`hidden`, `respect_gitignore`, `follow_links` and `exclude_dirs`. Each item
+in `exclude_dirs` names a single directory literally. For example,
+`.git` excludes a directory named `.git` and keeps `vendor.git`. Lists
+replace defaults. Use an empty list to clear extra exclusions. Entries
+containing separators or line breaks are ignored.
 
 Use `<leader>ff` for files, `<leader>fg` for live grep and `<leader>fw` for
 the word under the cursor. Insert `v` after `f` for alternate visibility.
 These searches show the filename first and keep the same root. For example,
-`<leader>fvf` can find files under `node_modules` by default.
+`<leader>fvf` can find files under `node_modules` if Git does not ignore them.
 
 Set `search.telescope` for the primary searches, `search.alternate` for
 `<leader>fv` and `search.explorer` for Neo-tree. Each setting overrides its
@@ -106,14 +116,15 @@ If the build is unavailable, Telescope's Lua sorter still supports fuzzy
 search, with different case, ranking and operator behavior.
 Scoper's native `:find` fallback uses Vim patterns rather than the fuzzy syntax.
 
-Search/replace has a deliberate API boundary. The pinned grug-far version
-normalizes even absolute path prefills relative to whichever window is current
-and starts deferred work against the current directory. A different resolved
-`replace_root` is therefore refused with a message. Change directory explicitly
-before opening the replacement UI. `<leader>sf` requires a saved file. It refuses
-filenames containing newlines, trailing whitespace, or a literal `$NAME` because
-Grug-Far can reinterpret those paths and target a different file. Common search visibility fields do not
-silently rewrite replacement flags; configure grug-far's normal options instead.
+**Before replacing text**, compare `replace_root` with `:pwd`. Grug-far
+normalizes paths against the active window's directory and can use it again
+later. If the two directories differ, the config refuses to start a
+replacement. Change to the intended directory first.
+
+`<leader>sf` requires a saved file. It refuses filenames containing newlines,
+trailing whitespace or a literal `$NAME` because Grug-far can reinterpret
+the name and target another file. Use Grug-far's own options to filter
+replacements. The file and grep visibility settings apply only to searches.
 
 ## Changing directories after startup
 
@@ -462,6 +473,17 @@ Like markers, this preference belongs in local settings, not `.scoper.json`.
 
 ## Sessions and global buffers
 
+Press `<leader>wS` to save a layout and `<leader>wf` to find one. Save file
+contents separately before quitting. Restore only trusted sessions because
+Neovim executes the saved script.
+
+| I want to… | Setting in `local.lua` |
+| --- | --- |
+| Save and restore sessions manually | Set `sessions.auto_save` and `sessions.auto_restore` to `false`. |
+| Exclude directories from automatic sessions | Set `sessions.suppressed_dirs` or supply a `sessions.suppress` function. |
+| Change when saving starts after launching with filenames | Adjust `sessions.min_files` and `sessions.min_tabs`. Meeting either threshold is sufficient. |
+| Share the buffer list across tabs | Set `sessions.global_buffers` to `true` and restart Neovim. |
+
 [AutoSession](https://github.com/abhi-k9/auto-session) is the only writer for
 `:AutoSession save`, `<leader>wS`, the Lua API and automatic saves. It saves
 the argument lists without changing the current argument or window-local
@@ -495,8 +517,8 @@ for manual sessions. Use JSON booleans without quotes. A string such as
 `"false"` or a JSON `null` warns and disables the affected automatic action.
 Invalid `sessions.global_buffers` values keep tab-local buffers.
 `:AutoSession save`, `restore`, `search` and `delete` still work.
-Auto-session continues to name sessions by its own cwd contract; ordinary
-search and Scoper root policies do not rename sessions.
+AutoSession uses the global working directory to name sessions. Changing
+ordinary search roots or Scoper settings leaves those names unchanged.
 
 By default the exact home, Downloads, configured temporary directory paths and
 filesystem root are suppressed. Their subdirectories are not automatically
@@ -592,11 +614,8 @@ including hidden ones. During restore with unsaved edits AutoSession temporarily
 disables `'confirm'` so a silent session script cannot accept a write prompt.
 If the script tries to re-edit a modified file, Neovim may report E37 and
 auto-session may disable autosave after restoring only part of the layout.
-Check `:ls!` and resolve the draft before retrying. Session files store names
-and layout. Save edited contents before quitting or keep the swap file for
-recovery. Session files are
-executable Vim scripts, so restore only files you trust. Session naming uses auto-session's global-cwd contract, even
-when a search or the suppression predicate observes a window-local directory.
+Check `:ls!` and resolve the draft before retrying. Save edited contents
+before quitting or keep the swap file for recovery.
 
 When launched with file arguments, automatic saving defaults to a minimum of
 two listed ordinary named file buffers (including new files) **or** two tabs.
@@ -644,12 +663,8 @@ the layout with `:ScopeList` and save it with `:AutoSession save` once it
 looks correct. When Scope is unavailable, ordinary sessions still work and
 the next save clears stale metadata.
 
-A session holds filenames, never your unsaved text. Auto-session preserves
-live modified buffers during a project switch. Save edits before quitting
-and explicitly rename buffers after moving files outside Neovim.
-
-The file-argument autosave check stops as soon as its configured file-count
-threshold is met.
+If you move a file outside Neovim, rename the open buffer too before
+saving the layout.
 
 ## Verification
 

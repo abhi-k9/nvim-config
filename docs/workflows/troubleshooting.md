@@ -1,6 +1,14 @@
 # Troubleshooting and recovery
 
-[Terminal keys and mouse](#terminal--multiplexer-notes) · [Scoper](#scoper-after-an-update) · [Clearing caches](#clearing-caches) · [Troubleshooting hangs](#troubleshooting-hangs)
+| Symptom | First check |
+| --- | --- |
+| A shortcut behaves differently in one buffer | [Inspect the active mapping](#which-mapping-is-active) in that buffer. |
+| A key or mouse gesture never reaches Neovim | [Check the terminal and multiplexer](#terminal--multiplexer-notes). |
+| Startup fails with E282 | [Check for an environment variable in the config path](#startup-reports-e282-for-an-existing-initlua). |
+| Scoper commands or builds disappeared | [Check the installed plugin and project root](#scoper-after-an-update). |
+| Generated files seem stale after an update | [Review the reset options](#clearing-caches) before deleting anything. |
+| Neovim stopped responding | [Collect evidence and recover](#troubleshooting-hangs). |
+| You lost unsaved edits | [Check swap files](swap-files.md#recover-unsaved-work) before clearing any state. |
 
 ## Which mapping is active?
 
@@ -22,9 +30,8 @@ for attachment and plugin help.
 
 ## Terminal & multiplexer notes
 
-A few behaviours that look like config bugs are really limitations of the
-terminal emulator or multiplexer underneath Neovim. Collected here so they
-don't have to be rediscovered.
+Try the same key in a terminal outside tmux or Zellij. If it works there,
+check which shortcuts the multiplexer handles before they reach Neovim.
 
 ### `<C-Space>` and other "modified special key" combos
 
@@ -122,13 +129,12 @@ persists across scope changes.
 
 ## Clearing caches
 
-When something feels stale — a plugin update that didn't take, a
-treesitter parser that refuses to recompile, mysterious post-update
-errors — there are three levels of reset, ordered least to most
-destructive. Start with level 1.
+If one feature fails, check the [in-editor alternatives](#in-editor-alternatives-surgical-no-shell)
+first. For broader problems after an update, start with level 1. Level 2
+also removes logs and history. Level 3 removes installed tools, sessions
+and recovery data.
 
-First, run this inside nvim to get the exact paths on your system
-(they differ slightly per OS and installation method):
+Run this inside Neovim to get the exact paths for your profile.
 
 ```vim
 :echo stdpath('cache') . "\n" . stdpath('data') . "\n" . stdpath('state') . "\n" . stdpath('log') . "\n" . stdpath('config')
@@ -190,12 +196,16 @@ filename pattern avoids shell differences when no logs match.
 
 ### Level 3 — nuclear: everything except config
 
-Wipes plugins, Mason, sessions, breakpoints, the lot, **including swap
-files with unsaved work**: run `nvim --clean -r` first and recover
-anything marked "modified: YES" ([docs/workflows/swap-files.md](swap-files.md)).
-Next launch needs network access to reinstall enabled plugins and tools, and
-build prerequisites for missing parsers/native extensions. It preserves tracked
-and local configuration, so a configuration logic error can still recur.
+**These commands permanently delete plugins, Mason packages, sessions,
+breakpoints, scopes, undo history and swap files.** Back up the data and
+state directories first. Run `nvim --clean -r` and [recover unsaved work](swap-files.md#recover-unsaved-work).
+Check `:echo &directory` in your configured editor if you use custom swap
+locations. Close all editors before deletion.
+
+The next launch needs network access or an [offline seed](offline-install.md)
+to reinstall plugins and tools. Building missing parsers or native extensions
+requires the usual prerequisites. Your config files remain, so errors in
+those files can recur.
 
 ```powershell
 Remove-Item -Recurse -Force "$env:LOCALAPPDATA\nvim-data"
@@ -210,7 +220,7 @@ rm -rf ~/.cache/nvim
 
 ### In-editor alternatives (surgical, no shell)
 
-Target one subsystem instead of nuking everything:
+If you know which feature is affected, try the corresponding action first.
 
 - **Swap files** — `:SwapClean` deletes the leftovers that hold no
   unsaved work; see [docs/workflows/swap-files.md](swap-files.md).
@@ -359,7 +369,7 @@ nvim
 | Hang when opening a specific file | huge file + treesitter | open the file with `nvim --clean <file>` to confirm |
 | Completion slow or absent | Server/runtime availability, project setup or completion configuration | `:checkhealth vim.lsp`, inspect attached clients and logs; an asynchronous LSP request alone does not establish why the whole UI froze |
 | Windows: Mason install fails with "tar: unrecognized option --no-same-owner" | Another tool's `tar` (Git/MSYS, vendor shells) is first on PATH | Handled automatically: when Mason loads, System32's `tar.exe` is copied to `stdpath("data")/tar-shim` and put first on PATH for Neovim (`vim.g.windows_tar_shim = false` to opt out). `:checkhealth config` shows which tar is used; then `:MasonInstall <pkg>` again |
-| Hang on `:wq` after long session | session-save iterating thousands of buffers | `:lua print(#vim.api.nvim_list_bufs())` — if >500, something's leaking buffers |
+| Hang on `:wq` after a long session | Saving a layout with many buffers | Check `:lua print(#vim.api.nvim_list_bufs())` before quitting. Use `:ls!` to see which buffers accumulated. |
 | Sluggish typing | treesitter on a huge buffer | check `:DiagnosticDump`'s buffer table for big files with `ts=true` and `big_file=false` (the big-file guard isn't catching it) |
 | Slow Git operation in a large repository | Untracked files or a large history | Use `:DiffviewOpen -uno` or `:DiffviewFileHistory --max-count=50`. See [Git review troubleshooting](git-review.md#troubleshooting). |
 | Repeated slow native debugger startup on Windows | Symbol loading or another startup bottleneck | Try the per-project [CodeLLDB symbol-loading settings](../configuration/debug-terminal-configuration.md#codelldb-symbol-loading-for-slow-launches), then inspect adapter logs; timing alone does not identify antivirus scanning |

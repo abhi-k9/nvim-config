@@ -1,4 +1,7 @@
--- An on-demand view of existing state, not another project/root authority.
+-- Build the read-only :WorkspaceInfo report. snapshot() collects state
+-- from the source window, lines() formats it, and show() opens the viewer.
+-- Inspect optional plugins through package.loaded so viewing the report
+-- does not start them.
 local M = {}
 
 local function attempt(fn)
@@ -13,8 +16,8 @@ local function text(value)
   return type(value) == "table" and "(structured value)" or tostring(value)
 end
 
--- Called in the source window so file and cwd policies see the same context
--- as an ordinary search. A dynamic search root is evaluated only by the command.
+-- Evaluate each search policy in the source window and group actions with
+-- the same policy and directory. Leave user callbacks for the actual search.
 local function search_roots(data)
   local search = require("config.search")
   local snapshot = search.snapshot()
@@ -116,9 +119,9 @@ function M.snapshot(win, source_buf)
     if not data.scope_error and type(data.scope) ~= "table" then
       data.scope, data.scope_error = nil, "status snapshot unavailable"
     end
-    -- Promoting the current tab's cwd with :cd can change global cwd
-    -- without a DirChanged event. Compare the two project authorities,
-    -- never the local cwd. Resolve differing spellings only on inspection.
+    -- Changing the global directory to match a tab's directory can skip
+    -- DirChanged. Compare the configured project with Scoper's active root
+    -- and resolve symlinks before reporting a mismatch.
     local active = data.scope and data.scope.root
     if
       type(active) == "string"
@@ -292,6 +295,8 @@ function M.lines(data)
   return lines
 end
 
+-- Refresh from the original split. The report has its own window and
+-- buffer, so using the focused window on refresh would inspect the report.
 function M.show(win, source_buf)
   win = win or vim.api.nvim_get_current_win()
   if not source_buf and vim.api.nvim_win_is_valid(win) then

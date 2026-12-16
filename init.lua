@@ -1,5 +1,8 @@
--- Check before loading modules that use vim.hl.hl_op, vim.uri.from_buf or
--- nvim_win_resize. Keep the guard usable on older builds so the error is clear.
+-- Start here when tracing startup. See docs/development/contributing.md
+-- for a walkthrough from a keypress to the Lua code and its test.
+--
+-- Check the version before loading modules that use newer Neovim APIs.
+-- Even an older editor must be able to display the reason startup stopped.
 local MIN_NVIM = "0.13.0"
 if vim.fn.has("nvim-" .. MIN_NVIM) == 0 then
   vim.api.nvim_echo({
@@ -15,14 +18,17 @@ local config_root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:
 -- An explicit -u selects this file without adding its directory to runtimepath.
 if vim.opt.rtp:get()[1] ~= config_root then vim.opt.rtp:prepend(config_root) end
 
--- Load machine settings before mappings and plugin specs. Apply local option
--- overrides after the shipped defaults, before Lazy reads the leader keys.
+-- Capture any options set before startup and load local globals first.
+-- Apply the shipped defaults, then restore explicit choices. Leader keys
+-- must be final by the time the first mapping is registered.
 local settings = require("config.settings")
 settings.bootstrap(config_root)
 require("config.options")
 settings.apply_options()
+-- Keep basic editing, events and help available if Lazy cannot install.
 require("config.keymaps")
 require("config.autocmds")
 require("config.commands")
+-- Lazy imports lua/plugins/*.lua. Each spec chooses when its plugin loads.
 require("config.lazy")
 require("config.health_reminder").setup()

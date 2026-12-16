@@ -1,6 +1,143 @@
 # Testing and development
 
-Run the commands below from the repository root unless a step names another directory.
+Run commands from the repository root unless a step says otherwise. For a
+walkthrough of your first change, start with [Contributing](contributing.md).
+
+| If you want to… | Start here |
+| --- | --- |
+| Check a change locally | [Run one test or choose a Make target](#testing) · [Run without Make](#run-without-make) |
+| Diagnose a failure | [Test cache and pin mismatches](#verify-test-dependencies-after-a-fork-update) · [CI troubleshooting](ci-troubleshooting.md) |
+| Change a feature | [Find the owning module](#finding-the-code-behind-a-feature) · [Add a shortcut](#adding-a-discoverable-shortcut) |
+| Update a plugin | [Dependency audit](#dependency-audit) · [Fork integrations](#changing-a-fork-integration) · [AutoSession checks](#checking-an-auto-session-upgrade) |
+| Compare performance | [Startup measurements](#paired-editor-measurements) · [Bufferline](#measure-bufferline-redraws-under-diagnostic-load) · [Scoper](#measure-scoper-explorer-filtering) |
+| Maintain CI or cut a release | [CI and pre-commit checks](#enforcement-ci--pre-commit-hook) · [Action pins](#update-github-actions) · [Release packaging](#package-a-release) |
+
+## Testing
+
+Start with a single spec, a Lua file containing related tests. This command
+boots the real config in a headless editor and checks startup, plugin pins
+and duplicate leader mappings. The first run needs Git and network access
+to fetch the locked plugins. Use Neovim 0.13.0 or newer.
+
+```sh
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/config_spec.lua
+```
+
+Replace `tests/config_spec.lua` with the relevant `tests/*_spec.lua` path.
+Omit that argument to run the full config suite. A missing path or a
+directory without specs fails the run. Scoper has a separate runner
+whose spec paths are relative to the plugin checkout.
+
+| Command | What it does |
+| --- | --- |
+| `make check` | Runs `make lint` (Luacheck) and `make fmt-check` (StyLua) on Lua sources, scripts and tests. |
+| `make format` | **Rewrites files in place.** Review the diff afterwards. |
+| `make check-docs` | Verifies the plugin inventory, layout, mappings, commands, version, templates, guide links and generated keymap index. |
+| `make check-actions` | Checks GitHub Actions pins and tests the updater offline. |
+| `make check-dependencies` | Validates plugin declarations and pins, then tests the dependency auditor offline. |
+| `make test` | Runs the full config suite through `tests/run.lua`. |
+| `make test-scoper` | Runs the standalone suite at the locked scoper-lua revision. |
+| `make test-seed` | Tests offline installation with Python and a simulated Neovim executable. |
+| `make all` | Runs `check`, `check-docs` and `test`. This is also the default for `make`. |
+| `make ci` | Runs the checks and all three suites in the [Makefile](../../Makefile), including Scoper and offline installation. |
+| `make hooks` | Enables the [optional pre-commit hook](#enforcement-ci--pre-commit-hook) in this clone. |
+
+### Install the test runner
+
+The Lua suites fetch their own Plenary test runners on first use. The host
+uses the same Lazy-managed Plenary fork for plugins and tests. Standalone
+Scoper caches its own pinned fork. For linting and formatting, see the
+[tool setup reference](../getting-started/setup-reference.md#optional).
+Python 3 and a POSIX shell such as Git Bash run the documentation checks.
+Override a tool path with a Make variable such as `make check-docs PYTHON=python`.
+
+Both suites use temporary config and state directories. The host copies the
+checkout's runtime files, including uncommitted changes, and its lockfile.
+Lazy can rewrite that copy during installation. The tests ignore private
+`local.lua` and `local.json` files. Dependencies persist under
+`stdpath("cache")/config-tests/` for later runs.
+
+[tests/run.lua](../../tests/run.lua) starts Neovim with `--noplugin` to
+isolate it from user packages. [tests/minimal_init.lua](../../tests/minimal_init.lua)
+then enables `'loadplugins'` so Lazy can start. Specs run sequentially
+to avoid competition for the plugin cache and short UI deadlines. The
+test initializer disables automatic parser and tool installs. Installer
+specs supply their own tasks. If setup fails, read the child editor's
+traceback before investigating assertions in the spec.
+
+### Run without Make
+
+Run these commands separately in a POSIX shell, cmd.exe or PowerShell.
+
+```sh
+nvim --headless --noplugin -u NONE -l tests/run.lua
+nvim --headless --noplugin -u NONE -l tests/run_scoper.lua
+luacheck init.lua lua scripts tests
+stylua --check init.lua lua scripts tests
+```
+
+For the equivalent of `make check-docs`, run these commands in a POSIX
+shell such as Git Bash from the repository root.
+
+```sh
+python scripts/audit-dependencies.py offline --check-docs
+sh scripts/check-docs.sh
+python -m unittest discover -s tests -p "docs_guard_test.py"
+```
+
+### Verify test dependencies after a fork update
+
+CI keys the host and native smoke caches separately by OS, architecture,
+Neovim version and the digest from `offline --cache-key`. The digest covers
+every checkout's Lazy name, repository, branch and commit. Switching forks
+at a shared commit changes it. Editing mappings, comments or plugin options
+leaves it alone. The portable key also covers the smoke script. Bump the
+relevant cache prefix in `.github/workflows/ci.yml` when a build change
+requires recreating untracked artifacts at unchanged pins.
+
+The host runner compares installed Git revisions against the checkout’s
+`lazy-lock.json` before loading the test cache and checks new installs again
+before running specs. `tests/plugin_revisions.lua` overlaps at most four local
+Git checks, waits for all of them and sorts the errors by plugin. Missing
+checkouts can be installed. An invalid checkout or a revision mismatch stops
+both single-spec and full runs. Stop
+other test runs, move the **test-only** plugin directory printed by the error
+aside and rerun the command with network access. Leave your editor’s data
+directory alone. The host checks HEAD plus staged and unstaged tracked
+changes. It ignores untracked build outputs. The standalone Scoper launcher
+also checks tracked changes when Git is available. The portable smoke preparation step can restore its own
+dedicated cache and verifies the result against the same source lock.
+
+### What the suites exercise
+
+- [Config startup](../../tests/config_spec.lua) verifies that Lazy loaded
+  plugin specs, matches the resolved plugins against the shipped lockfile,
+  checks key descriptions and confirms that Scoper registered its commands.
+- **Duplicate leader mappings.** During startup, `tests/minimal_init.lua`
+  records global calls to `nvim_set_keymap`. The spec counts each Lazy
+  `keys` entry once to allow for Lazy replacing its temporary mappings.
+  Registering the same leader key twice in one mode fails the test.
+  Check buffer-local mappings, prefix conflicts and later plugin callbacks
+  separately.
+- [Behavior regressions](../../tests/behavior_spec.lua) cover buffer
+  deletion, debugger fallbacks, big files, swap recovery, folds, formatting
+  and other editing operations. Check the file's `describe` blocks for
+  individual cases. Feature-specific specs cover [integration behavior](#integration-ownership).
+- [Offline installation](../../tests/offline_seed_test.py) uses temporary
+  directories and a simulated Neovim executable. It checks path traversal,
+  unsafe links, duplicate entries, size limits, checksums, lockfiles and
+  platform mismatches. It also verifies that `--force` backs up existing
+  files, a failed swap rolls back, and a crash, timeout or missing report
+  fails the completeness check.
+- [Scoper](https://github.com/abhi-k9/scoper-lua/blob/692d24e6bfc03ec92cab57ca43df8bd18e4361b5/docs/neovim.md#testing)
+  tests state, paths, picker backends, per-project clangd restarts,
+  `:Scoper*` commands and directory changes. Windows case-insensitivity
+  tests run on every OS. The launcher uses a detached checkout under
+  `stdpath("cache")/config-tests/`. Run one Scoper spec with the following command.
+
+```sh
+nvim --headless --noplugin -u NONE -l tests/run_scoper.lua tests/state_contract_spec.lua
+```
 
 ## Dependency audit
 
@@ -51,46 +188,6 @@ The report never edits a checkout or authorizes an upgrade. Check the
 maintained repository's CI, test a candidate against the host and review the
 pin and any matching source links together.
 
-## Paired editor measurements
-
-Use Git, Neovim 0.13 and the portable smoke transport
-(`python3 -m pip install msgpack==1.2.1`). Run from the repo root.
-
-```sh
-python3 scripts/portable-smoke.py --bench 10
-```
-
-Use `--data-home` only with a **dedicated disposable** test cache. Preparation
-can restore its plugins. The default uses temporary directories. Keep the
-last JSON line for comparison. The output gives the pair count, median,
-nearest-rank p90 and maximum for each measurement. No timing gates run in CI.
-
-Each sample starts a separate editor with an attached 180 by 60 UI and a
-fresh state directory. One unmeasured run primes the warm XDG cache. Each
-cold sample starts with an empty XDG cache. The order alternates between
-pairs. OS filesystem caches, plugin checkouts and compiled artifacts can stay
-warm. Keep the machine, tools and lock constant when comparing changes.
-
-- Times are milliseconds per named operation or batch. `init_to_enter` spans
-  the pre-init command through VimEnter. `process_to_redraw` includes spawning
-  the editor, attaching the UI and receiving a scheduled redraw acknowledgement.
-  This is the empty editor. Lazy features and deferred work can still follow.
-- File samples include edit and redraw. Parser checks run separately. The
-  `has_parser`, `highlighted` and `large_active_at_redraw` values are 0/1 flags.
-  The fixture uses a 1.21 MB Lua comment file. To investigate error recovery
-  replace each 120-byte line with 120 repeated letters in a disposable copy.
-  `fold_ready` waits for a real Lua fold after switching back.
-- The terminal, review, picker, panel, Scoper and session operations include
-  lazy loads and any waits inside the named interval. Scoper switches two
-  small projects and empty databases. Use `tests/manual/scoper_worktrees.lua`
-  for large databases with clangd. Other language servers, parser downloads,
-  automatic provisioning and native sorter builds stay off.
-- A separate process prepares 22 Mason receipts outside the timer. It reports
-  first-check and update time plus Python launches as `mason_probes`.
-  Startup and end snapshots give loaded plugins and modules, autocmds,
-  retained buffers and windows, Lua heap and RSS in KiB where available.
-  Use `--stress` separately to check repeated lifecycles and handler growth.
-
 ## Finding the code behind a feature
 
 Start in [init.lua](../../init.lua) for the load order. Each spec in
@@ -132,213 +229,31 @@ layout. For an example, run `tests/buffer_menu_split_spec.lua` with the
 single-spec command below. It pauses a selection, opens another menu and
 then resumes the stale callback.
 
-### Checking Lualine progress after a theme change
+### Adding a discoverable shortcut
 
-Reproduced with Neovim 0.13 and Lualine `221ce6b`, including with only
-Lualine on the runtime path. Enable the `lsp_status` component and attach
-two clients with distinct names. Use a wide editor so both names are visible.
+Put the full action name in the mapping's `desc` where the key is registered.
+For a plugin-owned panel, pass it through the plugin's mapping API so the
+panel's own help can read it. Add contextual shortcuts to the keymap cheat
+sheet when users should be able to find them with the panel closed.
 
-1. Have client A send `$/progress` begin events for tokens 1 and 2. Have
-   client B begin token 3. Both names should show activity.
-2. As a control, end token 1. Both clients stay busy. End token 2 and only
-   A completes. End token 3 and B completes.
-3. Repeat with new tokens, running `:colorscheme habamax` before the first
-   end event. Both spinners disappear. Ending A’s first token can now show
-   completion while its second token is active. Calling
-   `require("lualine").setup()` directly also reproduces the reset.
+`lua/config/keymap_picker.lua` combines live mappings with those guide rows
+for both keymap search and `:ConfigHelp keymaps`. Keep short popup labels in
+`lua/plugins/which-key.lua`. To check a change, open its buffer, search for
+the full action with `<leader>fk`, and inspect the hint in the popup.
+`tests/keymap_picker_spec.lua` checks the searchable entries.
+`tests/which_key_layout_spec.lua` renders the real popup at 100 columns.
+The docs guard compares complete quoted leader chords to keycaps, including
+punctuation in `<leader>f/` and `<leader>f:`. Keep each chord in one keycap.
 
-Lualine’s `ColorScheme` handler calls setup, which reloads components.
-The new `lsp_status` instance starts with empty per-client counts. There
-is still only one progress listener. An upstream fix could retain the
-progress state across theme refreshes, clearing it on client exit and
-honoring end events for completed or cancelled work. Verify repeated theme
-changes, independent clients and detach before retiring this note.
+Use `lua/config/mapping_owner.lua` for temporary buffer mappings. Keep one
+owner per attachment lifetime and release it on detach. LSP clients share
+one owner per buffer. `lua/config/lsp_bindings.lua` refreshes only affected
+methods after Neovim processes a capability change. Test changes against
+`tests/lsp_lifecycle_spec.lua`, including two clients and late registration.
 
-Rechecked on 2026-12-13 with two attached test clients. Progress reports
-still reached Neovim after the theme change. A report could not recreate
-the lost begin count. New work on a restarted client displayed correctly.
-Reduced motion with icons disabled reproduced the same reset. The compact
-layout intentionally hides the component. Keep one progress owner upstream.
-Reading `vim.lsp.status()` on each redraw would consume pending messages.
-
-### Checking TODO marker matches
-
-Use `tests/todo_comments_spec.lua` with real ripgrep. A timestamp such as
-`TODO: recorded at 10:20:30: UTC` used to be parsed as a second file
-location. Keep the separate `FIXME: second` row and check both byte columns.
-With a Lua parser, `]t` and `[t` skip a string containing `FIXME:`. Project
-searches include it. For a line with multiple markers the first requested
-spelling wins in ripgrep. The highlighted marker can differ.
-
-Try `<leader>xt` with and without Trouble, `<leader>fT` in Telescope and
-`:TodoLocList current_buffer_only=true` on an unnamed draft. Change windows
-before results arrive. The list should belong to the invoking window and
-leave focus alone. Start two searches for different keywords in that
-window and check that the latest wins. For the fork's controlled callback
-tests, run `scripts/test` from its checkout.
-
-### Native feature comparisons
-
-These checks used Neovim 0.13.0 on Linux. Use separate disposable HOME and
-XDG trees, disable the candidate specs and remove their checkouts from the
-comparison tree. Do not share a writable plugin cache across revisions.
-Keep identical sources, viewport and tool settings on both sides.
-
-- **Lua development.** Compare LuaLS completion and hover on
-  `vim.api.nvim_get_current_buf`, `vim.uv.hrtime` and
-  `require("which-key").show`. Include an unknown global as a diagnostic
-  control. LuaLS 3.19.4 with static runtime and luv libraries knew both
-  built-in APIs. LazyDev also located the plugin library on demand and
-  offered module names through Blink. It stays unloaded in an empty editor.
-- **Snippets.** Run `tests/native_snippets_spec.lua`. The collection supplies
-  C, C++, JavaScript, TypeScript, Lua and Python entries. Without it the six
-  selected entries disappeared. Native expansion and navigation still
-  work with supported snippet text. Check Python `ase` through Blink, including
-  Shift-Tab and removal of the optional message. Neovim 0.13 rejects mixed
-  text and nested defaults such as `${1:hello ${2:inner}}`. The default Blink
-  expander can retry those as a single outer stop. Test custom expanders and
-  mirrored fields with `tests/completion_spec.lua`.
-- **Markdown and context.** Check actual rendered rows with an attached UI.
-  With both plugins removed, native parsing still found Lua inside fences.
-  It provided neither rendered tables and checkboxes nor sticky ancestors.
-  Check `tests/markdown_review_spec.lua` and `tests/treesitter_context_bigfile_spec.lua`
-  for rereads, raw content, hard breaks and counted jumps.
-- **Flash.** Run `tests/flash_review_spec.lua` and test `S`, `R` and
-  command-line Ctrl-s in a UI. Verify selected text and cursor positions.
-  Native search can find the same text in one window. It lacks labels
-  across splits and a remote operator that returns to the starting window.
-  The attached UI test pastes a pattern and reads the label from the
-  rendered grid at line 94 before selecting it. Check `dsd<Enter>` followed
-  by `j0.` on two lines containing `ab cde`. Both should become `e`.
-  A subsequent repeat on a line with no later match must preserve its text.
-- **Plugin management.** `config.plugin_spec` uses Lazy's public plugin
-  list for help, image availability, diagnostic dumps and option lookups.
-  Keep private installation and load flags and the merged option resolver
-  inside this module. Run
-  `tests/plugin_spec_spec.lua` after manager updates. Build hooks need
-  inherited and function-valued options before setup. Seed preflight must
-  fail when it cannot inspect installed plugins. Tool declarations still
-  come from `config.tool_intent.resolved()`. It takes a fresh list per
-  inventory. Mason installers already receive their own resolved options
-  and query only the other installer for conflicts. A broken parser override
-  must never block either installer.
-  A two-plugin `vim.pack` trial supported exact pins, explicit ordering,
-  updates and `PackChanged` builds. Switching the source left the original
-  checkout active until an update. Filetype, key, command and event dispatch
-  need their own loaders. The current seed validates Lazy's checkout layout
-  and lockfile. A native migration needs a tested transition for both.
-
-For timing, alternate fresh processes, discard a warm-up pair and report
-the median and range. Empty-editor tests include setup and shutdown with
-installed dependencies and warm filesystem caches. In eight runs per
-configuration the original host took 75 ms (71–82), the TODO fork 71 ms
-(64–91), and the host without LazyDev and friendly-snippets 71 ms (67–83).
-With just Flash and TODO loaded eagerly, Lazy took 18 ms (17–29) and
-`vim.pack` 14 ms (13–33). Those small trials omit the full loading policy.
-
-On a 102 × 32 attached UI, time 30 cursor moves and forced redraws, then
-repeat with a temporary space inserted and removed and `TextChanged` fired.
-Across five runs on a repeated 390-line Markdown document, the edit pass
-cost 5.16 ms per iteration (4.51–6.31) with rendering and context, and
-2.64 ms (1.13–3.01) without them. The same comparison on a Python class
-gave 2.44 ms (2.17–2.65) and 2.75 ms (1.51–3.33). These synthetic timings
-exclude later deferred redraws. They are observations, not CI thresholds.
-
-### Checking an auto-session upgrade
-
-The [maintained fork at eb95fa8](https://github.com/abhi-k9/auto-session/blob/eb95fa83192eb81c79b981b74f8aaee8ae9afe67/docs/architecture.md)
-owns session persistence. It requires Neovim 0.12 or newer. The full config
-requires 0.13. Lazy passes the [session spec](../../lua/plugins/session.lua)
-options to the fork's normal setup. No host method overrides are needed.
-
-| Operation | AutoSession | nvim-config |
-|---|---|---|
-| Select | Resolves names, filters picker rows and dispatches commands | Supplies shortcuts, picker preferences, suppression and file-argument thresholds |
-| Prepare | Traverses windows safely, skips modified buffers, terminals and readable files, then closes ignored filetypes | Exempts ordinary windows and specific panes, snapshots and closes Neo-tree and DAP panels, serializes Scope |
-| Publish | Validates and atomically replaces each file, locks mutations and rejects stale writers | Registers the review suffix and wraps Diffview's synchronous listener with `with_current_save` |
-| Complete | Calls success or failure hooks, then `save_complete_cmds` once under the recursion guard | `config.session_panels` checks the debug session and shutdown state. `config.dap_ui_layout` restores visible panels in their original tabs if the layout list still belongs to the same UI. |
-| Restore | Checks script edges, revalidates layout and commands across hooks and guards preserved edits during sourcing | Preserves modified buffers, restores Scope membership, reconciles filetypes, Bufferline order and pins, and persistent breakpoints |
-| Delete and copy | Rechecks generations after delete hooks, removes unchanged companions after primary deletion and refuses occupied copy destinations | Supplies the Diffview suffix and cleanup policy |
-| Exit and restart | Emits nested write events, waits after `VimEnter` on `:restart!` and skips an unsafe restore | Maps `ZR` and `9ZR`, keeps panels closed on exit and guards Diffview's exit callback |
-
-`should_autosave(name, empty)` is a pure filter for both writes and empty
-cleanup. The fork passes `nil` for directory sessions and the logical name
-for named sessions. Only `true` permits automatic work. The host inverts
-`sessions.suppress` and allows normal cleanup of an unchanged, owned session.
-Manual saves bypass this check. Filtered requests and recursive calls dispatch
-no completion. A late preparation veto dispatches one completion with
-`reason = "veto"`, `published = false` and `success = false`.
-
-AutoSession owns traversal and checks that each candidate still displays
-the same buffer. The host keeps ordinary buffers through `preserve_buftypes`
-and recognizes Neo-tree, DAP and Diffview panes in `panels.preserve_window`.
-Let the fork apply its default `checkhealth` cleanup.
-
-If `published` is true and `success` is false, recover the UI without
-undoing the published script. This includes a rejected metadata listener.
-
-The layout and its companions can belong to different generations after a
-crash. See [recovery](../workflows/state-files.md#sessions).
-
-Scope owns membership, filename resolution and visibility. Inspect
-`require("scope").buffers(tab)` or `require("scope").snapshot()` and see
-`:help scope-lua-api`. The file and draft rules live in `config.session`.
-
-#### Reproducing the integration checks
-
-Run on the old and proposed revisions in separate disposable environments.
-From the checkout root on Linux, use the following commands. Each run uses
-a new plugin cache. The directory must have enough room for the locked plugins.
-
-```sh
-(
-  set -eu
-  profile=$(mktemp -d)
-  export HOME="$profile/home" XDG_CONFIG_HOME="$profile/config"
-  export XDG_DATA_HOME="$profile/data" XDG_STATE_HOME="$profile/state"
-  export XDG_CACHE_HOME="$profile/cache"
-  mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME"
-  for spec in search_policy session_atomic session_delete session_ui_visibility git_review; do
-    nvim --headless --noplugin -u NONE -l tests/run.lua "tests/${spec}_spec.lua"
-  done
-  make ci
-  printf 'Disposable test profile: %s\n' "$profile"
-)
-```
-
-- Update the commit in the Lazy spec and lockfile together. Check the
-  [runtime source and pin](../workflows/install-update-uninstall.md) before
-  trusting a warm cache. Keep the old adapter and its pin together on rollback.
-- `tests/fixtures/session_transition.lua` enables global directory handling
-  for one child editor. Expect one `auto-session.atomic.save` and one post
-  event for each Lua, command, mapping, automatic and directory-change save.
-  The fixture also checks suppression, completion counts and an unsaved draft.
-- `tests/fixtures/session_exit.lua` pauses before a real empty exit. The
-  parent compares layout and companion bytes after suppression, a directory
-  change or another writer's save. Only the unchanged owned layout should
-  disappear. The restore test replaces a script in a pre-restore hook and
-  checks that neither live tab was disturbed.
-- `session_atomic_spec.lua` pauses real editors at `SessionWritePre` or
-  during an extra-command write. It kills a writer and restores in a fresh
-  process, or lets another editor publish before releasing the first.
-  Check layout and companion bytes, stale return values, permissions, links
-  and argument lists. The restore probe permits a 64-byte header and
-  1,024-byte footer. Neovim 0.12.0 lacks `SessionWritePre`, simulated here.
-- `session_delete_spec.lua` injects a failed primary unlink, checks exact
-  picker results and retries Ctrl-D in the same live or resumed picker.
-  It also checks that legacy migration refuses occupied command and
-  Diffview metadata destinations.
-  `git_review_spec.lua` checks real ShaDa, commands and review bytes through
-  named and file-level deletion.
-- `session_ui_visibility_spec.lua`, `session_debug_owner_b09_spec.lua` and
-  `session_explorer_spec.lua` exercise vetoes, failures, changing debugger
-  identity and panel visibility. Run the full suite for draft, Scope, filetype,
-  pin and breakpoint reconciliation.
-- On Linux, `git_review_spec.lua` delays the outgoing save during real
-  restarts. Check one writer on exit, both ordinary and review layouts,
-  and refusal when a draft arrives or the wait expires. Only the timeout
-  case shortens the configured five-second wait. For competing editors and
-  review write failures, see [Diffview+ checks](diffview-notes.md#rechecking-the-host-adapter).
+Document plugin help with `:ConfigHelp <tag>` and add the exact tag and lazy
+plugin name in `lua/config/guides.lua`. Verify the provider opens from a
+fresh editor in `tests/workflow_guides_spec.lua`.
 
 ### Updating keymap help
 
@@ -442,59 +357,146 @@ pairs, the match count and the first best match. Check case sensitivity and
 extended operators alongside speed. The timer excludes file enumeration,
 final ordering, previews and redraws.
 
-### Adding a discoverable shortcut
+### Checking an auto-session upgrade
 
-Put the full action name in the mapping's `desc` where the key is registered.
-For a plugin-owned panel, pass it through the plugin's mapping API so the
-panel's own help can read it. Add contextual shortcuts to the keymap cheat
-sheet when users should be able to find them with the panel closed.
+The [maintained fork at eb95fa8](https://github.com/abhi-k9/auto-session/blob/eb95fa83192eb81c79b981b74f8aaee8ae9afe67/docs/architecture.md)
+owns session persistence. It requires Neovim 0.12 or newer. The full config
+requires 0.13. Lazy passes the [session spec](../../lua/plugins/session.lua)
+options to the fork's normal setup. No host method overrides are needed.
 
-`lua/config/keymap_picker.lua` combines live mappings with those guide rows
-for both keymap search and `:ConfigHelp keymaps`. Keep short popup labels in
-`lua/plugins/which-key.lua`. To check a change, open its buffer, search for
-the full action with `<leader>fk`, and inspect the hint in the popup.
-`tests/keymap_picker_spec.lua` checks the searchable entries.
-`tests/which_key_layout_spec.lua` renders the real popup at 100 columns.
-The docs guard compares complete quoted leader chords to keycaps, including
-punctuation in `<leader>f/` and `<leader>f:`. Keep each chord in one keycap.
+| Operation | AutoSession | nvim-config |
+|---|---|---|
+| Select | Resolves names, filters picker rows and dispatches commands | Supplies shortcuts, picker preferences, suppression and file-argument thresholds |
+| Prepare | Traverses windows safely, skips modified buffers, terminals and readable files, then closes ignored filetypes | Exempts ordinary windows and specific panes, snapshots and closes Neo-tree and DAP panels, serializes Scope |
+| Publish | Validates and atomically replaces each file, locks mutations and rejects stale writers | Registers the review suffix and wraps Diffview's synchronous listener with `with_current_save` |
+| Complete | Calls success or failure hooks, then `save_complete_cmds` once under the recursion guard | `config.session_panels` checks the debug session and shutdown state. `config.dap_ui_layout` restores visible panels in their original tabs if the layout list still belongs to the same UI. |
+| Restore | Checks script edges, revalidates layout and commands across hooks and guards preserved edits during sourcing | Preserves modified buffers, restores Scope membership, reconciles filetypes, Bufferline order and pins, and persistent breakpoints |
+| Delete and copy | Rechecks generations after delete hooks, removes unchanged companions after primary deletion and refuses occupied copy destinations | Supplies the Diffview suffix and cleanup policy |
+| Exit and restart | Emits nested write events, waits after `VimEnter` on `:restart!` and skips an unsafe restore | Maps `ZR` and `9ZR`, keeps panels closed on exit and guards Diffview's exit callback |
 
-Use `lua/config/mapping_owner.lua` for temporary buffer mappings. Keep one
-owner per attachment lifetime and release it on detach. LSP clients share
-one owner per buffer. `lua/config/lsp_bindings.lua` refreshes only affected
-methods after Neovim processes a capability change. Test changes against
-`tests/lsp_lifecycle_spec.lua`, including two clients and late registration.
+`should_autosave(name, empty)` is a pure filter for both writes and empty
+cleanup. The fork passes `nil` for directory sessions and the logical name
+for named sessions. Only `true` permits automatic work. The host inverts
+`sessions.suppress` and allows normal cleanup of an unchanged, owned session.
+Manual saves bypass this check. Filtered requests and recursive calls dispatch
+no completion. A late preparation veto dispatches one completion with
+`reason = "veto"`, `published = false` and `success = false`.
 
-Document plugin help with `:ConfigHelp <tag>` and add the exact tag and lazy
-plugin name in `lua/config/guides.lua`. Verify the provider opens from a
-fresh editor in `tests/workflow_guides_spec.lua`.
+AutoSession owns traversal and checks that each candidate still displays
+the same buffer. The host keeps ordinary buffers through `preserve_buftypes`
+and recognizes Neo-tree, DAP and Diffview panes in `panels.preserve_window`.
+Let the fork apply its default `checkhealth` cleanup.
 
-## Testing
+If `published` is true and `success` is false, recover the UI without
+undoing the published script. This includes a rejected metadata listener.
 
-This config has a lightweight test suite to catch the kinds of breakage
-that show up after big refactors — "does my config still load?", "did I
-just add a duplicate `<leader>` keymap?" — plus regression specs for
-behaviour that was once broken.
+The layout and its companions can belong to different generations after a
+crash. See [recovery](../workflows/state-files.md#sessions).
 
-```bash
-make test         # config smoke test, keymap duplicates, behaviour specs
-make test-scoper  # standalone suite at the locked scoper-lua revision
-make test-seed    # scripts/offline-seed.py: hostile seeds, install safety (Python, no Neovim)
-make lint         # luacheck init.lua lua/ scripts/ tests/
-make fmt-check    # stylua --check (this tree)
-make format       # stylua, host sources and tests, in place
-make check        # luacheck + stylua --check on this repository
-make check-docs   # layout, keymaps, commands, plugin pins, local links, anchors and templates
-make check-actions # offline CI action pin guard and updater tests (Python)
-make check-dependencies # validate plugin pins and exercise the offline auditor
-make ci           # check + check-docs + check-actions + check-dependencies + test + test-scoper + test-seed
-make hooks        # enable the tracked pre-commit hook (one-time per clone)
+Scope owns membership, filename resolution and visibility. Inspect
+`require("scope").buffers(tab)` or `require("scope").snapshot()` and see
+`:help scope-lua-api`. The file and draft rules live in `config.session`.
+
+#### Reproducing the integration checks
+
+Run on the old and proposed revisions in separate disposable environments.
+From the checkout root on Linux, use the following commands. Each run uses
+a new plugin cache. The directory must have enough room for the locked plugins.
+
+```sh
+(
+  set -eu
+  profile=$(mktemp -d)
+  export HOME="$profile/home" XDG_CONFIG_HOME="$profile/config"
+  export XDG_DATA_HOME="$profile/data" XDG_STATE_HOME="$profile/state"
+  export XDG_CACHE_HOME="$profile/cache"
+  mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME"
+  for spec in search_policy session_atomic session_delete session_ui_visibility git_review; do
+    nvim --headless --noplugin -u NONE -l tests/run.lua "tests/${spec}_spec.lua"
+  done
+  make ci
+  printf 'Disposable test profile: %s\n' "$profile"
+)
 ```
 
-Manually dispatch **Actions → CI → Run workflow** for the native Windows and
-macOS UI and offline-seed checks. The same dispatch runs a separate Windows
-job for live clangd reloads and CodeLLDB launches with a PDB. The **stress**
-checkbox adds 25 UI lifecycle cycles. See the [native checks guide](ci-troubleshooting.md#manual-native-smoke-and-stress-checks)
-for the job limits and local UI command.
+- Update the commit in the Lazy spec and lockfile together. Check the
+  [runtime source and pin](../workflows/install-update-uninstall.md) before
+  trusting a warm cache. Keep the old adapter and its pin together on rollback.
+- `tests/fixtures/session_transition.lua` enables global directory handling
+  for one child editor. Expect one `auto-session.atomic.save` and one post
+  event for each Lua, command, mapping, automatic and directory-change save.
+  The fixture also checks suppression, completion counts and an unsaved draft.
+- `tests/fixtures/session_exit.lua` pauses before a real empty exit. The
+  parent compares layout and companion bytes after suppression, a directory
+  change or another writer's save. Only the unchanged owned layout should
+  disappear. The restore test replaces a script in a pre-restore hook and
+  checks that neither live tab was disturbed.
+- `session_atomic_spec.lua` pauses real editors at `SessionWritePre` or
+  during an extra-command write. It kills a writer and restores in a fresh
+  process, or lets another editor publish before releasing the first.
+  Check layout and companion bytes, stale return values, permissions, links
+  and argument lists. The restore probe permits a 64-byte header and
+  1,024-byte footer. Neovim 0.12.0 lacks `SessionWritePre`, simulated here.
+- `session_delete_spec.lua` injects a failed primary unlink, checks exact
+  picker results and retries Ctrl-D in the same live or resumed picker.
+  It also checks that legacy migration refuses occupied command and
+  Diffview metadata destinations.
+  `git_review_spec.lua` checks real ShaDa, commands and review bytes through
+  named and file-level deletion.
+- `session_ui_visibility_spec.lua`, `session_debug_owner_b09_spec.lua` and
+  `session_explorer_spec.lua` exercise vetoes, failures, changing debugger
+  identity and panel visibility. Run the full suite for draft, Scope, filetype,
+  pin and breakpoint reconciliation.
+- On Linux, `git_review_spec.lua` delays the outgoing save during real
+  restarts. Check one writer on exit, both ordinary and review layouts,
+  and refusal when a draft arrives or the wait expires. Only the timeout
+  case shortens the configured five-second wait. For competing editors and
+  review write failures, see [Diffview+ checks](diffview-notes.md#rechecking-the-host-adapter).
+
+### Checking Lualine progress after a theme change
+
+Reproduced with Neovim 0.13 and Lualine `221ce6b`, including with only
+Lualine on the runtime path. Enable the `lsp_status` component and attach
+two clients with distinct names. Use a wide editor so both names are visible.
+
+1. Have client A send `$/progress` begin events for tokens 1 and 2. Have
+   client B begin token 3. Both names should show activity.
+2. As a control, end token 1. Both clients stay busy. End token 2 and only
+   A completes. End token 3 and B completes.
+3. Repeat with new tokens, running `:colorscheme habamax` before the first
+   end event. Both spinners disappear. Ending A’s first token can now show
+   completion while its second token is active. Calling
+   `require("lualine").setup()` directly also reproduces the reset.
+
+Lualine’s `ColorScheme` handler calls setup, which reloads components.
+The new `lsp_status` instance starts with empty per-client counts. There
+is still only one progress listener. An upstream fix could retain the
+progress state across theme refreshes, clearing it on client exit and
+honoring end events for completed or cancelled work. Verify repeated theme
+changes, independent clients and detach before retiring this note.
+
+Rechecked on 2026-12-13 with two attached test clients. Progress reports
+still reached Neovim after the theme change. A report could not recreate
+the lost begin count. New work on a restarted client displayed correctly.
+Reduced motion with icons disabled reproduced the same reset. The compact
+layout intentionally hides the component. Keep one progress owner upstream.
+Reading `vim.lsp.status()` on each redraw would consume pending messages.
+
+### Checking TODO marker matches
+
+Use `tests/todo_comments_spec.lua` with real ripgrep. A timestamp such as
+`TODO: recorded at 10:20:30: UTC` used to be parsed as a second file
+location. Keep the separate `FIXME: second` row and check both byte columns.
+With a Lua parser, `]t` and `[t` skip a string containing `FIXME:`. Project
+searches include it. For a line with multiple markers the first requested
+spelling wins in ripgrep. The highlighted marker can differ.
+
+Try `<leader>xt` with and without Trouble, `<leader>fT` in Telescope and
+`:TodoLocList current_buffer_only=true` on an unnamed draft. Change windows
+before results arrive. The list should belong to the invoking window and
+leave focus alone. Start two searches for different keywords in that
+window and check that the latest wins. For the fork's controlled callback
+tests, run `scripts/test` from its checkout.
 
 ### Check Scoper with a live clangd
 
@@ -518,6 +520,46 @@ use a disposable project with clangd and Neovim on PATH.
   nvim --headless --noplugin -u NONE -i NONE -l "$NATIVE_REPO/tests/fixtures/clangd_scope.lua"
 )
 ```
+
+## Paired editor measurements
+
+Use Git, Neovim 0.13 and the portable smoke transport
+(`python3 -m pip install msgpack==1.2.1`). Run from the repo root.
+
+```sh
+python3 scripts/portable-smoke.py --bench 10
+```
+
+Use `--data-home` only with a **dedicated disposable** test cache. Preparation
+can restore its plugins. The default uses temporary directories. Keep the
+last JSON line for comparison. The output gives the pair count, median,
+nearest-rank p90 and maximum for each measurement. No timing gates run in CI.
+
+Each sample starts a separate editor with an attached 180 by 60 UI and a
+fresh state directory. One unmeasured run primes the warm XDG cache. Each
+cold sample starts with an empty XDG cache. The order alternates between
+pairs. OS filesystem caches, plugin checkouts and compiled artifacts can stay
+warm. Keep the machine, tools and lock constant when comparing changes.
+
+- Times are milliseconds per named operation or batch. `init_to_enter` spans
+  the pre-init command through VimEnter. `process_to_redraw` includes spawning
+  the editor, attaching the UI and receiving a scheduled redraw acknowledgement.
+  This is the empty editor. Lazy features and deferred work can still follow.
+- File samples include edit and redraw. Parser checks run separately. The
+  `has_parser`, `highlighted` and `large_active_at_redraw` values are 0/1 flags.
+  The fixture uses a 1.21 MB Lua comment file. To investigate error recovery
+  replace each 120-byte line with 120 repeated letters in a disposable copy.
+  `fold_ready` waits for a real Lua fold after switching back.
+- The terminal, review, picker, panel, Scoper and session operations include
+  lazy loads and any waits inside the named interval. Scoper switches two
+  small projects and empty databases. Use `tests/manual/scoper_worktrees.lua`
+  for large databases with clangd. Other language servers, parser downloads,
+  automatic provisioning and native sorter builds stay off.
+- A separate process prepares 22 Mason receipts outside the timer. It reports
+  first-check and update time plus Python launches as `mason_probes`.
+  Startup and end snapshots give loaded plugins and modules, autocmds,
+  retained buffers and windows, Lua heap and RSS in KiB where available.
+  Use `--stress` separately to check repeated lifecycles and handler growth.
 
 ### Measure Bufferline redraws under diagnostic load
 
@@ -591,66 +633,7 @@ Neovim omits `DirChanged`. With file watching disabled, it switches builds
 in each project and checks the filtered flags, both client roots and the
 other client's ID. This fixture tests isolation with sparse matches.
 
-### Package a release
-
-After CI passes, create and push an annotated version tag on the tested
-`main` commit. Create an empty release draft for that tag with the full
-commit SHA as its target. Run **Package draft release** from `main` with
-the tag and the numeric draft ID. The workflow checks that the tag, draft
-target and workflow commit agree, compares the extracted files with Git,
-and uploads the archive and checksum. It leaves publication to the maintainer.
-Verify both downloads using the [installation guide](../workflows/install-update-uninstall.md#install-from-a-zip)
-before publishing. A partial upload needs inspection before retrying.
-
-### Enforcement: CI + pre-commit hook
-
-- **CI** runs `make check` and then
-  `make check-docs check-actions check-dependencies` in one job.
-  Separate jobs run the full config on Ubuntu and the locked Scoper suite
-  on Ubuntu and Windows. The latter exercises drive letters, UNC paths
-  and backslashes on Windows. `make test-seed` runs on
-  Ubuntu, Windows and macOS with the runner's own Python. Both spec jobs run on
-  Neovim `v0.13.0`, the minimum version accepted by `init.lua`. CI runs the same targets as `make ci`
-  but not in the same environment (hosted runners with pinned StyLua and runner-specific
-  luacheck and tree-sitter CLI installations), so a green `make ci`
-  locally is a strong hint, not a guarantee.
-  Jobs have explicit 5–20 minute limits; the full-config test step has a
-  10 minute limit. Failures include bounded output in Actions annotations,
-  alongside the complete streamed job log.
-  All Neovim jobs use the same pinned setup action and version matrix.
-  On Windows the action extracts the release with the system `tar.exe`.
-  The Windows Scoper job also exercises native DAP process spawning. The
-  Windows seed job executes an actual relocated distlib Python launcher using
-  the runner's bundled pip resource; it downloads no test packages.
-  Both Scoper jobs install ripgrep for the picker integration checks. The
-  Ubuntu host job also provides StyLua, fd and ImageMagick. Install those
-  tools locally to exercise the same cases. The Actions job summary lists
-  pending Plenary cases. Windows API checks are expected to skip on Linux.
-- **Pre-commit hook** — `.githooks/pre-commit` runs luacheck and
-  `stylua --check` on the **staged** content of each `*.lua` file (what
-  you're committing, not the working copy), then runs the doc-sync guards on a temporary checkout of the index.
-  The linters also use the staged settings for each tree. It's
-  version-controlled but off until you opt in per clone:
-  ```bash
-  make hooks     # == git config core.hooksPath .githooks
-  ```
-  If luacheck, StyLua or Python is missing, the hook warns and skips the
-  affected check. Python runs the offline plugin inventory. The other docs
-  guards use the shell. CI requires all checks. A failing check blocks the commit.
-- **Formatting**: the tree is stylua-formatted and `make check` / CI
-  enforce it. Hand-aligned blocks are fenced with
-  `-- stylua: ignore start` / `-- stylua: ignore end`; put new columnar
-  tables inside such a pair. `make format` formats this repository.
-
-Run `make test` from the repository root (the harness resolves paths
-against the cwd); any checkout location works.
-Both suites exit nonzero if initialization fails. If a child editor fails during
-setup, the runner prints its traceback and stops that child before the spec runs. See the
-[CI troubleshooting guide](ci-troubleshooting.md#automatic-checks-execution-bounds-and-failure-visibility).
-Spec files run sequentially to avoid simultaneous full-config startups contending
-for plugin caches and short asynchronous UI deadlines. The test initializer
-disables automatic parser/tool provisioning in child processes; installer specs
-exercise controlled tasks instead of competing for shared build directories.
+### Measure Mason provisioning
 
 `tests/mason_installer_spec.lua` uses isolated child editors with a local
 Lua registry and disposable receipts. It tests a release published between
@@ -670,6 +653,116 @@ check models the work deferred from VimEnter. It excludes the UI and network.
 Never run an
 uninstall test against a personal Mason directory. `tests/neogen_spec.lua`
 exercises the actual `<leader>cd` mapping with Neovim's bundled Lua parser.
+
+### Native feature comparisons
+
+These checks used Neovim 0.13.0 on Linux. Use separate disposable HOME and
+XDG trees, disable the candidate specs and remove their checkouts from the
+comparison tree. Do not share a writable plugin cache across revisions.
+Keep identical sources, viewport and tool settings on both sides.
+
+- **Lua development.** Compare LuaLS completion and hover on
+  `vim.api.nvim_get_current_buf`, `vim.uv.hrtime` and
+  `require("which-key").show`. Include an unknown global as a diagnostic
+  control. LuaLS 3.19.4 with static runtime and luv libraries knew both
+  built-in APIs. LazyDev also located the plugin library on demand and
+  offered module names through Blink. It stays unloaded in an empty editor.
+- **Snippets.** Run `tests/native_snippets_spec.lua`. The collection supplies
+  C, C++, JavaScript, TypeScript, Lua and Python entries. Without it the six
+  selected entries disappeared. Native expansion and navigation still
+  work with supported snippet text. Check Python `ase` through Blink, including
+  Shift-Tab and removal of the optional message. Neovim 0.13 rejects mixed
+  text and nested defaults such as `${1:hello ${2:inner}}`. The default Blink
+  expander can retry those as a single outer stop. Test custom expanders and
+  mirrored fields with `tests/completion_spec.lua`.
+- **Markdown and context.** Check actual rendered rows with an attached UI.
+  With both plugins removed, native parsing still found Lua inside fences.
+  It provided neither rendered tables and checkboxes nor sticky ancestors.
+  Check `tests/markdown_review_spec.lua` and `tests/treesitter_context_bigfile_spec.lua`
+  for rereads, raw content, hard breaks and counted jumps.
+- **Flash.** Run `tests/flash_review_spec.lua` and test `S`, `R` and
+  command-line Ctrl-s in a UI. Verify selected text and cursor positions.
+  Native search can find the same text in one window. It lacks labels
+  across splits and a remote operator that returns to the starting window.
+  The attached UI test pastes a pattern and reads the label from the
+  rendered grid at line 94 before selecting it. Check `dsd<Enter>` followed
+  by `j0.` on two lines containing `ab cde`. Both should become `e`.
+  A subsequent repeat on a line with no later match must preserve its text.
+- **Plugin management.** `config.plugin_spec` uses Lazy's public plugin
+  list for help, image availability, diagnostic dumps and option lookups.
+  Keep private installation and load flags and the merged option resolver
+  inside this module. Run
+  `tests/plugin_spec_spec.lua` after manager updates. Build hooks need
+  inherited and function-valued options before setup. Seed preflight must
+  fail when it cannot inspect installed plugins. Tool declarations still
+  come from `config.tool_intent.resolved()`. It takes a fresh list per
+  inventory. Mason installers already receive their own resolved options
+  and query only the other installer for conflicts. A broken parser override
+  must never block either installer.
+  A two-plugin `vim.pack` trial supported exact pins, explicit ordering,
+  updates and `PackChanged` builds. Switching the source left the original
+  checkout active until an update. Filetype, key, command and event dispatch
+  need their own loaders. The current seed validates Lazy's checkout layout
+  and lockfile. A native migration needs a tested transition for both.
+
+For timing, alternate fresh processes, discard a warm-up pair and report
+the median and range. Empty-editor tests include setup and shutdown with
+installed dependencies and warm filesystem caches. In eight runs per
+configuration the original host took 75 ms (71–82), the TODO fork 71 ms
+(64–91), and the host without LazyDev and friendly-snippets 71 ms (67–83).
+With just Flash and TODO loaded eagerly, Lazy took 18 ms (17–29) and
+`vim.pack` 14 ms (13–33). Those small trials omit the full loading policy.
+
+On a 102 × 32 attached UI, time 30 cursor moves and forced redraws, then
+repeat with a temporary space inserted and removed and `TextChanged` fired.
+Across five runs on a repeated 390-line Markdown document, the edit pass
+cost 5.16 ms per iteration (4.51–6.31) with rendering and context, and
+2.64 ms (1.13–3.01) without them. The same comparison on a Python class
+gave 2.44 ms (2.17–2.65) and 2.75 ms (1.51–3.33). These synthetic timings
+exclude later deferred redraws. They are observations, not CI thresholds.
+
+## Enforcement: CI + pre-commit hook
+
+[GitHub Actions](../../.github/workflows/ci.yml) runs the following checks on
+pull requests and on pushes to `main` or `master`. Neovim jobs use v0.13.0,
+the minimum version in `init.lua`. Run `make ci` for local coverage.
+Hosted jobs also exercise native platform behavior.
+
+| Job | What runs |
+| --- | --- |
+| Lint and docs on Ubuntu | `make check`, then `make check-docs check-actions check-dependencies`. |
+| Full config on Ubuntu | `make test` with StyLua, the Tree-sitter CLI, ripgrep, fd and ImageMagick available. Pending Plenary cases appear in the job summary. |
+| Scoper on Ubuntu and Windows | The locked suite with ripgrep and the native Diffview+ path check. Windows also checks DAP process creation, image opening, window context and Scope session restoration. |
+| Offline install on Ubuntu, Windows and macOS | The same Python tests as `make test-seed`. Windows runs a relocated Python launcher from the runner's bundled pip resources. |
+
+See [CI troubleshooting](ci-troubleshooting.md#automatic-checks-execution-bounds-and-failure-visibility)
+for time limits, failure annotations and reproduction steps.
+
+Manually dispatch **Actions → CI → Run workflow** for the native Windows and
+macOS UI and offline-seed checks. The same dispatch runs a separate Windows
+job for live clangd reloads and CodeLLDB launches with a PDB. The **stress**
+checkbox adds 25 UI lifecycle cycles. See the [native checks guide](ci-troubleshooting.md#manual-native-smoke-and-stress-checks)
+for the job limits and local UI command.
+
+### Check staged files before committing
+
+Run `make hooks` once per clone to point Git's `core.hooksPath` at
+`.githooks`. If you already use a custom hooks directory, record its
+value first so you can restore it. Otherwise, undo the setting with
+`git config --unset core.hooksPath`.
+
+The [pre-commit hook](../../.githooks/pre-commit) uses a temporary copy of
+the Git index, including the staged tool settings. It runs Luacheck and
+StyLua on staged Lua files, then checks the documentation and offline
+plugin inventory across that snapshot. A failed check blocks the commit.
+If Luacheck, StyLua or Python is missing, the hook warns and skips the
+affected check. CI requires all three tools.
+
+Use `make check` to lint and check formatting in the working tree. Surround
+intentionally aligned tables with `-- stylua: ignore start` and
+`-- stylua: ignore end`. Check the diff after running `make format`.
+
+### Update GitHub Actions
 
 CI actions are pinned to full commit SHAs. Their comments record the selected
 update tags; updates happen only when you run the updater with authenticated
@@ -693,108 +786,13 @@ replaces each changed file atomically. If interrupted, inspect the diff and
 rerun the check. This pins the action source, while tools downloaded
 by actions, Mason and parser versions keep their existing update policies.
 
-What the suite covers:
+## Package a release
 
-- **Smoke** (`tests/config_spec.lua`) — a headless Neovim boots `init.lua`
-  and the config reaches the end (mapleader set, lazy.nvim loaded, more
-  than 10 plugin specs parsed). The runner starts Neovim with
-  `--noplugin`, which would make lazy.nvim skip setup entirely, so
-  `tests/minimal_init.lua` turns `'loadplugins'` back on for it.
-- **Duplicate `<leader>` keymaps** — `tests/minimal_init.lua` wraps
-  `nvim_set_keymap` (the chokepoint every global mapping goes through)
-  during the config load and logs each `(mode, lhs)`; the spec adds every
-  lazy.nvim `keys` entry from lazy's own spec table. Two registrations of
-  one `<leader>` key in one mode fail the test — between keymaps.lua and
-  a plugin, or between two plugins. (lazy's own stub-then-real
-  re-registration of a key is recognised and not counted.) Blind spots:
-  buffer-local maps and maps a plugin sets inside its own `config()`.
-- **Behaviour** (`tests/behavior_spec.lua`) — regression specs for bugs
-  that were fixed, one `describe` block per area: buffer deletion that
-  keeps the window layout (including the pickers' shared delete action
-  and neo-tree's buffers view), the debugger fallback configurations,
-  keymaps and keymap hygiene, snippets, the Windows `tar` shim, startup
-  without plugins, fold persistence, and formatting. The `describe`
-  names in the file are the up-to-date list.
-- **Offline seed** (`tests/offline_seed_test.py`, `make test-seed`) —
-  Python `unittest`, in temporary folders only. Hostile seeds (`..` and
-  absolute paths, links out of the seed or written through, devices,
-  duplicates, size limits) must be refused with nothing written; `--force`
-  must move an existing `lazy/` aside instead of writing through a link;
-  a failed swap must roll back; checksum, lockfile and platform gates; and
-  the completeness check must fail, not pass, when Neovim crashes, hangs or
-  writes no report (a fake `nvim` stands in).
-
-[scoper-lua](https://github.com/abhi-k9/scoper-lua/blob/692d24e6bfc03ec92cab57ca43df8bd18e4361b5/docs/neovim.md#testing) has its own tests covering the pure-logic modules
-(`state`, `path`, `util`), plus specs for `pickers` (the `:find` path
-builder, ripgrep exclude quoting, grug-far path escaping, the fzf-lua,
-telescope and plain-Vim backends), `lsp` (the `compile_commands.json`
-scope filter, the per-project clangd `cmd`, and the restart logic: only
-this project's clangd, re-attached once it has exited), the `:Scoper*`
-commands and their completion, and `setup()` (options and directory changes
-with and without `DirChanged`). The Windows case-insensitivity rules run on every
-OS. Run them with `make test-scoper` from the repository root. The launcher
-checks out the revision in `lazy-lock.json` under `stdpath("cache")/config-tests/`,
-separate from Lazy's installed plugins. To run one upstream test, pass its
-path relative to the plugin root, for example
-`nvim --headless --noplugin -u NONE -l tests/run_scoper.lua tests/state_contract_spec.lua`.
-
-### Verify test dependencies after a fork update
-
-CI keys the host and native smoke caches separately by OS, architecture,
-Neovim version and the digest from `offline --cache-key`. The digest covers
-every checkout's Lazy name, repository, branch and commit. Switching forks
-at a shared commit changes it. Editing mappings, comments or plugin options
-leaves it alone. The portable key also covers the smoke script. Bump the
-relevant cache prefix in `.github/workflows/ci.yml` when a build change
-requires recreating untracked artifacts at unchanged pins.
-
-The host runner compares installed Git revisions against the checkout’s
-`lazy-lock.json` before loading the test cache and checks new installs again
-before running specs. `tests/plugin_revisions.lua` overlaps at most four local
-Git checks, waits for all of them and sorts the errors by plugin. Missing
-checkouts can be installed. An invalid checkout or a revision mismatch stops
-both single-spec and full runs. Stop
-other test runs, move the **test-only** plugin directory printed by the error
-aside and rerun the command with network access. Leave your editor’s data
-directory alone. The host checks HEAD plus staged and unstaged tracked
-changes. It ignores untracked build outputs. The standalone Scoper launcher
-also checks tracked changes when Git is available. The portable smoke preparation step can restore its own
-dedicated cache and verifies the result against the same source lock.
-
-### Install the test runner
-
-See the [setup reference](../getting-started/setup-reference.md#optional) for luacheck and StyLua. Plenary.nvim — the busted-style runner the tests use —
-is fetched on the first run. The host uses its Lazy-managed fork for both
-plugins and tests. Standalone Scoper caches its pinned fork by revision.
-The runner keeps its own plugin, tool and
-Plenary caches under `stdpath("cache")/config-tests/`. Both suites use
-temporary config and state directories. The host suite copies the current
-checkout’s runtime files and lockfile there, so a cold install can update
-its copy safely. Run the documented test command from the checkout root.
-For a focused run, append a spec path to the Neovim command below, for
-example `tests/config_spec.lua`. An absent target or a directory without
-specs exits with an error. A warm local test cache can still contain the
-previous plugin revisions after a lockfile update. For a fresh run on Unix,
-use `XDG_CACHE_HOME="$(mktemp -d)" make test`. This leaves the old cache
-available and downloads a separate set of test dependencies. Alternatively,
-remove the dedicated `config-tests` directory after all test runs have exited
-and run the suite again.
-
-Without make (e.g. Windows), run the underlying commands from the repo
-root in a POSIX shell, cmd.exe or PowerShell.
-
-```sh
-nvim --headless --noplugin -u NONE -l tests/run.lua
-nvim --headless --noplugin -u NONE -l tests/run_scoper.lua
-luacheck init.lua lua scripts tests
-stylua --check init.lua lua scripts tests
-```
-
-For the equivalent of `make check-docs`, run these commands in a POSIX
-shell such as Git Bash from the repository root.
-
-```sh
-python scripts/audit-dependencies.py offline --check-docs
-sh scripts/check-docs.sh
-python -m unittest discover -s tests -p "docs_guard_test.py"
-```
+After CI passes, create and push an annotated version tag on the tested
+`main` commit. Create an empty release draft for that tag with the full
+commit SHA as its target. Run **Package draft release** from `main` with
+the tag and the numeric draft ID. The workflow checks that the tag, draft
+target and workflow commit agree, compares the extracted files with Git,
+and uploads the archive and checksum. It leaves publication to the maintainer.
+Verify both downloads using the [installation guide](../workflows/install-update-uninstall.md#install-from-a-zip)
+before publishing. A partial upload needs inspection before retrying.

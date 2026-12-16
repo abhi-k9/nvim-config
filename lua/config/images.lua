@@ -1,5 +1,5 @@
--- Explicit local-image previews. Optional renderers never own file reads,
--- document events, cwd, or the source buffer; OS viewers receive literal argv.
+-- Open local images only on request. Keep the source buffer and working
+-- directory intact. Pass the filename as one argument to the system viewer.
 local M = {}
 local Settings = require("config.settings")
 local active

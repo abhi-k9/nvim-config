@@ -1,4 +1,6 @@
--- Keep one grep picker independently of Telescope's general picker history.
+-- Keep the most recent grep separate from Telescope's general history.
+-- Resume it only if the project, scope, working directory and visibility
+-- rules still match. Reusing results from another project would be misleading.
 local last_grep
 local function grep_context(opts, policy)
   local scoper = package.loaded.scoper
@@ -35,8 +37,8 @@ local function resume_grep(context)
     end
   end
   if not index then
-    -- Another picker evicted our grep. Native resume removes this entry
-    -- on close and reapplies the user's cache limit.
+    -- Another picker evicted this grep. Reinsert it temporarily so
+    -- Telescope can resume it and enforce its usual cache limit on close.
     table.insert(history, picker)
     state.set_global_key("cached_pickers", history)
     index = #history
@@ -45,8 +47,8 @@ local function resume_grep(context)
   return true
 end
 
--- Required search roots have already been resolved. If optional history
--- metadata fails, open a fresh picker and forget any previous context.
+-- Return true when we resumed the old picker. Otherwise the caller opens
+-- a new one. If we cannot identify its context, skip caching that search.
 return function(opts, policy, resume)
   local ok, context = pcall(grep_context, opts, policy)
   if ok and context then

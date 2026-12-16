@@ -1,4 +1,6 @@
--- Read the maintained guides directly; never execute text from a guide.
+-- :ConfigHelp reads the same Markdown files as the repository. Keep the
+-- topic name, menu label, path under docs/ and optional heading together.
+-- The keymaps topic builds its content from live mappings and the index.
 local M = {}
 local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h")
 local topics = {

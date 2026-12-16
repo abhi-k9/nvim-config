@@ -1,13 +1,8 @@
--- lua/config/autocmds/init.lua
---
--- Autocommands, one module per topic. Each group is created with
--- { clear = true } (util.augroup), so re-sourcing a module doesn't pile up
--- duplicate handlers. Order matters only where noted inside a module.
---
--- Load-order rule: init.lua loads these before lazy.nvim sources
--- filetype.lua, so their BufRead* handlers run BEFORE filetype detection.
--- A handler that needs the filetype must call vim.filetype.match() or
--- handle the FileType event (see bigfile.lua, editing.lua).
+-- Register the editor's event handlers before Lazy loads filetype.lua.
+-- A BufRead handler can run before Neovim knows the filetype. If a decision
+-- must happen during the read, use vim.filetype.match() as in editing.lua.
+-- Otherwise wait for FileType. Each module uses a named group so reloading
+-- its handlers replaces the previous registrations.
 
 require("config.autocmds.editing")
 require("config.autocmds.bigfile")

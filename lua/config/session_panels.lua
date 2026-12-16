@@ -1,5 +1,6 @@
--- One snapshot per plugin setup. A later setup must not inherit a
--- pending reopen from a previous save or load debugger modules at startup.
+-- AutoSession calls these hooks around :mksession. Close runtime panels
+-- before writing the layout, then restore eligible panels on completion.
+-- The factory below keeps snapshots private to one AutoSession setup.
 local function active_debug_session()
   local dap = package.loaded.dap
   if type(dap) == "table" and type(dap.session) == "function" then return dap.session() end
@@ -26,9 +27,8 @@ local function preserve_window(_, buf)
     or vim.startswith(api.nvim_buf_get_name(buf), "diffview://")
 end
 
--- Neo-tree's close command only visits the current tab. Other tabs would
--- serialize an empty scratch window with a neo-tree filename. Use each
--- tab's own source state without switching tabs or loading an unused tree.
+-- Neo-tree's close command acts on one tab at a time. Run it in each tab
+-- with an open tree so :mksession cannot save empty explorer windows.
 local function close_trees(trees)
   local command = package.loaded["neo-tree.command"]
   if not command then return end
@@ -55,8 +55,8 @@ local function close_trees(trees)
         command.execute({ action = "close" })
       end)
       if not ok then vim.notify(tostring(err), vim.log.levels.WARN) end
-      -- A current-position tree swaps buffers instead of closing its split.
-      -- Only reclaim the buffer Neo-tree left behind, never a hook's replacement.
+      -- A tree opened in the current window borrows that split. Remember the
+      -- buffer it leaves behind so restore_tree can detect later user changes.
       for i = first, #trees do
         local tree = trees[i]
         if tree.position == "current" and api.nvim_win_is_valid(tree.win) then
@@ -68,7 +68,8 @@ local function close_trees(trees)
 end
 
 local function restore_tree(tree, failed)
-  -- A successful save has always closed the active tab's explorer.
+  -- Leave the active tab's explorer closed after a successful save.
+  -- Reopen it if the save failed.
   if tree.active and not failed then return end
   if not api.nvim_tabpage_is_valid(tree.tab) then return end
   local command = package.loaded["neo-tree.command"]
@@ -132,29 +133,23 @@ return function()
       pending = { session = session, panels = require("config.dap_ui_layout").snapshot() }
     end
     local function is_dap_buf(buf)
-      -- A regular file can legitimately contain "[dap-" in its path.
-      -- Only runtime buffers may be closed/wiped as debugger state.
+      -- Check buftype first. A real file could have "[dap-" in its name.
       if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype == "" then return false end
       local name = vim.api.nvim_buf_get_name(buf)
       return dap_filetypes[vim.bo[buf].filetype] or name:match("%[dap%-") or name:match("%[dap_")
     end
-    -- Close DAP UI panels (watches, stacks, breakpoints, scopes, console).
     if ok_ui then pcall(dapui.close) end
     if quitting then
-      -- Quitting: terminate the debuggee (tears down [dap-terminal];
-      -- asynchronous, hence the wipe below), then force-wipe every
-      -- [dap-*] buffer so the session script can't try to recreate one.
+      -- Stopping the debuggee is asynchronous. Wipe its runtime buffers
+      -- now so :mksession cannot record a terminal that will disappear.
       if session then pcall(dap.terminate) end
       for _, buf in ipairs(vim.api.nvim_list_bufs()) do
         if is_dap_buf(buf) then pcall(vim.api.nvim_buf_delete, buf, { force = true }) end
       end
     else
-      -- A save WHILE Neovim keeps running (:AutoSession save, switching
-      -- sessions): terminating here killed the program being debugged.
-      -- Only close the windows showing [dap-*] buffers — mksession
-      -- records windows, and these buffers are unlisted/terminal ones
-      -- it doesn't recreate otherwise — and reopen the UI afterwards
-      -- on save completion, including a veto or a failed write.
+      -- Keep the program running during a manual save or session switch.
+      -- Closing the windows keeps these unlisted buffers out of :mksession.
+      -- The completion hook restores the UI even if a save fails or is vetoed.
       for _, win in ipairs(vim.api.nvim_list_wins()) do
         -- Closing one panel can synchronously close another via WinClosed.
         if vim.api.nvim_win_is_valid(win) and is_dap_buf(vim.api.nvim_win_get_buf(win)) then
@@ -172,8 +167,8 @@ return function()
     end)
   end
 
-  -- A companion can fail after the layout is published. Restore the UI
-  -- on any failure and leave file recovery to the session owner.
+  -- The layout may already be on disk when a companion file fails.
+  -- Restore the UI on any failure. AutoSession handles file recovery.
   local function complete(result)
     local saved = trees
     trees = nil

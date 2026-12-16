@@ -1,5 +1,6 @@
--- Declared tool intent. Prerequisite filtering must never erase requirements
--- used by health/offline checks: unavailable and deliberately disabled differ.
+-- Collect the tools requested by this profile before filtering for local
+-- prerequisites. Health and offline checks need to distinguish a disabled
+-- tool from a requested one that could not be installed.
 local M = {}
 
 M.server_packages = {

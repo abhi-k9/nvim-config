@@ -1,23 +1,41 @@
 # Diffview+ integration notes
 
-The config pins [Diffview+ 0b02a40](https://github.com/dlyongemallo/diffview-plus.nvim/tree/0b02a40451c9bf78ced0cba8298338a85bf19500).
-This includes [BASE protection](https://github.com/dlyongemallo/diffview-plus.nvim/pull/401)
-and the [ribbon gutter fix](https://github.com/dlyongemallo/diffview-plus.nvim/pull/402).
-The original reproductions used Linux, Neovim 0.13.0, Git 2.56.1 and the
-plugin's default mappings at `fc4438a` in an isolated editor.
-See [Git reviews](../workflows/git-review.md) for the configured workflow.
+Use the [Git review guide](../workflows/git-review.md) to learn the keys.
+Use these checks when changing the [plugin spec](../../lua/plugins/git.lua),
+the [review commands](../../lua/config/git_review.lua) or the
+[session integration](../../lua/config/session_review.lua).
 
-The pin includes [literal worktree selection and replay](https://github.com/dlyongemallo/diffview-plus.nvim/pull/403)
+The config pins [Diffview+ 0b02a40](https://github.com/dlyongemallo/diffview-plus.nvim/tree/0b02a40451c9bf78ced0cba8298338a85bf19500).
+It includes [BASE protection](https://github.com/dlyongemallo/diffview-plus.nvim/pull/401),
+[the ribbon gutter fix](https://github.com/dlyongemallo/diffview-plus.nvim/pull/402),
+[literal worktree selection and replay](https://github.com/dlyongemallo/diffview-plus.nvim/pull/403)
 and [file history cancellation](https://github.com/dlyongemallo/diffview-plus.nvim/pull/404).
-Recheck sidecar publication and the exit fallback separately. AutoSession
-still owns the publication lock and generation checks.
+
+| What to check | Where to start |
+| --- | --- |
+| A partial shortcut swaps parameters or inserts a line | [Merge timing](#merge-prefix-and-keyboard-timing) and `tests/git_review_keys_spec.lua` |
+| Choosing BASE changes the wrong text | [Ancestor markers](#base-without-ancestor-markers) |
+| A review opens the wrong checkout | [Worktree paths](#literal-worktree-selection-and-restore) |
+| Closing history produces a late error | [Closing a pending history](#history-closed-during-initial-population) |
+| A restore duplicates tabs or brings back an old review | [Session checks](#session-ownership-and-upgrade-checks) and `tests/git_review_spec.lua` |
+
+The Bash examples load Diffview+ alone so you can separate plugin behavior
+from the config's mappings and checks. Set `DV` once in that shell to the
+absolute path of the checkout you want to test. For example, if Neovim uses
+the default Linux data path, run
+`export DV="$HOME/.local/share/nvim/lazy/diffview-plus.nvim"`.
+Check the revision with `git -C "$DV" rev-parse HEAD`. The original
+comparisons used Linux, Neovim 0.13.0, Git 2.56.1 and the plugin's default
+mappings at `fc4438a`.
 
 ## Merge prefix and keyboard timing
 
-The pinned plugin attaches complete side mappings to the result buffer
-while its review tab is active. The same Lua file can also be open in an
-editing tab. A global `<leader>cs` with no context check used to swap
-`add(alpha, beta)` after the 400 ms timeout, then a late `o` opened a line.
+In an ordinary editing tab, `<leader>cs` swaps parameters. In a review,
+that same prefix starts a whole-file choice. Press `o` for OURS, `t` for
+THEIRS or `b` for BASE with the fourth pane visible. The same file can
+be open in both tabs, so the buffer alone cannot identify the action.
+Previously, pausing for 400 ms could swap `add(alpha, beta)` and a late
+`o` could insert a line.
 
 The Tree-sitter callback checks the active review tab and live buffer-local
 side callbacks, including in the one-pane layout with diff mode off. Direct
@@ -43,8 +61,8 @@ cancellation, tab changes, layout cycling and native help.
 
 ## BASE without ancestor markers
 
-Use Bash in a new temporary directory with a Git identity configured.
-Export `DV` with the absolute path of a checkout at the revision above.
+Set a Git identity for the test commits. The following commands create
+a temporary repository and deliberately cause a conflict.
 
 ```bash
 cd "$(mktemp -d)" || exit 1
@@ -70,7 +88,7 @@ then `cb`. At `fc4438a` this left only `head` and `tail`, even though
 `git show :1:merge.txt` contained `ancestor`. The bulk action `cB` had the
 same problem.
 
-At `a64565c` both actions warn and leave the buffer unchanged. The bulk
+Since `a64565c`, both actions warn and leave the buffer unchanged. The bulk
 action checks every conflict before editing. An empty ancestor with
 explicit diff3 markers remains a valid BASE. The config uses the native
 `<leader>cb` and `<leader>cB` actions. `tests/git_review_spec.lua` exercises
@@ -78,7 +96,7 @@ both Git marker styles and checks that the index and disk stay untouched.
 
 ## Literal worktree selection and restore
 
-In a separate temporary directory, with the same `DV` variable, run
+Create two worktrees whose names could match the same shell pattern.
 
 ```bash
 cd "$(mktemp -d)" || exit 1
@@ -125,7 +143,8 @@ literal paths, plus refusal of unsafe names after refreshing with `R`.
 
 ## History closed during initial population
 
-In a nonempty Git checkout with the same exported `DV`, run
+Run this from a Git repository with at least one commit. The editor should
+open and immediately close history without reporting an error.
 
 ```bash
 nvim --headless -u NONE -i NONE --cmd 'lua vim.opt.rtp:prepend(vim.env.DV)' \
@@ -151,10 +170,10 @@ PATH=/missing "$NVIM_BIN" --headless -u NONE -i NONE \
   +'lua require("diffview").setup({})' +DiffviewWorktreeOverview +qa
 ```
 
-The fallback `resolve_git_overview_adapter` tries to spawn Git after adapter
-discovery skips the unavailable executable. Check the configured executable
-before the bare-repository probe and return a normal warning on spawn failure.
-The config's worktree shortcut checks PATH first.
+Without Git, the plugin's `resolve_git_overview_adapter` fallback can try
+to start a missing executable when probing for a bare repository. The
+configured `<leader>gw` shortcut checks PATH first. Keep that check until
+the native command handles the missing executable with a warning.
 
 ## Shared file after session restore
 
@@ -174,9 +193,15 @@ host cannot safely infer ownership from duplicate filenames alone.
 
 ## Session ownership and upgrade checks
 
-The [integration revision eec9879](https://github.com/abhi-k9/diffview-plus.nvim/commit/eec98792798bb788e13413b56d055e49039ed66d)
-was tested in a disposable profile. The following session differences
-remain relevant to the upstream pin.
+Neovim saves the window layout in a Vim script. Diffview+ saves review
+details in a separate file beside it, called a sidecar. For example,
+`Review.vim` and `Review.vim.diffview.json` need to describe the same save.
+AutoSession serializes writes for the sessions it manages. Other tools
+can still call `:mksession` directly.
+
+The table compares the pinned upstream plugin with
+[an experimental fork revision](https://github.com/abhi-k9/diffview-plus.nvim/commit/eec98792798bb788e13413b56d055e49039ed66d)
+tested in a disposable profile. The config uses the upstream revision.
 
 | Reproduction on the pin | Observation with the integration revision |
 | --- | --- |

@@ -1,33 +1,14 @@
 #!/usr/bin/env bash
-# .githooks/pre-commit
+# Enable with make hooks in this checkout. Work from a copy of the Git
+# index so unstaged edits cannot hide an error or break a clean commit.
 #
-# Three fast, local gates that mirror CI, run before a commit lands:
+# Check staged Lua files with Luacheck and StyLua using their real paths
+# and staged tool settings. Always check documentation against the full
+# snapshot, including the offline plugin inventory when Python is available.
+# No editor startup or network access is needed.
 #
-#   1. luacheck on the staged *.lua files — accidental globals, typos in
-#      configured globals, and unused locals caught before they land. It
-#      does not type-check Neovim APIs or detect every misspelled vim field.
-#   2. `stylua --check` on the staged *.lua files. Aligned blocks are
-#      protected with `-- stylua: ignore start/end`; see the Makefile header.
-#   3. the shell doc-sync guards and the offline plugin inventory from
-#      make check-docs. Neither starts Neovim or downloads plugins.
-#
-# This hook is version-controlled (git's real hooks live in .git/hooks/,
-# which isn't tracked). Enable it once per clone by pointing git at this
-# directory:
-#
-#     git config core.hooksPath .githooks     # or: make hooks
-#
-# Design choices, matching this repo's "degrade gracefully" philosophy:
-#   * Gates 1 and 2 read the temporary index checkout, so an edit in the
-#     working tree that you haven't `git add`ed can neither hide
-#     nor cause a failure. Each tool reads the blob on stdin and is told the
-#     real path, so the staged .luacheckrc / stylua.toml and per-path overrides still apply.
-#   * The tools use the staged configuration files. Gate 3 compares a
-#     temporary checkout of the entire index, including documentation-only edits.
-#   * If luacheck, stylua or Python is missing, the hook WARNS and skips that
-#     gate rather than blocking work on a missing tool. CI still enforces it.
-#   * Any gate failing BLOCKS the commit (exit non-zero). Bypass a specific
-#     commit with `git commit --no-verify` if you really mean to.
+# Missing optional tools produce warnings here. A failed check stops the
+# commit. CI runs all the checks even if the local hook skipped a tool.
 
 set -euo pipefail
 

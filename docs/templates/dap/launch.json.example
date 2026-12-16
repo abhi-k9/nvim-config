@@ -1,27 +1,22 @@
-// ════════════════════════════════════════════════════════════════════════
-//  .vscode/launch.json — per-project debug configurations for nvim-dap
-// ════════════════════════════════════════════════════════════════════════
+// Choose a launch configuration for nvim-dap
 //
-// WHAT THIS FILE IS
-// -----------------
-// nvim-dap reads `.vscode/launch.json` from its discovery root and presents
-// each entry (by its `name`) when you select a new debug configuration.
-// Adapter properties follow the adapter's VS Code schema; client features
-// such as task integration and extension-specific commands differ:
-//   https://code.visualstudio.com/docs/cpp/launch-json-reference
+// 1. Run :WorkspaceInfo to check the debug root and launch file path.
+//    The default path is .vscode/launch.json under that root. If it exists,
+//    merge the entries you need into its configurations array.
+// 2. Keep the entries for your adapter. Edit program, args, cwd and
+//    environment (cppdbg) or env (codelldb) to match your build.
+// 3. Save the file and press <leader>dL to validate and preview it.
+//    :DapLaunchInfo lists configurations from all launch providers.
+// 4. Use :DapLaunch to choose a configuration. F5 or <leader>dc resumes
+//    an active session or opens the picker if no session is running.
 //
-// HOW TO USE IT
-// -------------
-//   1. Copy this file to `<your project>/.vscode/launch.json`.
-//   2. Edit `program`, `args`, `cwd`, and `environment`/`env` for your adapter.
-//   3. In nvim, press <leader>dc (continue/start). Pick a configuration.
-//   4. The file is re-read when selecting a NEW configuration. Continuing
-//      an active session, Run Last and Restart reuse its existing config;
-//      finish the session and select again to apply launch-file edits.
-//      <leader>dL validates/previews the file without starting a session.
+// Run Last and Restart reuse the previous configuration. Choose a new
+// launch to pick up file edits. Adapter properties follow the adapter's
+// schema. See https://code.visualstudio.com/docs/cpp/launch-json-reference
+// for Microsoft's C++ adapter.
 //
-// WHICH ADAPTER SHOULD I USE?  (cppdbg and codelldb are both Mason-installed)
-// --------------------------------------------------------------
+// Choosing an adapter
+// -------------------
 //   cppdbg    GDB- or LLDB-backed, via Microsoft's cpptools. Most
 //             VS-Code-like; great pretty-printing via gdb. Good default
 //             on Linux. Uses `MIMode` to pick gdb vs lldb.
@@ -31,8 +26,8 @@
 //   (lldb)    The lldb you get is via cppdbg with MIMode:"lldb" (macOS),
 //             OR via codelldb. There's no separate "lldb" type here.
 //
-// VARIABLE SUBSTITUTIONS  (expanded by nvim-dap at launch time)
-// ------------------------------------------------------------
+// Variables available at launch
+// -----------------------------
 //   ${workspaceFolder}            resolved debug root; defaults to cwd.
 //                                 Change cwd with :cd/:tcd/:lcd, or set
 //                                 debug.root in local.lua (see the guide).
@@ -45,23 +40,14 @@
 //   ${env:NAME}                   value of environment variable NAME.
 //   ${command:pickProcess}        process picker (used for attach below).
 //
-// FORMAT NOTES
-// ------------
-//   * Comments are fine: nvim-dap decodes with comment skipping, so // and
-//     /* */ comments may sit anywhere, including at the end of a line.
-//   * Trailing commas are NOT: nvim-dap reads standard JSON, so a comma
-//     after the last item of a list or object is a parse error (unlike
-//     VS Code). `:DapLoadLaunchJSON` (<leader>dL) reports it.
-//   * `version` is conventionally "0.2.0"; nvim-dap doesn't enforce it.
-//   * Every config needs at least: name, type, request. The rest depend
-//     on the adapter and whether you're launching or attaching.
+// File format and platform overrides
+// ----------------------------------
+// Comments are allowed. Remove trailing commas after the last item in an
+// array or object. Each configuration needs a name, type and request.
+// The adapter determines the other required fields.
 //
-// SYSTEM-SPECIFIC PROPERTIES  (nvim-dap feature, also in VS Code)
-// ---------------------------------------------------------------
-// A config may carry `linux:`, `osx:`, and `windows:` sub-objects whose
-// keys are merged in (overriding the top level) only on that OS. This
-// lets ONE config work cross-platform — e.g. a different debugger path
-// or program extension per system:
+// Keep common fields at the top level. A linux, osx or windows block can
+// override them on one platform, for example to change the executable path.
 //   {
 //     "name": "Debug (cross-platform)",
 //     "type": "cppdbg", "request": "launch", "MIMode": "gdb",

@@ -1,8 +1,6 @@
--- lua/plugins/git.lua
---
--- Git integration. Two plugins that don't overlap:
---   * gitsigns.nvim – the gutter signs + inline hunk operations
---   * diffview+    – proper diff/merge UI for `:DiffviewOpen` (diffview-plus.nvim)
+-- Gitsigns handles changes in the current buffer. Diffview+ opens review
+-- tabs for diffs, conflict resolution, worktrees and history. The commands
+-- and mappings below delegate review state and path checks to config.git_review.
 
 local icons = require("config.icons")
 
@@ -10,8 +8,8 @@ local function close_review()
   require("config.git_review").close()
 end
 
--- Reuse each native context's actual help action, including layout-specific
--- merge keys. Do not emulate g? (it could be rebound) or copy a manual.
+-- Bind F1 to each context's own help callback so the panel always lists
+-- the active layout's mappings, even if the user rebinds the g? shortcut.
 local function review_keys()
   local keys = {}
   local defaults = require("diffview.config").defaults.keymaps
@@ -68,8 +66,7 @@ end
 
 return {
   -- -------------------------------------------------------------------------
-  -- gitsigns — the most-used git plugin. Sign column markers, blame,
-  -- stage/reset/preview hunks, etc.
+  -- Gitsigns installs hunk mappings only in attached buffers.
   -- -------------------------------------------------------------------------
   {
     "lewis6991/gitsigns.nvim",
@@ -115,9 +112,8 @@ return {
         attached_maps[buffer] = owner
         local map = owner.set
 
-        -- Navigation between hunks. The function form respects diff-mode and
-        -- uses the modern `nav_hunk("next" | "prev")` API; `next_hunk()` and
-        -- `prev_hunk()` are deprecated.
+        -- In a diff window, follow Neovim's own diff hunks. Elsewhere,
+        -- follow the changes Gitsigns reports for this buffer.
         map("n", "]h", function()
           if vim.wo.diff then
             vim.cmd.normal({ vim.v.count1 .. "]c", bang = true })
@@ -133,9 +129,8 @@ return {
           end
         end, "Previous hunk")
 
-        -- Stage / reset hunks. Works in both normal and visual mode.
-        -- `stage_hunk` is itself a toggle on already-staged hunks, which
-        -- replaces the deprecated `undo_stage_hunk`.
+        -- stage_hunk toggles the selected hunk or Visual range. Calling it
+        -- again on staged changes unstages them.
         -- stylua: ignore start
         map({ "n", "x" }, "<leader>gs", ":Gitsigns stage_hunk<CR>",      "Stage hunk (toggle)")
         map({ "n", "x" }, "<leader>gr", ":Gitsigns reset_hunk<CR>",      "Reset hunk")
@@ -146,19 +141,16 @@ return {
         map("n", "<leader>gB", gs.toggle_current_line_blame,             "Toggle line blame")
         -- stylua: ignore end
 
-        -- Text object: `ih` selects the current hunk.
+        -- Select the current hunk as a text object.
         map({ "o", "x" }, "ih", ":<C-U>Gitsigns select_hunk<CR>", "Select hunk")
       end,
     },
   },
 
   -- -------------------------------------------------------------------------
-  -- diffview+ (dlyongemallo/diffview-plus.nvim) — full diff/merge UI. A
-  -- fork of sindrets/diffview.nvim: same
-  -- commands and `require("diffview")` module, plus multi-file selection,
-  -- file history pinned to the working copy, the worktree overview and
-  -- out-of-git file/dir diffs. `:DiffviewOpen` shows the working tree vs
-  -- the index, `:DiffviewFileHistory %` the history of the current file.
+  -- Diffview+ keeps the diffview module name. The main entry points are
+  -- :DiffviewOpen for working changes and :DiffviewFileHistory % for the
+  -- current file. See docs/workflows/git-review.md for the other workflows.
   -- -------------------------------------------------------------------------
   {
     "dlyongemallo/diffview-plus.nvim",
@@ -216,20 +208,20 @@ return {
           worktree_overview_refreshed = review.worktrees,
         },
         large_file_threshold = 20000,
-        enhanced_diff_hl = true, -- punchier highlighting for +/- lines
+        enhanced_diff_hl = true, -- distinguish added and removed lines
         view = {
           winfixbuf = true,
           default = { winbar_info = true },
           file_history = { winbar_info = true },
-          -- Three-pane merge view: OURS and THEIRS above the editable result.
-          -- Cycle once to diff4_mixed to see the actual BASE pane.
+          -- The initial layout shows OURS and THEIRS above the editable
+          -- result. Cycle once to diff4_mixed to inspect the BASE pane.
           merge_tool = {
             layout = "diff3_mixed",
-            disable_diagnostics = true, -- LSP errors mid-conflict are noise
+            disable_diagnostics = true, -- conflict markers can trigger syntax errors
           },
         },
         file_panel = {
-          listing_style = "tree", -- "list" is flatter; tree is easier to scan
+          listing_style = "tree", -- group changed files by directory
           mark_placement = "sign_column",
           win_config = function()
             if vim.o.columns < 100 then

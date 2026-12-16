@@ -1,5 +1,5 @@
--- Keep manager metadata out of individual features. Reading optional
--- integrations must work before setup and after a failed bootstrap.
+-- Inspect Lazy's plugin definitions without starting the manager.
+-- Callers can ask about optional integrations during startup or recovery.
 local M = {}
 
 -- A caller inspecting several plugins can share one list for that operation.
@@ -28,8 +28,8 @@ function M.is_loaded(spec)
   return not not (spec._ and spec._.loaded)
 end
 
--- Unlike optional help, offline preflight must fail if it cannot inspect
--- the installation. Directory existence alone misses incomplete checkouts.
+-- The offline installer needs a definitive list. Stop if Lazy cannot report
+-- its state, since an existing directory can contain a partial checkout.
 function M.missing()
   local specs = assert(M.list(), "Lazy is unavailable")
   assert(#specs > 0, "Lazy reported no plugin specifications")

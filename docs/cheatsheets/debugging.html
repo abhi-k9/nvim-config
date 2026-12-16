@@ -82,14 +82,14 @@
   <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2>Session &amp; flow <span class="note">leader = &lt;Space&gt;</span></h2></div>
   <table>
     <tr class="divider"><td colspan="2">Start / stop</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;dc</kbd></td><td>Continue an active session / select a new launch (reads the configured launch file) <span class="note">generated <code>‹fallback›</code> entries are also available; at the native executable prompt <kbd>&lt;Esc&gt;</kbd> cancels ("Run aborted")</span></td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dc</kbd></td><td>Continue a session, or choose a launch if none is running. <span class="note">The picker includes project settings and generated <code>‹fallback›</code> entries. Press Esc to cancel.</span></td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dl</kbd></td><td>Run last config</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dR</kbd></td><td>Restart session <span class="note">(VS Ctrl+Shift+F5)</span></td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dt</kbd></td><td>Terminate <span class="note">UI closes when no other session needs it, unless auto-close is off — <kbd class="mauve">&lt;leader&gt;dU</kbd></span></td></tr>
     <tr><td colspan="2" class="note">A failed launch or attach leaves the current panels alone.
-      Saving the session mid-debug keeps the program running; quitting closes adapter sessions, with debuggee cleanup depending on adapter/attach behavior.
-      Python fallback honors <code>debug.python</code> first, otherwise uses <code>$VIRTUAL_ENV</code>, then <code>$CONDA_PREFIX</code>, then
-      <code>./.venv</code> / <code>./venv</code>, then <code>python</code> (Windows) or <code>python3</code> (elsewhere) on PATH.</td></tr>
+      Saving the layout keeps your program running. Quitting Neovim closes the adapter session. Whether the program exits depends on how you launched or attached to it.
+      The Python fallback checks <code>debug.python</code>, <code>$VIRTUAL_ENV</code>, <code>$CONDA_PREFIX</code>, then
+      <code>.venv</code> and <code>venv</code> under the debug root. Finally it looks for <code>python</code> and <code>python3</code> on PATH, preferring <code>python3</code> outside Windows.</td></tr>
     <tr class="divider"><td colspan="2">Step</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;di</kbd> <kbd class="mauve">&lt;leader&gt;do</kbd> <kbd class="mauve">&lt;leader&gt;dO</kbd></td><td>Step into / over / out</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dC</kbd></td><td>Run to cursor</td></tr>
@@ -105,11 +105,11 @@
     <tr><td><kbd class="mauve">&lt;leader&gt;dw</kbd></td><td>Hover value in a widgets float <span class="note">lighter than <kbd class="mauve">&lt;leader&gt;de</kbd> (n, x); q / Esc closes only this preview</span></td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dv</kbd></td><td>Toggle inline end-of-line values</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dU</kbd></td><td>Toggle UI auto-close on exit <span class="note">off = retain console/panel display; ended sessions cannot answer new variable queries. Option <code>vim.g.dap_autoclose_ui</code></span></td></tr>
-    <tr class="divider"><td colspan="2">VS Code function keys <span class="note">unmodified only</span></td></tr>
+    <tr class="divider"><td colspan="2">Function keys and launch settings</td></tr>
     <tr><td><kbd class="mauve">&lt;F5&gt;</kbd> <kbd class="mauve">&lt;F6&gt;</kbd></td><td>Continue / choose launch &nbsp;·&nbsp; Pause</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;da</kbd> / <code>:DapLaunch</code></td><td>Choose a new launch with program, cwd and adapter status</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;dI</kbd> / <code>:DapLaunchInfo</code></td><td>Full read-only details; placeholders/functions stay unevaluated, command presence is not a full readiness check. q / Esc closes.</td></tr>
-    <tr><td><code>:DapEditLaunch</code></td><td>Open the configured launch file in a split; save deliberately</td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;da</kbd> / <code>:DapLaunch</code></td><td>Choose a launch even during an active session</td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dI</kbd> / <code>:DapLaunchInfo</code></td><td>Inspect program, directory and adapter before launching. Computed values wait until launch. Press q or Esc to close.</td></tr>
+    <tr><td><code>:DapEditLaunch</code></td><td>Open the configured file in a split. Save, then use <kbd>&lt;leader&gt;dL</kbd> to check the file syntax.</td></tr>
     <tr><td><code>:WorkspaceInfo</code> / <code>:ConfigHelp debugging</code></td><td>Compare roots and active debug context / read the maintained guide inside Neovim</td></tr>
     <tr><td><kbd class="mauve">&lt;F9&gt;</kbd></td><td>Toggle breakpoint <span class="note">persistent, like <kbd class="mauve">&lt;leader&gt;db</kbd></span></td></tr>
     <tr><td><kbd class="mauve">&lt;F10&gt;</kbd> <kbd class="mauve">&lt;F11&gt;</kbd></td><td>Step over &nbsp;·&nbsp; Step into</td></tr>
@@ -312,11 +312,11 @@
   <table class="wide">
     <tr>
       <td><code>"type": "codelldb"</code></td><td>LLDB-based; cross-platform</td>
-      <td><code>"terminal": "console"</code></td><td>output → DEBUG CONSOLE, no interactive stdin. <code>integrated</code> (default) requests a terminal; <code>external</code> needs nvim-dap's external-terminal command configured.</td>
+      <td><code>"terminal": "console"</code></td><td>The generated launch uses <code>console</code> for output only. Choose <code>integrated</code> for keyboard input or configure an external terminal for <code>external</code>.</td>
     </tr>
     <tr>
-      <td><code>"stopOnEntry": true</code></td><td>Stop at entry — <strong>NOT</strong> <code>stopAtEntry</code> (cppdbg's name; silently ignored)</td>
-      <td><code>"env": { "K": "v" }</code></td><td>OBJECT — not cppdbg's <code>environment</code> array of <code>{name,value}</code></td>
+      <td><code>"stopOnEntry": true</code></td><td>Stop at program entry. The cppdbg equivalent is <code>stopAtEntry</code>.</td>
+      <td><code>"env": { "K": "v" }</code></td><td>Use a JSON object. The cppdbg adapter uses an <code>environment</code> array of <code>{name,value}</code> entries.</td>
     </tr>
     <tr>
       <td><code>"program" / "args" / "cwd"</code></td><td>Same shapes as cppdbg</td>
@@ -327,7 +327,7 @@
       <td><code>"sourceLanguages": ["rust"]</code></td><td>Nicer Rust enum/Option/Result rendering</td>
     </tr>
     <tr>
-      <td class="note">trap</td><td class="note" colspan="3">Don't copy a cppdbg block and just swap <code>type</code>: <code>MIMode</code> / <code>setupCommands</code> / <code>stopAtEntry</code> / <code>environment</code> are all no-ops under codelldb. Full reference: <code>docs/templates/dap/launch.json.example</code>.</td>
+      <td class="note">Switch adapters</td><td class="note" colspan="3">Use the <a href="../templates/dap/launch.json.example">launch template</a> for the new adapter. CodeLLDB ignores cppdbg fields such as <code>MIMode</code>, <code>setupCommands</code>, <code>stopAtEntry</code> and <code>environment</code>.</td>
     </tr>
   </table>
 </div>

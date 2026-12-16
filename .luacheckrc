@@ -1,9 +1,6 @@
--- .luacheckrc
---
--- Static analysis for init.lua, lua/ and tests/. `vim` is read-only, so a
--- stray `vim.foo = …` that replaces part of the API is reported (warning
--- 122); only the option and variable tables below may be written. Busted's
--- globals are read-only too.
+-- Luacheck checks the config, Lua scripts and tests. Keep vim and the
+-- test framework functions read-only. Allow writes to the option and
+-- variable tables listed below, with narrow exceptions for API wrappers.
 
 std = "luajit"
 
@@ -19,8 +16,7 @@ globals = {
   "vim.opt", "vim.opt_local", "vim.opt_global",
 }
 
--- (No whitespace-only ignores: stylua, enforced by `make check`, already
--- guarantees clean whitespace, so 611/612 would only hide real slips.)
+-- StyLua handles line length. An underscore marks an unused argument.
 ignore = {
   "212/_.*",   -- unused argument starting with _
   "631",       -- line too long

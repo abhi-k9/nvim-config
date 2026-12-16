@@ -1,7 +1,8 @@
--- Manual comparison only: run in a disposable Neovim process with an attached UI.
--- arg[1]: native/cached/barbar/cokeline/mini; arg[2]: candidate checkout path.
--- arg[3]: optional number of listed buffers, with 100 diagnostics per buffer.
--- See https://github.com/abhi-k9/nvim-config/blob/f29b83e101b6a13e0d050bdf7e7a8fb4c3c9eb84/docs/bufferline-audit-2026-11-08.md for the bounded runner.
+-- Use a disposable Neovim process with an attached UI. Pass the mode
+-- (native, cached, barbar, cokeline or mini), the candidate checkout path
+-- and optionally the buffer count. Each buffer gets 100 diagnostics.
+-- See "Measure Bufferline redraws under diagnostic load" in
+-- docs/development/testing.md for the comparison procedure.
 assert(#vim.api.nvim_list_uis() > 0, "this probe requires an attached UI")
 local kind, path = arg[1], arg[2]
 local count = tonumber(arg[3] or "100")

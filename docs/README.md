@@ -2,7 +2,8 @@
 
 For a new install, [choose your operating system and shell](../README.md#install).
 Once Neovim opens, press Space and pause to see shortcuts. Use `:ConfigHelp` to
-read guides in the editor.
+read guides in the editor. If you're here to change the config, start with
+the [developer walkthrough](development/contributing.md).
 
 ## Getting started
 
@@ -45,5 +46,7 @@ read guides in the editor.
 ## Development
 
 - [Find the code behind a feature, fork integration or shortcut](development/testing.md#finding-the-code-behind-a-feature)
-- [Run tests, lint and formatting checks](development/testing.md)
+- [Run tests, lint and formatting checks](development/testing.md#testing)
+- [Check plugin sources and pinned revisions](development/testing.md#dependency-audit)
+- [Reproduce Diffview+ integration issues](development/diffview-notes.md)
 - [Diagnose a CI failure or run native smoke checks](development/ci-troubleshooting.md)

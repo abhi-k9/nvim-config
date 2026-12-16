@@ -1,24 +1,14 @@
--- lua/plugins/treesitter.lua
+-- Load the parser manager and text objects at startup. They use matching
+-- main branches and need predictable setup order. The manager handles
+-- downloads and compilation. Our FileType handler attaches highlighting
+-- and indentation to each eligible buffer.
 --
--- Use the matching main branches of nvim-treesitter and its textobjects
--- plugin. The frozen master branches call APIs Neovim has removed.
+-- PARSERS is the default startup list. Builds run in the background and
+-- require the tree-sitter CLI and a C compiler. See config.tooling for
+-- the exact requirements and config.tool_intent for local overrides.
 --
---   * lazy = false is required (the plugin doesn't support lazy-loading).
---   * setup() before install(); install() returns an async task — not
---     waited on, so parsers build in the background.
---   * highlighting/indent aren't automatic: the FileType autocmd below
---     enables them, and installs a missing parser on first use.
---   * parsers are compiled locally, so the `tree-sitter` CLI (0.26.1+) and
---     a C compiler are required.
---   * Neovim provides incremental selection in Visual mode.
---     `an` / `in` grow / shrink the selection by node, `]n` / `[n` move it.
-
--- The `doxygen` parser doesn't run on its own files — it's *injected*
--- into C/C++ comment nodes by the c/cpp queries that ship with
--- nvim-treesitter. Once present, `@param`, `@brief`, `[in,out]`,
--- `\code`/`\endcode`, etc. inside `///` and `/** ... */` comments get
--- their own highlight groups and become navigable nodes. Without it,
--- the doxygen tags are just plain-comment colored text.
+-- Include doxygen explicitly. The C and C++ queries use it inside comments
+-- such as /// @param. There is no standalone file to trigger installation.
 local PARSERS = {
   "bash",
   "c",
@@ -27,8 +17,7 @@ local PARSERS = {
   "diff",
   "dockerfile",
   "doxygen",
-  -- Installed up front: nvim often runs as $GIT_EDITOR for a few seconds,
-  -- and quitting kills an on-demand parser build mid-way.
+  -- Short Git editor sessions can end before an on-demand build finishes.
   "git_rebase",
   "gitcommit",
   "go",
@@ -53,36 +42,18 @@ local PARSERS = {
   "yaml",
 }
 
--- NOTE: scheme has a treesitter parser (highlighting) but this config selects
--- no Scheme LSP or external formatter. The FileType autocmd below starts
--- it like any other parser once `:TSUpdate` compiles it. For structural
--- editing (paredit/parinfer-style), add a dedicated plugin; none is
--- bundled.
-
--- NOTE: there is intentionally NO "jsonc" here. It was a parser on the old
--- `master` branch but does not exist on `main` (which has json / json5 /
--- jsonnet only), so listing it made install() emit
--- "skipping unsupported language: jsonc". Nothing maps jsonc -> json
--- automatically (core's ft_to_lang only covers help/checkhealth), so
--- jsonc-filetype files (.jsonc, tsconfig.json, VS Code settings.json,
--- .eslintrc, …) fall back to Vim's built-in syntax — which is fine and
--- comment-aware. To get treesitter highlighting on them instead, add
--- "json5" above and `vim.treesitter.language.register("json5", "jsonc")`
--- (json5 tolerates comments + trailing commas; plain json would mark them
--- as errors). Not done by default: json5 is a looser superset and ships
--- no folds/indents queries on main.
+-- Scheme gets syntax highlighting here. Language servers and formatters
+-- are configured separately. The pinned parser registry has no jsonc
+-- entry, so JSON with comments uses Neovim's syntax highlighting.
 
 return {
   -- -------------------------------------------------------------------------
-  -- nvim-treesitter — parser manager. On main this is a much smaller
-  -- plugin: it installs parsers and exposes an indentexpr helper, and
-  -- that's about it. Highlighting comes from Neovim's built-in
-  -- vim.treesitter.start(), which we trigger ourselves on FileType.
+  -- Install the selected parsers and attach them on file open or restore.
   -- -------------------------------------------------------------------------
   {
     "nvim-treesitter/nvim-treesitter",
     branch = "main",
-    lazy = false, -- REQUIRED — see top-of-file comment.
+    lazy = false, -- register FileType before opening the first buffer
     build = function(plugin)
       local parsers = plugin and require("config.plugin_spec").options(plugin).parsers
         or require("config.tool_intent").option("parsers", PARSERS)
@@ -93,12 +64,11 @@ return {
         vim.cmd.TSUpdate()
       end
     end,
-    -- Not setup() options: config() installs them, and
-    -- scripts/offline-seed-check.lua reads them from the resolved spec.
+    -- Both config() and the offline installation check read this list.
+    -- The plugin's setup() receives its own defaults below.
     opts = { parsers = require("config.tool_intent").option("parsers", PARSERS) },
     config = function(_, opts)
-      -- setup() MUST be called first; it's what attaches the install
-      -- function to the module table. No options needed for our use.
+      -- setup() exposes the install function used by the background tasks.
       local ts = require("nvim-treesitter")
       ts.setup()
 
@@ -118,16 +88,8 @@ return {
           and vim.treesitter.language.get_lang(vim.bo[buf].filetype) == lang
       end
 
-      -- Install a missing parser on first use: opening a filetype that
-      -- nvim-treesitter supports but PARSERS doesn't list builds its parser
-      -- in the background (needs the tree-sitter CLI), then attaches every
-      -- open buffer using that language, including filetype aliases. One
-      -- install per language at a time;
-      -- without the CLI nothing is recorded, so it starts once the CLI is
-      -- on PATH, and a failed install is retried 5 minutes later at the
-      -- earliest. Opt out with `vim.g.treesitter_auto_install = false`.
-      -- Clearing the FileType group replaces its handler, but scheduled work
-      -- from the previous setup can still run after a reload.
+      -- A config reload replaces the FileType handler. Ignore completions
+      -- from the previous setup to avoid attaching a parser twice.
       local filetype_handler
       local function current_setup()
         return #vim.api.nvim_get_autocmds({ id = filetype_handler }) > 0
@@ -151,9 +113,9 @@ return {
 
       local state = {} -- lang -> { status = "pending" | "failed" | "unavailable", at = os.time() }
       local RETRY_AFTER = 300
-      -- The startup batch owns its selected languages until it completes. The
-      -- installer reports one result for the batch, so probe each requested
-      -- language separately (a different language may have failed).
+      -- Track buffers opened during startup so FileType can wait for the
+      -- shared installation. The installer reports one result for the batch,
+      -- so check each language before attaching it to a waiting buffer.
       local startup, waiting = {}, {}
       if
         require("config.tool_intent").parser_provisioning(opts.parsers)
@@ -185,6 +147,10 @@ return {
           end)
         end, 0)
       end
+      -- Filetype aliases share one install per language. A failed build
+      -- can retry on the next file after RETRY_AFTER seconds. A missing
+      -- tool can retry immediately once it is on PATH. To keep only the
+      -- startup list, set tools.parsers_on_demand to false.
       local function maybe_install(buf, ft, lang)
         if startup[lang] then
           if not vim.treesitter.highlighter.active[buf] then waiting[buf] = lang end
@@ -293,36 +259,23 @@ return {
   },
 
   -- -------------------------------------------------------------------------
-  -- nvim-treesitter-textobjects — select, move, swap.
-  --
-  -- Like nvim-treesitter above, this can't be lazy-loaded reliably on
-  -- main: when its require() runs partway through nvim-treesitter's
-  -- initialization, the resulting module table is incomplete and
-  -- subsequent calls (like setup()) report "attempt to call field 'setup'
-  -- (a nil value)". Pinning both to `lazy = false` keeps the load order
-  -- predictable and the module tables intact.
+  -- Load text objects eagerly alongside the parser manager. Requiring
+  -- the module halfway through parser setup can return a partial table.
   -- -------------------------------------------------------------------------
   {
     "nvim-treesitter/nvim-treesitter-textobjects",
     branch = "main",
     lazy = false,
     dependencies = { "nvim-treesitter/nvim-treesitter" },
-    -- Disable Neovim's built-in ftplugin keymaps that might collide with
-    -- ours (e.g. some filetypes define `]m` for method navigation). Per
-    -- the textobjects README's recommended init block.
-    --
-    -- IMPORTANT: `vim.g.no_plugin_maps` is a GLOBAL switch — it suppresses
-    -- the default keymaps from EVERY built-in ftplugin (Python's `]]`,
-    -- Markdown's `]]`/`[[`, etc.), not just the ones that would collide
-    -- with textobjects. If some `]m`-style or `]]`-style motion from a
-    -- built-in ftplugin stops working, this is why.
+    -- Avoid filetype shortcuts overriding the motions below. This flag
+    -- also disables unrelated defaults in filetype plugins that honor it,
+    -- including some section jumps using ]] and [[.
     init = function()
       vim.g.no_plugin_maps = true
     end,
     config = function()
-      -- Configure global behavior. We pcall the setup so that an unusual
-      -- main-branch commit (where setup may not exist) still leaves the
-      -- keymaps below working with the helper modules' defaults.
+      -- When the plugin has no setup function, its helper modules still
+      -- provide the mappings below with their default behavior.
       local ok, mod = pcall(require, "nvim-treesitter-textobjects")
       if ok and type(mod.setup) == "function" then
         mod.setup({
@@ -357,10 +310,9 @@ return {
       -- stylua: ignore end
 
       -- ---- Move keymaps (]f / [f / ]k / [k / ]a / [a) ----
-      -- ]c / [c are deliberately left to Vim's built-in diff-mode and
-      -- to gitsigns' hunk navigation; we use ]k / [k for "class" instead.
-      -- ]a / [a navigate syntax arguments here. Use :next / :prev for
-      -- Neovim's file argument list.
+      -- Leave ]c and [c to diff windows and Gitsigns. Use ]k and [k for
+      -- classes. The ]a and [a motions target syntax arguments, leaving
+      -- :next and :prev for the file argument list.
       local move = require("nvim-treesitter-textobjects.move")
       local function map_move(lhs, fn, query, desc)
         vim.keymap.set({ "n", "x", "o" }, lhs, function()
@@ -392,10 +344,9 @@ return {
   },
 
   -- -------------------------------------------------------------------------
-  -- treesitter-context — sticky function/class header at the top of
-  -- the window while you scroll. Uses native vim.treesitter APIs, so
-  -- the master/main split doesn't affect it. Safe to lazy-load on a
-  -- buffer event since it only reads from buffers, never installs.
+  -- Tree-sitter context keeps the enclosing function or class header
+  -- visible while scrolling. It can load on buffer access because the
+  -- parser manager handles installation separately.
   -- -------------------------------------------------------------------------
   {
     "nvim-treesitter/nvim-treesitter-context",

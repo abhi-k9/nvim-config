@@ -1,4 +1,5 @@
--- A periodic invitation to review tooling, not an automatic all-clear.
+-- Remind interactive users to run :checkhealth config. The timestamp
+-- records when the reminder appeared. Checking tools is a separate step.
 local M = {}
 local shown, checking = nil, false
 local DAY = 24 * 60 * 60

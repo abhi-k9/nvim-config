@@ -1,12 +1,6 @@
--- lua/plugins/which-key.lua
---
--- which-key.nvim — pops up a hint window after you start a leader keymap.
--- Indispensable for discovering your own keybindings.
---
--- This file does TWO things:
---   1. Configures which-key and the context-keymap help entry points.
---   2. Registers "groups" so the popup shows nice category labels for
---      `<leader>f`, `<leader>g`, etc., instead of just listing leaves.
+-- Which-key labels shortcut groups and shows available continuations
+-- when the user pauses. Register actions in the relevant plugin spec or
+-- config/keymaps.lua. Keep presentation and contextual help here.
 
 local icon_options = { mappings = require("config.settings").get("ui.icons", true) ~= false }
 
@@ -115,9 +109,7 @@ return {
       },
     },
     preset = "modern", -- modern | classic | helix
-    -- Register the leader-key "namespaces". Each entry below tells
-    -- which-key the human-readable name of a prefix. The actual keymaps
-    -- still come from each plugin's own spec.
+    -- Prefix labels are shared by global and plugin-specific mappings.
     spec = {
       { "<leader>b", group = "buffer" },
       { "<leader>c", group = "code" },

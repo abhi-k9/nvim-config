@@ -1,39 +1,15 @@
--- lua/plugins/neogen.lua
---
--- Annotation generator: position the cursor inside a function (or on a
--- class / type / file), hit <leader>cd, and neogen reads the signature
--- via treesitter and writes a fully-templated doc-comment block above
--- it. <Tab>/<S-Tab> walk between the empty placeholders so you can fill
--- them in without leaving insert mode.
---
--- Shipped/locked annotation conventions (only C/C++ are overridden here):
---   C / C++        doxygen        /** @param x ... @return ... */
---   Lua            emmylua        --- @param x  @return
---   Python         google_docstrings (Args / Returns sections)
---   TypeScript     tsdoc          /** @param @returns */
---   Rust           rust_alternative (/// argument bullet list)
---   etc.
---
--- The C/C++ default IS already doxygen, so the explicit override in
--- `opts.languages` is documentation-as-code more than functional — it
--- makes the choice visible at the config level so a future reader
--- doesn't have to dig into neogen's defaults to understand what the
--- generator will emit.
---
--- C/C++ Doxygen tag highlighting uses the injected `doxygen` parser
--- (included in treesitter.lua's default PARSERS). Without that parser the
--- generated block still works, but its tags may remain plain comment text.
+-- <leader>cd asks Neogen to read the nearest declaration with Tree-sitter
+-- and generate a documentation comment. Use Tab and Shift-Tab to move
+-- between placeholders. C and C++ use Doxygen. The separate doxygen parser
+-- in treesitter.lua highlights the generated tags.
 
 return {
   {
     "abhi-k9/neogen",
     dependencies = { "nvim-treesitter/nvim-treesitter" },
-    -- Lazy-load behind the command and the keymap; setup runs on first use.
     cmd = "Neogen",
     keys = {
-      -- Auto-detects the nearest annotatable node (function by default).
-      -- For explicit types use `:Neogen class`, `:Neogen type`,
-      -- `:Neogen file`. Command tab-completion lists them.
+      -- Use :Neogen class, :Neogen type or :Neogen file to specify a target.
       {
         "<leader>cd",
         function()
@@ -50,9 +26,8 @@ return {
         languages = {
           c = { template = { annotation_convention = "doxygen" } },
           cpp = { template = { annotation_convention = "doxygen" } },
-          -- Other languages keep neogen's defaults listed above. Available
-          -- alternatives are documented in its README; override the language's
-          -- template.annotation_convention to select one explicitly.
+          -- Set template.annotation_convention here for other languages.
+          -- Omitted languages keep Neogen's defaults.
         },
       }
     end,

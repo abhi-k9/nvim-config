@@ -1,13 +1,10 @@
--- Preflight for scripts/offline-seed.py: lists what the config would
--- still download on its next start (missing plugins, Mason packages,
--- treesitter parsers), so a seed isn't built from an incomplete install.
+-- scripts/offline-seed.py uses this probe to find missing plugins, Mason
+-- tools and parsers before packing an offline installation. Run it directly
+-- with nvim --headless "+luafile scripts/offline-seed-check.lua".
 --
---   nvim --headless "+luafile scripts/offline-seed-check.lua"
---
--- Writes {"version":1,"missing":[...]} (one "missing <kind> <name>" string
--- per gap) to $OFFLINE_SEED_CHECK_OUT, or stdout, and exits 0. On any error
--- it writes {"version":1,"error":"..."} and exits 1: a check that couldn't
--- look must never read as "complete".
+-- Write the versioned JSON result to $OFFLINE_SEED_CHECK_OUT or stdout.
+-- A successful probe can still list missing packages. Exit with an error
+-- if the probe or output fails so an incomplete check cannot pass as ready.
 
 local function check()
   local out = {}

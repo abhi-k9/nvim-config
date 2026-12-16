@@ -1,12 +1,14 @@
 # State files: undo history, ShaDa, sessions, logs
 
-Besides swap files ([swap-files.md](swap-files.md)), Neovim and this
-config keep a few things between runs. Most remain until you remove them;
-the LSP log has startup rotation and fold views have an exit-time janitor.
-This page explains what each one holds and what removing it loses.
-For "something is stale, reset it", see [Clearing caches](troubleshooting.md#clearing-caches).
+**Recovering work after a crash?** Start with [swap recovery](swap-files.md#recover-unsaved-work)
+for unsaved text. Use [sessions](#sessions) to reopen files and restore
+your window layout. For problems after an update, try
+[clearing generated caches](troubleshooting.md#clearing-caches) first.
 
-| What | Windows | Linux, macOS | Losing it costs |
+Most of the files below stay on disk until you remove them. The config
+rotates large LSP logs at startup and cleans up old fold views on exit.
+
+| What | Windows | Linux, macOS | What you lose if deleted |
 |---|---|---|---|
 | Undo history | `%LOCALAPPDATA%\nvim-data\undo\` | `~/.local/state/nvim/undo/` | undo past the last restart |
 | ShaDa | `%LOCALAPPDATA%\nvim-data\shada\` | `~/.local/state/nvim/shada/` | marks, registers, command and search history, recent files |
@@ -23,9 +25,10 @@ change them, including side-by-side installations. To print the actual folders:
 :echo stdpath('state') .. "\n" .. stdpath('data') .. "\n" .. stdpath('log')
 ```
 
-For the shell maintenance commands below, resolve the state directory using the
-same executable and environment as your usual Neovim. Quit all interactive
-instances first. These helper invocations skip your configuration and ShaDa:
+Before using the cleanup commands, quit all interactive instances. In the
+same shell you normally use to run Neovim, run the matching command below.
+It sets a variable for the rest of this guide and prints the state directory
+without loading your config or ShaDa.
 
 ```powershell
 $nvimState = & nvim --headless -u NONE -i NONE --cmd 'lua io.write(vim.fn.stdpath([[state]]))' --cmd quit
@@ -37,9 +40,10 @@ nvim_state=$(nvim --headless -u NONE -i NONE --cmd 'lua io.write(vim.fn.stdpath(
 printf '%s\n' "$nvim_state"
 ```
 
-Check the printed/resolved value before deleting anything. If you override native
-options, inspect `:set undodir? viewdir? shadafile?` as well: those options can
-move individual files outside the standard state tree.
+Check the printed path before deleting anything. If you override native
+options, inspect `:set undodir? viewdir? shadafile?` in the configured
+editor before quitting. Those options can move individual files outside
+the standard state directory.
 
 ## Undo history
 

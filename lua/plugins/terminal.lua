@@ -1,11 +1,9 @@
--- lua/plugins/terminal.lua
---
--- toggleterm — float / horizontal / vertical terminals and named
--- terminals you can summon (e.g. a "lazygit" terminal).
+-- Toggleterm manages numbered shells and a separate hidden LazyGit job.
+-- A new process starts in the active directory. Toggling a running process
+-- leaves its working directory alone.
 
 local Settings = require("config.settings")
--- Keep separate handles only when requested. Existing processes are never
--- killed merely because the editor moves to another project.
+-- Reuse one LazyGit job unless terminal.lazygit_per_project is enabled.
 local lazygit_terms = {}
 
 -- A Git review tab can belong to a linked worktree while the editor's
@@ -47,11 +45,9 @@ return {
         return require("toggleterm")
       end)
     end,
-    -- <C-\> is mapped in NORMAL mode only. toggleterm's own open_mapping
-    -- would also map it in terminal mode, but <C-\> is the prefix of the
-    -- built-in <C-\><C-n>; a terminal-mode map would make that escape wait
-    -- or break. From inside the terminal: <Esc><Esc> (keymaps.lua), then
-    -- <C-\>.
+    -- Map Ctrl-\ only in Normal mode. Toggleterm's open_mapping would also
+    -- bind it in Terminal mode, delaying the built-in Ctrl-\ Ctrl-n escape.
+    -- Press Esc twice to leave Terminal mode, then Ctrl-\ to hide the float.
     keys = {
       -- stylua: ignore start
       { "<C-\\>",     toggle("float"),      desc = "Toggle floating terminal" },
@@ -90,15 +86,13 @@ return {
               hidden = true,
               direction = "float",
               float_opts = { border = "rounded" },
-              -- Replaces the opts.on_create below: no window-nav keys in
-              -- the float, and <Esc> reaches lazygit at once instead of
-              -- after the <Esc><Esc> timeout (keymaps.lua).
+              -- LazyGit handles its own navigation and needs Escape immediately.
+              -- Override the shell keymaps and the global double-Escape timeout.
               on_create = function(term)
                 vim.keymap.set("t", "<Esc>", "<Esc>", { buf = term.bufnr, nowait = true, desc = "Pass Escape to Lazygit" })
               end,
-              -- Quitting lazygit (q) ends the job; drop the handle so the
-              -- next press starts a fresh one rather than toggling a
-              -- dead terminal.
+              -- Only release this job's handle. A replacement can start
+              -- before the previous job's exit callback runs.
               on_exit = function()
                 if lazygit_terms[key] == lazygit_term then lazygit_terms[key] = nil end
               end,
@@ -119,12 +113,8 @@ return {
         end
         -- Float and tab layouts do not use the split size.
       end,
-      -- We do NOT set `open_mapping` here. The `<C-\>` chord is already
-      -- declared in `keys = { ... }` above; setting both made toggleterm
-      -- register the mapping twice and made the source of truth ambiguous.
-      --
-      -- Inherit the configured shell unless explicitly overridden. "legacy"
-      -- retains the earlier Windows PowerShell preference for users who want it.
+      -- Default to Neovim's shell. The "legacy" setting prefers pwsh on
+      -- Windows when it is available.
       shell = function()
         local shell = Settings.get("terminal.shell")
         if type(shell) == "function" then shell = shell() end

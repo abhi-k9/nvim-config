@@ -1,49 +1,61 @@
 # Running and troubleshooting CI
 
-Open the failing job in Actions and check its annotations for the command and
-error. To reproduce a full-config failure locally, run `make test` from the
-checkout. For lint, formatting, documentation and all suites, run `make ci`.
+Open the failed job in GitHub Actions. Find the first failed step, expand its
+log and look for the command and assertion in the annotations. Run the
+matching check from the repository root.
+
+| Failure | First local check |
+| --- | --- |
+| Lua style or lint | `make check` |
+| Documentation or generated keymap index | `make check-docs` |
+| Plugin source, branch or commit | `make check-dependencies` |
+| Full configuration | Rerun [the failing spec](#automatic-checks-execution-bounds-and-failure-visibility), then use `make test` if needed. |
+| Standalone Scoper | `make test-scoper` |
+| Offline installer | `make test-seed` |
+
+See [testing and development](testing.md#testing) for prerequisites and
+commands without Make. `make ci` combines the local checks. Windows and macOS
+also have [manual native checks](#manual-native-smoke-and-stress-checks).
 
 If **Install StyLua** fails at `curl` with HTTP 618, use **Re-run failed jobs**
-to request the pinned release asset again. A checksum mismatch is a separate
-failure: compare the archive with the published release before changing the pin.
+to request the pinned release asset again. For a checksum mismatch, compare
+the archive with the published release before changing the pin.
 
 ## Push batches and notifications
 
-The workflow starts for a push to `main`/`master` and for pull-request events.
-A single push containing several commits normally creates one push-triggered
-workflow run at the new branch tip, not one run per commit. Separate pushes
-create separate runs; a branch with a pull request can also have a distinct
-pull-request run. GitHub notification preferences and job reruns affect how many
-emails you receive, so email counts do not directly count commits or pushes.
+[CI](../../.github/workflows/ci.yml) runs for pushes to `main` or `master`
+and for pull requests. Pushing several commits together starts one push run
+at the new branch tip. Separate pushes start separate runs. A pull request
+can also trigger its own run.
 
-Concurrency cancels a superseded run on the same ref. It does not combine
-separate pushes into a single event, and a cancellation can itself be reported.
-Batching related commits into one push therefore reduces redundant runs.
+A newer run can cancel an older one on the same ref. Cancellations, reruns
+and GitHub notification settings affect the number of emails you receive.
+Check the Actions run history for the event and commit that started each run.
 
 ## Manual native smoke and stress checks
 
-Use **Actions → CI → Run workflow** when changing startup, UI integration or
-plugin pins. This dispatch runs the Windows and macOS smoke jobs and the Windows
-debugger fixture described below. There is no schedule and these jobs do
-not run on pushes or pull requests. Manual and automatic runs have separate
-concurrency groups. Leave **stress** enabled for 25 short lifecycle cycles, or
-disable it for the basic smoke check. With GitHub CLI:
+For startup, UI or plugin changes, open **Actions → CI → Run workflow**.
+This runs the native checks on Windows and macOS plus the Windows debugger
+fixture. Manual runs have their own concurrency group. They leave automatic
+checks alone. Leave **stress** enabled to repeat 25 short cycles, or turn
+it off for the basic smoke check.
+
+You can also start a manual run with GitHub CLI.
 
 ```sh
 gh workflow run ci.yml --ref main -f stress=true
 ```
 
-A separate Windows job on the same dispatch builds a small C++ executable with
-MSVC and a full PDB. It switches a live clangd between Debug and Release
-and back, verifies duplicate retained commands and checks that warm automatic
-refreshes preserve the client. It then tests two
-CodeLLDB launches against a source breakpoint, including normal process exit.
-It uses the lockfile revision of nvim-dap and a checksum-pinned CodeLLDB archive.
-This eight-minute job runs even with stress disabled. Its small fixture checks
-correctness; launch times for large production PDBs still require local testing.
+**Windows debugger check.** The eight-minute job runs with either stress
+setting. It builds a C++ executable with MSVC and a full program database
+(PDB) for debug symbols. It switches a live clangd client from Debug to
+Release and back, checks duplicate compile commands and verifies that a
+refresh keeps the existing client. It then launches CodeLLDB twice, checks
+a source breakpoint and waits for normal exit. CI uses the pinned nvim-dap
+revision and checks the CodeLLDB archive checksum. Measure launch speed on
+your own program if it has a large PDB.
 
-The UI smoke runner copies shipped config files into a disposable directory, ignores
+**Windows and macOS UI checks.** The UI smoke runner copies shipped config files into a disposable directory, ignores
 private `local.lua`, isolates config/state/cache and reads the copied lockfile.
 CI reuses a dedicated plugin data cache. Language servers, Mason package/parser
 installation and native-sorter builds are disabled for this check. Optional
@@ -51,34 +63,35 @@ tool installation has separate existing regression coverage.
 The fixture enables reduced motion, so Neovim handles scrolling and
 the statusline uses a static dot for LSP progress when a server is active.
 
-A small MessagePack client [attaches a Neovim UI over RPC](https://github.com/neovim/neovim/blob/v0.13.0/runtime/doc/api.txt#L3788), consuming redraw
-events without a physical terminal. Checks exercise startup, a literal filename,
-Telescope filtering of two named buffers and focus after cancellation,
-Neo-tree source switching, the real scope.nvim session bridge, cached
-Bufferline diagnostic counts across restore and wipeout, and DAP panel open/close with sidebar width
-preservation. On Windows the horizontal terminal mapping also starts `cmd.exe`
-in a directory containing spaces, brackets and an ampersand. The check sends
-a command, verifies the reported directory and waits for shell exit to return
-focus to the source window. The stress phase repeats buffer/diagnostic/session/DAP lifecycles
-and checks for accumulating buffers, windows or config-owned `user_*`
-autocommands after warmup. Total callback growth, Lua heap size and elapsed time
-are reported, without fragile machine-speed or heap
-threshold assertions. This short check does not establish absence of long-term
-leaks, physical terminal rendering, debugger adapter correctness or network-share
-behavior.
+A MessagePack client [attaches a Neovim UI over RPC](https://github.com/neovim/neovim/blob/v0.13.0/runtime/doc/api.txt#L3788).
+It reads redraw events without a physical terminal.
 
-Bounds: **180 seconds** for cold plugin preparation, **45 seconds** for the UI
-check, a **15-second** cycle-loop budget, **4 minutes** for the Actions check step
-and **12 minutes** for each complete job. A separate six-minute step builds a
-native seed from the full plugin lock, Mason StyLua, and Lua and JavaScript
-parsers. It restores the archive over recognizable destination files, checks the
-backup, starts the restored editor and exercises the tools with outbound access
-blocked. Windows also uninstalls and reinstalls the ZIP-restored JavaScript parser. The jobs run in parallel. Timeouts fail
-and terminate the owned Neovim process tree; there is no automatic retry.
-Warm caches already at the lockfile revisions skip `Lazy restore` and its fetches.
+- The smoke check covers startup, literal filenames, Telescope filtering and
+  cancellation, Neo-tree source switching, Scope session restore, Bufferline
+  diagnostic counts and debugger panel widths.
+- On Windows it also starts `cmd.exe` in a directory with spaces, brackets
+  and an ampersand. It checks the working directory and verifies that
+  exiting the shell returns focus to the source window.
+- Stress mode repeats buffer, diagnostic, session and debugger operations.
+  It checks for extra buffers, windows and config-owned `user_*` autocommands
+  after warmup. The report includes callback counts, Lua memory and elapsed
+  time for comparison. Long-running leaks, physical terminal rendering and
+  network shares need separate checks.
 
-Locally, use Python 3, Git and a supported Neovim. The extra Python dependency is
-test-only and is never needed by the editor:
+**Time limits.** Each native job has 12 minutes. The UI step allows four
+minutes. Within it, cold plugin preparation allows 180 seconds, the UI
+check allows 45 seconds and the cycle loop allows 15 seconds. A timeout
+stops the test editor and its child processes. Warm caches matching the
+lockfile skip `Lazy restore` and its downloads.
+
+The separate six-minute installer step builds an offline archive with the
+locked plugins, Mason StyLua and Lua and JavaScript parsers. It restores
+over known files, verifies the backup and checks the restored tools with
+outbound access blocked. Windows also removes and reinstalls the restored
+JavaScript parser.
+
+**Run the UI check locally.** Use Git, Neovim 0.13.0 or newer and Python 3.
+The test client needs MessagePack.
 
 ```sh
 python -m pip install msgpack==1.2.1
@@ -119,7 +132,7 @@ callback in that group. Compare the loop count with
 
 ## Automatic checks: execution bounds and failure visibility
 
-The workflow now sets explicit limits:
+These limits apply to the automatic jobs in `ci.yml`.
 
 | Job | Maximum job time | Test/check step limit |
 | --- | --- | --- |
@@ -136,8 +149,8 @@ see [test dependency verification](testing.md#verify-test-dependencies-after-a-f
 
 The Lua harness allows 60 seconds per spec process. If initialization throws in
 `tests/minimal_init.lua`, the child prints the traceback and exits before running
-the spec. To isolate an initialization failure, start in the checkout root and
-rerun the affected file on its own, for example:
+the spec. To isolate an initialization failure, run the command below from
+the checkout root. Replace `tests/config_spec.lua` with the failing spec.
 
 ```sh
 nvim --headless --noplugin -u NONE -l tests/run.lua tests/config_spec.lua

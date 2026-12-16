@@ -4,38 +4,42 @@
 
 ## Prerequisites
 
-The editor works with a partial development environment. Optional installs and
-native builds are skipped when their prerequisites are missing; details stay in
-`:checkhealth config`. Existing parsers, editing, snippets, and Lua completion
-remain usable. Install missing prerequisites and restart to enable automatic
-installation again. You do **not** need a separate Lua, LuaRocks, or Rust
-installation to run the config or edit Lua.
+For a first online install, start with Neovim and Git. Add ripgrep for
+project text search and the tools for [your language](#per-language-quick-guide)
+when you need them. Neovim includes Lua. You can edit Lua without installing
+another interpreter, LuaRocks or Rust.
+
+Run `:checkhealth config` to see which optional tools the config skipped
+and why. After installing missing prerequisites, restart Neovim and check
+again. Existing parsers, snippets and basic editing still work while you
+set up language tools.
 
 ### Required
 
 | Tool                  | Why                                                                  |
 |-----------------------|----------------------------------------------------------------------|
 | **Neovim ≥ 0.13.0**   | The startup guard in `init.lua` checks this floor. The config uses 0.13 APIs for yank highlighting, LSP document URIs and window resizing. |
-| **git**               | Online plugin bootstrap and explicit updates. Lazy checks for updates periodically; it does not automatically apply them. A prepared offline seed supports offline startup. |
+| **Git** | Downloads plugins during online setup and updates. Lazy periodically checks for available updates. You choose when to install them. For an offline machine, prepare an [offline seed](../workflows/offline-install.md) first. |
 
 ### For automatic parser builds
 
-Existing and Neovim-bundled parsers work without these. Missing parsers use Vim's
-basic syntax highlighting until their build prerequisites are installed.
+Tree-sitter parsers let Neovim recognize code structure for highlighting
+and navigation. You only need the following tools to build or update parsers.
+Files without a parser can still use Vim's basic syntax highlighting.
 
 | Tool | Why |
 | --- | --- |
-| **tree-sitter CLI ≥ 0.26.1** | nvim-treesitter (`main`) builds parsers with it. See [Installing the tree-sitter CLI](#installing-the-tree-sitter-cli) below. Existing compatible and Neovim-bundled parsers remain usable without it. |
-| **`tar` and `curl`**  | Parser source download/extraction. Recent Windows versions provide them; minimal Linux/macOS installations may need packages. Check availability instead of assuming it. |
-| **A C compiler**      | Each parser is compiled to a `.so`/`.dll`. On Windows the CLI can discover installed MSVC C++ Build Tools; to select LLVM, install it and set `CC=clang`. Build failures can also involve SDKs, downloads or incompatible grammar/tool versions; inspect the actual error. |
+| **tree-sitter CLI ≥ 0.26.1** | Runs grammar builds for nvim-treesitter. See [installation options](#installing-the-tree-sitter-cli). |
+| **`tar` and `curl`**  | Download and extract parser sources. Check both commands in the same terminal you use to launch Neovim. |
+| **A C compiler**      | Compiles each parser into a shared library. On Windows the CLI can discover installed MSVC C++ Build Tools. To select LLVM, install it and set `CC=clang`. |
 
 ### Installing the tree-sitter CLI
 
-[nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter#requirements) compiles every grammar with the `tree-sitter` executable. You need **0.26.1 or newer** on your `PATH`. Its README asks for a package-manager install, `cargo`, or a [release binary](https://github.com/tree-sitter/tree-sitter/releases) — **not npm**.
+Choose one installation method and run `tree-sitter --version` in a fresh
+terminal. [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter#requirements)
+requires version **0.26.1 or newer** and advises against the npm package.
 
-Use the first option that works on your machine:
-
-1. **Package manager** (simplest when the version is new enough — check with `tree-sitter --version`):
+1. **Package manager**
 
    | OS | Install |
    |----|---------|
@@ -45,7 +49,7 @@ Use the first option that works on your machine:
 
    Many Debian/Ubuntu repos still ship an older CLI; use cargo or a release binary instead.
 
-2. **Rust / cargo** (cross-platform; install [rustup](https://rustup.rs) first — distro `cargo` packages are often too old to build the CLI):
+2. **Cargo** works across platforms. Install a current Rust toolchain with [rustup](https://rustup.rs) first.
 
    ```sh
    cargo install --locked tree-sitter-cli
@@ -53,12 +57,14 @@ Use the first option that works on your machine:
 
    The binary is named `tree-sitter`. Cargo puts it in `~/.cargo/bin` (Windows: `%USERPROFILE%\.cargo\bin`); add that directory to `PATH` if `tree-sitter` isn't found yet.
 
-3. **Prebuilt binary** from <https://github.com/tree-sitter/tree-sitter/releases> (no Rust toolchain needed for the CLI itself):
+3. **Prebuilt binary** from <https://github.com/tree-sitter/tree-sitter/releases>
 
    - Pick the asset for your OS/CPU (`tree-sitter-windows-x64.zip`, `tree-sitter-macos-arm64.gz`, `tree-sitter-linux-x64.gz`, …).
    - Unzip or gunzip it and place `tree-sitter` (or `tree-sitter.exe` on Windows) in a folder that's on your `PATH`.
 
-**Avoid the npm `tree-sitter-cli` package.** nvim-treesitter advises against it; `:checkhealth config` warns when `exepath('tree-sitter')` points under `node_modules`, or when the version is below 0.26.1.
+If `:checkhealth config` warns about the CLI, run `:echo exepath('tree-sitter')`.
+Check that Neovim finds the intended executable and that the path does not
+point inside `node_modules`.
 
 ### Recommended
 
@@ -68,7 +74,7 @@ Use the first option that works on your machine:
 | A Nerd Font | Icons in bufferline / lualine / telescope / neo-tree. Get one from <https://www.nerdfonts.com> and set it as your terminal font. |
 | `fd` / `fdfind` | Alternative file-listing backend when ripgrep is unavailable. The configured file finders prefer `rg --files`. |
 | `node` + `npm` | Many LSP servers (`ts_ls`, `pyright`, `bashls`, `jsonls`, `yamlls`, `html`/`cssls`) and `prettierd` are JS-based. Automatic installs need both; existing servers only need Node. |
-| `python` / `python3` with `venv`/`ensurepip` | Mason installs `clang-format` and `debugpy` from PyPI. On Debian/Ubuntu, also install `python3-venv`. Store aliases on Windows are skipped. |
+| `python` / `python3` with `venv`/`ensurepip` | Mason installs `clang-format` and `debugpy` from PyPI. On Debian/Ubuntu, also install `python3-venv`. Windows Store aliases must resolve to a working Python 3 installation. |
 | `cargo` / `rustup`   | Rust toolchain itself — `rust_analyzer` ships via Mason, but `rustfmt` and `cargo` come from rustup. Blink can use a prebuilt fuzzy matcher or its Lua fallback without Cargo. |
 | `lazygit`   | `<leader>tg` floating lazygit terminal                                  |
 | `make` or `cmake` | Builds `telescope-fzf-native` with a C toolchain. The Makefile uses `cc` on Unix, **`gcc`** on Windows (MinGW); CMake also supports MSVC. With no suitable build chain the build is skipped and Telescope uses its Lua sorter. `make` also runs the test suite. |
@@ -76,22 +82,24 @@ Use the first option that works on your machine:
 
 #### Per-language quick guide
 
-Tools for richer language support are listed below; basic editing does not
-require them. Automatic installation depends on the selected tools and their
-prerequisites, and each language can work independently of the others.
+Mason installs language servers, formatters and debugger adapters when
+their prerequisites are present. Language servers provide semantic features
+such as go-to-definition through the Language Server Protocol (LSP).
+Debug adapters connect Neovim to a debugger through the Debug Adapter
+Protocol (DAP). The table lists the default selections and optional tools.
 
-| Language | Required runtime  | Auto-installed via Mason            | DAP adapter (Mason)       |
+| Language | Provide on your machine | Language tools | DAP adapter |
 |----------|-------------------|-------------------------------------|---------------------------|
 | C / C++  | A compiler/SDK to build; a debugger matching the chosen adapter | `clangd` (LSP), `clang-format` (formatter) | `cppdbg`, `codelldb` |
 | Rust     | `rustup` (gets you `cargo`, `rustfmt`) | `rust_analyzer` (LSP) — `rustfmt` comes from rustup, not Mason | `codelldb` |
-| Python   | `python` (Windows) / `python3` | `pyright` (LSP: types), `ruff` (LSP: lint + import sort, AND conform formatter) | `debugpy`     |
+| Python   | Python 3 with `venv` and `ensurepip`, plus Node and npm for Pyright | `pyright` for types and completion, `ruff` for linting, import sorting and formatting | `debugpy`     |
 | Lua      | (none — Neovim ships its own) | `lua_ls` (LSP), `stylua` (formatter) | (no DAP)         |
 | Bash     | `bash`            | `bashls` (LSP), `shfmt` (formatter) | `bashdb`                  |
 | Scheme   | a Scheme implementation to run programs | Treesitter highlighting; no LSP/formatter configured | (none configured) |
 | Batch    | Windows cmd to run scripts | No LSP, formatter or parser configured | (none configured) |
 | JS / TS  | `node` + `npm`    | `ts_ls` (LSP); `prettierd` (formatter) | (none configured; add an adapter and configuration) |
 | Go       | Go toolchain     | `gopls` is optional: select it in `tools.servers` | (none configured) |
-| Markdown | (none)            | `marksman` (LSP); `prettierd` (formatter) | (no DAP)         |
+| Markdown | Node and npm for Prettierd | `marksman` (LSP); `prettierd` (formatter) | (no DAP)         |
 
 The `mason-tool-installer` spec in `lua/plugins/mason.lua` installs
 `stylua`, `clang-format`, `shfmt`, `prettierd` and `shellcheck` (provides bashls's
@@ -113,9 +121,11 @@ alone does not define an LSP configuration, formatter mapping or debug adapter.
 
 ### Per-platform install recipes
 
-These are the fastest paths I know on each OS to get the **required** tools and the most-loved recommendations. Adjust to taste.
+These examples include optional tools. Choose the packages you need and
+verify versions with the [checklist](#first-time-setup-checklist).
+If you only need the basic editor, install Neovim and Git first.
 
-**Windows** (using [scoop](https://scoop.sh)):
+**Windows with [Scoop](https://scoop.sh)**
 
 ```powershell
 scoop bucket add main
@@ -139,7 +149,7 @@ by the MSVC Build Tools (Visual Studio Build Tools, "Desktop development
 with C++"), which are found automatically; with LLVM instead, `CC=clang`
 must be set.
 
-**macOS** (using Homebrew):
+**macOS with Homebrew**
 
 ```sh
 brew install neovim git tree-sitter ripgrep fd node lazygit
@@ -149,17 +159,12 @@ brew install bat stylua luacheck
 # CodeLLDB bundles LLDB; Xcode Command Line Tools also provide an lldb executable.
 ```
 
-Whatever the OS: run `tree-sitter --version` (must be **0.26.1+**); see
-[Installing the tree-sitter CLI](#installing-the-tree-sitter-cli) if it
-fails. For matching Lua formatting, check `stylua --version` against the CI pin
-in `.github/workflows/ci.yml`. Mason and system packages can install a different version.
-
 Xcode Command Line Tools provide the C compiler (`xcode-select --install` if you haven't already).
 
-**Linux** (Debian/Ubuntu, adapt to your package manager):
+**Linux with apt on Debian or Ubuntu**
 
 ```sh
-sudo apt install git build-essential curl ripgrep fd-find nodejs npm
+sudo apt install git build-essential curl unzip ripgrep fd-find nodejs npm python3 python3-venv
 # Install lazygit separately if your distribution/release does not package it:
 #   https://github.com/jesseduffield/lazygit#installation
 # A clipboard tool, so "+y / "+p reach the system clipboard:
@@ -184,11 +189,11 @@ affect Neovim's subprocess lookup anyway.
 
 ## First-time setup checklist
 
-Start with the required editor/plugin prerequisites, then enable the optional
-features you need. A missing language tool is not a reason to abandon setup.
+For a machine without internet, use the [offline install guide](../workflows/offline-install.md).
+For an online install, run the shell commands below in the environment
+you normally build from. On Windows that may be a Visual Studio developer shell.
 
-1. **Check Neovim and Git**, then check optional tools for your workflows in a
-   fresh shell. Run these commands separately in your platform's shell:
+1. **Check Neovim and Git.** The remaining commands check optional features.
    ```
    nvim --version       # ≥ 0.13.0
    git --version
@@ -199,62 +204,48 @@ features you need. A missing language tool is not a reason to abandon setup.
    rg --version         # ripgrep (recommended)
    fd --version         # (recommended)
    ```
-   Neovim/Git are needed for a fresh online install. Missing parser/build or
-   language prerequisites skip the corresponding optional installs; review
-   `:checkhealth config` and the [limited-environment guide](limited-environments.md).
+   If you contribute Lua changes, also compare `stylua --version` with the
+   version in `.github/workflows/ci.yml`.
 
 2. **Clone this repository into the config folder**, or extract the zip into
    its parent folder. See the [install guide](../workflows/install-update-uninstall.md) for platform commands and backup steps.
-   Move an existing config aside first. No internet on this machine? Install an offline seed built elsewhere
-   instead of steps 3–7: [docs/workflows/offline-install.md](../workflows/offline-install.md).
+   Move an existing config aside first.
 
-3. **Launch `nvim`.** lazy.nvim installs itself and enabled plugins. Wait for
-   those operations to complete; network speed and supported native builds
-   determine how long a fresh install takes.
+3. **Launch `nvim`.** Wait for lazy.nvim to install plugins and for any
+   builds in progress to finish. Open `:Lazy` to check task status.
 
-4. **Quit and relaunch.** Some plugins finalize on the second boot.
+4. **Quit and relaunch.** This loads the installed plugins in a fresh process.
 
-5. **Run `:checkhealth config`**, then relevant plugin health checks. Missing
-   optional tools are reported even when startup continues quietly. Check font
-   rendering separately in your terminal; a Nerd Font is not an executable that
-   this health check can install or verify.
+5. **Run `:checkhealth config`.** The report lists skipped optional tools.
+   Follow the [limited-environment guide](limited-environments.md) to enable
+   the features you need. For missing icons, check the terminal's font setting.
 
-6. **Let supported parser installs finish.** With auto-install enabled and its
-   prerequisites available, the configured parser list installs in the background.
-   Read build errors before retrying `:TSInstall <lang>`; downloads, SDKs and
-   grammar/tool compatibility matter as well as the compiler. `:TSUpdate` updates
-   installed parsers. Existing compatible parsers work without a build toolchain.
+6. **Check parsers.** With automatic installation enabled and build tools
+   available, parsers install in the background. Wait for installs to finish
+   before quitting. Use `:TSInstall <lang>` to retry a failed build or
+   `:TSUpdate` to update installed parsers.
 
-7. **Run `:Mason`** to inspect selected LSP servers, formatters and DAP adapters.
-   Check prerequisite skips in `:checkhealth config` before retrying a package
-   with `:MasonInstall <name>`; a manual install still needs its prerequisites.
+7. **Check language tools.** Open `:Mason` to inspect servers, formatters and
+   debug adapters. Resolve missing prerequisites before retrying a package
+   with `:MasonInstall <name>`.
 
-8. **Open a Lua file** and confirm completion + `gd` (go-to-definition)
-   work when `lua_ls` is selected and installed. This checks Lua support; other
-   languages have independent servers, runtimes and project-root requirements.
+8. **Try a real file.** For example, if you installed `lua_ls`, open a Lua
+   file and try completion and `gd` on a symbol. See the
+   [quick start](quick-start.md#first-session) for your next steps.
 
 ### Stuck during setup?
 
-- Mason package failing to install → open `:MasonLog` for the actual
-  error. Most failures are missing-toolchain (no `go`, no `node`, no C
-  compiler) or network/proxy issues.
-- Plugin reports an error you don't recognize → inspect task errors in `:Lazy`
-  and `:messages`; `<CR>` on a plugin shows its branch, commit and directory.
-  `:Lazy log` shows recent Git updates/commits, not a general error log. If a
-  plugin has the wrong revision, see the [rollback guide](../workflows/install-update-uninstall.md#roll-back).
-- A parser build fails with `Lock file '…tree-sitter…\lock\<lang>-….lock'
-  appears stale` → Neovim was closed while that parser compiled (gitcommit
-  can be slow). Close other parser installers and confirm the lock's owner is
-  gone before removing that specific lock at the path printed in the error;
-  cache roots vary by platform and environment. Then retry `:TSInstall <lang>`.
-- Treesitter parsers won't compile → inspect prerequisites and the build error.
-  `:checkhealth config` checks the compiler and CLI
-  (it flags an npm or pre-0.26.1 CLI); then `:TSInstall <lang>`
-  retries. On Windows the MSVC Build Tools are found automatically;
-  with LLVM instead, `CC=clang` must be set.
-- LSP server not attaching → `:checkhealth vim.lsp` shows the per-buffer
-  status. If it shows "no clients", confirm the server is in Mason's
-  installed list (`:Mason`).
-- Everything else → `:DiagnosticDump` writes configuration/runtime details and
-  an LSP log tail to `stdpath('log')`. Review paths, messages and logs for private
-  data before sharing a report.
+| Symptom | First check |
+| --- | --- |
+| Mason cannot install a package | Inspect `:MasonLog` for the missing tool, network error or proxy failure. |
+| Plugin failed to load | Check task errors in `:Lazy` and `:messages`. Press Enter on a plugin in Lazy to see its branch, commit and directory. For a wrong revision, see [rollback](../workflows/install-update-uninstall.md#roll-back). |
+| Parser build failed | Check the build error and `:checkhealth config`. Verify the CLI version, compiler and SDK, then retry `:TSInstall <lang>`. |
+| Language server did not attach | In the affected file run `:checkhealth vim.lsp`. Check the filetype, project root and whether `:Mason` shows the expected server installed. |
+
+If a parser build says `Lock file … appears stale`, check for other installers
+first. Close them and confirm the previous owner has exited. Remove **only
+the lock named in the error**, then retry `:TSInstall <lang>`. Cache paths
+vary by environment.
+
+For other problems, `:DiagnosticDump` writes a report to `stdpath('log')`.
+Review paths, messages and the LSP log tail for private data before sharing.

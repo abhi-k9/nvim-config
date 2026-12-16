@@ -1,13 +1,14 @@
--- Optional host adapter: neither plugin depends on the other. Decorate existing
--- name components; optionally filter scanned items before Neo-tree builds nodes.
+-- Connect Neo-tree's filesystem view to Scoper. Markers decorate the
+-- name component. Filtering hides excluded entries before Neo-tree builds
+-- the tree. Users can enable either feature independently.
 local M = {}
 local enabled, override
 local filter_enabled, filter_override
 local setup_id = 0
 local cached, owner, timer, generation = nil, nil, nil, 0
 
--- A failed snapshot must not be retried for every row in a render.
--- Explicit toggles provide a retry boundary even without ScoperChanged.
+-- Remember a failed snapshot for the entire redraw. Retry after a scope
+-- change or an explicit toggle to avoid repeating the failure on every row.
 local function invalidate()
   cached, owner = nil, nil
 end
@@ -42,9 +43,10 @@ end
 function M.configure(opts, options, filter_option)
   filter_enabled = filter_option == true
   if filter_override ~= nil then filter_enabled = filter_override end
-  -- Configure runs inside Neo-tree loading; toggles themselves never load it.
+  -- Only load the renderer during Neo-tree setup. Users may toggle the
+  -- filter before the explorer has loaded.
   if filter_enabled then pcall(require, "neo-tree.ui.renderer") end
-  -- Reload defaults normally; an explicit toggle owns this editor's choice.
+  -- Keep explicit choices for this editor across config reloads.
   enabled = options == true or type(options) == "table" and options.enabled == true
   if override ~= nil then enabled = override end
   options = type(options) == "table" and vim.deepcopy(options) or {}
@@ -64,14 +66,14 @@ local function cancel()
   end
 end
 
--- Filtering and decorating can visit the same file in a single redraw.
--- The matcher belongs to one ScoperChanged generation. Preserve both true
--- and false results, but let failed/unknown decisions be retried.
+-- The filter and the name component can both ask about the same path.
+-- Reuse a match or exclusion until ScoperChanged. Leave unknown results
+-- uncached so the next lookup can try again.
 local FILE_LIMIT = 8192
 
 local function file_decisions(matcher)
-  -- A FIFO ring keeps lookup cheap and lets a newly visited subtree displace
-  -- old entries without retaining every path seen since the last scope edit.
+  -- Evict the oldest path when the cache fills. The ring keeps memory
+  -- bounded as the user browses new subtrees.
   local files, order, slot = {}, {}, 1
   return function(path, keep_existing)
     local known = files[path]
@@ -89,9 +91,9 @@ local function file_decisions(matcher)
   end
 end
 
--- Promoting :tcd to :cd can skip DirChanged. Give Scoper a chance to
--- emit ScoperChanged before reusing the matcher. Only a global cwd change
--- warrants copying a public snapshot, never a file row or ordinary redraw.
+-- Changing the global directory to match a tab's directory can skip
+-- DirChanged. Ask Scoper to check for a project switch when the global
+-- path changes, before reusing cached decisions.
 local observed_cwd
 local function observe_project()
   local cwd = vim.fn.getcwd(-1, -1)
@@ -189,9 +191,9 @@ local function filter_items(items, scope, tree_path, scan)
     local keep = true
     if type(path) == "string" then
       if item.type == "file" then
-        -- Limit admissions across the whole traversal, including children.
-        -- Otherwise the tail of a large scan evicts its own head, and the
-        -- next identical scan can miss on every file.
+        -- Share the limit across the whole tree. On a large scan, caching
+        -- late rows could otherwise evict the first rows just before the
+        -- next scan reaches them.
         scan.files = scan.files + 1
         keep = scope.matches(path, scan.files > FILE_LIMIT) ~= false
       elseif item.type == "directory" and scope.excluded_directory then
@@ -289,8 +291,8 @@ function M.decorate(original, options)
       if directory then
         ok, value = pcall(scope.excluded_directory, path)
       else
-        -- When filtering owns admission, drawing an overflow row must not
-        -- evict the first row just before the next scan.
+        -- When filtering, preserve the paths already cached by the scan.
+        -- Rendering later rows could otherwise displace them.
         ok, value = pcall(scope.matches, path, filter_enabled)
       end
       if cached ~= scope or owner ~= package.loaded.scoper then return result end

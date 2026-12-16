@@ -1,40 +1,16 @@
 #!/usr/bin/env sh
-# scripts/check-docs.sh
+# Check the documented layout, shortcuts, commands, Neovim version,
+# C++ templates, health sections and retired APIs against the checkout.
+# The numbered sections below describe each comparison. Collect failures
+# and report them together on stderr so one run can guide the whole edit.
 #
-# Doc-sync guards: fail if the code and its documentation have drifted apart.
-# Each guard checks both directions where the docs are a list of things the
-# code defines, so a stale entry fails just like a missing one:
+# Run make check-docs for the full set of checks. It also validates plugin
+# pins, local links and the generated keymap index. The pre-commit hook runs
+# this script and the plugin inventory check on a copy of the staged files.
 #
-#   1. Configuration reference layout tree <-> files on disk: every file under lua/, tests/,
-#      docs/, scripts/, .githooks/, .github/ and the repo root is drawn in
-#      the tree (a directory drawn with no children covers its contents),
-#      and every path the tree draws exists.
-#   2. <leader> maps in lua/ <-> docs/cheatsheets/keymaps.html.
-#   3. Host commands are named in the README, a guide or a cheatsheet.
-#      Scoper commands in the guides appear on the plugin sheet. The host
-#      suite checks that sheet against the commands registered at startup.
-#   4. Plugin table and lock integrity run together in audit-dependencies.py
-#      via make check-docs and the staged pre-commit hook.
-#   5. Version floor: MIN_NVIM in init.lua == the README's "Neovim ≥ X" and
-#      `nvim --version` notes == health.lua's fallback, and the CI matrix
-#      tests nothing older.
-#   6. Template pairs in docs/templates/cpp: .clang-tidy == clang-tidy.example
-#      (comments aside); clangd.example's ClangTidy block == .clang-tidy's
-#      checks and options; .clang-format and clang-format.example produce
-#      the same `clang-format --dump-config` (skipped when clang-format 15+
-#      isn't installed; set CLANG_FORMAT to point at a binary).
-#   7. Every :checkhealth config section (each h.start in health.lua) is
-#      named in the configuration reference's health description.
-#   8. No README/reference/cheatsheet text uses an API or command that was retired
-#      (deprecated LSP log calls, auto-session's Session* commands, the npm
-#      tree-sitter-cli).
-#
-# Pure POSIX sh plus grep/sed/awk/sort/comm/diff/find/mktemp — no Neovim
-# boot — so it is fast enough to run both in CI (`make check-docs`) and in
-# the pre-commit hook. Windows users without a shell get this gate from CI
-# (or run it with Git for Windows' sh.exe).
-#
-# Exit status: 0 = in sync, 1 = drift found (details on stderr).
+# This script needs a POSIX shell (Git Bash works on Windows). The style
+# comparison uses clang-format 15+ when available. Set CLANG_FORMAT to use
+# a specific binary. A skipped comparison appears in the summary.
 
 set -eu
 
@@ -52,8 +28,8 @@ trap "rm -f '$errfile' '$tmp1' '$tmp2' '$tmp3'" EXIT INT TERM
 
 skipped=""
 
-# Append a problem. Writing to a FILE (not a shell var) so failures found
-# inside a `while read` pipe subshell still survive to the end.
+# Loops in pipelines may run in subshells. Append to a shared file so
+# failures survive when each loop exits.
 report() { printf 'check-docs: %s\n' "$1" >>"$errfile"; }
 
 # Print each line of FILE1 that is not in FILE2 (both sorted).

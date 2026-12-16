@@ -1,9 +1,10 @@
--- lua/plugins/finder.lua
+-- Telescope supplies the file, text, buffer and history pickers.
+-- config.search resolves directories and visibility. The filename-first
+-- <leader>fv mappings have their own visibility settings and leave the
+-- primary grep history available to <leader>fl.
 --
--- <leader>fv repeats the file and grep keys with alternate visibility
--- and the filename first. Keep the primary search and its history independent.
--- Telescope substitutes environment variables in job and result paths.
--- Refuse searches that would silently move to another directory.
+-- Telescope expands environment variables in paths. Refuse a search if
+-- expansion would redirect it to another directory.
 local function preserves_root(cwd)
   if not cwd:find("%$[%w_]+") then return true end
   local expanded = require("telescope.utils").path_expand(cwd)
@@ -43,9 +44,8 @@ local function keymaps()
   require("config.keymap_picker").open()
 end
 
--- Keep native jumplist positions stable even when invalid buffers are skipped
--- or the user filters the results. Preserve native zero-based byte columns
--- for Telescope navigation; only the displayed column is one-based.
+-- Keep each jump's original index when a picker filters the list.
+-- Neovim records zero-based byte columns. Add one only for display.
 local function history_picker(jumps, title, results_title)
   local entries = {}
   for index = #jumps, 1, -1 do
@@ -170,8 +170,7 @@ local function telescope_action(fn, description)
   return { fn, type = "action", opts = { desc = description } }
 end
 
--- Telescope buffers-picker delete action (<C-d> / <M-d>). Drop only rows
--- whose buffers are gone; skipped/dirty ones stay listed.
+-- After Ctrl-d or Alt-d, keep unsaved and skipped buffers in the list.
 local function picker_delete_buffers(prompt_bufnr)
   local state = require("telescope.actions.state")
   local picker = state.get_current_picker(prompt_bufnr)
@@ -204,14 +203,9 @@ return {
     cmd = "Telescope",
     dependencies = {
       { "abhi-k9/plenary.nvim", commit = "8404d4fbc389a6d70f809dc5998b794b0bc227ab" },
-      -- Optional native C sorter, built
-      -- at install/update time. Rather than guess by OS, pick whichever build
-      -- toolchain is available: normally `make` (cc on Unix, gcc on Windows),
-      -- else fall back to `cmake` (needs CMake + a C toolchain,
-      -- e.g. the MSVC Build Tools on Windows where `make` is usually absent).
-      -- An explicit compiler path prefers CMake to preserve literal argv.
-      -- Detected when the spec loads; if you install a tool later, restart
-      -- Neovim so this re-evaluates, then :Lazy build telescope-fzf-native.nvim.
+      -- config.tooling selects Make or CMake for the optional C sorter when
+      -- Lazy reads the spec. After installing a build tool, restart Neovim
+      -- and run :Lazy build telescope-fzf-native.nvim.
       {
         "nvim-telescope/telescope-fzf-native.nvim",
         build = require("config.tooling").native_sorter_build(),
@@ -231,9 +225,8 @@ return {
       { "<leader>fr", "<cmd>Telescope oldfiles<cr>",                             desc = "Recent files" },
       { "<leader>fb", "<cmd>Telescope buffers<cr>",                              desc = "Buffers (this tab)" },
       -- stylua: ignore end
-      -- With scope.nvim, <leader>fb shows only the current tab's buffers.
-      -- This reaches buffers across ALL tabs (scope's telescope extension
-      -- is loaded on first use).
+      -- With Scope enabled, <leader>fb sees only listed buffers in this
+      -- tab. Load Scope's Telescope extension for the cross-tab picker.
       {
         "<leader>fB",
         function()
@@ -245,8 +238,8 @@ return {
               vim.notify("Scope picker unavailable. Showing listed buffers.", vim.log.levels.WARN)
               return require("telescope.builtin").buffers()
             end
-            -- The extension is a separate picker: explicitly share buffer
-            -- actions/hints without replacing its cross-tab open behavior.
+            -- Reuse our buffer actions and help while letting Scope
+            -- decide which tab to open.
             local buffers = require("telescope.config").pickers.buffers or {}
             scope.buffers({
               attach_mappings = buffers.attach_mappings,
@@ -257,7 +250,7 @@ return {
         desc = "Buffers (all tabs)",
       },
       { "<leader>f/", "<cmd>Telescope current_buffer_fuzzy_find<cr>", desc = "Search in buffer" },
-      -- Vim things
+      -- Help, commands and editor history
       -- stylua: ignore start
       { "<leader>fh", "<cmd>Telescope help_tags<cr>",       desc = "Help tags" },
       { "<leader>fk", keymaps,                              desc = "Search keymaps by key or action" },
@@ -309,31 +302,17 @@ return {
           results_title = "Results (F1: keys)",
           disable_devicons = not require("config.settings").get("ui.icons", true),
           prompt_prefix = require("config.icons").misc.search .. " ",
-          -- selection_caret drives the leading column on the SELECTED row.
-          -- Telescope lays out every row assuming the caret occupies the
-          -- same number of display CELLS as entry_prefix (2). When the
-          -- caret is a multibyte Nerd-Font glyph, the cell width telescope
-          -- computes (strdisplaywidth) can disagree with what the terminal
-          -- actually renders for that glyph+font — and then the selected
-          -- row's text shifts left/right by a cell relative to the others,
-          -- and the drift smears as the cursor moves (you also see stray
-          -- spaces / stacked multi markers). Using an ASCII caret of the
-          -- same 2-cell width sidesteps the glyph-width ambiguity entirely
-          -- and keeps every row aligned. entry_prefix and multi_icon are
-          -- fixed explicitly here so the
-          -- caret/prefix/icon set stays width-consistent (2 / 2 / 1 cells).
-          --
-          -- A replacement arrow should occupy one display cell before the
-          -- trailing space. Return to ASCII if terminal/font widths disagree.
+          -- A selected row must occupy the same columns as its neighbors.
+          -- Use ASCII for the caret because terminals disagree on the width
+          -- of some font icons. The multi-select marker replaces one space.
           -- stylua: ignore start
           selection_caret = "> ", -- 2 cells, cell-stable (ASCII)
           entry_prefix    = "  ", -- 2 cells
           multi_icon      = "+", -- 1 cell, replaces the caret's trailing space
           -- stylua: ignore end
-          -- "smart" compares each displayed path with a growing history of
-          -- paths, adding redraw latency even with the native sorter. Truncate
-          -- to the available width without scanning other entries; matching
-          -- and opening still use the original complete path.
+          -- Telescope's "smart" display compares each path with earlier
+          -- entries during redraw. Truncation fits the available space
+          -- while keeping the full path for matching and opening.
           path_display = { "truncate" },
           -- Put the prompt at the top with the best matches below it.
           sorting_strategy = "ascending",
@@ -346,47 +325,29 @@ return {
           mappings = {
             i = {
               ["<F1>"] = telescope_action(actions.which_key, "Show picker shortcuts"),
-              -- C-j / C-k for navigation are the dominant convention from
-              -- vim/tmux — easier on the wrist than the default arrows.
               ["<C-j>"] = telescope_action(actions.move_selection_next, "Select next result"),
               ["<C-k>"] = telescope_action(
                 actions.move_selection_previous,
                 "Select previous result"
               ),
-              -- `false` removes telescope's default <C-u> binding so the
-              -- standard "clear prompt to cursor" works as in any other
-              -- terminal-like input.
+              -- Remove Telescope's binding so Ctrl-u clears the prompt
+              -- up to the cursor.
               ["<C-u>"] = false,
-              -- Single-press exit. Telescope normally requires Esc-Esc
-              -- because the first Esc puts you in its normal-mode picker;
-              -- override to close immediately, which feels less surprising.
+              -- Exit in one press, skipping the picker's Normal mode.
               ["<Esc>"] = telescope_action(actions.close, "Close picker"),
-              -- Send all results to quickfix in one go, then open them
-              -- (the list is also available to Trouble). Handy when a grep
-              -- returns 100+ hits you want to walk through systematically.
               ["<C-q>"] = telescope_action(
                 actions.send_to_qflist + actions.open_qflist,
                 "Send results to the quickfix list and open it"
               ),
 
-              -- <C-y> ("yank") copies a file entry's resolved path (or URI)
-              -- to both the system clipboard and the unnamed register,
-              -- and echoes it via vim.notify. Non-closing — you can keep
-              -- navigating to peek at multiple paths.
-              --
-              -- Workaround for the buffers / git_files / git_status pickers
-              -- where path_display is ignored and visible paths get truncated
-              -- at the column edge. Press <C-y> on a row to see the full
-              -- path; even if the notification is blocked by the picker UI,
-              -- the path is in the clipboard, so you can close the picker
-              -- and paste/view it.
+              -- Copy the full path or URI even when the picker truncates
+              -- the row. Leave the picker open to inspect other results.
               ["<C-y>"] = telescope_action(function(prompt_bufnr)
                 local state = require("telescope.actions.state")
                 local entry = state.get_selected_entry()
                 if not entry then return end
-                -- File/buffer entries can carry both an absolute `path` and
-                -- a display-relative `filename`. Prefer the actual path;
-                -- the picker's cwd can differ from the current window's.
+                -- Prefer the absolute path. A relative filename belongs to
+                -- the picker's directory, which can differ from the window's.
                 local raw = entry.path or entry.filename
                 if type(raw) ~= "string" or raw == "" or raw == "[No Name]" then return end
                 local full = raw
@@ -407,23 +368,13 @@ return {
               ["g?"] = telescope_action(actions.which_key, "Show picker shortcuts"),
             },
           },
-          -- Default exclusions are deliberately minimal and replaceable via
-          -- search.exclude_dirs or search.telescope.exclude_dirs. The fd /
-          -- ripgrep binaries behind find_files and live_grep already
-          -- respect .gitignore, so build output (dist/, build/, target/)
-          -- is normally excluded at the source. Telescope matches these
-          -- as UNANCHORED Lua patterns against the full path, so a
-          -- "build/" pattern can also match a component ending in "build/",
-          -- while "%.lock" hides Cargo.lock / flake.lock. The shared helper
-          -- uses exact directory boundaries and both path separators.
+          -- Telescope matches Lua patterns anywhere in a path. Match whole
+          -- directory names so excluding "build" still allows "rebuild".
           file_ignore_patterns = search.component_patterns(visibility.exclude_dirs),
         },
         pickers = {
-          -- By default dotfiles are shown and .git/ is excluded at the source: with
-          -- hidden=true fd/rg otherwise list every object under .git/ and
-          -- file_ignore_patterns throws them away afterwards (tens of
-          -- thousands of entries on a large repo). nil command = telescope's
-          -- own default search when neither tool is installed.
+          -- When available, fd or ripgrep skips excluded directories before
+          -- walking them. A nil command leaves discovery to Telescope.
           find_files = {
             hidden = visibility.hidden,
             no_ignore = not visibility.respect_gitignore,
@@ -432,15 +383,9 @@ return {
           },
           buffers = {
             results_title = "F1: keys | Tab: mark | Ctrl-d: close",
-            -- <Tab>/<S-Tab> multi-select, then <C-d> deletes every selected
-            -- buffer (or the highlighted one). Dirty buffers are skipped
-            -- and keep their windows; the picker stays open with the
-            -- deleted rows removed. <M-d> is Telescope's own
-            -- default for the stock actions.delete_buffer, which closes
-            -- every window showing the buffer (:h :bdelete) — it is bound to
-            -- the same safe action so there is no layout-breaking variant.
-            -- Passing descriptions explicitly also works for per-picker
-            -- attachments (whose shorthand mappings discard opts.desc).
+            -- Route both deletion keys through the same split-preserving
+            -- action. Pass descriptions explicitly so picker help includes
+            -- these local bindings.
             attach_mappings = function(_, map)
               for _, mode in ipairs({ "i", "n" }) do
                 for lhs, action in pairs(buffer_maps) do
@@ -452,10 +397,8 @@ return {
           },
         },
         extensions = {
-          -- telescope-fzf-native: C sorter built via make or cmake,
-          -- whichever is on PATH (see the dependency spec above). Override
-          -- the generic + file sorters to use it; smart_case matches
-          -- case-insensitively until you type uppercase.
+          -- Use the native sorter for both files and generic lists.
+          -- Smart case ignores case until the query contains uppercase.
           fzf = {
             fuzzy = true,
             override_generic_sorter = true,
@@ -468,8 +411,7 @@ return {
     config = function(_, opts)
       local ts = require("telescope")
       ts.setup(opts)
-      -- The native sorter is a build artefact: when the make/cmake build
-      -- failed, telescope still works with its Lua sorter.
+      -- If the native build failed, Telescope can still use its Lua sorter.
       pcall(ts.load_extension, "fzf")
     end,
   },

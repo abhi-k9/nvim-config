@@ -1,23 +1,15 @@
-# ════════════════════════════════════════════════════════════════════════
-#  .clang-format — pragmatic modern C++ style
-# ════════════════════════════════════════════════════════════════════════
+# Annotated version of .clang-format. Copy the dotfile into your project
+# root and use this file to understand the choices below.
 #
-# HOW TO USE THIS FILE
-# --------------------
-# Copy to your project root as `.clang-format` (leading dot, no
-# extension). Both clang-format and clangd pick it up automatically —
-# no nvim, build-system, or editor configuration required.
+# In Neovim, <leader>cf uses Conform and <leader>lf uses the language
+# server. Both clang-format and clangd read .clang-format. See
+# docs/configuration/tooling-configuration.md to enable formatting on save.
 #
-#   * In nvim: <leader>cf formats with conform.nvim, which runs the
-#     clang-format binary Mason installs; <leader>lf asks clangd instead.
-#     Both obey this file. (Format-on-save is off by default; README.md
-#     "Format on save" shows how to turn it on.)
-#   * From the command line: `clang-format -i path/to/file.cpp` (the
-#     -i flag rewrites in place).
-#   * To regenerate from a base style and customize from scratch:
-#       clang-format --style=llvm --dump-config > .clang-format
+# To preview formatting without changing the file, run
+# clang-format path/to/file.cpp
+# Add -i only when you want to rewrite the file in place.
 #
-# WHAT THE STYLE LOOKS LIKE (the choices below)
+# Style at a glance
 # ---------------------------------------------
 #   * 4-space indent, no tabs, 100-column limit.
 #   * K&R braces: `if (cond) {` on the same line, `}` on its own.

@@ -1,13 +1,17 @@
 # Editing, UI and retention preferences
 
-Put machine preferences in the optional, ignored `local.lua` beside `init.lua`.
-It returns a table; do not edit the shipped plugin specs to make a local change.
-See the main customization guide for loading, trust and project overlays.
+Put personal preferences in [local.lua](customization.md) beside `init.lua`.
+Copy the fields you need into its returned table and restart Neovim. The
+example changes several defaults. For a first change, try just the `ui`
+table if your terminal displays boxes in place of icons.
+
+[Editing](#content-and-navigation) · [Appearance](#themes-fonts-and-motion) ·
+[Tabs and buffers](#tab-and-buffer-overview) · [Folds](#fold-persistence-and-split-sizing) ·
+[Cleanup](#retention)
 
 ```lua
 return {
   editing = {
-    trim_whitespace = false,
     trim_skip_filetypes = { "markdown", "diff", "text" },
     continue_comments = true,
     equalize_windows = false,
@@ -37,17 +41,23 @@ return {
 | `editing.prose_undo.chars` | `{ ",", ".", "!", "?", ";", ":" }` | Replace the list of single-character keys. An empty list creates no punctuation maps. |
 | `mappings.navigation` | `true` | Install display-line `j`/`k`, centered `n`/`N`, horizontal Alt-h/Alt-l and the custom scrolling integration. Other editing, window and plugin mappings keep their own normal overrides. |
 
-Trimming remains independent of Conform's `:FormatToggle`. Disable both when a
-workflow should leave content entirely alone on save. A project EditorConfig
-`trim_trailing_whitespace` value takes precedence over this trim hook in either
-direction; Neovim's EditorConfig support performs a requested trim itself.
-Binary, read-only, nonmodifiable, special and large-file buffers and files with
-`filetype=diff` stay protected even with an empty exception list. Turning on
-`:diffthis` for a C++ file leaves its filetype as `cpp`, so normal trimming
-still applies. Use `:setlocal filetype?` to check. Background writes operate on
-the written buffer and preserve the ambient buffer and view.
+**Why did my file change when I saved it?** Three settings can affect
+whitespace on save. Check them in this order.
 
-For a selective policy, use a predicate instead of a global disable:
+1. Look for `trim_trailing_whitespace` in the project's `.editorconfig`.
+   When present, Neovim follows that value and the config skips its trim hook.
+2. Check `editing.trim_whitespace` and the filetype exceptions above.
+   Use `:setlocal filetype?` to see which filetype applies.
+3. Check [format on save](tooling-configuration.md#opt-into-format-on-save).
+   `:FormatToggle` controls Conform independently of trimming.
+
+The config's trim hook skips binary, read-only, nonmodifiable, special and
+large-file buffers. It always skips `filetype=diff`. Running `:diffthis` on
+a C++ buffer leaves the filetype as `cpp`, so normal trimming still applies.
+Background writes trim the buffer being saved and preserve your active view.
+
+To skip a directory, give the trim hook a function. This one preserves trailing
+spaces in files under `generated`.
 
 ```lua
 return {
@@ -185,7 +195,7 @@ for the action menu. A newer menu supersedes a pending action. If the source
 window changes buffers before the action runs, reopen the menu to try again.
 Pinning keeps focus in the original window. Opening a
 file from a sidebar or floating preview uses an editor window in the same tab.
-The icon-free profile uses thin separators and ordinary < and > arrows.
+The icon-free profile uses thin separators and ordinary `<` and `>` arrows.
 
 ## Bufferline diagnostic counts
 
@@ -207,12 +217,11 @@ Insert/replace mode keeps the previous counts unless Neovim's diagnostic
 `update_in_insert` setting permits updates. Other diagnostic providers delegate
 to Bufferline's original getter.
 
-The maintenance fork owns the cache; no config module replaces its diagnostic
-getter or Neovim's diagnostic APIs. Calling Bufferline setup again resets its
-cache and event ownership. Exact count and insert/disable policy regressions
-now live with the fork; config tests cover the supported option and getter identity.
-
-To use the plugin's uncached getter, add this to `local.lua` and restart:
+To compare counts with caching disabled, merge this setting into `local.lua`
+and restart. [The UI spec](../../lua/plugins/ui.lua) passes the setting to
+Bufferline. The fork implements the cache, resets it when setup runs again
+and tests the counting rules. The config tests check that the integration
+leaves Bufferline's diagnostic getter in place.
 
 ```lua
 return { ui = { bufferline_diagnostic_cache = false } }
@@ -276,9 +285,9 @@ to accommodate asynchronous providers. Switching buffers, editing the text
 (even if you undo it) or saving a newer view invalidates that pending restore.
 The check compares the buffer, its `changedtick` and the saved view revision.
 
-`editing.equalize_windows` controls terminal-resize equalization, not the
-`<leader>wm` zoom toggle. Unzoom restores saved sizes only while the split layout
-is unchanged; after splits are added, removed or exchanged it equalizes instead.
+`editing.equalize_windows` controls what happens when the terminal resizes.
+The `<leader>wm` zoom toggle restores split sizes if the layout is unchanged.
+If you added, removed or exchanged splits, leaving zoom equalizes them.
 Debugger panel width protection has its own
 [fixed-column contract](debug-terminal-configuration.md#fixed-window-widths-during-debugging).
 

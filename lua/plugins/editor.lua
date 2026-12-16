@@ -1,15 +1,12 @@
--- lua/plugins/editor.lua
---
--- Editing plugins for pairing, motions, indent guides and Markdown.
--- Neovim handles gc/gcc using injected languages and bo.commentstring
--- captures from Tree-sitter queries. Filetype lookups need no cursor hook.
+-- Editing plugins for pairs, motions, indentation and Markdown.
+-- Neovim handles gc/gcc directly and uses Tree-sitter queries to choose
+-- the right comment syntax for embedded languages.
 
 local settings = require("config.settings")
 
 return {
   -- -------------------------------------------------------------------------
-  -- nvim-autopairs — auto-close brackets, quotes, etc. Treesitter-aware,
-  -- with configured exclusions for Lua strings and JS template strings.
+  -- Autopairs checks the syntax node before inserting a closing character.
   -- -------------------------------------------------------------------------
   {
     "windwp/nvim-autopairs",
@@ -34,9 +31,8 @@ return {
   },
 
   -- -------------------------------------------------------------------------
-  -- flash.nvim — search-and-label jumps + treesitter-aware node selection.
-  -- Replaces hop/leap; works for both motions and operator-pending
-  -- (e.g. `ds` starts a Flash jump as the delete motion).
+  -- Flash labels a jump target. After an operator, the jump supplies its
+  -- motion. For example, ds starts a jump that sets the deletion range.
   -- -------------------------------------------------------------------------
   {
     "abhi-k9/flash.nvim",
@@ -44,8 +40,8 @@ return {
     event = "VeryLazy",
     opts = {
       modes = {
-        -- Keep f/F/t/T and ;/, native: macros rely on single-line character
-        -- searches and on a failed motion stopping replay.
+        -- Macros rely on native f/F/t/T staying on one line and stopping
+        -- replay on failure. Leave their repeat keys native too.
         char = { enabled = false },
       },
     },
@@ -61,12 +57,9 @@ return {
   },
 
   -- -------------------------------------------------------------------------
-  -- blink.indent — indent guides from the blink.cmp author family.
-  -- Draws static guides and highlights the current scope.
-  -- Its default `[i` / `]i` (top / bottom of the current scope) replace
-  -- Vim's `[i` / `]i` (show the first / next line with the keyword).
-  -- Panels (neo-tree, Trouble, lazy, Mason, terminals, help, …) are
-  -- skipped by its default buftype/filetype block list.
+  -- blink.indent draws indent guides and highlights the current scope.
+  -- Its [i and ]i bindings jump to the scope boundaries, replacing Neovim's
+  -- keyword lookup keys.
   -- -------------------------------------------------------------------------
   {
     "saghen/blink.indent",
@@ -99,20 +92,10 @@ return {
   },
 
   -- -------------------------------------------------------------------------
-  -- mini.surround — adds surround verbs, on the `gz` prefix:
-  -- `gza` / `gzd` / `gzr` (add / delete / replace), `gzf` / `gzF`
-  -- (find right / left), `gzh` (highlight), `gzn` (update n_lines).
-  -- Examples: `gzaiw"` surrounds a word with quotes; `gzr)]` replaces
-  -- `()` with `[]`; `gzdt` deletes the surrounding
-  -- HTML tag. Tiny, intuitive, and easy to live without — but easy to
-  -- love.
-  --
-  -- WHY `gz` AND NOT THE DEFAULT `s` PREFIX: flash.nvim (above) owns
-  -- `s` for jumps. With both registered, every flash jump had
-  -- to wait `timeoutlen` (400 ms) while Vim ruled out `sa`/`sd`/…, and
-  -- a slow-typed surround chord fell into flash instead. Moving
-  -- surround to `gz` removes the prefix overlap entirely — the same
-  -- solution LazyVim ships when flash is present.
+  -- Use gz for mini.surround so Flash can handle s immediately without
+  -- waiting for another key. Keep Lazy's triggers and the mappings below
+  -- in sync. For example, gzaiw" adds quotes around the current word and
+  -- gzdt removes a surrounding HTML tag.
   -- -------------------------------------------------------------------------
   {
     "nvim-mini/mini.surround",
@@ -147,20 +130,9 @@ return {
   },
 
   -- -------------------------------------------------------------------------
-  -- mini.align — align consecutive lines on a delimiter (=, :, ,, etc).
-  -- Triggers: `ga` (interactive) and `gA` (with preview).
-  -- Both also act as operators, so `gaip=` aligns the inner paragraph on `=`.
-  -- `ga` replaces Vim's "print the character code" (`:ascii` still works).
-  --
-  -- Typical workflow:
-  --   1. Visually select the lines (V, then j to extend).
-  --   2. Press `ga` and type the split char (e.g. `=`).
-  --   3. Result: every line padded so the split chars line up vertically.
-  --
-  -- This complements our `.clang-format` setup, which deliberately keeps
-  -- `AlignConsecutiveAssignments: None` to avoid noisy diffs. mini.align
-  -- gives you the alignment on demand, only where it actually helps
-  -- readability (tables of constants, enum value lists, etc.).
+  -- mini.align adds alignment on demand. Select lines and press ga= to
+  -- align assignments, or use gaip= for the current paragraph. gA previews
+  -- the result. Use :ascii for the character information normally on ga.
   -- -------------------------------------------------------------------------
   {
     "nvim-mini/mini.align",
@@ -172,14 +144,10 @@ return {
   },
 
   -- -------------------------------------------------------------------------
-  -- todo-comments — highlights TODO/FIXME/HACK/NOTE/WARN/PERF and lets you
-  -- list and jump between them. The fork checks comment captures for
-  -- jumps and highlighting. Project and buffer searches use raw ripgrep
-  -- matches. Its vim.system runner needs no Plenary dependency.
-  -- Use `]t` / `[t` to navigate (they replace
-  -- Neovim's default :tnext / :tprevious; the commands still work);
-  -- `<leader>xt` uses Trouble when available or the same search in
-  -- quickfix. `<leader>fT` is the Telescope variant.
+  -- The TODO plugin uses comment captures for jumps and highlighting.
+  -- Its project and buffer searches match raw text with ripgrep. Use
+  -- :tnext and :tprevious for tag navigation now that ]t and [t jump
+  -- between TODO markers.
   -- -------------------------------------------------------------------------
   {
     "abhi-k9/todo-comments.nvim",
@@ -211,29 +179,10 @@ return {
   },
 
   -- -------------------------------------------------------------------------
-  -- render-markdown.nvim — in-buffer rendering of Markdown: styled headings,
-  -- rendered bullets/checkboxes, fenced-code backgrounds, table borders,
-  -- callouts, etc., drawn with virtual text over the raw source. The raw
-  -- markup is revealed on the line your cursor is on (anti_conceal), so it
-  -- stays fully editable — you're never fighting a WYSIWYG view.
-  --
-  -- Worth it here specifically because this config ships a lot of Markdown
-  -- you actually edit: README.md, CHANGES.md, the Scoper guides and
-  -- template READMEs. Purely visual — remove this block and Markdown
-  -- just renders as plain text again.
-  --
-  -- Toggle at runtime with `:RenderMarkdown toggle` (also `:RenderMarkdown
-  -- enable` / `disable`). Deliberately NO <leader> keymap: a Markdown-only
-  -- toggle doesn't earn a global chord, and adding one under an existing
-  -- single-key leader (e.g. <leader>u = atone) would introduce a prefix-wait;
-  -- the command is right there when you want it.
-  --
-  -- Treesitter dependency: it renders via the `markdown` + `markdown_inline`
-  -- parsers, both already in PARSERS (treesitter.lua), so nothing extra to
-  -- install. Trailing-whitespace note: the trim-on-save autocmd
-  -- (lua/config/autocmds/editing.lua) already skips markdown (double-space
-  -- hard breaks are load-bearing), so rendering and saving don't fight over
-  -- line ends.
+  -- Use :RenderMarkdown toggle to preview formatting while editing.
+  -- The cursor line shows the source. Tree-sitter supplies the markdown
+  -- and markdown_inline parsers (see plugins/treesitter.lua). The save
+  -- hook in config.autocmds.editing preserves Markdown's two-space breaks.
   -- -------------------------------------------------------------------------
   {
     "MeanderingProgrammer/render-markdown.nvim",
@@ -242,9 +191,8 @@ return {
       "nvim-treesitter/nvim-treesitter",
       "nvim-tree/nvim-web-devicons",
     },
-    -- Keep the useful code/table rendering with plain heading markers when
-    -- no patched font is available. Raw checkbox/link/quote text remains
-    -- readable rather than receiving the plugin's built-in font glyphs.
+    -- Without a patched font, keep code and table formatting and use
+    -- plain text for headings, checkboxes, links and quotes.
     opts = function()
       -- The renderer defaults to 10 MB. Follow the host's per-read limit
       -- too, including :edit! on an already attached Markdown buffer.

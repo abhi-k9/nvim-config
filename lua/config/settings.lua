@@ -1,6 +1,6 @@
--- Machine-local customization is read before core behavior or plugin setup.
--- Project overlays are registered explicitly by trusted code; this module
--- never searches for, trusts, or executes configuration in a project.
+-- Read machine settings at startup. Trusted Lua can register per-project
+-- settings with for_project(). This module never loads files from a project.
+-- See docs/configuration/customization.md for supported keys and examples.
 local M = {}
 local values, projects, captured = {}, {}, {}
 local matched_cwd, matched_projects
@@ -18,6 +18,8 @@ local function at(tbl, path)
   return tbl
 end
 
+-- Merge nested dictionaries. A list or empty table replaces the whole
+-- value, so a user can clear a default list without retaining old entries.
 local function merge(base, override)
   if type(base) ~= "table" or type(override) ~= "table" then return copy(override) end
   if next(override) == nil or vim.islist(base) or vim.islist(override) then
@@ -60,7 +62,9 @@ local function key(path, cwd)
 end
 
 local function matching_projects()
-  -- Most installations have no overlays; ordinary reads need no cwd work.
+  -- Match the global working directory, even when :lcd or :tcd changes
+  -- the active window. Apply parent settings first so the closest root wins.
+  -- With no registered projects we can skip the directory lookup entirely.
   if next(projects) == nil then return {} end
   local raw = global_cwd()
   if raw == matched_cwd then return matched_projects end
@@ -76,8 +80,8 @@ local function matching_projects()
   return out
 end
 
--- Exact machine values replace fallback values, including false and empty
--- lists. Matching project overlays merge dictionaries; lists replace.
+-- Read a dotted key such as "search.root". Only a missing value uses the
+-- fallback. Return a copy so one caller cannot change another caller's settings.
 function M.get(path, fallback)
   local section, tail = path:match("^([^.]+)%.?(.*)$")
   local effective = values[section]
@@ -95,9 +99,8 @@ function M.get(path, fallback)
   return copy(value)
 end
 
--- Validate at the consumer boundary, after applying project overlays.
--- Never coerce a JSON null, a string like "false" or a dictionary to a list.
--- An explicit invalid value can require a safer fallback than an absent key.
+-- Check types after merging project settings. A malformed value can need
+-- a safer fallback than an omitted key, especially for automatic actions.
 function M.boolean(path, default, invalid)
   local value = M.get(path, default)
   if type(value) == "boolean" then return value end
@@ -270,6 +273,8 @@ function M.apply_globals()
   return true
 end
 
+-- init.lua calls this after loading config.options. Restore choices made
+-- before startup first, then let the local options table take precedence.
 function M.apply_options()
   for _, item in ipairs(captured) do
     local ok, err = pcall(vim.api.nvim_set_option_value, item.name, item.value, item.target)
@@ -299,6 +304,8 @@ function M.apply_options()
   return true
 end
 
+-- With no explicit path, try local.lua first. Only a missing file permits
+-- the local.json fallback. An error in local.lua must stay visible.
 function M.bootstrap(config_root)
   if loaded then return end
   M.capture_options()
@@ -335,13 +342,16 @@ function M.project_root()
   local selected = M.get("project.root")
   if selected == nil then
     selected = M.get("scoper.project.root")
-    -- Scoper's standalone API accepts global_cwd, not this module's context.
+    -- Scoper passes a directory string to its root callback. Our callback takes a table.
     if type(selected) == "function" then selected = selected(cwd) end
     if selected == "" then return cwd end -- Scoper treats an empty path as its default root.
   end
   return evaluate(selected, cwd, cwd)
 end
 
+-- Resolve directories at the point of use. "project" follows the global
+-- directory and its overrides. "scope" can use an already loaded Scoper.
+-- "file" falls back to the current window directory for unnamed buffers.
 function M.resolve(intent)
   if intent == "project" then return M.project_root() end
   if intent == "scope" then

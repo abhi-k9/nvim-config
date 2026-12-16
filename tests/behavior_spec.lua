@@ -1,10 +1,5 @@
--- tests/behavior_spec.lua
---
--- Regression specs for behaviour fixed during the audits (see CHANGES.md).
--- Each case was first reproduced by hand; these keep it from coming back.
--- They run inside the real config (tests/minimal_init.lua dofile()s
--- init.lua), so plugins are loaded on demand through lazy.nvim exactly as
--- in normal use.
+-- Exercise editor behavior with the real config loaded by minimal_init.lua.
+-- Use temporary files and let the mappings load their plugins on demand.
 
 local function tmpdir()
   local d = vim.fn.tempname()
@@ -17,7 +12,7 @@ local function write(path, lines)
   return path
 end
 
--- Feed keys and process them fully (lazy.nvim key stubs re-feed too).
+-- Process the full sequence, including any keys that Lazy replays after loading a plugin.
 local function feed(keys)
   vim.api.nvim_feedkeys(vim.keycode(keys), "xt", false)
 end
@@ -675,7 +670,7 @@ describe("fold persistence", function()
     vim.cmd("1,3fold")
     vim.cmd("1foldclose")
     vim.cmd("tabnew")
-    -- What :qa does for every window: BufWinLeave with ANOTHER buffer current.
+    -- During :qa, BufWinLeave can fire while another buffer is current.
     vim.api.nvim_exec_autocmds("BufWinLeave", { buf = buf })
 
     local views = vim.fn.globpath(vim.o.viewdir, "*", false, true)

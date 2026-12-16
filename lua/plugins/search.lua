@@ -1,8 +1,6 @@
--- lua/plugins/search.lua
---
--- grug-far.nvim — project-wide search & replace with a live preview pane.
--- Think VS Code's "search across files" view, but inside Neovim and backed
--- by ripgrep / ast-grep. Far more pleasant than `:cdo s/foo/bar/g | update`.
+-- grug-far previews replacements in an editable buffer. config.search
+-- chooses the project search root and validates it for the active engine.
+-- The current-file mapping below supplies its own path.
 
 local function open(prefills)
   local opts = require("config.search").replace_options(prefills)
@@ -13,14 +11,8 @@ return {
   "MagicDuck/grug-far.nvim",
   cmd = { "GrugFar" },
   keys = {
-    -- ---- Project-wide search/replace --------------------------------------
-    -- `<leader>sr` is bound TWICE on purpose: once for normal mode (open
-    -- empty) and once for visual mode ("x" — not "v", which would also
-    -- catch select mode inside snippet placeholders) to prefill the
-    -- selected text.
-    -- A naive duplicate-keymap detector might flag these as a conflict;
-    -- the test suite's `tests/config_spec.lua` checker is mode-aware and
-    -- correctly treats them as distinct bindings.
+    -- Normal mode starts a fresh search. The Visual binding below prefills
+    -- the selection. Mode "x" leaves snippet placeholders in Select mode alone.
     {
       "<leader>sr",
       function()
@@ -29,10 +21,8 @@ return {
       desc = "Search/Replace (project)",
     },
 
-    -- Search/replace the word under the cursor. `<cword>` is Vim's
-    -- "current word" expansion, controlled by the buffer's 'iskeyword'.
-    -- The prefill remains a search expression for the selected engine;
-    -- it is not a language-aware rename or a literal-quoting operation.
+    -- 'iskeyword' determines which characters <cword> captures.
+    -- The search engine still interprets expressions in the result.
     {
       "<leader>sw",
       function()
@@ -41,9 +31,7 @@ return {
       desc = "Search/Replace word under cursor",
     },
 
-    -- Restrict the search to the current file by prefilling `paths`.
-    -- Useful for repetitive in-file edits where :substitute would lose
-    -- you to typos in the regex.
+    -- Restrict the search to one saved file using the Paths field.
     {
       "<leader>sf",
       function()
@@ -60,10 +48,8 @@ return {
           )
           return
         end
-        -- The pinned backend expands $NAME while normalizing paths. It has
-        -- no literal-path option, so passing such a file could target a
-        -- different existing file. Refuse even unset names: environment
-        -- variables can change before a deferred search or replacement.
+        -- grug-far expands $NAME during normalization. Even an unset
+        -- variable can acquire a value before a deferred replacement runs.
         if path:find("%$[%w_]+") then
           vim.notify(
             "Current-file search cannot preserve literal $NAME in a file name",
@@ -71,19 +57,16 @@ return {
           )
           return
         end
-        -- grug-far splits `paths` on spaces itself and only understands a
-        -- BACKSLASH-escaped space ("my\ dir/f.c"); double quotes are
-        -- passed through literally, so `"my dir/f.c"` searched nothing.
-        -- Use the absolute buffer name: the pinned parser drops a single
-        -- character prefill (e.g. "x"), which otherwise searches the cwd.
+        -- The Paths parser understands backslash-escaped spaces and keeps
+        -- quotes literally. Use an absolute path because a one-character
+        -- prefill can be dropped, which would search the entire directory.
         path = path:gsub(" ", "\\ ")
         require("grug-far").open({ prefills = { paths = path } })
       end,
       desc = "Search/Replace (current file)",
     },
 
-    -- Visual-mode variant of <leader>sr: open() called from visual mode
-    -- prefills the "search" field with the live selection itself.
+    -- grug-far reads the live selection when invoked in Visual mode.
     {
       "<leader>sr",
       function()
@@ -93,15 +76,11 @@ return {
       desc = "Search/Replace selection",
     },
   },
-  -- grug-far's in-buffer actions are <localleader>-prefixed by default, so
-  -- they don't collide with global <leader> bindings. Our <localleader> is
-  -- "\" (lua/config/options.lua): `\r` replace, `\q` quickfix, `\s` sync,
-  -- `\e` swaps the engine (rg → ast-grep → ast-grep rules), g? lists them
-  -- all. <down>/<up> step match by match and <enter> jumps.
+  -- grug-far prefixes its buffer actions with <localleader> (backslash
+  -- by default). Press g? in the search buffer for the current bindings.
   opts = {},
-  -- grug-far has no "next file" action: buffer-local ]f / [f jump between
-  -- result paths using their highlight extmarks. Text is ambiguous: a
-  -- source match after an empty matching line also follows a blank line.
+  -- Jump to file headers using their highlight marks. Looking for a
+  -- blank line is ambiguous because a search result can itself be empty.
   init = function()
     vim.api.nvim_create_autocmd("FileType", {
       group = require("config.util").augroup("grugfar_file_nav"),

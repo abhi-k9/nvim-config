@@ -83,7 +83,7 @@
 
 <div class="card col-full">
   <div class="card-header"><h2>Reading these recipes</h2></div>
-  <table><tr><td class="note">Start with the <a href="../getting-started/quick-start.md">workflow quick start</a> for a first session, or the <a href="../getting-started/visual-studio-migration.md">Visual Studio migration guide</a> for IDE feature mappings and setup. Keys and automation below describe shipped defaults. Keep machine preferences in the ignored root <code>local.lua</code>; lists replace defaults rather than append. See <a href="../configuration/customization.md">customization</a> for loading/overrides and the feature guides for supported settings.</td></tr></table>
+  <table><tr><td class="note">Try the <a href="../getting-started/quick-start.md">quick start</a> for a first session or the <a href="../getting-started/visual-studio-migration.md">Visual Studio migration guide</a> for project setup. These recipes use the shipped defaults. Save your own settings in <code>local.lua</code> or <code>local.json</code> beside <code>init.lua</code>. See <a href="../configuration/customization.md">customization</a> for examples and how to replace a default list.</td></tr></table>
 </div>
 
 <!-- ═══════════════════ NAVIGATION ═══════════════════ -->
@@ -176,12 +176,12 @@
     <tr class="divider"><td colspan="2">First time only — per project</td></tr>
     <tr><td><span class="step">1</span><code>:Mason</code></td><td>Confirm the adapter is installed for your language</td></tr>
     <tr><td colspan="2" class="note">Configured: Python → debugpy · C/C++/Rust → codelldb or cppdbg · Bash → bashdb. For another language, select any Mason package through <code>tools.packages</code> and define <code>debug.adapters</code>/<code>debug.configurations</code> in <code>local.lua</code>, or use its adapter plugin. Installation and adapter configuration are separate; see <a href="../configuration/debug-terminal-configuration.md">debugger customization</a>.</td></tr>
-    <tr><td><span class="step">2</span></td><td>Drop a <code>.vscode/launch.json</code> in your project root. See <code>docs/templates/dap/launch.json.example</code> in this config for a template.</td></tr>
-    <tr><td colspan="2" class="note">Set adapter-specific <code>program</code>, <code>args</code>, <code>cwd</code>, and environment (<code>env</code> for codelldb/debugpy, <code>environment</code> for cppdbg). A newly selected launch reads current project configurations; continuing an active session and <kbd class="mauve">&lt;leader&gt;dl</kbd> reuse that session/last configuration. Use <kbd class="mauve">&lt;leader&gt;dL</kbd> to parse and preview the file without launching; successful JSON parsing does not validate adapter semantics.</td></tr>
+    <tr><td><span class="step">2</span></td><td>Check the launch path in <code>:WorkspaceInfo</code>. By default it is <code>.vscode/launch.json</code> under the current working directory. Use <code>:DapEditLaunch</code> to open it and adapt the <a href="../templates/dap/launch.json.example">launch template</a> for your project.</td></tr>
+    <tr><td colspan="2" class="note">Set <code>program</code>, <code>args</code>, <code>cwd</code> and environment variables (<code>env</code> for codelldb/debugpy, <code>environment</code> for cppdbg). Save and press <kbd class="mauve">&lt;leader&gt;dL</kbd> to preview the file. This checks JSON syntax. The adapter checks its own fields at launch.</td></tr>
     <tr class="divider"><td colspan="2">Start a session</td></tr>
     <tr><td><span class="step">1</span><kbd class="mauve">&lt;leader&gt;db</kbd></td><td>Toggle breakpoint on current line</td></tr>
-    <tr><td><span class="step">2</span><kbd class="mauve">&lt;leader&gt;dc</kbd></td><td>Continue — picks a launch config from launch.json (falls back to "Pick executable" prompt)</td></tr>
-    <tr><td><span class="step">3</span></td><td>DAP UI opens automatically by default; execution stops when a bound breakpoint is hit</td></tr>
+    <tr><td><span class="step">2</span><kbd class="mauve">&lt;leader&gt;dc</kbd></td><td>From a source file, choose a launch for that filetype or continue an active session. The choices can include generated defaults. <kbd class="mauve">F5</kbd> does the same.</td></tr>
+    <tr><td><span class="step">3</span></td><td>Debug panels open automatically after a successful launch. Execution pauses when the program reaches a bound breakpoint.</td></tr>
     <tr class="divider"><td colspan="2">While stopped</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dc</kbd></td><td>Continue to next breakpoint</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;do</kbd></td><td>Step over</td></tr>
@@ -190,10 +190,11 @@
     <tr><td><kbd class="mauve">&lt;leader&gt;de</kbd></td><td>Evaluate expression under cursor</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dr</kbd></td><td>Toggle interactive REPL</td></tr>
     <tr class="divider"><td colspan="2">Conditional &amp; logpoint</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;dB</kbd></td><td>Prompt for a condition and/or hit count (e.g. <code>&gt;= 5</code>); both empty cancels</td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dB</kbd></td><td>Enter a condition, a hit count or both. Leave both empty to cancel.</td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dP</kbd></td><td>Set a logpoint to print a message without stopping. Use <code>{expression}</code> to include a value if the adapter supports it.</td></tr>
     <tr class="divider"><td colspan="2">Done</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;dt</kbd></td><td>Terminate the current debug session; UI auto-close waits for other live sessions too</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;dl</kbd></td><td>Re-run last config (handy)</td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dt</kbd></td><td>End the current session. By default the panels close after the last session ends.</td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dl</kbd></td><td>Repeat the last launch. To pick up edits to the launch file, end the session and choose a new launch with F5.</td></tr>
   </table>
 </div>
 
@@ -384,10 +385,10 @@
   <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>Update / uninstall</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Update to a new zip (sessions, undo, scopes are kept)</td></tr>
-    <tr><td><span class="step">1</span></td><td>Quit every nvim; rename the config folder to <code>nvim.bak</code></td></tr>
-    <tr><td><span class="step">2</span></td><td>Install the new config as above; carry over your ignored <code>local.lua</code> and review other edits (<code>git diff --no-index nvim.bak nvim</code>)</td></tr>
-    <tr><td><span class="step">3</span><code>:Lazy restore</code></td><td>Plugins to the new lockfile's tested commits, then <code>:Lazy clean</code> · or <code>:Lazy sync</code> to update plugins within their configured pins and version constraints</td></tr>
-    <tr><td><span class="step">4</span><code>:checkhealth config</code></td><td>Then skim <code>CHANGES.md</code>; delete <code>nvim.bak</code> when happy</td></tr>
+    <tr><td><span class="step">1</span></td><td>Quit all Neovim instances. Rename the config folder to an unused backup name such as <code>nvim.bak</code>.</td></tr>
+    <tr><td><span class="step">2</span></td><td>Install the new config as above. Copy back your <code>local.lua</code> or <code>local.json</code> and review other edits (<code>git diff --no-index nvim.bak nvim</code>)</td></tr>
+    <tr><td><span class="step">3</span><code>:Lazy restore</code></td><td>Restore the plugin revisions in the new lockfile. Review unused plugins before removing them with <code>:Lazy clean</code>. Avoid <code>:Lazy sync</code> here because it can advance revisions.</td></tr>
+    <tr><td><span class="step">4</span><code>:checkhealth config</code></td><td>Read <code>CHANGES.md</code> and check your usual workflows before removing the backup.</td></tr>
     <tr><td colspan="2" class="note">Roll back: swap the folders back, then <code>:Lazy restore</code>.</td></tr>
     <tr class="divider"><td colspan="2">Uninstall (quit nvim first)</td></tr>
     <tr><td>Windows</td><td><code>%LOCALAPPDATA%\nvim</code>, <code>%LOCALAPPDATA%\nvim-data</code>, <code>%TEMP%\nvim</code></td></tr>

@@ -1,13 +1,11 @@
--- lua/plugins/completion.lua
---
--- blink.cmp combines LSP, snippets, paths, buffers and lazydev in one
--- menu with signature help and optional Rust fuzzy matching. Leave
--- Neovim's 'autocomplete' off to avoid competing menus.
+-- Blink provides the completion menu and signature help. Leave Neovim's
+-- 'autocomplete' off to prevent a second menu. The helpers below adapt
+-- native snippets and command-line completion before the plugin spec.
 
--- Neovim 0.13 rejects mixed text and a nested placeholder in a default,
--- e.g. the optional ", 'message'" argument in Python's assertEqual snippet.
--- Try the original first. Only on a parse failure can we safely retry, with
--- the entire optional argument selected as one removable native stop.
+-- Neovim 0.13 can reject a default containing both text and a nested
+-- placeholder, such as an optional argument in Python's assertEqual snippet.
+-- Try the original first. On a parse error, retry with a single tab stop
+-- that lets the user remove the entire optional argument.
 local function expand_native(body)
   local ok, err = pcall(vim.snippet.expand, body)
   if ok then return end
@@ -27,6 +25,9 @@ local function expand_native(body)
   error(err, 0)
 end
 
+-- Completing :! or a shell filter can scan every executable on PATH.
+-- Skip that work while typing. cmdline_tab() still offers native completion
+-- on demand, which avoids stalls on Windows machines with long paths.
 local function cmdline_sources()
   local mode = vim.fn.getcmdtype()
   if mode == "/" or mode == "?" then return { "buffer" } end
@@ -119,31 +120,9 @@ return {
     -- Neogen and completion share Neovim's active snippet and tab stops.
     dependencies = { "rafamadriz/friendly-snippets" },
     opts = {
-      -- ----------------------------------------------------------------
-      -- Keymap preset. "default" = <C-Space> trigger, <C-n>/<C-p> (or
-      -- <Up>/<Down>) to select, <C-y> accept, <C-e> cancel/dismiss,
-      -- <Tab> snippet jump. Other presets: "super-tab" (Tab accepts the
-      -- highlighted item), "enter" (Enter accepts; Tab still jumps snippets).
-      --
-      -- <C-Space> is kept, but terminal/multiplexer or OS shortcuts may
-      -- intercept it. Legacy terminals normally encode it as NUL (<C-@>),
-      -- not bare Space; extended keyboard protocols can encode it explicitly.
-      -- C-n/C-p provide an alternative when the key never reaches Neovim.
-      --
-      -- So we ALSO make <C-n>/<C-p> open the menu, not merely navigate it:
-      -- those keys are transmitted cleanly by every terminal. Putting "show"
-      -- first means a closed menu opens on the first press (nothing is
-      -- inserted — the highlighted item only previews via ghost_text until you
-      -- <C-y>); once the menu is open "show" is a no-op so the press falls to
-      -- select_next/prev and moves the selection. (The default preset's
-      -- <C-n> = { select_next, fallback_to_mappings } does nothing on a
-      -- closed menu.) One of the two always handles the key, so native
-      -- i_CTRL-N / i_CTRL-P keyword completion is only reached where blink
-      -- is disabled.
-      --
-      -- <C-k> = false drops the preset's insert-mode signature toggle, so
-      -- <C-k> stays Vim's digraph key (the signature popup opens by itself).
-      -- ----------------------------------------------------------------
+      -- Some terminals intercept Ctrl-Space. Ctrl-N and Ctrl-P open a closed
+      -- menu or move through an open one. Selection previews text until Ctrl-Y
+      -- accepts it. Leave Ctrl-K for digraphs since signatures open automatically.
       keymap = {
         preset = "default",
         ["<C-n>"] = { "show", "select_next" },
@@ -173,9 +152,8 @@ return {
 
       sources = {
         default = { "lsp", "path", "snippets", "buffer" },
-        -- Lua buffers add lazydev to the defaults. Listed per filetype, not
-        -- in `default`: blink requires every listed source's module when
-        -- sources are set up, which would load lazydev in every filetype.
+        -- Blink loads all default providers. Add lazydev only in Lua buffers
+        -- so completion elsewhere never loads the Lua libraries.
         per_filetype = {
           lua = function()
             -- Its Lua FileType hook loads the optional provider when installed.
@@ -184,11 +162,7 @@ return {
           end,
         },
         providers = {
-          -- lazydev.nvim's blink source (the plugin spec itself lives in
-          -- lua/plugins/lazydev.lua). It surfaces module-path completions for
-          -- `require("…")` and the `vim.*` API in Lua config buffers. The high
-          -- score_offset floats these above the buffer/LSP items when they
-          -- apply.
+          -- Rank Neovim API and require() suggestions above buffer words.
           lazydev = {
             name = "LazyDev",
             module = "lazydev.integrations.blink",
@@ -199,14 +173,7 @@ return {
 
       snippets = { preset = "default" }, -- vim.snippet
 
-      -- Command-line completion. Mirrors blink's default source routing, but
-      -- SKIPS completion for shell/filter commands (:!cmd, :%!cmd, :3,7!cmd,
-      -- :'<,'>!cmd). Those use Neovim's "shellcmd" completion, which
-      -- enumerates every executable on $PATH — a multi-second, UI-blocking
-      -- scan on Windows' large PATH, and blink fires it the instant you type
-      -- "!" (which it lists as a cmdline trigger char). Result was a hang
-      -- right after ":!". Native wildmenu (<Tab>) still completes shell
-      -- commands on demand if you ever want it.
+      -- Use the same source selection for automatic suggestions and Tab.
       cmdline = {
         sources = cmdline_sources,
         keymap = {
@@ -216,14 +183,11 @@ return {
         },
       },
 
-      -- Fuzzy matcher: blink ships a Rust implementation that is much
-      -- faster than the Lua fallback. The binary is downloaded by
-      -- `version = "*"`. Missing download/checksum tools select Lua quietly;
-      -- failures with those tools present retain Blink's normal warnings.
+      -- Use Lua when download or checksum tools are missing. Otherwise
+      -- Blink tries its native matcher and reports any download failures.
       fuzzy = { implementation = require("config.tooling").blink_implementation() },
     },
-    -- Lets another spec fragment for blink.cmp APPEND to sources.default
-    -- instead of replacing it (lazy.nvim list-merge).
+    -- Let local specs append sources without replacing the defaults.
     opts_extend = { "sources.default" },
   },
 }

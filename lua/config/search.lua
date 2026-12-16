@@ -1,5 +1,6 @@
--- Shared policy for config-owned search commands. Backends retain their own
--- advanced options; these helpers only resolve roots and literal directory names.
+-- Resolve search roots and visibility rules for the file picker, grep,
+-- Neo-tree and replace commands. Keep plugin-specific flags here so the
+-- same exclude_dirs setting works with ripgrep, fd and Telescope.
 local M = {}
 
 local function settings()
@@ -28,8 +29,8 @@ end
 function M.visibility(backend, kind, search)
   search = search or M.snapshot()
   local overrides = search[backend]
-  -- Migrate one field at a time. A new false or empty list must still
-  -- override a legacy setting, and neither profile changes the other.
+  -- Prefer the backend's own setting, including false or an empty list.
+  -- The alternate picker also accepts the older search.fzf fields.
   local function policy(name, default)
     local value, path = search[name], "search." .. name
     if type(overrides) == "table" and overrides[name] ~= nil then
@@ -73,6 +74,8 @@ function M.visibility(backend, kind, search)
   }
 end
 
+-- Match complete directories anywhere in a path. Escape each name for
+-- Lua patterns here and for command-line globs in directory_glob below.
 function M.component_patterns(names)
   local out = {}
   local separator = vim.fn.has("win32") == 1 and "[/\\]" or "/"
@@ -88,8 +91,8 @@ local function directory_glob(name)
   return "**/" .. name:gsub("([*?%[%]{}\\])", "\\%1") .. "/**"
 end
 
--- Telescope appends its own visibility flags to find_files and adds
--- --hidden to both grep commands. Direct jobs need the full argv.
+-- Telescope adds its own visibility flags to find_files and handles
+-- --hidden for grep. Direct calls to rg or fd need all flags here.
 local function policy_args(policy, executable, telescope_kind)
   local args = {}
   if not telescope_kind and policy.hidden then args[#args + 1] = "--hidden" end
@@ -143,9 +146,9 @@ function M.telescope_options(kind, include_ignored, search, profile)
   }
 end
 
--- grug-far resolves deferred commands against whichever window is current;
--- even absolute prefills are made relative again by its pinned path parser.
--- Refuse a non-current root rather than imply durable cwd confinement.
+-- grug-far makes even absolute paths relative to the current window.
+-- It can run later, after the user changes windows. Only offer replace
+-- when the selected root matches the current working directory.
 function M.replace_accepts_root(root, cwd)
   cwd = vim.fs.normalize(cwd, { plain = true })
   local selected = vim.fs.normalize(root, { plain = true })

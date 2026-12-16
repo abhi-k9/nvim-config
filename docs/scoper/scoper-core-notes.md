@@ -1,16 +1,24 @@
 # Scoper project, scope and state contracts
 
-Scoper keeps three choices separate: the project that owns saved state, a named
-search scope, and the compilation database selected for that project. Changing
-the scope does not select a different build. The clangd integration mode is a
-fourth, optional policy; see [Scoper integration](scoper-integration-notes.md).
+Use `<leader>wp` (`:ScoperShow`) to inspect a project. If you are setting up
+your first scope, [try a small example](../getting-started/quick-start.md#scope-a-large-project).
+For development, start with the [scoper-lua plugin spec](../../lua/plugins/scoper.lua).
+The similarly named `scope.nvim` handles tab-local buffers.
+
+| Question | Where to look |
+| --- | --- |
+| Which project owns my saved state? | [Project root](#project-identity-and-configuration) in `:ScoperShow` |
+| Why did a file appear in a search? | [Membership rules](#search-membership) and `:ScoperExplain` |
+| What should a plugin read when the scope changes? | [Snapshots and events](#snapshots-revisions-and-events) |
+| Why are my edits visible only in this editor? | [Save results and conflict recovery](#persistence-and-conflict-recovery) |
+| Which build does clangd use? | [Build selection](#selecting-a-build) and [integration mode](scoper-integration-notes.md#configure-the-integration) |
 
 ## Project identity and configuration
 
 Without an override, the project is the **global** working directory (`:cd`).
-Window-local and tab-local directories (`:lcd`, `:tcd`) do not move the project,
-state file or filtered database cache. Scoper has one active project per editor;
-different tabs do not get simultaneous project instances.
+Scoper has one active project per editor. Changing a window or tab directory
+with `:lcd` or `:tcd` leaves that project, its state file and its filtered
+database cache in place.
 
 Lazy already calls `setup()` with the [host defaults](../../lua/plugins/scoper.lua).
 To give Scoper its own project root, merge this example into your
@@ -41,13 +49,12 @@ workers receive captured serializable inputs. Scoper reads a declarative
 [.scoper.json](scoper-project-config.md) at the configured root; it never executes
 project-local Lua configuration.
 
-`setup(options)` resolves [settings in precedence order](scoper-project-config.md#precedence-and-supported-settings)
-on every call. Dictionary options merge; lists, including `{}`, replace. A second setup
-does not inherit a previous call's custom lists. Existing in-memory state for
-the same project is retained; new `default_excludes` apply to future scopes,
-not existing ones. `patch(options)` explicitly layers options over the local base
-configuration, then performs the same lifecycle reconfiguration. Neither is a
-state-recovery command.
+Each `setup(options)` call resolves [settings in precedence order](scoper-project-config.md#precedence-and-supported-settings)
+from scratch. Dictionaries merge. Lists replace earlier values, even when
+empty. Use `patch(options)` to keep the existing local settings and change
+only selected options. Both calls preserve the current project's in-memory
+state. A change to `default_excludes` applies to future scopes. For a failed
+save, see [conflict recovery](#persistence-and-conflict-recovery).
 
 Inspect `require("scoper").config` for effective configuration and
 `require("scoper").status_snapshot()` for a copied runtime status. Use
@@ -235,10 +242,11 @@ mutator when the caller needs a synchronous outcome.
 | `applied=false, reason="invalid"/"exists"/"missing_scope"/"last_scope"` | The request was refused. |
 | `applied=false, reason="unsaved"` | Reload would discard local changes. |
 
-`persisted` reports the operation's publication state; `snapshot.unsaved` reports
-whether this editor currently has unsaved state. Outcomes are structured so
-callers do not need to parse notification text. A failed save still emits the
-change event: the accepted local scope can immediately affect search and clangd.
+`persisted` tells you whether that operation reached disk.
+`snapshot.unsaved` tells you whether this editor still has pending edits.
+Use these fields in code so a wording change in a notification cannot
+break your integration. An accepted edit still emits the change event
+when saving fails, so local search and clangd can reflect it immediately.
 
 Cooperating editors serialize compare-and-publish using an owner-marked lock.
 Scoper checks for a dead writer only when the lock records the local hostname.
@@ -246,14 +254,13 @@ If a lock belongs to another host, or predates hostname tracking, confirm the
 writer has stopped before removing a leftover lock directory. Use separate
 Neovim data directories for containers with the same hostname and separate PID
 namespaces.
-A stale write is refused rather than merging scopes automatically. Changes that
-another editor saved are refreshed before the next mutation, provided this
-editor has no unsaved changes. Failed local publications are never replaced by
-an automatic refresh. Find, grep and replace also refresh before capturing their
-first query, so new roots and replacement restrictions apply on the next call.
-Unsaved state is retained in memory when switching projects
-and restored on return with its original store baseline. This protects changes
-within the running editor; an editor exit still loses unsaved session state.
+
+If another editor saved first, Scoper refuses a stale write. When this
+editor has no pending edits, it refreshes before the next change or the
+next Find, Grep or Replace query. Otherwise it keeps local edits in memory,
+even when you switch projects. Returning to the project restores those
+edits and the original saved version used for comparison.
+**Exiting the editor loses any unsaved scope changes.**
 
 `:ScoperReload` resolves the configured root again, even if cwd has not changed.
 Switching roots loads the new project's settings and state. At the same root,

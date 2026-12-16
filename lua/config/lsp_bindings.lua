@@ -1,5 +1,6 @@
--- A server can register and withdraw a feature without attaching again.
--- Track one set of temporary mappings per buffer, shared by all its clients.
+-- lua/plugins/lsp.lua calls setup() to track each buffer's LSP clients.
+-- Clients can register or withdraw features after attaching. Share mappings
+-- across clients and remove them only when support ends.
 local M = {}
 local util = require("config.util")
 local methods = vim.lsp.protocol.Methods
@@ -99,9 +100,8 @@ local function capabilities(buf, client, changed)
     end, "Toggle linked tag editing", methods.textDocument_linkedEditingRange)
   end
 
-  -- Document colors: servers such as cssls report color values and
-  -- Neovim highlights them (on by default). <leader>lc toggles it
-  -- for this buffer.
+  -- <leader>lc toggles color previews in this buffer for servers
+  -- that support textDocument/documentColor, such as cssls.
   if supported(methods.textDocument_documentColor) then
     k("n", "<leader>lc", function()
       local on = vim.lsp.document_color.is_enabled({ bufnr = buf })
@@ -124,8 +124,8 @@ local watched = {
   [methods.textDocument_documentHighlight] = true,
 }
 
--- Follow :help LspAttach. Let Neovim update its registry first and preserve
--- the underlying response. Install once so setup never chains itself.
+-- Let Neovim update the capability registry before refreshing bindings.
+-- Wrap each handler once, outside setup(), and return the original result.
 local function listen(method)
   local handler = vim.lsp.handlers[method]
   vim.lsp.handlers[method] = function(err, params, ctx, ...) -- luacheck: ignore 122
@@ -201,8 +201,8 @@ function M.setup()
       bindings[buf] = owned
       local k = owned.set
 
-      -- Prefer Pyright hover when both Python servers are selected.
-      -- The Python policy keeps Ruff hover available in a Ruff-only setup.
+      -- By default, prefer Pyright hover when available. Ruff-only setups
+      -- keep hover. lsp.python.ruff_hover can override that choice.
       if client.name == "ruff" and not require("config.tool_intent").python_policy().ruff_hover then
         client.server_capabilities.hoverProvider = false
       end
@@ -227,9 +227,8 @@ function M.setup()
       -- Blink shows signature help automatically while typing arguments.
       k("n", "<leader>lk", vim.lsp.buf.signature_help, "Signature help")
       k("n", "<leader>lr", vim.lsp.buf.rename, "Rename")
-      -- "x", not "v": "v" also covers SELECT mode, where a <leader>
-      -- (<Space>) map makes typing a space inside a snippet placeholder
-      -- wait for timeoutlen. Same rule as keymaps.lua's visual maps.
+      -- Mode "x" keeps Space available in Select mode. A leader map
+      -- there would delay typing into a selected snippet placeholder.
       k({ "n", "x" }, "<leader>la", vim.lsp.buf.code_action, "Code action")
       k("n", "<leader>lf", function()
         require("config.lsp_format").format(buf)

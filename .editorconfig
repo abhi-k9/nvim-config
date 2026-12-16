@@ -1,14 +1,6 @@
-# .editorconfig — portable, editor-agnostic baseline for whitespace + encoding.
-#
-# Why this exists alongside stylua.toml: stylua (enforced by `make check`)
-# only covers Lua. EditorConfig pins the universal invariants — indent,
-# charset, final newline, trailing whitespace — for every editor and every
-# file type in the repo (shell, YAML, Markdown, the C/C++ templates, …).
-# Line endings in git itself are pinned by .gitattributes.
-#
-# Neovim reads this natively (built-in EditorConfig support since 0.9), so it
-# governs THIS config's own editing too. Disable per-buffer with
-# `:let b:editorconfig = v:false` or globally with `vim.g.editorconfig = false`.
+# These defaults apply across editors and file types. StyLua enforces Lua
+# formatting during make check, and .gitattributes sets Git line endings.
+# Neovim reads this file automatically.
 
 root = true
 
@@ -38,9 +30,8 @@ max_line_length = 100
 indent_size = 2
 
 # ---------------------------------------------------------------------------
-# Markdown — do NOT strip trailing whitespace: two trailing spaces are a hard
-# line break, and stripping them changes rendering. This mirrors the
-# markdown carve-out in the trim-on-save autocmd (lua/config/autocmds/editing.lua).
+# Preserve Markdown line breaks written as two trailing spaces.
+# lua/config/autocmds/editing.lua defers to this project setting.
 # ---------------------------------------------------------------------------
 [*.md]
 trim_trailing_whitespace = false

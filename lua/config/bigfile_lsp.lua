@@ -1,7 +1,7 @@
--- Loaded once, on the first large file. Neovim sends didOpen before
--- LspAttach. Guard the shared entry points so explicit starts, reused clients,
--- and delayed root callbacks use the actual target buffer's current policy.
--- This leaves server-specific root discovery and filetype detection intact.
+-- config.autocmds.bigfile loads these guards on the first large file.
+-- Neovim sends the file contents in didOpen before LspAttach, so detaching
+-- there would be too late. Check the target buffer at each start or attach,
+-- including reused clients and delayed callbacks from root discovery.
 local start = vim.lsp.start
 vim.lsp.start = function(config, opts)
   if (not opts or opts.attach ~= false) and vim.b[opts and opts.bufnr or 0].big_file then

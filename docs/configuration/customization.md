@@ -1,13 +1,29 @@
 # Customize this configuration
 
-Copy [`local.lua.example`](../templates/nvim/local.lua.example) to `local.lua` beside `init.lua` and return your
-settings in one Lua table. For data-only settings, copy [`local.json.example`](../templates/nvim/local.json.example) to
-`local.json` and edit its JSON object. Both personal files are optional and
-ignored by Git. Startup selects Lua first and tries JSON only when the Lua
-file is absent. If you symlink your settings, a missing link target reports an
-error. Repair the link or remove it to select JSON. An error reading or
-executing the selected file is reported.
-Restart Neovim after changing startup policy.
+## Make your first change
+
+1. Find the directory that contains the `init.lua` you started with. For a
+   standard installation, run `:echo stdpath('config')`.
+2. Choose **one** personal file in that directory. Use
+   [`local.json`](../templates/nvim/local.json.example) for data only or
+   [`local.lua`](../templates/nvim/local.lua.example) for functions and
+   plugin overrides. Both files are optional and ignored by Git.
+3. For example, put the following in a new `local.json`, or add the setting
+   to the file you already use. Restart Neovim and run `:verbose set shiftwidth?`.
+   If a filetype or project changes the value later, the command shows what
+   set it last.
+
+```json
+{ "options": { "shiftwidth": 4 } }
+```
+
+Startup looks for `local.lua` first. It reads `local.json` only if the Lua
+file is absent. A broken symlink or an error in `local.lua` stops that lookup.
+Check `:messages`, fix the Lua file or remove it to select JSON.
+
+In Lua, return **one table**. When combining examples, merge their keys
+inside that table. This example changes the leader keys, indentation and
+language server list as well as a plugin option.
 
 ```lua
 return {
@@ -21,15 +37,18 @@ return {
 }
 ```
 
-The file is trusted executable Lua, just like `init.lua`. Keep tokens and machine
-paths out of tracked files. To select a specific Lua or JSON file,
-set `vim.g.config_local_file` to its filename **before** loading `init.lua`.
-Set it to `false` to disable local loading. The test harness does this so a
-developer's private configuration cannot change the default regression suite.
-A missing file uses defaults. An unreadable file, execution error or non-table
-return reports an error and discards returned settings. Executable Lua can have
-side effects before failing; those are not rolled back. Prefer returned settings
-over direct mutations, and review this file as code.
+Treat `local.lua` as trusted code. A failed load discards the returned
+settings, but any code that ran before the failure can still have side effects.
+Keep personal paths and credentials out of tracked files.
+
+To choose another file, set `vim.g.config_local_file` **before** loading
+`init.lua`. The extension `.json` selects JSON. A missing file leaves the
+defaults in place. The test harness sets this variable to `false` to skip
+personal settings. You can do the same to isolate a startup problem.
+
+```sh
+nvim --cmd "let g:config_local_file = v:false"
+```
 
 ## Load order and override rules
 
@@ -39,17 +58,16 @@ over direct mutations, and review this file as code.
 4. Import shipped plugin specs, then append `plugins` as ordinary Lazy specs.
 5. Configure LSP/DAP defaults, apply their overrides, and activate integrations.
 
-An explicitly pre-set leader or option survives shipped defaults. An `options`
-entry wins over a pre-set option. Prefer the returned `globals`/`options` tables
-to side effects in `local.lua`; direct option assignments inside that file are
-outside the capture/apply contract.
+Options set before startup survive the shipped defaults. A value in
+`options` overrides both. Put changes in the returned `globals` or `options`
+tables so the loader can apply them at the right step.
 
-`require("config.settings").get("tools.servers", fallback)` returns the exact
-configured value or the fallback when absent. `false`, an empty table, and a
-function are meaningful values. Returned tables are copies. Lists replace;
-they do not concatenate. Extend a list explicitly when desired. Do not assume
-an incomplete dictionary is merged with a caller's fallback dictionary; the
-shipped policies read individual leaf settings where that distinction matters.
+When reading a value in Lua, use
+`require("config.settings").get("tools.servers", fallback)`. Only a missing
+key uses the fallback. An explicit `false`, empty list or function survives.
+The loader returns a copy of a table. A list replaces the entire default list,
+so include every item you want to keep. To give each field in a dictionary
+its own fallback, read the individual keys.
 
 Use JSON booleans such as `false` and arrays such as `[]`. Omitting a key
 selects its fallback. JSON `null` is an explicit value. The following checks
@@ -63,29 +81,30 @@ run after project settings have been applied and report warnings in `:messages`.
 - An invalid log rotation, fold retention or file-launch autosave threshold
   disables that condition. Use `false` to disable it intentionally.
 
-`plugins` uses Lazy's own merging rules, independently of these setting rules.
-Use plugin `opts` and `config` overrides for layout, appearance, keymaps, and
-plugin-specific settings; there is no second plugin configuration framework.
-To disable a plugin, use a normal spec such as
-`{ "abhi-k9/todo-comments.nvim", enabled = false }`.
+Lazy applies its own merging rules to `plugins`. Use `opts` and `config`
+for layout, appearance, keymaps or other plugin options. To disable a plugin,
+add a spec such as `{ "abhi-k9/todo-comments.nvim", enabled = false }` to
+the `plugins` list.
 
 ## Project context and trust
 
 On Windows, Neovim 0.13 resets existing project trust decisions when upgrading
 from 0.12. Review the project file again before granting trust.
 
-The settings module never searches a project for Lua or executes project files.
-Neovim's `exrc` option controls discovery of project init files such as `.nvim.lua`.
-The shipped `exrc` default is false; explicitly pre-set options are preserved.
-Opt in with `options.exrc=true`, then review each file before trusting it. A
-trusted project file has the same access as the editor process; trust is not
-a sandbox. Explicit overlays registered below do not require enabling `exrc`.
+The settings loader reads only the personal file described above. Neovim
+can also discover project files such as `.nvim.lua` if you opt in with
+`options.exrc = true`. The default is off unless you explicitly set it before
+startup. **Review each file before trusting it.** Trusted files run with all
+the permissions of your editor. The project settings below work with `exrc` off.
 
 Lazy independently looks for a project plugin spec named `.lazy.lua` in the
 working directory or its ancestors. It uses Neovim's secure file reader to
 request trust before executing the spec. This applies even with `exrc` off.
 
-Trusted code can register a runtime overlay explicitly:
+### Apply settings to one project
+
+In `local.lua`, put this call **before** the final `return`. It registers a
+project overlay, a set of settings that applies while you work in that directory.
 
 ```lua
 require("config.settings").for_project("/work/project-a", {
@@ -94,18 +113,21 @@ require("config.settings").for_project("/work/project-a", {
 })
 ```
 
-Overlays match the **global** working directory and its descendants, most
-specific last. Dictionaries merge, lists replace, and changing global directory
+An overlay matches when the **global** working directory is at or below its
+registered root. More specific roots apply last. Dictionaries merge, lists replace, and changing global directory
 stops applying overlays whose roots no longer match. Registrations remain stored
-and apply again when returning to that root. This models one active project.
-An `:lcd`/`:tcd` changes invocation cwd without changing project identity. It
-does not activate a different project overlay. Startup settings such as leaders,
+and apply again when returning to that root. Use `:cd` to switch projects.
+`:lcd` and `:tcd` change the local working directory for a window or tab
+while leaving the active project alone.
+
+Startup settings such as leaders,
 plugin specs, tool lists, theme and automatic session options need a restart.
 Registering a later overlay does not undo already-installed behavior.
-Scoper modes and database candidates are plugin setup settings; after changing
-them at runtime, call its explicit `setup()`/`patch()` API. Its shared project
-root resolver and the documented invocation-time search/debug roots remain
-dynamic.
+To change Scoper modes or database candidates at runtime, use
+[`setup()` or `patch()`](../scoper/scoper-core-notes.md#project-identity-and-configuration).
+Search and debug commands can recalculate their roots each time they run.
+
+### Choose a working directory
 
 `project.root` may be a path or `function(ctx)` returning a path. The context
 contains `cwd` (global directory), `filename`, and `bufnr`. Relative paths resolve
@@ -119,8 +141,8 @@ On Windows use fully qualified drive/UNC paths. Drive-relative `C:folder` roots
 are rejected; both `/folder` and `\folder` use the global cwd's drive and require an explicit
 fully qualified path when that cwd is on a UNC share.
 
-Commands choose their context at invocation through
-`require("config.settings").resolve(intent)`:
+Commands that use `require("config.settings").resolve(intent)` choose their
+directory when you invoke them. Here `cwd` means current working directory.
 
 | Intent | Root |
 | --- | --- |
@@ -130,8 +152,8 @@ Commands choose their context at invocation through
 | `"scope"` | Loaded Scoper project root; project root before Scoper loads |
 | Path or `function(ctx)` | Relative paths resolve against global cwd. A callback returning `nil` or `false` uses invocation cwd. |
 
-This resolver does not change third-party cwd contracts automatically. See the
-feature guides for supported boundaries.
+Use `:WorkspaceInfo` to compare the actual directories for the file, project,
+searches and next debug launch. Direct plugin commands use their own defaults.
 
 Inspection can temporarily enter a different window with `nvim_win_call`.
 For window-directory policy in a custom callback, use `vim.fn.getcwd(0, 0)`;
@@ -161,12 +183,11 @@ sensitive data.
 
 Existing `vim.g` controls (large files, health reminders, swap/tar safeguards,
 parser auto-install) remain supported; put them under `globals` in `local.lua`.
-No version policy changes: use `:Lazy update`/`:Lazy restore` for plugins,
+Use `:Lazy update` or `:Lazy restore` for plugins,
 Mason's update commands for selected tools, and the explicit CI action updater
 for immutable action pins.
 
-Upstream contracts checked for this implementation:
+For implementation details, see the upstream references on
 [Neovim project trust](https://github.com/neovim/neovim/blob/v0.13.0/runtime/doc/options.txt),
 [Lazy spec merging](https://lazy.folke.io/spec), and
 [clangd database selection/compiler execution flags](https://github.com/llvm/llvm-project/blob/main/clang-tools-extra/clangd/tool/ClangdMain.cpp).
-The feature guides link additional backend contracts and state their limits.

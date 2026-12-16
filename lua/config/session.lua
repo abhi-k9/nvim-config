@@ -1,16 +1,19 @@
--- Session policy and literal per-tab buffer persistence.
+-- AutoSession calls these hooks from lua/plugins/session.lua. Scope tracks
+-- which files belong to each tab. Bufferline restores pins and ordering
+-- after Scope rebuilds those groups.
 local M = {}
 
 function M.suppressed(session_name)
-  -- A normal automatic save passes nil; restore passes a display name.
-  -- This context's cwd is active/window-local, while backend session names
-  -- are based on the global cwd unless the user explicitly names a session.
+  -- Automatic saves usually pass nil. Restores pass a display name.
+  -- The user's predicate sees the active window's working directory.
+  -- AutoSession names unnamed sessions after the global working directory.
   local predicate = require("config.settings").get("sessions.suppress")
   return type(predicate) == "function"
     and predicate({ cwd = vim.fn.getcwd(0, 0), session_name = session_name }) == true
 end
 
--- File-argument launches should not replace a project layout for one quick edit.
+-- When Neovim opens with file arguments, save only if enough tabs or files
+-- are open. A quick edit should leave the saved project layout intact.
 function M.has_work_to_save()
   local settings = require("config.settings")
   local min_tabs = settings.limit("sessions.min_tabs", 2, 1)
@@ -27,8 +30,8 @@ function M.has_work_to_save()
   return false
 end
 
--- Scope is optional. Query only the public modules that startup loaded so
--- saving a global-buffer profile never triggers Lazy's module loader.
+-- Check package.loaded so saving a session cannot start Scope when the user
+-- has chosen a single buffer list for all tabs.
 local function loaded_scope()
   if require("config.settings").boolean("sessions.global_buffers", false) then return end
   local scope, session = package.loaded.scope, package.loaded["scope.session"]
@@ -43,8 +46,8 @@ local function loaded_scope()
   end
 end
 
--- A native session, plugin reload or setting change can supersede us from
--- inside a buffer event even if the current tab handle stays the same.
+-- A buffer event can load another session or reconfigure Scope in the
+-- same tab. Stop the restore if its session, plugin or saved data changed.
 local function restore_guard(scope, encoded)
   local path = vim.v.this_session
   return function()
@@ -52,6 +55,8 @@ local function restore_guard(scope, encoded)
   end
 end
 
+-- With 'globals' in sessionoptions, :mksession writes ScopeState into the
+-- session script. Clear it first so a disabled Scope leaves no stale groups.
 function M.save_scopes()
   vim.g.ScopeState = nil
   local _, session = loaded_scope()
@@ -91,7 +96,7 @@ function M.restore_scopes()
   return applied
 end
 
--- The rescue pass leaves one-shot Git messages unlisted.
+-- Keep temporary Git messages out of the restored buffer list.
 local RESCUE_SKIP_FT = { gitcommit = true, gitrebase = true, gittag = true }
 
 local function rescuable_buffer(buf)
@@ -104,15 +109,15 @@ local function rescuable_buffer(buf)
   return require("config.util").is_file_buffer(buf)
 end
 
--- Scope supplies the visible-owner and hidden-file rules. This config
--- decides which files and preserved drafts belong in the bufferline.
+-- Scope assigns visible and hidden buffers to tabs. The filter above
+-- lets ordinary files and unsaved drafts reappear in Bufferline.
 function M.reconcile_scopes()
   local scope = loaded_scope()
   if scope then return scope.reconcile(rescuable_buffer, restore_guard(scope, vim.g.ScopeState)) end
 end
 
--- AutoSession isolates errors between hooks. These steps depend on each
--- other, so run them in one hook and keep all state local to this restore.
+-- AutoSession continues to the next hook after a failure. Keep dependent
+-- steps in one hook so a failed Scope restore stops Bufferline as well.
 function M.restore_buffers()
   if M.restore_scopes() == false or M.reconcile_scopes() == false then return end
 

@@ -1,14 +1,7 @@
--- lua/plugins/dap.lua
---
--- Debug Adapter Protocol (DAP) — Neovim's debugger.
---
---   * nvim-dap       — the protocol implementation
---   * nvim-dap-ui    — the panels (variables, stack, breakpoints, …)
---
--- DAP itself is language-agnostic. To debug language X you also need an
--- "adapter" for X (e.g. debugpy for Python, codelldb for C/C++/Rust).
--- lua/config/dap.lua registers the adapters; Mason installs them
--- (mason-tool-installer's list in lua/plugins/mason.lua).
+-- nvim-dap speaks the Debug Adapter Protocol (DAP) to language-specific
+-- adapters. This file defines the controls, debugger panels, inline values
+-- and breakpoint storage. For launch settings, see config.dap. For the
+-- configuration picker and F5 behavior, see config.dap_launch.
 
 -- UI panels are shared by every DAP session, including child sessions.
 -- Finishing one debuggee must not hide another live debuggee's controls.
@@ -93,17 +86,14 @@ end
 local Settings = require("config.settings")
 
 return {
-  -- -------------------------------------------------------------------------
-  -- nvim-dap — core
-  -- -------------------------------------------------------------------------
+  -- Keep controls on the core spec so they work with the optional UI disabled.
   {
     "mfussenegger/nvim-dap",
     cmd = { "DapLoadLaunchJSON" },
     dependencies = { "mason-org/mason.nvim" }, -- resolve its configured root before adapter defaults
     keys = {
-      -- ---- Breakpoints ----------------------------------------------------
-      -- Simple toggles go directly through the persistence fork. The custom
-      -- prompts below accept a hit count and explain log-message interpolation.
+      -- Route all breakpoint changes through the persistence plugin. The
+      -- extra prompts support hit counts and log-message interpolation.
       {
         "<leader>db",
         function()
@@ -150,8 +140,8 @@ return {
       {
         "<leader>dX",
         function()
-          -- Persist an explicit empty store, including unloaded files. Report
-          -- success only after the fork verifies the write; failures retain data.
+          -- Clear entries for unloaded files too. Report success only
+          -- after the persistence plugin verifies the empty store.
           if require("persistent-breakpoints.api").clear_all_breakpoints() then
             vim.notify("All breakpoints cleared")
           end
@@ -193,7 +183,7 @@ return {
       { "<leader>dj", function() require("dap").down() end,             desc = "Down (stack)" },
       { "<leader>dL", "<cmd>DapLoadLaunchJSON<cr>",                      desc = "Validate launch.json" },
       -- stylua: ignore end
-      -- ---- Pause / flow ---------------------------------------------------
+      -- Pause behavior is implemented in config.dap.setup().
       {
         "<leader>dp",
         function()
@@ -226,12 +216,9 @@ return {
         end,
         desc = "Exception breakpoints (toggle filters)",
       },
-      -- ---- Inspect --------------------------------------------------------
-      -- Lightweight hover on the symbol under the cursor (or the visual
-      -- selection) in a small floating window, without opening the whole
-      -- dap-ui. The locked widgets implementation focuses the new float so
-      -- it can be scrolled; q/Esc closes only that preview. Complements <leader>de,
-      -- which opens dapui.eval's expression float.
+      -- This preview uses nvim-dap's hover widget and works without dap-ui.
+      -- Focus stays in the float for scrolling. q or Esc closes the preview.
+      -- For expression evaluation in dap-ui, use <leader>de.
       {
         "<leader>dw",
         function()
@@ -240,14 +227,8 @@ return {
         mode = { "n", "x" },
         desc = "Hover value (widgets float)",
       },
-      -- ---- VS Code function keys (unmodified only) ------------------------
-      -- Muscle memory for VS Code migrants, sitting alongside the <leader>d*
-      -- chords. Only the UNMODIFIED F-keys are bound here for broad terminal
-      -- compatibility. Modified keys such as Shift+F5 (stop), Shift+F11
-      -- (step out) and Ctrl+Shift+F5 (restart) depend on terminal/multiplexer
-      -- key encoding and forwarding; kitty is one supported protocol, not
-      -- a universal requirement. Those actions stay on the portable
-      -- <leader>dt / <leader>dO / <leader>dR chords instead.
+      -- Many terminals drop modifiers on function keys. Bind the plain keys
+      -- here and keep stop, step out and restart on <leader>dt, dO and dR.
       -- stylua: ignore start
       { "<F5>",  function() require("config.dap_launch").start() end, desc = "Debug: continue / choose launch (F5)" },
       { "<F6>",  function() require("dap").pause() end,       desc = "Debug: pause (VS F6)" },
@@ -271,17 +252,9 @@ return {
     end,
   },
 
-  -- -------------------------------------------------------------------------
-  -- nvim-dap-virtual-text — inline variable values shown as faded text at the
-  -- end of each line while stopped. The closest analogue to Visual Studio's
-  -- inline values (the grey "x = 5" VS paints after each statement). Reads the
-  -- current stack frame's scopes and renders them in-buffer.
-  --
-  -- Loads at adapter initialization so the first stop has its listeners.
-  -- It finds variables with Neovim's own treesitter and the parser's
-  -- `locals` query (supplied by the runtime or query plugins); a
-  -- buffer without a parser or that query just shows no inline values.
-  -- -------------------------------------------------------------------------
+  -- Show values from the current stack frame beside the code. Matching a
+  -- variable to its source requires a Tree-sitter parser and a locals query.
+  -- Load on ConfigDebugStart so the first stop can display values.
   {
     "abhi-k9/nvim-dap-virtual-text",
     event = "User ConfigDebugStart",
@@ -294,10 +267,7 @@ return {
       "DapVirtualTextToggle",
       "DapVirtualTextForceRefresh",
     },
-    -- Toggle the end-of-line inline values on/off for when they get noisy
-    -- (deep frames, long values). The :DapVirtualTextToggle command is
-    -- registered by THIS plugin's setup(), so hanging the key off this spec
-    -- guarantees the plugin is loaded before the command runs.
+    -- Attach the key here so the plugin registers its command before use.
     keys = {
       { "<leader>dv", "<cmd>DapVirtualTextToggle<cr>", desc = "Toggle inline debug values" },
     },
@@ -313,15 +283,9 @@ return {
     end,
   },
 
-  -- -------------------------------------------------------------------------
-  -- nvim-dap-ui — the debugger panels (scopes/variables, call stack,
-  -- breakpoints, watches, REPL/console).
-  --
-  -- Adapter initialization installs the panel listeners before the first
-  -- launch or attach reply. The keys can also open the UI before debugging.
-  -- -------------------------------------------------------------------------
+  -- Install the panel listeners before the first launch or attach reply.
+  -- The UI keys also work before a debug session starts.
   {
-    -- Fork includes the control lifecycle fix; revision lives in lazy-lock.json.
     "abhi-k9/nvim-dap-ui",
     branch = "master",
     event = "User ConfigDebugStart",
@@ -334,11 +298,8 @@ return {
       { "<leader>du", function() ui_action("toggle") end,             desc = "Toggle DAP UI" },
       { "<leader>de", function() ui_action("eval") end, mode = { "n", "x" }, desc = "Evaluate expression" },
       -- stylua: ignore end
-      -- Toggle whether the UI auto-closes when the debuggee exits (the
-      -- vim.g.dap_autoclose_ui option documented in config below). Mirrors the
-      -- <leader>dT pause-picker toggle pattern: a vim.g flag flipped with a
-      -- notify. Takes effect immediately — the listeners read the flag at
-      -- event time, so no session restart is needed.
+      -- Exit handlers read this flag at event time, so toggling it affects
+      -- the current session immediately.
       {
         "<leader>dU",
         function()
@@ -362,15 +323,9 @@ return {
       dapui.setup(opts)
       require("config.dap_ui_layout").attach(dapui)
 
-      -- Auto-close the UI when the debuggee exits?
-      --   true  (default) — close on terminate/exit for a clean session end.
-      --   false           — leave panels + REPL visible to read console output
-      --                     and any retained display. A closed session cannot
-      --                     serve new variable queries. Close with <leader>du.
-      -- Flip it at runtime with <leader>dU, or pin a preference in your own
-      -- config BEFORE this plugin loads (e.g. `vim.g.dap_autoclose_ui = false`).
-      -- We only seed the default when the user hasn't already set one, so a
-      -- pre-set preference is never clobbered.
+      -- Preserve any explicit preference. With auto-close disabled, the
+      -- panels retain console output after exit. New variable requests still
+      -- require a live session. Use <leader>du to close the panels manually.
       if vim.g.dap_autoclose_ui == nil then
         vim.g.dap_autoclose_ui = Settings.get("debug.auto_close_ui", true)
       end
@@ -402,10 +357,8 @@ return {
     end,
   },
 
-  -- -------------------------------------------------------------------------
-  -- Maintained persistence fork: validated atomic stores, preserved legacy JSON,
-  -- safe project ownership and DAP-aware restoration. See breakpoint-persistence.md.
-  -- -------------------------------------------------------------------------
+  -- The persistence plugin manages project-specific breakpoint files and
+  -- recovery. See docs/workflows/breakpoint-persistence.md.
   {
     "abhi-k9/persistent-breakpoints.nvim",
     event = "BufReadPost",

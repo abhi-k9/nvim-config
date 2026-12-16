@@ -1,9 +1,19 @@
 # Debugger and terminal customization
 
-Put machine preferences in the optional, untracked `local.lua` at the config
-root. It returns a table. Normal Lazy plugin overrides remain available for
-layouts, key mappings and plugin options; these policies cover behavior that
-needs coordination before an adapter or terminal starts.
+For your first launch, open the source file, run `:WorkspaceInfo` and check
+where Neovim expects the launch file. Use `:DapEditLaunch` to edit it and
+`:DapLaunchInfo` to inspect available configurations. See
+[choosing a launch](#selecting-a-launch-and-choosing-program-inputoutput)
+or jump to [shell settings](#shell-and-lazygit-policies).
+
+The Debug Adapter Protocol (DAP) connects Neovim to a debugger. An
+**adapter** starts or connects to that debugger. A **launch configuration**
+selects a program, its arguments and its working directory.
+
+The example below changes several [shipped defaults](#debug-defaults-and-extension-points).
+It uses the project root for launch discovery, leaves debugger panels closed
+when a session starts and runs a separate LazyGit process per project. Copy
+only the settings you want into [local.lua](customization.md) beside `init.lua`.
 
 ```lua
 return {
@@ -24,9 +34,9 @@ return {
 }
 ```
 
-On Windows the example interpreter would normally be
-`vim.fs.joinpath(root, ".venv", "Scripts", "python.exe")`. An explicit path is
-used as given; this resolver does not install an interpreter or activate a shell.
+The Python example assumes an existing virtual environment. On Windows use
+`vim.fs.joinpath(root, ".venv", "Scripts", "python.exe")`. Omit `debug.python`
+to let the config find an interpreter automatically.
 
 ## Finding debugger and terminal help
 
@@ -106,11 +116,14 @@ return {
 }
 ```
 
-Changing `debug.python` changes the program's interpreter, not debugpy's adapter
-runtime. Override `debug.adapters.python` to select a different adapter runtime.
-Without that override, the debuggee interpreter is chosen from the activated
-environment, project `.venv`/`venv`, then PATH (`python`, `python3` on Windows;
-`python3`, `python` elsewhere). PATH selection returns a resolved executable path.
+Python debugging involves two interpreters. Set `debug.python` for the
+program you are debugging. Override `debug.adapters.python` to change the
+runtime that runs the debugpy adapter.
+
+With `debug.python` unset, the generated Python launch looks in the active
+virtual environment, then Conda, then `.venv` and `venv` under the debug
+root. It finally searches PATH for `python` then `python3` on Windows,
+or `python3` then `python` elsewhere.
 Windows Store aliases get a cached, 1.5-second `--version` probe so working
 Store installations are accepted and uninstalled shortcuts are skipped. If no
 usable candidate remains, the launch asks you to install Python or set
@@ -119,8 +132,8 @@ The shipped adapter keeps Python socket attach separate from launch, PID attach
 and reverse-listen transports. Windows defaults still spawn native adapter images
 and argv directly rather than passing Mason's `.cmd` shims to libuv.
 
-The actual nvim-dap launch provider and `:DapLoadLaunchJSON` use the same root
-and source. The command validates/previews; it does not append duplicate entries.
+The launch picker and `:DapLoadLaunchJSON` use the same root and launch
+file. The command parses and previews the file without adding entries.
 Custom roots bind `${workspaceFolder}` and `${workspaceFolderBasename}` to that
 root, including configurations with VS Code input prompts. Other variables and
 inputs remain nvim-dap's responsibility. The wrapper resolves effective root/source
@@ -131,69 +144,55 @@ running setup again. If user code replaces the provider after this module instal
 it, repeated setup preserves that later provider; its owner then controls launch
 discovery.
 
-Persistent breakpoints use their plugin's cwd contract. A debug-root override
-does not relocate breakpoint persistence or third-party session files. Launch
-files and Lua callbacks are executable/debugging inputs: use trusted project
-files and review adapter commands before launching them.
+[Saved breakpoints](#saved-breakpoints) use their plugin's working directory.
+Changing `debug.root` leaves breakpoint and session files in their original
+locations. Launch files and Lua callbacks can run programs. Review commands
+and use only trusted project files.
 
 ## Selecting a launch and choosing program input/output
 
-F5 / `<leader>dc` delegates to native Continue when sessions exist. Otherwise it
-opens a chooser over nvim-dap's documented `dap.providers.configs`, showing each
-configuration's name, adapter/request, program, cwd and adapter command status.
-See `:ConfigHelp dap-providers` and `:ConfigHelp dap-adapter` for the native extension points.
-Even a single configuration is offered for confirmation. `<leader>da` /
-`:DapLaunch` explicitly opens this chooser, including during a live session.
-Canceling it starts nothing. Starting a new launch or continuing a session
-supersedes earlier launch requests, including providers still looking up
-configurations. Each chooser accepts one answer. After cancellation or a failed
-selection, reopen the chooser to retry. Changing the source buffer, its filename or effective debug filetype, or the working
-directory while discovery or selection is pending cancels that attempt. Retry from
-the intended code window.
-Accepting a choice returns to that source window before checking a relative
-adapter command or invoking native DAP. A picker with its own local cwd therefore
-cannot redirect executable lookup. Entering the source window is checked again
-in case an autocommand changed its context.
+| Task | Shortcut or command |
+| --- | --- |
+| Continue an active session, or choose a launch if none is running | F5 or `<leader>dc` |
+| Choose a new launch even during a live session | `<leader>da` or `:DapLaunch` |
+| Read the full list of choices without launching | `<leader>dI` or `:DapLaunchInfo` |
+| Edit the launch file in a split | `:DapEditLaunch` |
+| Check the file syntax and preview its entries | `<leader>dL` or `:DapLoadLaunchJSON` |
+| Compare the launch root and file with the active session | `<leader>wi` or `:WorkspaceInfo` |
 
-`<leader>dI` / `:DapLaunchInfo` opens full details if long picker labels are
-clipped. `/` searches and `q` / Esc closes only the report. Providers are read,
-but configuration/field functions, adapter factories, input prompts and variable
-expansion are left to native DAP at launch. Literal placeholders remain visible;
-computed fields are marked. Inspection does not execute launch-field callbacks,
-probe remote adapters or start programs. Custom providers themselves may perform
-work, as they do for native configuration discovery.
+**Choose a launch from a source file.** The picker lists the name, adapter,
+request type, program, working directory and adapter command status. Confirm
+even a single result. Cancel to leave the current session unchanged. Starting another
+launch or continuing a session supersedes earlier requests.
 
-**Command found** means only that a statically declared adapter command is
-executable. It does not establish debugger/runtime compatibility, target existence,
-symbols or successful connection. Computed adapter types, dynamic commands/registrations and remote
-adapters remain delegated to DAP. Custom adapter cwd/environment overrides are
-marked **custom launch context** and left to DAP/libuv; Neovim's own PATH cannot
-verify those lookups. Callable configurations can resolve their adapter at launch.
-Missing ordinary static commands/adapters stop that
-choice with a health/setup hint; adapter availability is rechecked on selection.
-Missing plugins, incomplete provider APIs and failed selectors give recovery
-messages. A failed selector never auto-launches; `:DapLaunchInfo` still provides
-inspection without a picker. These changes are local configuration wrappers;
-the original plugin, configuration tables and lockfile remain unchanged.
+If the file, buffer, debug filetype or working directory changes while you
+choose, reopen the picker from the intended window. Neovim returns there
+before checking relative adapter commands and starting DAP. This keeps a
+picker's local directory from redirecting executable lookup.
 
-`:DapEditLaunch` opens the configured launch file in a split without writing it
-or creating directories. Save deliberately when ready; `debug.launch_file = false`
-is respected. `<leader>dL` / `:DapLoadLaunchJSON` validates/previews that file.
-Configured paths are opened literally, including `%`, `#`, `$` and spaces;
-the edit command does not expand them as Ex filename expressions.
-Use `:DapShowLog` for adapter/runtime errors and `:ConfigHelp debugging` for this
-guide. `<leader>wi` / `:WorkspaceInfo` compares the next launch root/file against
-the active session and the editor's other directory scopes.
+**Inspect a choice.** Use `:DapLaunchInfo` when a label is clipped or the picker
+fails. Search with `/` and close the report with `q` or Esc. The report reads
+nvim-dap's configuration providers. A custom provider may run code during
+discovery. Launch-field functions, prompts, variable expansion and adapter
+factories wait until launch. See `:ConfigHelp dap-providers` and
+`:ConfigHelp dap-adapter` for the extension points.
 
-`<leader>dl` (Run Last) and `<leader>dR` (Restart) reuse their existing native
-configuration. To apply launch-file edits, finish the session and choose a
-configuration again. The richer chooser changes neither launch values nor
-native session continuation, Run Last or Restart.
+**Command found** means Neovim found an executable for the declared adapter
+command. The debugger, target program, symbols and connection still need
+to work together. DAP handles remote adapters and dynamic commands. Entries
+marked **custom launch context** use their own directory or environment,
+so Neovim's PATH cannot predict which program will run. Selection checks
+static commands again and reports missing adapters. Use `:DapShowLog` for
+adapter errors.
 
-For a quick variable inspection, `<leader>dw` opens the native widgets float.
-Its footer shows `q` / Esc; these close just that preview. `<leader>de` uses DAP
-UI's separate expression evaluator. Missing widgets give a setup hint rather
-than an unhandled require error.
+**Apply changes.** `:DapEditLaunch` opens the configured path literally,
+including spaces, `%`, `#` and `$`. It creates no files or directories until
+you save. Setting `debug.launch_file = false` disables the edit command.
+Run Last (`<leader>dl`) and Restart (`<leader>dR`) reuse the previous
+configuration. To pick up file edits, end the session and choose again.
+
+**Inspect a value while paused.** `<leader>dw` opens a preview. Use `q` or
+Esc to close just that preview. `<leader>de` opens DAP UI's expression evaluator.
 
 Each string in a launch JSON `args` array is one argument. For example,
 `["two words", "say \"hello\"", ""]` passes three arguments, including the empty
@@ -350,14 +349,14 @@ width). Subsequent debugger cycles retain that choice when space permits.
 
 ## Shell and lazygit policies
 
-`terminal.shell` now inherits `vim.o.shell` by default on every platform. This
-is an intentional change on Windows: installed PowerShell no longer silently
-takes precedence over configured cmd. To retain the previous preference, set
-`terminal.shell = "legacy"`; it chooses `pwsh -NoLogo` on Windows when available,
-otherwise the configured shell. A nonempty string or a zero-argument function
-returning a string selects a shell explicitly. A resolver returning `nil` inherits
-the configured shell. This is Toggleterm's shell interface, so a string with
-shell arguments follows that plugin's parsing rules.
+Run `:set shell?` to check which shell a new terminal will use. By default,
+Toggleterm inherits Neovim's `shell` on every platform, including Windows.
+Set `terminal.shell` to a command string or a function with no arguments
+that returns a command. Toggleterm parses any arguments in the string.
+Returning `nil` keeps Neovim's shell.
+
+To prefer PowerShell on Windows, set `terminal.shell = "legacy"`. This uses
+`pwsh -NoLogo` when available and falls back to Neovim's configured shell.
 
 ### Find and manage terminals
 
@@ -388,10 +387,9 @@ available. Check `:set shell?` and the executable on `$PATH`, then retry.
 
 ### Loading, navigation and sessions
 
-The plugin's standalone `commands.register` interface keeps counts, ranges,
-bangs and quoted arguments available before the first load. Even `:37TermFocus`
-works in a one-line buffer. After upgrading, run `:Lazy restore toggleterm.nvim`
-and restart Neovim if the command definitions are missing.
+You can run a numbered command like `:37TermFocus` before opening any
+terminal, even in a one-line buffer. If these commands are missing after
+an upgrade, run `:Lazy restore toggleterm.nvim` and restart Neovim.
 
 Use `<C-\>` in Normal mode to toggle the float. In a shell, `<Esc><Esc>` or
 `<C-\><C-n>` returns to Normal mode. A single Escape reaches the program
@@ -406,14 +404,15 @@ Debugger and external tool terminals keep their own lifecycles.
 
 ### LazyGit ownership
 
-Numbered shell mappings remain available even if LazyGit was opened first.
-The default lazygit policy keeps one process for the session. With
-`terminal.lazygit_per_project = true`, each resolved project root gets a separate
-handle. In a [Git review](../workflows/git-review.md), the selected worktree
-root identifies that handle, even if the editor's global directory points to a
-different worktree. Returning to a project toggles its existing process. Each process starts
-in the active cwd at its first invocation. A project switch never terminates
-an earlier process, and quitting lazygit drops only that process's handle.
+Use `<leader>tg` to toggle LazyGit. The default shares one process across
+projects. Set `terminal.lazygit_per_project = true` to give each project its
+own process. In a [Git review](../workflows/git-review.md), the selected
+worktree identifies the project.
+
+Each process starts in the active working directory and keeps it when you
+switch projects. Returning to the project toggles that process again.
+Quitting LazyGit closes only that instance. Numbered shell shortcuts remain
+available even when you open LazyGit first.
 
 ## Verification
 

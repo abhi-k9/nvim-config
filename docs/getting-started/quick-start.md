@@ -1,24 +1,35 @@
 # Everyday workflows
 
-`<leader>` means Space. Press `<leader>ff` as three keys in sequence. Unless a
-step says otherwise, press Esc to enter Normal mode first. Finish `:` commands
-with Enter. [Installation instructions](../workflows/install-update-uninstall.md)
+If you have not installed the config yet, follow the
+[install guide](../workflows/install-update-uninstall.md). For a first look,
+try opening, editing and saving one file.
+
+- Press Esc to enter Normal mode before using a shortcut.
+- `<leader>` means Space. For `<leader>ff` press Space, then `f`, then `f`.
+- Type commands that begin with `:` in Neovim and press Enter to run them.
+  Run commands that begin with `nvim` in your shell.
 
 ## First session
 
-1. In your project directory, run `nvim .`. If your build needs an SDK shell,
-   start Neovim from that shell. On first launch, let plugin installation finish.
-2. Press Space, f, f. Type part of a filename and press Enter to open it.
-3. Press `i` to edit and Esc when finished. Ctrl-s saves, `u` undoes and Ctrl-r redoes.
+1. In your shell, change to the project directory and run `nvim .`. If a
+   build needs an SDK, use the same shell you build from. On the first
+   launch, wait for plugin installation to finish.
+2. Press `<leader>ff`, type part of a filename and press Enter to open it.
+3. Press `i` to insert text, then Esc to return to Normal mode. Try `u` to
+   undo and Ctrl-r to redo. Press Ctrl-s or use `:w` to save the current file.
 4. Put the cursor on a symbol. With a language server attached, `gd` jumps to
-   its definition. Ctrl-o takes you back.
-5. Use `:wa` to save all edited files and `:qa` to quit.
+   its definition and Ctrl-o takes you back. If nothing happens, check
+   `:checkhealth vim.lsp` in that file.
+5. Use `:confirm qall` to quit and review any unsaved changes. If you want
+   to save all edited files first, use `:wa`.
 
 ## Discover actions inside a feature
 
 Press Space and wait for the shortcut menu. In a picker, Neo-tree or Trouble,
-F1 shows the keys for that view. In Mason and grug-far, use `g?`. Open
-`:ConfigHelp` for the guides or `<leader>fk` to search mappings. In a guide, press `gf` on a local Markdown link such as [Context help](context-help.md).
+F1 shows the keys for that view. In Mason and grug-far, use `g?`.
+Try `<leader>fk` to search mappings or `:ConfigHelp` to choose a guide.
+In a guide, press `gf` on a local Markdown link such as
+[Context help](context-help.md).
 
 ## Find files, text and symbols
 
@@ -44,21 +55,23 @@ open the result and close the list. From the file window, use
 `:Trouble lsp_references close` to dismiss the list while keeping the file open.
 
 To switch projects, use `:cd /path/to/project` (Windows example
-`:cd C:/work/OtherProject`). Use `:WorkspaceInfo` if the tree, picker or clangd
-seems to be using a different root. [Directory scopes](../configuration/search-session-configuration.md#changing-directories-after-startup)
+`:cd C:/work/OtherProject`). If a search finds files from the wrong project,
+use `:WorkspaceInfo` to compare the [directories used by each feature](../configuration/search-session-configuration.md#changing-directories-after-startup).
 
 ## Edit and review
 
 - **Completion** — Ctrl-n / Ctrl-p select a candidate in Insert mode. Ctrl-y
   accepts it and Ctrl-e dismisses it.
-- **Code actions** — `<leader>lr` renames a symbol, `<leader>la` lists code
-  actions. Use `<leader>cf` for the whole file in Normal mode or select text
-  with `v` or lines with `V` first. A Ctrl-v block stays selected and unchanged.
-- **Diagnostics** — `]d` / `[d` visit the next / previous diagnostic. Use `]e` / `[e` to jump between errors only. Toggle
-  the workspace list with `<leader>xx`; press `q` in the panel to close it.
-- **Replace text** — `<leader>sf` searches the current saved file;
-  `<leader>sr` searches the replacement root. Review the paths and preview,
-  then press `\r` in grug-far's Normal mode to apply.
+- **Code actions** — `<leader>lr` renames a symbol and `<leader>la` lists
+  actions offered by the language server.
+- **Format** — `<leader>cf` formats the whole file in Normal mode. For a range,
+  select text with `v` or lines with `V` first. A Ctrl-v block stays unchanged.
+- **Diagnostics** — `]d` / `[d` visit the next / previous diagnostic. Use
+  `]e` / `[e` for errors only. Toggle the workspace list with `<leader>xx`
+  and press `q` in the panel to close it.
+- **Replace text** — Save your edits first. `<leader>sf` searches the current
+  saved file and `<leader>sr` opens a project search. Review the paths and
+  preview before pressing `\r` (backslash, then `r`) in grug-far's Normal mode.
 - **Compare undo states** — Open `<leader>u`, highlight the first state and
   press `=`. Move to the second state to preview the diff. Enter restores it.
 - **Git** — `]h` / `[h` visit hunks. `<leader>gp` previews a hunk and
@@ -68,14 +81,17 @@ seems to be using a different root. [Directory scopes](../configuration/search-s
 
 ## Build and debug
 
-Open a horizontal terminal with `<leader>th` and run your normal build command.
-For a configured CMake project, for example, run `cmake --build out/debug`
-using your own build directory. Esc twice enters Terminal-Normal mode; `i`
-resumes shell input. Use `<leader>ts` or `:TermSelect` to pick an existing terminal by name. Selecting it reopens its window or focuses it if already visible. Hidden helpers such as LazyGit are omitted.
+Open a horizontal terminal with `<leader>th` and run your usual build command.
+For example, `cmake --build out/debug` builds a CMake project already
+configured in `out/debug`. Press Esc twice to leave shell input and `i` to
+resume it. Use `<leader>ts` or `:TermSelect` to focus or reopen a terminal
+by name. Hidden helpers such as LazyGit stay out of this list.
 
 1. Build with debug information. Adapt the [launch template](../templates/dap/launch.json.example)
-   in your project's `.vscode/launch.json`, including the executable and cwd.
-2. Check the launch file with `<leader>dL`. In a source file, press F9 on an
+   in your project's `.vscode/launch.json`. Set the executable (`program`) and
+   the working directory the program should run in (`cwd`).
+2. Validate the launch file with `<leader>dL` and inspect the launch settings
+   with `<leader>dI`. In a source file, press F9 on an
    executable line and F5 to choose a configuration and start debugging.
 3. F10 steps over, F11 steps into and F5 continues. Use `<leader>dt` to stop.
 
@@ -124,12 +140,12 @@ Use `:ScoperExplain src/generated/viewport.cpp` to check another path.
 The statusline shows the enabled scope on screens at least 100 columns
 wide. Click the label to reopen the panel.
 
-`:ScoperUse render` returns to this
-scope later. To stop filtering, toggle it off. The rules stay saved, and
+Run `:ScoperUse render` to select this scope again. To stop filtering, use
+`:ScoperToggle` while the scope is enabled. The rules stay saved, and
 clangd uses the full selected database with the default settings.
 
 [Pattern examples](../scoper/glob-cheatsheet.md) · [Project settings](../scoper/scoper-project-config.md) · [Choose a build](../scoper/scoper-integration-notes.md#choose-the-source-database) · [Troubleshoot Scoper](../workflows/troubleshooting.md#scoper-after-an-update)
 
 If a feature is missing, start with `:checkhealth config`. For an unattached
-language server use `:checkhealth vim.lsp`; for a failed debug launch use
+language server use `:checkhealth vim.lsp`. For a failed debug launch use
 `:DapShowLog`. [Missing tools](limited-environments.md) · [All guides](../README.md)

@@ -1,18 +1,7 @@
--- lua/config/autocmds/lsplog.lua
---
--- LSP log rotation at startup.
-
--- ---------------------------------------------------------------------------
--- LSP-log janitor. lsp.log is never rotated by Neovim and collects every
--- server's stderr, so it grows without bound (135 MB seen). At startup,
--- past retention.log_max_bytes (20 MiB by default), it is renamed to
--- lsp.log.old — one previous generation kept,
--- which is the one :DiagnosticDump needs after a hang + restart. Runs at
--- require time, before any server opens the log. With another instance
--- running: Windows may refuse the rename; Unix can rename an open file and
--- that instance can keep writing to lsp.log.old. This is bounded retention,
--- not coordination between live writers; later rotations replace .old.
--- ---------------------------------------------------------------------------
+-- Rotate the LSP log at startup, before this editor starts any servers.
+-- Keep one previous log for diagnosing the last session with :DiagnosticDump.
+-- A second editor may keep writing to the renamed file on Unix. Windows
+-- can refuse the rename while another editor has the log open.
 do
   local limit = require("config.settings").limit("retention.log_max_bytes", 20 * 1024 * 1024)
   if limit == false then return end
@@ -21,14 +10,10 @@ do
   local log = require("vim.lsp.log").get_filename()
   local st = vim.uv.fs_lstat(log)
   if st and st.type == "file" and st.size > limit then
-    -- libuv's rename replaces an existing lsp.log.old (MoveFileEx with
-    -- REPLACE_EXISTING on Windows), so no unlink first: if the rename then
-    -- fails, the previous generation is still there.
+    -- Rename directly so a failure leaves the previous .old file intact.
     local ok = vim.uv.fs_rename(log, log .. ".old")
     if ok then
-      -- Scheduled: notify plugins (nvim-notify etc.) aren't loaded yet
-      -- this early in startup; scheduling lets the message render once
-      -- the UI is up instead of vanishing into the pre-UI void.
+      -- Wait until the UI is ready to display the message.
       vim.schedule(function()
         vim.notify(
           ("Rotated LSP log (%.0f MB) → lsp.log.old"):format(st.size / 1024 / 1024),

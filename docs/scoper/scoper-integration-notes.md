@@ -1,10 +1,17 @@
 # Scoper and compilation databases
 
-Scoper's named search scopes, project root, selected compilation database and
-clangd integration are independent choices. Scope paths are relative to the
-loaded project root. Selecting Debug versus Release does not change search
-includes; changing an include does not choose a different build. Scoper never
-runs a generator, merges build configurations or modifies the source database.
+A compilation database (`compile_commands.json`) tells clangd how your
+project builds each source file. Generate it with your build system first.
+Scoper can select one build and prepare a filtered copy while leaving the
+original database intact.
+
+1. Open `:ScoperShow` and check the project root. Scope paths and relative
+   database paths start there.
+2. Press `b` to [choose a build](#choose-the-source-database), such as Debug
+   or Release. That choice applies across all named scopes in the project.
+3. Check the database path and entry counts in the panel. Press `r` to
+   refresh. If clangd needs the whole build while you search a smaller
+   scope, [set the integration mode](#configure-the-integration) to `selected`.
 
 ## Configure the integration
 
@@ -64,14 +71,12 @@ legacy manual behavior differs from the explicit `"disabled"` mode. Switching to
 `"disabled"` or `"native"` cancels outstanding managed reloads, including manual
 requests, even if integration is enabled again before preparation finishes.
 
-`:ScoperToggle` OFF disables **scope filtering**, not clangd. In the shipped
-automatic filtered integration, clangd switches to the complete selected
-database. A saved/configured build selection still wins over default discovery;
-OFF does not necessarily mean the database at the project root if another was
-selected. A correct database path alone does not guarantee a definition result:
-the entry paths/flags must be usable, clangd must be attached, and its background
-index may still be catching up after expanding from a small scope. This differs
-from configuring `lsp.mode = "disabled"`, which releases Scoper's integration.
+With the shipped defaults, turning `:ScoperToggle` OFF stops filtering.
+Clangd keeps running and uses the complete selected database. A saved or
+configured build still takes priority over the database at the project root.
+If Go to Definition still fails, check that clangd is attached and the
+database entries contain valid paths and compiler flags. Indexing the
+larger set of files can take time.
 
 `lsp.clangd_args`, `extra_args` and `query_drivers` append to an inherited or
 explicit argv. In managed modes the executable must accept clangd options directly. Selecting a database replaces an existing
@@ -88,11 +93,10 @@ not the inherited command itself. A managed compilation-directory argument takes
 precedence over `.clangd`'s `CompileFlags.CompilationDatabase` search setting;
 other `.clangd` configuration, including added compiler flags, still applies.
 
-`query_drivers` is an execution whitelist: clangd may execute matching compilers
-to discover system headers. The host no longer grants inferred prefix globs or
-hard-coded MSYS paths. List trusted exact paths, or intentionally chosen globs.
-Use one glob per list entry. A comma inside an entry is rejected because clangd
-interprets it as another whitelist entry.
+**Review `query_drivers` before enabling it.** Clangd may run any matching
+compiler to discover system headers. Prefer exact paths to trusted
+executables. If you need globs, use one per list entry. Scoper rejects a
+comma inside an entry because clangd would treat it as a separate permission.
 
 The default clangd launcher resolves a bare `clangd` outside the workspace
 using absolute PATH entries. For a reviewed toolchain, set an absolute

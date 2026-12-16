@@ -1,5 +1,6 @@
--- LSP-only asynchronous formatting. Native async formatting applies edits to
--- whatever text is present when a response arrives, even after more typing.
+-- <leader>lf asks each attached formatting server in sequence. Only the
+-- latest request for a buffer can apply edits, and each reply must match the
+-- buffer's URI and change counter. See lua/plugins/formatting.lua for Conform.
 local M = {}
 local pending = {}
 local method = "textDocument/formatting"
@@ -10,7 +11,7 @@ function M.format(buf, opts)
   local state = {}
   local function finish(message, replacement)
     if pending[buf] ~= state then return end
-    -- Invalidate first: cancel_request may synchronously deliver a response.
+    -- Invalidate first because cancel_request may deliver a reply immediately.
     pending[buf] = replacement
     if state.timer and not state.timer:is_closing() then
       state.timer:stop()
@@ -94,10 +95,9 @@ function M.format(buf, opts)
       state.tick = vim.api.nvim_buf_get_changedtick(buf)
       next_client(index + 1)
     end, buf)
-    -- In-process servers can respond before request() returns; do not
-    -- overwrite the next server's pending request in that case. Native
-    -- LspRequest hooks can also invalidate/supersede this operation before
-    -- its ID is returned. Cancel that ID once it becomes available.
+    -- A local server can reply before request() returns, starting the next
+    -- request. Only record the ID if this request still needs a reply. If
+    -- an LspRequest hook already cancelled it, cancel the new ID as well.
     if not responded then
       if pending[buf] ~= state then
         if ok and id then pcall(client.cancel_request, client, id) end

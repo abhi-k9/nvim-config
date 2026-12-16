@@ -1,12 +1,6 @@
--- lua/config/options.lua
---
--- Vim options. These run BEFORE any plugin loads, so leader keys, encoding,
--- and anything plugins may read at setup time must live here.
-
--- ---------------------------------------------------------------------------
--- Leader keys
--- ---------------------------------------------------------------------------
--- Must be set before lazy.nvim loads so plugin keymaps resolve correctly.
+-- Defaults for the shared config. init.lua applies local option overrides
+-- after this file. Set the leader keys first because Neovim expands them
+-- when each mapping is registered. Respect any preconfigured values.
 -- stylua: ignore start
 if vim.g.mapleader == nil then vim.g.mapleader = " " end
 if vim.g.maplocalleader == nil then vim.g.maplocalleader = "\\" end
@@ -49,9 +43,8 @@ opt.fillchars = {             -- nicer separators / fold characters
 -- stylua: ignore end
 opt.list = true -- show some invisible characters
 opt.listchars = { tab = "» ", trail = "·", nbsp = "␣" }
--- Default border for floating windows (core hover/signature/diagnostic
--- floats and plugins that inherit it); plugin specs set a border only where
--- the plugin ignores 'winborder'.
+-- Most floating windows inherit this border. Set a plugin-specific border
+-- only when the plugin ignores winborder.
 opt.winborder = "rounded"
 
 -- ---------------------------------------------------------------------------
@@ -63,8 +56,8 @@ opt.shiftwidth = 2            -- 2 spaces per indent level
 opt.tabstop = 2               -- a real tab counts as 2 columns
 opt.softtabstop = 2           -- backspace deletes 2 spaces at a time
 -- stylua: ignore end
--- No 'smartindent': ignored wherever an indentexpr exists, and elsewhere its
--- C rules misfire (a `#` line jumps to column 0).
+-- Leave smartindent off. Its C rules can move a leading # to column one
+-- in files that have no filetype-specific indentation.
 opt.breakindent = true -- wrapped lines keep their indent (cosmetic)
 
 -- ---------------------------------------------------------------------------
@@ -79,13 +72,9 @@ opt.inccommand = "split"      -- live-preview :s/.../.../ in a split
 -- ---------------------------------------------------------------------------
 -- Files & undo
 -- ---------------------------------------------------------------------------
--- Swap files ON: they are Vim's only warning that another instance is
--- editing the same file, and they enable crash recovery. They live under
--- stdpath("state")/swap//, big files opt out, and the SwapExists handler
--- (autocmds/swap.lua) opens a file held by a LIVE instance read-only and
--- shows a one-line prompt for crash leftovers. :SwapDelete removes a
--- leftover; `vim.g.swap_guard = false` / :SwapGuardToggle restores stock
--- behaviour.
+-- Swaps support crash recovery and warn about concurrent edits.
+-- autocmds/swap.lua handles collisions. Large buffers opt out before
+-- their first read in autocmds/bigfile.lua.
 opt.swapfile = true
 opt.undofile = true -- persistent undo across sessions (stdpath("state")/undo)
 -- 'updatetime' also sets how often the swap file is flushed to disk.
@@ -95,15 +84,15 @@ opt.timeoutlen = 400          -- ambiguous-keymap wait; which-key has its own de
 -- stylua: ignore end
 
 -- ---------------------------------------------------------------------------
--- Clipboard — explicit, not implicit
+-- Clipboard
 -- ---------------------------------------------------------------------------
--- NOT "unnamedplus": with it every d/c/x also overwrites the system
--- clipboard, so a stray `dd` loses what you copied elsewhere. Reach the
--- clipboard explicitly with "+y / "+p / "+d. To get the old behaviour back:
--- opt.clipboard = "unnamedplus"
+-- Use "+y and "+p to share text with other applications. Leaving the
+-- clipboard separate keeps ordinary deletes from replacing copied text.
+-- To share all unnamed register operations, set clipboard = "unnamedplus"
+-- in the local options table.
 
 -- ---------------------------------------------------------------------------
--- Folding (used by nvim-ufo; ufo overrides foldmethod at runtime)
+-- Folding defaults before nvim-ufo attaches
 -- ---------------------------------------------------------------------------
 -- stylua: ignore start
 opt.foldcolumn = "1"          -- show a small column for fold markers
@@ -111,19 +100,15 @@ opt.foldlevel = 99            -- start with everything unfolded
 -- stylua: ignore end
 opt.foldlevelstart = 99
 
--- Fold persistence uses view files (autocmds/folds.lua), storing folds ONLY
--- — no cursor, cwd or options. Loading fold commands can still move the
--- cursor, so folds.lua also preserves the live cursor/scroll around :loadview.
--- This works independently of sessions and of nvim-ufo.
+-- View files store only folds. autocmds/folds.lua restores the live cursor
+-- and scroll position after running the fold commands in a saved view.
 opt.viewoptions = { "folds" }
 
 -- ---------------------------------------------------------------------------
 -- Sessions
 -- ---------------------------------------------------------------------------
--- What :mksession (auto-session) saves.
---   localoptions  restores `filetype`, so treesitter / LSP re-attach.
---   no "options"  global options in a session override later config edits.
---   no "folds"    folds come from view files (above), in one place only.
+-- Restore filetypes via localoptions so language tools can reattach.
+-- Leave global options to startup and folds to the per-file views above.
 opt.sessionoptions = {
   "blank",
   "buffers",
@@ -133,8 +118,8 @@ opt.sessionoptions = {
   "winsize",
   "winpos",
   "localoptions",
-  -- no "terminal": restored terminals come back as dead [Process exited]
-  -- buffers. "globals" is needed by scope.nvim's per-tab buffer map.
+  -- scope.nvim saves per-tab buffer membership in a global variable.
+  -- Omit terminals because a session cannot restart their processes.
   "globals",
 }
 
@@ -146,12 +131,12 @@ opt.mouse = "a"               -- mouse in all modes (resize splits, etc.)
 opt.confirm = true            -- ask to save instead of failing on :q with changes
 -- stylua: ignore end
 
--- Remind on the first interactive start/focus, then every 30 days. Set 0 to
--- disable, or any positive number of days; keep values supplied before init.
+-- health_reminder.lua checks the interval at startup and on focus.
+-- Set the number of days to zero to disable reminders.
 if vim.g.tooling_reminder_days == nil then vim.g.tooling_reminder_days = 30 end
 
--- Jumplist as a browser-style back/forward stack: a new jump after <C-o>
--- discards the forward entries. :append keeps Neovim's default "clean" flag.
+-- A new jump after Ctrl-o discards the forward history. Append the flag
+-- to preserve the other jumpoptions supplied by Neovim.
 opt.jumpoptions:append("stack")
 opt.completeopt = { "menu", "menuone", "noselect" } -- nicer completion behavior
 -- stylua: ignore start
@@ -160,23 +145,18 @@ opt.shortmess:append("I")     -- no intro screen
 opt.spelllang = { "en_us" }   -- toggle with `:set spell`
 opt.virtualedit = "block"     -- visual-block mode can move past EOL (handy for column edits)
 -- stylua: ignore end
--- formatoptions (no auto-continued comments) is set in a FileType autocmd
--- (autocmds/editing.lua): ftplugins would overwrite it if set here.
-
--- Regex syntax only matters where treesitter doesn't parse; 240 columns is
--- plenty for real code and avoids scanning minified one-liners.
+-- Filetype plugins can reset formatoptions, so autocmds/editing.lua
+-- applies the comment continuation policy on FileType.
+--
+-- Limit regex highlighting work on long lines such as minified code.
 opt.synmaxcol = 240
 
 -- ---------------------------------------------------------------------------
--- Project-local config ('exrc') — opt-in, trust-gated
+-- Optional project startup files
 -- ---------------------------------------------------------------------------
--- Runs `.nvim.lua` / `.nvimrc` / `.exrc` from the cwd and its parent
--- directories — the place for per-project settings (clangd flags, a scope,
--- 'makeprg'). A trusted file in a parent (e.g. your home folder) applies to
--- every project below it.
--- Safety: an UNTRUSTED file is never run; Neovim prompts and you `:trust`
--- it after viewing. Trust is by content hash, so any edit asks again. It is
--- not a sandbox — trusted Lua runs with full power, so only trust files you
--- would run by hand. Revoke with `:trust ++remove`. Enable discovery with
--- `options.exrc = true` in local.lua.
+-- Enabling options.exrc in local.lua lets Neovim look for .nvim.lua,
+-- .nvimrc or .exrc in the current directory and its parents. A trusted
+-- file in your home directory can affect every project below it.
+-- Review the file before trusting it. Trusted code runs with your full
+-- permissions. Edits require fresh approval. Use :trust ++remove to revoke.
 opt.exrc = false

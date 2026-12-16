@@ -1,19 +1,10 @@
--- lua/plugins/session.lua
+-- AutoSession restores a window layout and file list per global working
+-- directory. Save edits separately. A session cannot resume running jobs.
+-- Scope (when enabled) and Bufferline need their SessionLoadPost hooks
+-- registered before AutoSession restores the layout on VimEnter.
 --
--- auto-session — saves/restores your buffer list, window layout, and cwd
--- per global working directory. Unsaved contents and running jobs are not
--- session backups. Pairs with bufferline + telescope buffers.
---
--- Keymaps live under <leader>w (window+session). Save-session uses the
--- uppercase form (<leader>wS) so the lowercase <leader>ws can keep its
--- "horizontal split" meaning from keymaps.lua.
---
--- Load order: scope.nvim (unless global buffers are selected) and bufferline load at
--- startup because this plugin restores the session in VimEnter and both
--- hook SessionLoadPost; the session picker loads telescope on demand.
-
--- Supply the host defaults and global-cwd policy. AutoSession normalizes
--- both separator styles and matches globs without walking the directory.
+-- config.session decides what to save and how to restore tab membership.
+-- config.session_panels handles panels that only exist while Neovim runs.
 local settings = require("config.settings")
 local suppressed_dirs = {}
 do
@@ -66,11 +57,9 @@ return {
     { "<leader>wr", "<cmd>AutoSession restore<cr>", desc = "Restore session" },
     { "<leader>wD", "<cmd>AutoSession delete<cr>",  desc = "Delete saved session" },
     -- stylua: ignore end
-    -- Neovim's ZR (:restart) saves and restores its own session, written
-    -- before pre_save_cmds run (so with neo-tree and DAP windows), and
-    -- auto-session restores on top of it. :restart! skips Neovim's
-    -- session; the old instance auto-saves and the new one auto-restores.
-    -- 9ZR keeps its meaning: don't check for changes.
+    -- Use :restart! so only AutoSession writes the layout. Plain :restart
+    -- would save a second layout before the panel cleanup hooks run.
+    -- Keep the special 9ZR behavior that skips the check for unsaved changes.
     {
       "ZR",
       function()
@@ -80,8 +69,7 @@ return {
     },
   },
   opts = {
-    -- Only the :AutoSession command; the Session* aliases print a
-    -- deprecation notice on every use.
+    -- Use :AutoSession subcommands. The Session* aliases are deprecated.
     legacy_cmds = false,
     -- Nested SessionWritePost lets Diffview save its review even on exit.
     atomic_save = { nested_events = true, follow_symlinks = false },
@@ -89,22 +77,23 @@ return {
     companion_files = {
       {
         suffix = ".diffview.json",
-        -- Without a listener, retire the previous review on publication.
+        -- Clear stale review data when Diffview has no active listener.
         clear_on_save = function()
           return not package.loaded["diffview.session"]
         end,
       },
     },
-    -- Restoring another project wipes existing buffers, including hidden edits.
+    -- Preserve unsaved edits, including those in hidden buffers, when
+    -- AutoSession clears the old project's buffers.
     preserve_buffer_on_restore = function(buf)
       return vim.bo[buf].modified
     end,
     auto_save = settings.boolean("sessions.auto_save", true, false),
     auto_restore = settings.boolean("sessions.auto_restore", true, false),
     args_allow_files_auto_save = session_policy.has_work_to_save,
-    -- Don't auto-restore in the home directory or a temp dir; restoring a
-    -- random session because you ran `nvim` with no args is annoying. The
-    -- list (including the platform temp dir) is built above.
+    -- Avoid restoring an unrelated project when starting in a common
+    -- directory such as home or /tmp. AutoSession matches these globs
+    -- against the global working directory.
     suppressed_dirs = suppressed_dirs,
     pre_restore_cmds = {
       function(session_name)
@@ -114,17 +103,15 @@ return {
       end,
     },
 
-    -- Session picker (:AutoSession search / <leader>wf). load_on_setup
-    -- would require telescope at startup just to register
-    -- :Telescope session-lens.
+    -- Load Telescope only when the user opens the session picker.
     session_lens = {
       load_on_setup = false,
       -- The fork filters metadata and staged files before creating picker rows.
       picker_opts = { previewer = true },
     },
 
-    -- Filter both writes and empty-session deletion before preparation.
-    -- Allow the fork to clean up an unchanged layout this editor still owns.
+    -- Apply the user's suppression rule before either writing a session
+    -- or deleting one that has become empty.
     should_autosave = function(name, _empty)
       return not session_policy.suppressed(name)
     end,
@@ -132,31 +119,21 @@ return {
       preserve_buftypes = { "" },
       preserve_window = panels.preserve_window,
     },
-    -- pre_save_cmds runs right before auto-session writes the session
-    -- file. We use it to close anything that can't survive a round-trip:
-    --
-    --   * Neo-tree   – its internal buffer collides with a fresh one on
-    --                  restore (E95).
-    --   * DAP UI panels and the [dap-terminal]/[dap-repl] buffers — these
-    --                  are stateful runtime-only buffers, and `mksession`
-    --                  encodes them by name, so restore fails with E94
-    --                  ("No matching buffer for [dap-terminal] Debug…")
-    --                  when the original child process is long gone.
+    -- Close temporary panels before :mksession records their names.
+    -- Otherwise a new Neo-tree buffer can collide with the saved one (E95)
+    -- or a debugger terminal can be missing when the layout loads (E94).
     pre_save_cmds = {
       panels.close_explorers,
       panels.close,
-      -- Serialize scope.nvim's per-tab buffer map into a global so it lands
-      -- in the session file (sessionoptions includes "globals"). Runs LAST,
-      -- after the dap-buffer wipe above, so the saved map can't reference
-      -- buffers we're about to delete.
+      -- Capture tab membership last, after removing temporary buffers.
       session_policy.save_scopes,
     },
     save_complete_cmds = { panels.complete },
     post_restore_cmds = {
       session_policy.restore_buffers,
-      -- Independent of Scope and Bufferline, even if either hook fails.
+      -- A separate hook lets breakpoints load even if tab grouping fails.
       function()
-        -- Reconcile files scope restored after SessionLoadPost without loading DAP.
+        -- Include files Scope restored after SessionLoadPost. Keep DAP lazy.
         local persistence = package.loaded["persistent-breakpoints.api"]
         if persistence then persistence.load_breakpoints() end
       end,

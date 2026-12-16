@@ -1,23 +1,10 @@
--- tests/config_spec.lua
+-- tests/minimal_init.lua has already loaded the real config. Check startup,
+-- plugin pins and duplicate global leader mappings. A shortcut can have
+-- different actions in different modes. Compare each mode independently.
 --
--- Two checks on the Neovim config itself:
---
---   1. Smoke test — minimal_init.lua already loaded init.lua before this
---      spec ran. If it had thrown, we wouldn't be here. So the smoke
---      portion is implicit; we just assert a couple of post-conditions
---      to confirm the load reached the end.
---
---   2. Duplicate <leader> registration guard. tests/minimal_init.lua hooks
---      vim.api.nvim_set_keymap during the synchronous config load and logs
---      every (mode, lhs); the spec below fails if one <leader> key is
---      registered twice in the same mode — across keymaps.lua AND every
---      lazy.nvim `keys` spec. Known blind spots: buffer-local maps
---      (LspAttach, gitsigns on_attach, picker prompts), maps a plugin sets
---      itself inside config(), and prefix shadowing between distinct LHSs.
---      Reusing an LHS in distinct modes is allowed; the identity includes
---      the mode, so normal/visual variants are checked independently.
---
--- These tests run inside a headless Neovim that has the real config loaded.
+-- Startup registrations and Lazy key declarations cover different paths.
+-- Check both here. Buffer-local mappings, delayed plugin callbacks and
+-- overlapping key prefixes need feature-specific tests.
 
 describe("nvim config", function()
   describe("smoke test", function()

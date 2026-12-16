@@ -1,34 +1,18 @@
--- lua/config/health.lua
--- =============================================================================
--- `:checkhealth config`
---
--- Neovim discovers this automatically: a module at lua/<name>/health.lua that
--- exposes check() is run by `:checkhealth <name>`, so this file lives at
--- lua/config/health.lua and answers to `:checkhealth config`.
---
--- WHY THIS EXISTS. This config leans on a lot of EXTERNAL programs — clangd,
--- clang-format, clang-tidy, ripgrep, node, the debug adapters, a C
--- compiler for tree-sitter parsers, and so on. When one is missing or the
--- wrong version, the failure is usually silent and far from its cause ("why is
--- completion empty in this C++ file?" is really "clangd isn't on PATH"). This
--- healthcheck surfaces those in one place.
---
--- SCOPE. It checks system/runtime prerequisites, state-directory access,
--- selected C/C++ tools, installer skips and incomplete selected Mason packages.
--- =============================================================================
+-- Neovim calls check() in this module for :checkhealth config. Report
+-- which tools this profile can use, why an installer skipped a tool and
+-- whether the editor can write its state files. Keep the section names
+-- in sync with docs/configuration/config-reference.md.
 
 local M = {}
 
 local h = vim.health
 
--- executable() is the honest "is it on PATH" test.
 local function have(bin)
   return vim.fn.executable(bin) == 1
 end
 
--- First non-empty line of `<bin> <arg>`, trimmed — or nil if the call fails.
--- Best-effort and defensive: a miss just means "present, version unknown",
--- so callers that parse it must treat nil as "can't tell", not as a failure.
+-- A tool can be available without reporting a version. Treat an empty
+-- or failed probe as an unknown version.
 local function version(bin, arg)
   if not have(bin) then return nil end
   local ok, result = pcall(function()
@@ -102,11 +86,9 @@ local function check_python(why, explicit)
   end
 end
 
--- Report whether a runtime state directory is usable: writable if it exists,
--- or creatable (nearest existing ancestor writable) if it doesn't yet. Neovim
--- makes the swap/undo dirs lazily, so "not there yet" is normal — "can't be
--- made" is the real problem. `path` may carry a trailing // (as 'directory'
--- does) and may be a comma list; callers pass a single entry.
+-- Neovim creates some state directories on first use. For a missing
+-- directory, check whether the nearest existing parent allows writes.
+-- The caller passes one path, which may end in a double separator.
 local function check_state_dir(label, path, why)
   if not path or path == "" then
     h.warn(label .. " is not set", why)

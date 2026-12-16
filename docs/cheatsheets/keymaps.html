@@ -73,8 +73,8 @@
 <body>
 <header>
   <h1>My Neovim Config — Keymaps</h1>
-<p>For help inside each feature, see the <a href="../getting-started/context-help.md">context-help guide</a>.</p>
-  <span class="meta">Leader = &lt;Space&gt; &nbsp;·&nbsp; Press &lt;leader&gt; and wait → which-key shows the rest</span>
+  <p>Press <kbd>Esc</kbd> for Normal mode. To find a file with <kbd>&lt;leader&gt;ff</kbd>, press <kbd>Space</kbd>, then <kbd>f</kbd> twice. Pause after Space to see more shortcuts.</p>
+  <span class="meta">&lt;C-s&gt; = Ctrl + s · &lt;A-j&gt; = Alt + j · &lt;CR&gt; = Enter · <a href="../getting-started/context-help.md">Help by context</a></span>
 </header>
 <div class="grid">
 
@@ -122,18 +122,18 @@
 <div class="card">
   <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2>QoL Editing</h2></div>
   <table>
-    <tr class="divider"><td colspan="2">Motion (improved)</td></tr>
-    <tr><td><kbd class="peach">j</kbd> <kbd class="peach">k</kbd></td><td>Display-line aware (use count for real lines)</td></tr>
+    <tr class="divider"><td colspan="2">Movement</td></tr>
+    <tr><td><kbd class="peach">j</kbd> <kbd class="peach">k</kbd></td><td>Move by screen line. A count such as <kbd>3j</kbd> moves by file line.</td></tr>
     <tr><td><kbd class="peach">&lt;C-d&gt;</kbd> <kbd class="peach">&lt;C-u&gt;</kbd></td><td>Half-page, recentered</td></tr>
     <tr><td><kbd class="peach">n</kbd> <kbd class="peach">N</kbd></td><td>Next/prev search, recentered + open folds</td></tr>
-    <tr><td><kbd class="peach">&lt;A-l&gt;</kbd> <kbd class="peach">&lt;A-h&gt;</kbd></td><td>Scroll right/left 16 cols <span class="note">single chord, hold to repeat — beats mashing <kbd>zl</kbd>/<kbd>zh</kbd>; needs nowrap</span></td></tr>
+    <tr><td><kbd class="peach">&lt;A-l&gt;</kbd> <kbd class="peach">&lt;A-h&gt;</kbd></td><td>Scroll right / left by 16 columns <span class="note">Requires <code>nowrap</code>. Hold to repeat.</span></td></tr>
     <tr class="divider"><td colspan="2">Visual</td></tr>
     <tr><td><kbd class="peach">&lt;</kbd> <kbd class="peach">&gt;</kbd></td><td>Indent, keep selection</td></tr>
-    <tr><td><kbd class="peach">&lt;A-j&gt;</kbd> <kbd class="peach">&lt;A-k&gt;</kbd></td><td>Move line / selection down/up (re-indents; a count moves further, e.g. <kbd>3&lt;A-j&gt;</kbd>) <span class="note">normal mode moves the current line; visual mode moves the block; edges no-op. visual <kbd>J</kbd> stays join-lines</span></td></tr>
-    <tr><td><kbd class="peach">p</kbd></td><td>Paste without clobbering register</td></tr>
+    <tr><td><kbd class="peach">&lt;A-j&gt;</kbd> <kbd class="peach">&lt;A-k&gt;</kbd></td><td>Move a line or selection down / up and reindent <span class="note">In Normal mode, <kbd>3&lt;A-j&gt;</kbd> moves the current line down three lines. In Visual mode it moves the selection.</span></td></tr>
+    <tr><td><kbd class="peach">p</kbd></td><td>Paste over the selection and keep the original text in the register</td></tr>
     <tr><td><kbd class="peach">an</kbd> <kbd class="peach">in</kbd></td><td>Expand / shrink the selection by syntax node <span class="note">Works after operators too, as in <kbd>dan</kbd>. Uses Tree-sitter or LSP selectionRange when no parser is active.</span></td></tr>
     <tr><td><kbd class="peach">]n</kbd> <kbd class="peach">[n</kbd></td><td>Select next / previous sibling node <span class="note">Neovim built-in, Visual mode</span></td></tr>
-    <tr><td><kbd class="peach">&lt;C-v&gt;</kbd> … <kbd class="peach">I</kbd></td><td>Insert on every selected line <span class="note">needs a BLOCK selection: a mouse drag is characterwise (<kbd>I</kbd> inserts once — standard Vim). Drag then <kbd>&lt;C-v&gt;</kbd>, or <kbd>Alt</kbd>+drag, then <kbd>I</kbd>; or <code>:norm I…</code> on any selection. See vs-to-nvim → Selection.</span></td></tr>
+    <tr><td><kbd class="peach">&lt;C-v&gt;</kbd> … <kbd class="peach">I</kbd></td><td>Insert on every selected line <span class="note">Start a block with <kbd>&lt;C-v&gt;</kbd> or press it after a mouse drag. Press <kbd>I</kbd>, type the text and press <kbd>Esc</kbd> to apply it to every row.</span></td></tr>
     <tr class="divider"><td colspan="2">Misc</td></tr>
     <tr><td><kbd class="peach">&lt;Esc&gt;</kbd></td><td>Clear hlsearch + close popups <span class="note">LSP hover, signature help, diagnostic floats and gitsigns hunk previews; Tree-sitter context stays open</span></td></tr>
   </table>
@@ -151,27 +151,27 @@
     <tr class="divider"><td colspan="2">Splits</td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;ws</kbd></td><td>Split horizontally</td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;wv</kbd></td><td>Split vertically</td></tr>
-    <tr><td><kbd class="sky">&lt;leader&gt;wc</kbd></td><td>Close window <span class="note">in the last window it just says what to do instead of E444</span></td></tr>
+    <tr><td><kbd class="sky">&lt;leader&gt;wc</kbd></td><td>Close window <span class="note">The last window stays open. Use <code>:q</code> to quit.</span></td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;wo</kbd></td><td>Close all other windows</td></tr>
-    <tr><td><kbd class="sky">&lt;leader&gt;wm</kbd></td><td>Zoom current window (toggle). A second press restores saved sizes if the split layout is unchanged; otherwise it equalizes the new layout. Works with neo-tree and other fixed-width buffers.</td></tr>
+    <tr><td><kbd class="sky">&lt;leader&gt;wm</kbd></td><td>Toggle window zoom <span class="note">Press again to restore the previous sizes. If the split layout changed, Neovim equalizes the new layout.</span></td></tr>
     <tr class="divider"><td colspan="2">Buffers (bufferline)</td></tr>
     <tr><td><kbd class="sky">&lt;S-l&gt;</kbd> <kbd class="sky">&lt;S-h&gt;</kbd></td><td>Next / prev buffer <span class="note">Follow visual order with pins first. Click either hidden count to browse the full list.</span></td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;bo</kbd></td><td>Tab and buffer overview <span class="note">Enter visits, m moves, c shares, ? shows help. Available with tab-local buffers.</span></td></tr>
-    <tr><td><kbd class="sky">&lt;leader&gt;bd</kbd></td><td>Close buffer <span class="note">keeps the window — switches to next listed buffer first; disk file stays</span></td></tr>
+    <tr><td><kbd class="sky">&lt;leader&gt;bd</kbd></td><td>Close a saved buffer and keep the split when possible <span class="note">Buffers with unsaved edits stay open.</span></td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;bD</kbd></td><td>Close buffer and discard unsaved changes</td></tr>
-    <tr><td><kbd class="sky">&lt;leader&gt;bm</kbd></td><td>Tab context menu <span class="note">keyboard version of right-clicking the tab: pin, copy path, open in split, close, close others. j/k + <kbd>&lt;CR&gt;</kbd>, or 1-8 to pick; q/<kbd>&lt;Esc&gt;</kbd> to dismiss</span></td></tr>
-    <tr><td colspan="2" class="note">Plain <code>:bd</code> still works but also closes the buffer's window — use the keymap above when you want to keep your split layout intact.</td></tr>
+    <tr><td><kbd class="sky">&lt;leader&gt;bm</kbd></td><td>Open the buffer action menu <span class="note">Pin, copy a path, open a split or close buffers. Right-clicking a buffer opens the same menu.</span></td></tr>
+    <tr><td colspan="2" class="note">Plain <code>:bd</code> can also close a window showing the buffer. To keep the layout, use <kbd>&lt;leader&gt;bd</kbd>. A window with <code>winfixbuf</code> may still close.</td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;bp</kbd></td><td>Pin buffer</td></tr>
-    <tr><td><kbd class="sky">&lt;leader&gt;bP</kbd></td><td>Close unpinned <span class="note">buffers with unsaved changes stay open; splits keep their layout</span></td></tr>
+    <tr><td><kbd class="sky">&lt;leader&gt;bP</kbd></td><td>Close unpinned buffers <span class="note">Buffers with unsaved changes stay open.</span></td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;bs</kbd></td><td>Select buffer by name <span class="note">includes off-screen buffers and collapsed groups in this scope</span></td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;bj</kbd></td><td>Pick a visible buffer by letter</td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;bJ</kbd></td><td>Close a visible buffer by letter</td></tr>
     <tr><td><kbd class="sky">[B</kbd> <kbd class="sky">]B</kbd></td><td>Move buffer left / right (reorder)</td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;1</kbd>…<kbd class="sky">&lt;leader&gt;9</kbd></td><td>Jump to visual buffer position N <span class="note">matches its superscript after pinning or reordering</span></td></tr>
-    <tr><td><kbd class="sky">&lt;leader&gt;0</kbd></td><td>Jump to last buffer</td></tr>
-    <tr><td colspan="2" class="note">Right-click a tab in the bufferline for a context menu: open in split/vsplit, copy path/filename, toggle pin, close, close others.</td></tr>
+    <tr><td><kbd class="sky">&lt;leader&gt;0</kbd></td><td>Jump to the last buffer in the displayed order</td></tr>
+    <tr><td colspan="2" class="note">A buffer holds file contents. A window displays one buffer. A tab page holds a layout of windows.</td></tr>
     <tr class="divider"><td colspan="2">Inside the buffer action menu</td></tr>
-    <tr><td><kbd class="sky">&lt;CR&gt;</kbd> / <kbd class="sky">1</kbd>–<kbd class="sky">8</kbd></td><td>Run the selected or numbered buffer action</td></tr>
+    <tr><td><kbd class="sky">&lt;CR&gt;</kbd> / <kbd class="sky">1</kbd>–<kbd class="sky">8</kbd></td><td>Choose with <kbd>j</kbd> / <kbd>k</kbd> and Enter or press the action number</td></tr>
     <tr><td><kbd class="sky">q</kbd> <kbd class="sky">&lt;Esc&gt;</kbd></td><td>Close the buffer menu</td></tr>
     <tr class="divider"><td colspan="2">Save / quit</td></tr>
     <tr><td><kbd class="sky">&lt;C-s&gt;</kbd></td><td>Save (works in n/i/v)</td></tr>
@@ -269,12 +269,12 @@
     <tr><td colspan="2" class="note">These three searches exclude <code>.git</code> and <code>.jj</code> by default. Configure <code>search.alternate</code> to change visibility. They leave the last primary grep and its selected row available for <kbd>&lt;leader&gt;fl</kbd>.</td></tr>
     <tr class="divider"><td colspan="2">Vim things</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fh</kbd></td><td>Help tags</td></tr>
-    <tr><td><kbd class="blue">&lt;leader&gt;fk</kbd></td><td>Search keymaps by chord, action, mode or context</td></tr>
+    <tr><td><kbd class="blue">&lt;leader&gt;fk</kbd></td><td>Search keymaps by chord, action, mode or context <span class="note">Enter can run a current Normal-mode mapping. For a guide entry or a mapping in another buffer, it displays the description.</span></td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fc</kbd></td><td>Ex commands</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fm</kbd></td><td>Marks</td></tr>
-    <tr><td><kbd class="blue">&lt;leader&gt;fj</kbd></td><td>Search jump history <span class="note">current window; #N = history position (oldest = 1); wrapped paths/text, Enter to jump</span></td></tr>
-    <tr><td><kbd class="blue">&lt;leader&gt;fC</kbd></td><td>Search change history <span class="note">current file; no Git needed; newest first, numbered edit locations; searches current line text, Enter to jump. Direct navigation: g; / g,.</span></td></tr>
-    <tr><td><kbd class="blue">&lt;leader&gt;fE</kbd></td><td>Search edits across loaded, listed files in all tabs <span class="note">current file first; newest first per file, no global timestamps; searches filenames/current line text; no Git needed</span></td></tr>
+    <tr><td><kbd class="blue">&lt;leader&gt;fj</kbd></td><td>Search jump history <span class="note">Search the current window’s jumps. Entry #1 is the oldest. Press Enter to jump.</span></td></tr>
+    <tr><td><kbd class="blue">&lt;leader&gt;fC</kbd></td><td>Search change history <span class="note">Search text at recent edits in this file, newest first. Press Enter to jump. Use <kbd>g;</kbd> and <kbd>g,</kbd> to step through edits directly.</span></td></tr>
+    <tr><td><kbd class="blue">&lt;leader&gt;fE</kbd></td><td>Search edits across loaded, listed files in all tabs <span class="note">Search filenames and current text at edit locations. The current file comes first, with the newest edits first within each file.</span></td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fR</kbd></td><td>Registers</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;f:</kbd></td><td>Command history</td></tr>
     <tr class="divider"><td colspan="2">LSP / git</td></tr>
@@ -307,8 +307,8 @@
     <tr><td><kbd class="teal">gI</kbd></td><td>Implementation <span class="note">capital I — plain <kbd>gi</kbd> stays Vim's "resume insert at the last insert position"</span></td></tr>
     <tr><td><kbd class="teal">gy</kbd></td><td>Type definition</td></tr>
     <tr class="divider"><td colspan="2">Hover / info</td></tr>
-    <tr><td><kbd class="teal">K</kbd></td><td>Peek a closed fold, else LSP hover <span class="note">with neither (help, Vim script, man buffers, no server) it falls back to Vim's <kbd>K</kbd> — <code>'keywordprg'</code>, count kept</span></td></tr>
-    <tr><td><kbd class="teal">&lt;leader&gt;lk</kbd></td><td>Signature help <span class="note">normal mode — moved off &lt;C-k&gt; so it no longer shadows window-up in LSP buffers; blink auto-shows signatures while typing in insert mode</span></td></tr>
+    <tr><td><kbd class="teal">K</kbd></td><td>Peek a closed fold, else LSP hover <span class="note">When neither is available, Neovim passes your count to the built-in <kbd>K</kbd> command using <code>keywordprg</code>.</span></td></tr>
+    <tr><td><kbd class="teal">&lt;leader&gt;lk</kbd></td><td>Signature help <span class="note">Use this in Normal mode. Blink also shows signatures as you type arguments in Insert mode.</span></td></tr>
     <tr class="divider"><td colspan="2">Refactor</td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;lr</kbd></td><td>Rename symbol</td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;la</kbd></td><td>Code action</td></tr>
@@ -419,8 +419,8 @@
     <tr><td><kbd class="mauve">&lt;leader&gt;db</kbd></td><td>Toggle breakpoint</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dB</kbd></td><td>Conditional / hit-count breakpoint <span class="note">prompts for condition + hit count; both empty cancels</span></td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dP</kbd></td><td>Log point — prints, doesn't break <span class="note">use {expr} for variables</span></td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;dx</kbd></td><td>List all breakpoints (in Trouble)</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;dX</kbd></td><td>Clear all breakpoints</td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dx</kbd></td><td>List live breakpoints in Trouble or quickfix <span class="note">Use <code>:PBList</code> to include saved breakpoints in unloaded files.</span></td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dX</kbd></td><td>Clear all project breakpoints</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dE</kbd></td><td>Exception breakpoints <span class="note">toggle adapter filters — codelldb: C++ on-throw / on-catch (VS: Exception Settings). Run during a session.</span></td></tr>
     <tr class="divider"><td colspan="2">Inspect</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;du</kbd></td><td>Toggle DAP UI</td></tr>
@@ -430,7 +430,7 @@
     <tr><td><kbd class="mauve">&lt;leader&gt;dj</kbd></td><td>Stack: down</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dw</kbd></td><td>Hover value under cursor / selection <span class="note">small widgets float (n / v); q / Esc closes just this preview</span></td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dv</kbd></td><td>Toggle inline end-of-line values</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;dU</kbd></td><td>Toggle UI auto-close on program exit <span class="note">off = stay open to inspect post-mortem; sets <code>vim.g.dap_autoclose_ui</code></span></td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dU</kbd></td><td>Toggle automatic closing of debugger panels <span class="note">Retained panels show previous output. An ended session cannot answer new variable queries.</span></td></tr>
     <tr><td colspan="2" class="note">Inline variable values show at end-of-line while stopped (nvim-dap-virtual-text — like VS inline values); <kbd class="mauve">&lt;leader&gt;dv</kbd> hides/shows them.</td></tr>
     <tr class="divider"><td colspan="2">VS Code function keys</td></tr>
     <tr><td><kbd class="mauve">&lt;F5&gt;</kbd></td><td>Continue / choose launch</td></tr>
@@ -535,17 +535,17 @@
     <tr class="divider"><td colspan="2">Inside the tree</td></tr>
     <tr><td><kbd class="rosewater">a</kbd></td><td>Add file (end with <code>/</code> for dir)</td></tr>
     <tr><td><kbd class="rosewater">d</kbd> <kbd class="rosewater">r</kbd></td><td>Delete / rename</td></tr>
-    <tr><td><kbd class="rosewater">y</kbd> <kbd class="rosewater">x</kbd> <kbd class="rosewater">p</kbd></td><td>Copy / cut / paste <span class="note">file ops via neo-tree's OWN clipboard — <kbd>y</kbd>, navigate to a dir, then <kbd>p</kbd> duplicates the file. NOT the system clipboard or a register; can't be pasted into a buffer. <kbd class="rosewater">&lt;C-r&gt;</kbd> clears it.</span></td></tr>
-    <tr><td><kbd class="rosewater">Y</kbd> <span class="note">/ <kbd class="rosewater">&lt;C-S-c&gt;</kbd></span></td><td>Copy absolute path to system clipboard, as text <span class="note">custom mapping. <kbd>&lt;C-S-c&gt;</kbd> is usually grabbed by the terminal's own copy shortcut, so <kbd>Y</kbd> is the reliable one.</span></td></tr>
+    <tr><td><kbd class="rosewater">y</kbd> <kbd class="rosewater">x</kbd> <kbd class="rosewater">p</kbd></td><td>Copy / cut / paste files within Neo-tree <span class="note">Press <kbd>y</kbd> on a file, choose a directory and press <kbd>p</kbd> to duplicate it. <kbd>&lt;C-r&gt;</kbd> clears the file list.</span></td></tr>
+    <tr><td><kbd class="rosewater">Y</kbd> <span class="note">/ <kbd class="rosewater">&lt;C-S-c&gt;</kbd></span></td><td>Copy absolute path to the system clipboard as text <span class="note">Use <kbd>Y</kbd> if your terminal intercepts Ctrl+Shift+C.</span></td></tr>
     <tr><td><kbd class="rosewater">/</kbd> <kbd class="rosewater">D</kbd></td><td>Fuzzy-filter visible items / fuzzy-find directories</td></tr>
     <tr><td><kbd class="rosewater">H</kbd></td><td>Toggle hidden files</td></tr>
     <tr><td><kbd class="rosewater">l</kbd> <kbd class="rosewater">h</kbd></td><td>Open / close node</td></tr>
     <tr><td><kbd class="rosewater">s</kbd> <kbd class="rosewater">S</kbd></td><td>Open in vsplit / split</td></tr>
     <tr><td><kbd class="rosewater">P</kbd></td><td>Toggle floating preview</td></tr>
-    <tr><td><kbd class="rosewater">&lt;C-s&gt;</kbd></td><td>Quick-jump: type a node's label to jump + open/toggle it</td></tr>
+    <tr><td><kbd class="rosewater">&lt;C-s&gt;</kbd></td><td>Type a node’s label to open the file or toggle the directory</td></tr>
     <tr><td><kbd class="rosewater">&lt;Tab&gt;</kbd> <span class="note">/ <kbd class="rosewater">&lt;C-;&gt;</kbd></span></td><td>Multi-select toggle / clear selection</td></tr>
     <tr><td><kbd class="rosewater">?</kbd> / <kbd class="rosewater">g?</kbd> / <kbd class="rosewater">&lt;F1&gt;</kbd></td><td>Full keymap help</td></tr>
-    <tr><td colspan="2" class="note"><kbd>&lt;C-s&gt;</kbd> quick-jump and <kbd>&lt;Tab&gt;</kbd>/<kbd>&lt;C-;&gt;</kbd> select are neo-tree defaults on its <code>main</code> branch, which <code>explorer.lua</code> tracks (<code>:Lazy sync</code> after changing the branch). <kbd>&lt;C-;&gt;</kbd> also needs a terminal that transmits Ctrl+punctuation.</td></tr>
+    <tr><td colspan="2" class="note">If your terminal intercepts <kbd>&lt;C-;&gt;</kbd>, press <kbd>F1</kbd> to inspect the available tree actions.</td></tr>
     <tr><td><kbd class="rosewater">d</kbd> <kbd class="rosewater">bd</kbd></td><td>Close the selected buffer in Neo-tree’s buffers view, preserving splits</td></tr>
     <tr class="divider"><td colspan="2">auto-session</td></tr>
     <tr><td><kbd class="rosewater">&lt;leader&gt;wf</kbd></td><td>Find session (picker) <span class="note"><code>:AutoSession search</code></span></td></tr>
@@ -553,7 +553,7 @@
     <tr><td><kbd class="rosewater">&lt;leader&gt;wr</kbd></td><td>Restore session <span class="note"><code>:AutoSession restore</code></span></td></tr>
     <tr><td><kbd class="rosewater">&lt;leader&gt;wD</kbd></td><td>Delete session <span class="note"><code>:AutoSession delete</code></span></td></tr>
     <tr><td><kbd class="rosewater">ZR</kbd></td><td>Restart Neovim with AutoSession <span class="note">Runs <code>:restart!</code> and checks for unsaved edits before quitting. On a timeout or an incoming draft, AutoSession skips restore and disables autosave. <kbd>9ZR</kbd> discards outgoing edits.</span></td></tr>
-    <tr><td colspan="2" class="note">To keep the last layout after closing all files, run <code>:AutoSession disable</code> before quitting. Normally the layout is saved on exit and restored when you start <code>nvim</code> with no file arguments. By default, automatic sessions are suppressed in <code>~</code>, <code>~/Downloads</code>, the temp dir (<code>$TEMP</code>, <code>$TMP</code>, <code>$TMPDIR</code>) or the drive root (<code>C:\</code> on Windows; <code>/tmp</code> and <code>/</code> elsewhere). Set <code>sessions.suppressed_dirs = {}</code> to clear this list. Starting with <code>nvim foo.c</code> skips auto-restore. By default, auto-save then requires two listed file buffers or two tabs. Set <code>sessions.min_files = 1</code> to allow one file.</td></tr>
+    <tr><td colspan="2" class="note">Start <code>nvim</code> without file arguments to restore a directory’s saved layout. Run <code>:AutoSession disable</code> before quitting an empty session to keep its previous layout. See <a href="../configuration/search-session-configuration.md">session defaults and excluded directories</a>.</td></tr>
   </table>
 </div>
 

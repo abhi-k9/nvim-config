@@ -1,11 +1,22 @@
 # Reliable breakpoint persistence
 
-The config uses the maintained `abhi-k9/persistent-breakpoints.nvim` fork. F9 / `<leader>db`, conditional and hit-count
-`<leader>dB`, logpoint `<leader>dP`, listing `<leader>dx`, and clearing
-`<leader>dX` keep their meanings. Both conditional prompts empty cancels;
-an empty logpoint prompt cancels. Esc at either prompt cancels the entire
-edit. During Run to Cursor, wait for the debugger to restore the original
-signs before changing breakpoints.
+The [breakpoint plugin](https://github.com/abhi-k9/persistent-breakpoints.nvim)
+saves breakpoints by project. Toggle one in a file, quit Neovim and reopen
+that file from the same working directory to see its marker again.
+
+| Task | Shortcut or command |
+| --- | --- |
+| Toggle a breakpoint at the cursor | F9 or `<leader>db` |
+| Set a condition, a hit count or both | `<leader>dB` |
+| Log a message when execution reaches this line | `<leader>dP` |
+| List active debugger breakpoints | `<leader>dx` |
+| Inspect the saved project, including unopened files | `:PBList` |
+| Clear all active breakpoints and save the empty project list | `<leader>dX` |
+
+Press Esc at any prompt to cancel the entire edit. Leaving both condition
+fields empty or submitting an empty log message also cancels. During Run
+to Cursor, wait for the debugger to restore the original markers before
+changing breakpoints.
 
 ## Inspect and repair breakpoints
 
@@ -24,36 +35,42 @@ signs before changing breakpoints.
 
 ## Lifecycle and debugger contract
 
-The persistence plugin loads on the first file read, breakpoint command or
-mapped edit. Setup reads the cwd store once and restores loaded files. BufReadPost,
-BufWinEnter and SessionLoadPost reconcile arrivals; auto-session also refreshes
-after scope restores hidden buffers. JSON filenames never cause files to open,
-and JSON is never executed. Repeated events do not reload an unchanged project.
+The [debugger spec](../../lua/plugins/dap.lua) loads the persistence plugin
+on the first file read, breakpoint command or mapped edit. Setup reads the
+project store once and restores breakpoints in files already open. Later,
+`BufReadPost`, `BufWinEnter` and `SessionLoadPost` check for newly loaded
+files. AutoSession also refreshes after scope.nvim restores hidden buffers.
+Repeated events reuse the same project data. The plugin treats JSON as data
+and never opens a file just because its path appears there.
 
-Mapped changes save immediately. Writes, unload and exit capture moved lines and
-renamed loaded buffers in tracked files; unchanged state produces no disk write.
-External renames of unopened files cannot be inferred. Persisted fields are
-`line`, `condition`, `hitCondition` and `logMessage`; adapter IDs, verification
-results and buffer numbers are transient.
+Mapped changes save immediately. When you write or unload a tracked buffer
+or exit Neovim, the plugin records moved lines and buffer renames. It skips
+unchanged data and cannot detect external renames of unopened files. Each
+record keeps `line`, `condition`, `hitCondition` and `logMessage`. Adapter
+IDs, verification results and buffer numbers last only for the session.
 
 Conditional breakpoints, hit counts and logpoints require support from the
 selected debug adapter.
 
-The effective cwd, including local cwd, owns the store; Scoper and launch roots
-do not redefine it. Realpath canonicalizes existing roots, without globally
-lowercasing case-sensitive volumes. Aliases realpath cannot unify may produce
-separate stores. Windows drive/UNC and unusual filenames never enter shell
-commands; relative persisted filenames and NUL are rejected.
+**Which project owns my breakpoints?** Run `:pwd` in the source window.
+The effective working directory, including any `:lcd` or `:tcd` override,
+selects the store independently of Scoper and the debugger's launch root.
+The plugin resolves existing roots with `realpath` and preserves case.
+Aliases that still resolve to different paths can produce separate stores.
+The plugin handles paths directly, including Windows drives and network
+shares. It rejects relative filenames and embedded NUL bytes.
 
-During any DAP session, cwd switching is deferred with a warning and edits still
-belong to the original project. After termination/disconnect, a scheduled refresh
-or subsequent buffer/directory event reconciles cwd. Failed saves and unreadable
-destinations also prevent destructive project switches.
+While the debugger is active, changing directory triggers a warning.
+Breakpoint edits still belong to the original project. After termination
+or disconnect, a scheduled refresh or the next buffer or directory event
+checks which project to load. A failed save or unreadable destination also
+blocks the switch.
 
-Raw DAP calls in untracked files remain outside automatic persistence. In tracked
-files, DAP UI/raw changes are captured on write/unload/exit: raw calls are not a
-guaranteed temporary-breakpoint API. Out-of-range saved lines warn and retain
-that file's stored data instead of treating partial restoration as deletion.
+Direct calls to nvim-dap in untracked files stay outside automatic
+persistence. In tracked files, changes made through the DAP UI or direct
+calls can be saved on write, unload or exit. Avoid relying on them for
+temporary breakpoints. If a saved line now falls past the end of a file,
+the plugin warns and keeps that file's stored data.
 
 ## Storage and migration
 
@@ -104,10 +121,11 @@ instance's baseline, writes/fsyncs/closes a unique sibling, then renames over th
 destination and verifies readback. There is no delete-old-file fallback on Windows.
 Partial writes complete or fail without replacing the previous store.
 
-Conflicts, corruption and permission failures warn and retain unsaved memory.
-Later changes/writes/exit retry transient failures. Dirty state is never silently
-reloaded or blindly merged with another editor's clear. Manual retry:
+**Keep the editor open if a save fails.** Your pending edits stay in memory.
+Later changes, writes and exit retry transient failures. Once you fix a
+temporary problem, retry with
 `:lua require("persistent-breakpoints.api").store_breakpoints()`.
+If another editor changed the store, follow the comparison steps below.
 
 If a clear fails, live breakpoints stay active. Retry the clear after resolving the
 storage error. Project names containing literal environment references such as

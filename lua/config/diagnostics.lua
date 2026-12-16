@@ -1,23 +1,12 @@
--- lua/config/diagnostics.lua
+-- :DiagnosticDump saves a snapshot of the running editor in stdpath("log").
+-- It includes recent messages, buffers, recovery files, plugin state,
+-- language servers, debugging details and log excerpts. After a restart
+-- the snapshot describes the new process, even if the log predates it.
 --
--- :DiagnosticDump  — write a snapshot of nvim's state (version, paths,
---                    swap/undo settings, recent :messages, active LSP
---                    clients, loaded buffers w/ treesitter state, swap
---                    files, scoper's scope and clangd filter state, DAP
---                    session, plugin list, tail of lsp.log) to a single
---                    timestamped file under stdpath("log").
---
--- Intended for "nvim is weird, hand the file to someone" scenarios. The
--- file is plain text, but read it before you share it: :messages and the
--- LSP log tails can contain file paths, source text and environment
--- values (the dump's first line says so too). The DAP adapter and launch
--- config receive key-based redaction (M.redact), which can miss secrets in
--- command arguments. :DiagnosticDump! disables redaction but keeps size limits.
---
--- When nvim is TOTALLY hung this command can't run (no input). The
--- workflow then is: force-kill, restart, run :DiagnosticDump in the
--- fresh nvim, and ALSO attach the previous lsp.log (it persists across
--- restarts — the dump points to it).
+-- Review the report before sharing. Redaction covers sensitive keys in
+-- the debug adapter and launch settings. Arguments, file paths, messages
+-- and logs can still contain secrets. :DiagnosticDump! disables that
+-- redaction while retaining the output limits.
 
 local M = {}
 
@@ -38,8 +27,8 @@ function M.toggle_virtual_lines()
   end
 end
 
--- Capture the output of an ex command (e.g. :messages) as a string.
--- Wraps the nvim_exec2 quirks: pcall'd, returns a placeholder on error.
+-- A failed command should leave a placeholder in the report and let
+-- the remaining sections run.
 local function capture(cmd)
   local ok, result = pcall(vim.api.nvim_exec2, cmd, { output = true })
   if not ok then return "(failed to capture: " .. tostring(result) .. ")" end

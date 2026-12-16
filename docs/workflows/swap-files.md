@@ -1,21 +1,16 @@
 # Swap files: collisions, recovery and cleanup
 
-`'swapfile'` is on in this config. While you edit, Neovim keeps unsaved
-changes in a swap file, in one central folder rather than next to your
-files.
-A swap that outlives its Neovim (crash, killed terminal, closed SSH
-session, power loss) is a *leftover*. It either holds work you can recover
-or is junk you can delete. This page covers both, on Windows, Linux and
-macOS.
-
-Short version:
+Neovim periodically writes unsaved changes to a swap file. After a crash,
+lost connection or power failure, that file can help you recover work.
+A swap can also belong to someone still editing the file. **Check the
+owner and compare the text before deleting anything.**
 
 | Situation | Do this |
 |---|---|
-| A prompt says "Swap file found" | Read the default button: Delete (nothing unsaved), Open read-only (disk is newer), Recover (unsaved work) |
-| A file opened read-only by itself | Read the notice: it may have a live owner, an owner on another host, or an unreadable swap. Resolve that case before `:e!`. |
-| You recovered a file | Save or discard, then `:SwapDelete` (the old swap stays until you do) |
-| Leftovers keep piling up | `:SwapClean` reviews all swaps and deletes the ones that hold no work |
+| A prompt says "Swap file found" | [Check the suggested action](#when-you-open-a-file-that-has-a-swap). Press Esc to cancel if unsure. |
+| A file opened read-only by itself | Check the notice for a live owner, a remote owner or an unreadable swap. Resolve that case before `:e!`. |
+| You recovered a file | [Compare it with the disk copy](#recover-unsaved-work), save or discard your changes, then use `:SwapDelete`. |
+| Leftovers keep piling up | [Run `:SwapClean`](#clean-up-leftovers) to review candidates. It asks before deleting any swaps. |
 | Neovim won't start cleanly | `nvim --clean -r` lists swaps in the default search directories without loading the config |
 
 ## Where swaps live
@@ -27,10 +22,10 @@ Swaps go to `stdpath("state")/swap/` (Neovim's default `'directory'`):
 | Windows | `%LOCALAPPDATA%\nvim-data\swap\` |
 | Linux, macOS | `~/.local/state/nvim/swap/` (`$XDG_STATE_HOME/nvim/swap/` when that is set) |
 
-With `NVIM_APPNAME=foo` the `nvim` part becomes `foo`. To check on any
-machine: `:echo &directory`. These are defaults, not a requirement: a custom
-`'directory'` can contain several locations, including per-file `.` entries.
-WSL and native Windows normally use separate swap folders.
+With `NVIM_APPNAME=foo` the `nvim` part becomes `foo`. Run
+`:echo &directory` to check the actual paths. A custom `'directory'`
+can contain several locations, including `.` for the edited file's
+directory. WSL and native Windows normally use separate swap folders.
 
 If the OS denies permission to check a local owner PID, the guard and cleanup
 commands treat the swap as in use. An explicit `:SwapDelete` path preserves
@@ -67,16 +62,17 @@ long E325 prompt. What happens depends on who owns the swap:
 - **No running owner: a leftover.** A one-line prompt offers
   Recover / Open read-only / Edit anyway / Delete swap / Quit, and the
   default button is picked for you:
-  - **Delete** when the swap holds no unsaved changes. Take it.
+  - **Delete** when the swap reports no unsaved changes.
   - **Recover** when it holds unsaved changes.
   - **Open read-only** when it holds unsaved changes *but the file on
     disk is newer* than the swap, so recovering would put older text over
     newer edits. Compare first (see below).
   - `Esc` quits without touching anything.
 - **Unreadable swap** (empty, cut short by a crash, or from another
-  program). The guard avoids the stock E325 prompt during session restore. An empty
-  swap older than a minute is deleted; anything else opens the file
-  read-only with a notice. Run `:SwapDelete`, then `:e!`.
+  program). The guard avoids the stock E325 prompt during session restore.
+  It deletes an empty swap older than a minute. Otherwise, the file opens
+  read-only with a notice. Preserve a copy if you might need it. Once you
+  have checked the owner and contents, use `:SwapDelete`, then `:e!`.
 
 `:SwapGuardToggle` switches to stock Neovim behaviour (edit anyway for a
 running owner, the full E325 prompt otherwise) until you toggle it again or restart Neovim.
@@ -96,7 +92,9 @@ running owner, the full E325 prompt otherwise) until you toggle it again or rest
    The command returns focus to the recovered buffer. When you finish comparing,
    use `:wincmd p` to enter the scratch window showing the disk copy, then
    `:q!` to close that copy. Run `:diffoff` in the recovered buffer.
-3. Keep the recovered text with `:w`, or throw it away with `:e!`.
+3. Use `:w` to replace the disk copy with the recovered text. If you need
+   both versions, use `:write recovered-copy.txt` with an unused filename
+   first. Use `:e!` only when you are ready to discard the buffer changes.
 4. **Delete the old swap: `:SwapDelete`.** Recovering doesn't remove it,
    so without this step the prompt comes back the next time you open the
    file. `:SwapDelete` finds the swap by the file name recorded inside it,

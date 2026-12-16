@@ -1,23 +1,7 @@
--- lua/config/keymaps.lua
---
--- Global, non-plugin keymaps. Plugin-specific keymaps live next to each
--- plugin's spec in lua/plugins/ so you can disable a plugin without leaving
--- dangling mappings.
---
--- Convention:
---   <leader>f...  → find / files / fuzzy (telescope)
---   <leader>g...  → git
---   <leader>l...  → LSP / diagnostics
---   <leader>c...  → code-level actions (format, treesitter swap/jump)
---   <leader>x...  → trouble (diagnostics list)
---   <leader>s...  → search/replace (grug-far)
---   <leader>d...  → debug (DAP)
---   <leader>t...  → terminal
---   <leader>b...  → buffer
---   <leader>w...  → window / workspace / session  (pure prefix — save lives on <C-s>)
---   <leader>1..9  → jump to bufferline position N (matches superscript on tab)
---   <leader>0     → jump to last bufferline buffer
---   <leader>?     → which-key buffer-local keys
+-- Global mappings are registered before plugins load. For a shortcut tied
+-- to a plugin, start with its spec in lua/plugins/. Prefix labels live in
+-- plugins/which-key.lua. The searchable list combines live mappings with
+-- the index generated from docs/cheatsheets/keymaps.html.
 
 local map = vim.keymap.set
 map("n", "<leader>h", "<cmd>ConfigHelp<cr>", { desc = "Workflow guides" })
@@ -27,15 +11,10 @@ local settings = require("config.settings")
 local navigation = settings.boolean("mappings.navigation", true)
 
 -- ---------------------------------------------------------------------------
--- Quality-of-life
+-- Navigation and popup dismissal
 -- ---------------------------------------------------------------------------
--- Clear search highlight + close hover-style popups with <Esc>. The original
--- <Esc> behavior (cancel pending operator, etc.) is preserved.
---
--- Only popups that tag their window are closed: LSP hover, signature help
--- and diagnostic floats (vim.lsp.util.open_floating_preview sets
--- w:lsp_floating_bufnr) and gitsigns hunk previews (w:gitsigns_preview).
--- Unrelated floats such as treesitter-context stay open.
+-- Esc dismisses only floats tagged by LSP, diagnostics or Gitsigns.
+-- Closing every float would also remove persistent UI such as syntax context.
 local ESC_CLOSE_WIN_VARS = { "lsp_floating_bufnr", "gitsigns_preview" }
 map("n", "<Esc>", function()
   vim.cmd("nohlsearch")
@@ -53,8 +32,8 @@ map("n", "<Esc>", function()
   end
 end, { desc = "Clear hlsearch & dismiss floats" })
 
--- Better up/down on wrapped lines: j/k respect display lines unless used
--- with a count (so `5j` still jumps 5 real lines, good for relativenumber).
+-- Move by displayed lines when text wraps. A count such as 5j still
+-- counts real lines, so relative line numbers remain useful.
 -- stylua: ignore start
 if navigation then
   map({ "n", "x" }, "j", "v:count == 0 ? 'gj' : 'j'", { expr = true, silent = true, desc = "Down (display line)" })
@@ -62,7 +41,7 @@ if navigation then
 end
 -- stylua: ignore end
 
--- Keep cursor centered on big motions; small thing, huge readability win.
+-- Center the destination and reveal search matches inside closed folds.
 if navigation then
   map("n", "n", "nzzzv", { desc = "Next search match (centered)" })
   map("n", "N", "Nzzzv", { desc = "Previous search match (centered)" })
@@ -70,17 +49,7 @@ if navigation then
   map({ "n", "x" }, "<C-u>", "<C-u>zz", { desc = "Half page up (centered)" })
 end
 
--- Horizontal scroll in ONE chord, repeatable by holding.
--- Built-in zl/zh need the `z` prefix (two keys) and move a single column,
--- so scrolling any distance means mashing. <A-l>/<A-h> mirror the j/k
--- line-move convention (<A-j>/<A-k>) and scroll a chunk per press; hold the
--- key and OS key-repeat keeps it going. Only meaningful with `nowrap`
--- (set in options.lua) — with wrap on, long lines fold instead and there's
--- nothing to scroll horizontally.
---
--- HSCROLL_STEP columns per press: ~a third of a typical window, smooth when
--- held, decisive on a tap. Bump it if you want bigger jumps; for a
--- half-screen leap on a single key use zL/zH directly instead.
+-- Hold Alt-h or Alt-l to scroll long lines in a window with wrap off.
 local HSCROLL_STEP = 16
 if navigation then
   map("n", "<A-l>", HSCROLL_STEP .. "zl", { desc = "Scroll right" })
@@ -90,28 +59,16 @@ if navigation then
   map("x", "<A-h>", HSCROLL_STEP .. "zh", { desc = "Scroll left" })
 end
 
--- Stay in visual mode after indenting (so you can `>` repeatedly).
---
--- Mode note: these (and every "visual" map in this file) use "x", NOT
--- "v". "v" covers visual AND select mode, and select mode is what
--- vim.snippet uses for selected placeholders — there, typing
--- should REPLACE the selection, so a "v" map of a printable key (J, K,
--- <, >) would hijack typing inside placeholders.
+-- Use mode "x" for Visual mappings throughout this file. Mode "v" also
+-- covers Select mode, where typing should replace a snippet placeholder.
+-- Reselect the text after each indent so another > or < works immediately.
 map("x", "<", "<gv", { desc = "Indent left (keep selection)" })
 map("x", ">", ">gv", { desc = "Indent right (keep selection)" })
 
--- Move highlighted lines up/down with Alt-j/k. Auto-re-indents.
--- (Alt, not plain J/K: visual `J` is join-lines and `K` is keywordprg,
--- both worth keeping.)
---
--- A function rather than the classic `:m '>+1<CR>gv=gv` string for the
--- same reason as the normal-mode pair below: at the first/last line a
--- raw `:move` throws "E16: Invalid range" (and, without <silent>, flashes
--- the command line on every press). The selection is read LIVE via
--- line("v")/line(".") — the '< / '> marks still describe the PREVIOUS
--- selection while visual mode is active — and at a file edge the map is a
--- silent no-op that keeps the selection.
--- A count moves by that many lines (`3<A-j>`), clamped at the file edge.
+-- Alt-j/k moves and reindents a selection. While Visual mode is active,
+-- the marks '< and '> still refer to the previous selection. Read the
+-- live endpoints first and clamp the count before leaving Visual mode.
+-- A move past the file edge then leaves the selection intact.
 local function move_selection(down)
   local n = vim.v.count1
   local s, e = vim.fn.line("v"), vim.fn.line(".")
@@ -129,14 +86,8 @@ map("x", "<A-j>", function() move_selection(true) end,  { desc = "Move selection
 map("x", "<A-k>", function() move_selection(false) end, { desc = "Move selection up" })
 -- stylua: ignore end
 
--- Normal-mode counterpart: move the CURRENT line up/down with the same
--- Alt-j/k, no selection needed. Implemented as functions rather than a raw
--- `:m` mapping so the file edges no-op silently: a bare `:m .-2` on line 1
--- (or `:m .+1` on the last line) throws "E16: Invalid range", which would
--- flash in the command line every time you bump the top/bottom. The guards
--- below skip the move at the boundary. After moving, `==` re-indents the
--- line to fit its new context. Normal `J` (join) and `K` (keywordprg/hover)
--- stay untouched — this is Alt-j/k.
+-- :move inserts after its destination, so moving up needs one extra
+-- line of offset. Skip a zero-distance move to avoid an invalid range.
 map("n", "<A-j>", function()
   local n = math.min(vim.v.count1, vim.fn.line("$") - vim.fn.line("."))
   if n > 0 then
@@ -152,43 +103,21 @@ map("n", "<A-k>", function()
   end
 end, { desc = "Move line up (count ok)" })
 
--- Don't yank when pasting over a selection. By default visual-mode `p`
--- deletes the selection into the unnamed register before putting, which
--- means a second `p` would put what you just replaced rather than what
--- you originally yanked. Since Neovim 0.9, visual-mode `P` is exactly
--- "paste without clobbering the register" as a built-in, so we alias
--- `p` to it. (Unlike the classic `"_dP` trick, the built-in also gets the
--- end-of-line and linewise-register cases right.)
+-- Visual P preserves the register. Repeated pastes reuse the original text.
 map("x", "p", "P", { desc = "Paste without yanking replaced" })
 
 -- ---------------------------------------------------------------------------
--- Buffers (cycling and the tab menu are bufferline keys in plugins/ui.lua)
+-- Closing buffers
 -- ---------------------------------------------------------------------------
--- Delete the current buffer WITHOUT closing any window it lives in.
---
--- Plain `:bdelete` (and nvim_buf_delete) closes EVERY window showing
--- the buffer — fine with one window, but it causes two annoyances when
--- you have more:
---   1. Layout damage: a careful split arrangement loses windows for
---      the trivial act of dropping a buffer.
---   2. Vanishing side panels: neo-tree (or any panel) can swallow the
---      whole layout when a buffer drop takes its window along.
---
--- The fix: re-point every window showing the buffer at another listed
--- buffer (or a fresh [No Name]) BEFORE deleting. That logic lives in
--- lua/config/util.lua and is shared with the bufferline context menu, its
--- close button and both buffer pickers.
+-- A raw deletion can close every split displaying the buffer. The shared
+-- helper finds replacements first, including for Bufferline and the pickers.
 local util = require("config.util")
 
 local function smart_bdelete(force)
   local cur = vim.api.nvim_get_current_buf()
-  -- Shared routine (lua/config/util.lua) skips dirty buffers BEFORE touching
-  -- any window, so <leader>bd on unsaved work leaves the buffer and its splits
-  -- exactly where they were — same behaviour as both buffer pickers.
+  -- Only the explicit discard mapping may throw away unsaved file edits.
   local status = util.delete_buffer_keep_windows(cur, force)
   if status == "skipped" then
-    -- Unsaved changes with force=false. Say so — a silently-swallowed failure
-    -- here once made <leader>bd feel randomly broken on dirty buffers.
     vim.notify(
       "Buffer kept open: unsaved changes. Save with :write, or <leader>bD to discard changes.",
       vim.log.levels.WARN
@@ -208,7 +137,7 @@ end, { desc = "Close buffer and discard changes" })
 -- ---------------------------------------------------------------------------
 -- Windows
 -- ---------------------------------------------------------------------------
--- Navigate splits with Ctrl-hjkl (matches tmux muscle memory).
+-- Ctrl-h/j/k/l moves between splits in the same directions as the cursor.
 map("n", "<C-h>", "<C-w>h", { desc = "Window: left" })
 map("n", "<C-j>", "<C-w>j", { desc = "Window: down" })
 map("n", "<C-k>", "<C-w>k", { desc = "Window: up" })
@@ -226,8 +155,7 @@ map("n", "<C-Right>", "<cmd>vertical resize +2<cr>",{ desc = "Resize →" })
 map("n", "<leader>ws", "<cmd>split<cr>",  { desc = "Split horizontally" })
 map("n", "<leader>wv", "<cmd>vsplit<cr>", { desc = "Split vertically" })
 map("n", "<leader>wc", function()
-  -- In the last window of the last tab :close only prints E444; say what
-  -- to do instead.
+  -- Floating windows do not count when deciding whether :close can work.
   local normal = vim.tbl_filter(function(w)
     return vim.api.nvim_win_get_config(w).relative == ""
   end, vim.api.nvim_tabpage_list_wins(0))
@@ -301,20 +229,9 @@ map("n", "<leader>wm", toggle_window_zoom, { desc = "Zoom window (toggle)" })
 -- ---------------------------------------------------------------------------
 -- File / quit
 -- ---------------------------------------------------------------------------
--- <C-s> saves in every mode so <leader>w can stay a pure prefix (used for
--- window + session sub-keymaps). The insert-mode binding returns to normal
--- after the write; the visual-mode one drops back to normal first because
--- :write inside a visual range only writes the range, not the buffer.
---
--- Guarded on 'buftype': pressing <C-s> in a NON-FILE buffer (neo-tree,
--- Trouble, help, dap-ui, a :terminal, …) is a silent no-op rather than
--- :write's "E382: Cannot write, 'buftype' option is set". (neo-tree on `main` binds
--- its own buffer-local <C-s> to quick_jump, which shadows this inside the
--- tree anyway — the guard still covers every other special buffer.)
---
--- The insert-mode map replaces Neovim's default i_CTRL-S (LSP signature
--- help); blink.cmp shows the signature popup automatically while typing
--- arguments, and <leader>lk opens it from normal mode.
+-- Ctrl-s writes the whole file in Normal, Insert and Visual mode.
+-- Leave Visual mode first so :write cannot use a selection as its range.
+-- Insert-mode Ctrl-s replaces signature help, available via <leader>lk.
 local function guarded_write()
   if vim.bo.buftype ~= "" then return end -- UI/special buffer → nothing to write
   vim.cmd("write")
@@ -338,13 +255,9 @@ map("n", "<leader>Q", "<cmd>qa!<cr>",       { desc = "Quit all and discard chang
 -- ---------------------------------------------------------------------------
 -- Insert mode — undo granularity (prose buffers only)
 -- ---------------------------------------------------------------------------
--- After sentence-level punctuation, drop an undo break (<C-g>u) so one `u`
--- in a long insert (Markdown, commit messages) doesn't undo a paragraph.
--- Not on <Space>/<CR> (per-word undo), closing brackets (mid-expression)
--- or quotes. Prose filetypes only: after <C-g>u, `.` repeats only the text
--- typed since the last mapped character (:h i_CTRL-G_u), so in code
--- `A;<Esc>j.` would lose most of the insert. Trade-off: a mapped char no
--- longer triggers an :iabbrev expansion (none are defined here).
+-- In prose, let u undo the last phrase instead of a whole paragraph.
+-- Restrict this to selected filetypes because <C-g>u also limits what
+-- dot repeats, and mapped punctuation can prevent abbreviation expansion.
 local UNDO_BREAK_CHARS = { ",", ".", "!", "?", ";", ":" }
 local undo_group = vim.api.nvim_create_augroup("user_undo_break", { clear = true })
 local prose_maps = {}
@@ -388,8 +301,8 @@ vim.api.nvim_create_autocmd("FileType", {
 -- ---------------------------------------------------------------------------
 -- Diagnostics (works without LSP too, e.g. for lint plugins)
 -- ---------------------------------------------------------------------------
--- The built-in ]d / [d (and ]D / [D) jump; on_jump opens the float for the
--- diagnostic under the cursor after every jump.
+-- Keep Neovim's diagnostic jumps. Show the destination message without
+-- moving focus, and add ]e and [e for errors only.
 vim.diagnostic.config({
   jump = {
     on_jump = function(diagnostic, bufnr)
@@ -412,14 +325,8 @@ map("n", "[e", function()
 end, { desc = "Previous diagnostic error" })
 map("n", "<leader>ld", vim.diagnostic.open_float, { desc = "Line diagnostics" })
 
--- Toggle diagnostic display between virtual TEXT (compact, trails off the
--- right edge — the default set in lua/plugins/lsp.lua) and virtual LINES
--- (rendered on their own wrapped line(s) below the code, so a long clang
--- message is fully readable in place). virtual_text never wraps, so this is
--- the fix when a diagnostic runs off-screen — flip to lines, read it, flip
--- back. (`vim.diagnostic.open_float`/`<leader>ld` is the one-shot
--- alternative if you don't want to change the display mode.)
---
+-- Long messages can run off the right edge. Virtual lines wrap below
+-- the code. Use <leader>ld to inspect a message without changing the display.
 map("n", "<leader>lv", function()
   require("config.diagnostics").toggle_virtual_lines()
 end, { desc = "Toggle diagnostic virtual text / lines" })
@@ -427,9 +334,6 @@ end, { desc = "Toggle diagnostic virtual text / lines" })
 -- ---------------------------------------------------------------------------
 -- Terminal-mode escape
 -- ---------------------------------------------------------------------------
--- `<Esc><Esc>` to leave terminal mode. Single <Esc> still reaches TUI apps
--- (vim/nvim inside :terminal, etc.), but only after
--- 'timeoutlen' (400 ms), since Neovim waits to see whether a second <Esc>
--- follows. Terminals that need an instant <Esc> override it with a
--- buffer-local `nowait` map (see lazygit in plugins/terminal.lua).
+-- A single Esc reaches the terminal program after timeoutlen. A terminal
+-- that needs it immediately can set a local nowait mapping (see LazyGit).
 map("t", "<Esc><Esc>", [[<C-\><C-n>]], { desc = "Exit terminal mode" })

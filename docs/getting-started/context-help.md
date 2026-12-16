@@ -1,17 +1,18 @@
 # Find help inside a workflow
 
-In a `:ConfigHelp` guide, put the cursor on a relative Markdown link inside
-`docs/` and press `gf` to follow it, including a linked heading. Use `b` for
-topics or `q` to return to your editor. External URLs stay in the text.
+If you know what you want to do, search for the action. If you are already
+inside a tool, ask that tool for its keys.
 
-Start with **F1**. Pickers and supported panels open their native key reference.
-In other Normal-mode buffers, F1 or `<leader>?` shows local mappings through
-which-key. Empty contexts or missing which-key fall back to Neovim help.
-Press Space and wait to discover leader groups; `<leader>fk` searches mappings,
-`<leader>fc` searches commands and `<leader>fh` searches help topics.
+| I want to… | Try |
+| --- | --- |
+| See actions for this file or panel | Press F1. In a supported panel this opens native help. In other Normal-mode buffers F1 and `<leader>?` list local mappings, with Neovim help as a fallback. |
+| Explore related actions | Press Space and wait for the which-key menu. |
+| Find a shortcut by name | `<leader>fk` searches mappings. Use `:ConfigHelp keymaps` for full descriptions and `/` to search that list. |
+| Look up a command or help topic | `<leader>fc` finds commands and `<leader>fh` finds help topics. |
+| Read a walkthrough | `:ConfigHelp` opens the topic list. In a guide press `gf` on a relative Markdown link to follow it inside `docs/`, `b` for topics or `q` to return to your editor. External links stay in the text. |
 
-See `:help config-keymaps` for discovery shortcuts. Open `:ConfigHelp keymaps` for the full descriptions in a read-only list. Use `/` to search it.
-Which-key shortens long hints to fit its popup.
+See `:help config-keymaps` for a short reference. The which-key popup can
+shorten long descriptions to fit the window.
 
 Search for `indent block` to find `iI` and `aI` (capital I) in Visual or
 operator-pending mode. Lowercase `ii` and `ai` select conditionals when a
@@ -24,9 +25,9 @@ mappings, local bindings from loaded buffers and contextual shortcuts from
 the keymap cheat sheet. Enter runs an active Normal-mode binding. On a guide entry
 or a binding for another buffer or mode, Enter shows the shortcut and where to use it.
 
-References describe the active context: a Diffview merge layout has different
-actions from its file-history panel. Help stays with the plugin rather than a
-second hand-maintained list in the configuration.
+The focused pane matters. For example, in Diffview+ the merge result and
+file history panel offer different actions. Press F1 in the pane you plan
+to use.
 
 ## Why a shortcut appears or disappears
 
@@ -51,37 +52,41 @@ also invokes native completion.
 
 ## Read a guide or inspect the workspace
 
-`<leader>h` / `:ConfigHelp [topic]` reads the existing Markdown guides in a
-read-only floating window. With no topic, choose from a menu; Tab completion
-also supports direct commands. Topics are `quickstart`, `navigation`, `buffers`,
-`workspace`, `debugging`, `git`, `keymaps`, `help`, `tools`, `images`, `install`, `offline`, `migration` and `customization`.
-`/` searches the document, `b` returns to topics, and `q` / Esc closes the reader.
-Narrow windows shorten the footer. The same keys work at every width.
-Short reports expand to fit wrapped lines. Use `Ctrl-d` / `Ctrl-u` to scroll
-when the text exceeds the window height.
-The source document stays untouched. References skip FileType provisioning, so
-reading a guide does not install parsers or start a language server for it.
+Use `<leader>h` to choose a guide or type `:ConfigHelp ` and press Tab to
+complete a topic. To jump directly to a guide, try `:ConfigHelp git`.
+
+| Task | Topics |
+| --- | --- |
+| Start using Neovim | `quickstart`, `navigation`, `buffers`, `help`, `keymaps` |
+| Set up your environment | `install`, `offline`, `tools`, `migration` |
+| Work on a project | `workspace`, `git`, `debugging` |
+| Adjust the config | `customization`, `images` |
+
+The reader opens a read-only copy. Reading a guide does not start its
+language server or install parsers. Use `/` to search and Ctrl-d / Ctrl-u
+to scroll. The same keys work when a narrow window shortens the footer.
 
 For plugin references listed below, type `:ConfigHelp ` and press Tab, or run
 an exact tag such as `:ConfigHelp dap-adapter`. This loads the provider and
 opens native help. Use `:helpclose` to return. Direct `:help` can report E149
 before a lazy plugin has loaded.
 
-`<leader>wi` / `:WorkspaceInfo` shows the source window’s cwd and the roots used by
-Find, Grep and Replace. It also compares tab and global cwd, visible Neo-tree roots,
-Scoper's scope/build state, attached language-server roots and debugger context.
-When filtering is on, look under Scoper for the rule that includes or excludes
-the source file, or an indication that no include matched.
-Its footer offers `r` to refresh the original source window and `h` for the
-directory guide. `q` / Esc closes only that report. Plugins are queried only
-when loaded; missing/unsupported APIs and resolver failures are reported.
-The report does not change roots, start a debug session or load optional plugins.
+If a search or launch uses the wrong directory, press `<leader>wi` or run
+`:WorkspaceInfo` in the affected window.
 
-These commands work in a minimal editor. A failed optional selector falls back
-to the quick-start reader; `:ConfigHelp debugging` bypasses selection entirely.
-If the docs folder is absent, restore it or use `:help`. Debug launch selection
-has a separate guard: a failed selector never chooses a launch automatically and suggests
-`:DapLaunchInfo`, which needs no picker.
+1. Compare the working directory of that window with the tab and global
+   directories. Check which folders Find, Grep and Replace use.
+2. Compare the Neo-tree roots, attached language servers and debugger
+   settings. Under Scoper, check the selected build and the rule that
+   includes or excludes this file.
+3. Press `r` to refresh the original window's report, `h` for the directory
+   guide, or `q` / Esc to close the report.
+
+The report reads loaded plugins only. It lists missing information without
+changing directories or starting a debugger. If a topic picker fails,
+`:ConfigHelp` opens the quick start. Use `:ConfigHelp debugging` to bypass
+the picker, or `:DapLaunchInfo` to inspect launch choices without running one.
+If the docs folder is missing, restore it or use `:help`.
 
 ## Pickers, panels and reports
 
@@ -129,8 +134,8 @@ Help still applies unless that picker supplies its own mapping.
 
 ## Editing, debugging and external programs
 
-These workflows already have useful discovery paths. They do not need a new
-input-mode F1 handler or custom help window.
+While typing or running an external program, use the controls for that
+mode. To see Neovim's local mappings, return to Normal mode first.
 
 | Workflow | Discovery path | Useful distinction |
 | --- | --- | --- |
@@ -143,18 +148,15 @@ input-mode F1 handler or custom help window.
 | Alignment (`ga` / `gA`) | Use `gA` for preview and wait for mini.align's helper status; `:ConfigHelp MiniAlign-modifiers-builtin` lists modifiers. | This character-input workflow gets no injected global help chord. |
 | Jump labels / structural jumps | Use Ctrl-s during `/` or `?` to toggle Flash labels. Esc cancels. Repeat a confirmed local edit with `.`. See `:ConfigHelp flash.nvim.txt` and global mapping search. | F1 is not an extra character-input handler inside Flash. |
 | Fold preview | `K` peeks a closed fold. Elsewhere it tries LSP hover, then native keyword lookup. See `:ConfigHelp ufo.txt`. | Tab switches focus. In either window, `]f` previews a child and `[f` returns to its parent. In the preview, Enter jumps to the selected line and `q` dismisses the preview without opening the fold. |
-| Quickfix/location lists | `:help quickfix`, or F1 / `<leader>?` for existing local mappings. `[q` and `]q` move through quickfix unless a Trouble list is open in this tab. | The ordinary list gets no new custom help page. |
+| Quickfix/location lists | `:help quickfix`, or F1 / `<leader>?` for existing local mappings. `[q` and `]q` move through quickfix unless a Trouble list is open in this tab. | Use `:cclose` for quickfix or `:lclose` for a location list. |
 | Formatters and optional tools | `:ConformInfo`, `:checkhealth config` and command completion show configured/available integrations. | Inspection does not imply every optional tool is installed. |
 
 ## Portability and customization
 
-F1 may require Fn+F1 on macOS, and terminal/system shortcuts can intercept it.
-Use the native alternatives above. Ctrl-Shift-? is not required: legacy terminals
-can encode it as Backspace/Delete. Literal `?` and `g?` remain normal text in
-search prompts; new generic discovery mappings apply only in Normal mode.
+On macOS, try Fn+F1. If a terminal or system shortcut intercepts F1, use
+the alternatives listed above. In Normal mode `<leader>?` shows local
+mappings. Literal `?` and `g?` still work as text in search prompts.
 
-Buffer-local plugin bindings take precedence over generic F1. Local Lazy `opts`
-overrides remain authoritative. Diffview's F1 actions reuse the locked plugin's
-native help callbacks, retaining each layout's target; Atone uses its documented
-help-key lists. Scoper's native picker references work without this host config.
-There is no global plugin dispatcher or per-keystroke help rendering.
+A plugin's buffer-local F1 mapping takes priority over the global mapping.
+Custom Lazy `opts` can change these defaults. Use `:verbose nmap <F1>`
+inside the affected pane to find the active mapping.

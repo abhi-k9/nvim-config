@@ -1,10 +1,10 @@
 # Neovim configuration
 
-Open a project with `nvim .` to find files, search across the project, inspect
-Git changes and resume your previous layout. For C and C++ projects, the
-config also supports clangd, build databases and debugging with breakpoints.
+Use Neovim to search a project, review Git changes and resume a saved layout
+on Windows, macOS or Linux. For C and C++ projects, you can also select a
+compilation database for clangd and debug with breakpoints.
 
-[Install](#install) · [First session](#first-session) · [Guides by task](#guides-by-task) · [Changelog](CHANGES.md)
+[Install](#install) · [First session](#first-session) · [Guides by task](#guides-by-task) · [Developer walkthrough](docs/development/contributing.md) · [Changelog](CHANGES.md)
 
 ## Install
 
@@ -13,20 +13,15 @@ internet connection. Check `nvim --version` and `git --version` in the terminal
 you plan to use. Add ripgrep (`rg`) for project text search. Compilers, language
 servers and debug adapters can wait until you need them.
 
-For a packaged install, download [nvim-config.zip](https://github.com/abhi-k9/nvim-config/releases/latest/download/nvim-config.zip)
-and its [SHA-256 checksum](https://github.com/abhi-k9/nvim-config/releases/latest/download/nvim-config.zip.sha256).
-[Verify and extract the archive](docs/workflows/install-update-uninstall.md#install-from-a-zip)
-before starting Neovim. The archive includes the lockfile. Plugins install separately.
-
 **Already use Neovim?** Try this [side by side with your current config](docs/workflows/install-update-uninstall.md#try-it-next-to-your-current-config)
 or [back up your existing installation](docs/workflows/install-update-uninstall.md#if-the-config-folder-already-contains-files).
-The clone commands below expect an empty or unused destination. For a machine
-without internet, follow the [offline installation guide](docs/workflows/offline-install.md).
+The clone commands below expect an empty or unused destination.
 
-**Updating from bundled Scoper?** [Update the config](docs/workflows/install-update-uninstall.md#update-an-installed-git-checkout),
-run `:Lazy restore` and restart. Lazy installs [scoper-lua](https://github.com/abhi-k9/scoper-lua).
-Your saved scopes and build selection carry over in the same profile and project.
-No standalone CLI or state migration is required.
+Choose one installation method.
+
+- **Git checkout** works well if you plan to contribute or update with Git. Follow the instructions for your shell below.
+- **Release archive** includes the config and lockfile. Download [nvim-config.zip](https://github.com/abhi-k9/nvim-config/releases/latest/download/nvim-config.zip) and its [SHA-256 checksum](https://github.com/abhi-k9/nvim-config/releases/latest/download/nvim-config.zip.sha256), then [verify and extract the archive](docs/workflows/install-update-uninstall.md#install-from-a-zip). Plugins install separately.
+- **Offline installation** requires preparing the plugins and tools on a connected machine. Follow the [offline guide](docs/workflows/offline-install.md).
 
 ### Windows · PowerShell
 
@@ -75,14 +70,15 @@ and git clone https://github.com/abhi-k9/nvim-config.git "$config_dir"
 
 ## First session
 
-1. From your project directory, run `nvim .`. Let Lazy finish installing
-   plugins, then quit with `:qa` and reopen. Type commands beginning with
-   `:` inside Neovim and press Enter.
+1. From your project directory, run `nvim .`. Let the plugin manager
+   (Lazy) finish installing plugins. Type `:qa` and press Enter to quit,
+   then run `nvim .` again.
 2. Run `:checkhealth config` to see which tools are ready and which optional
    installs were skipped. Use `:Lazy` for plugin installation errors or
    `:MasonLog` for a language-tool installation error.
-3. Press Esc to enter Normal mode. **Space** is the leader key. Press it and
-   pause to see available shortcuts, or try these keys in sequence.
+3. Press Esc to enter Normal mode. **Space** is the default leader key.
+   Press it and pause to see available shortcuts. In the guides,
+   `<leader>ff` means press Space, then `f` twice.
 
 | I want to… | Keys or command |
 | --- | --- |
@@ -100,15 +96,12 @@ and git clone https://github.com/abhi-k9/nvim-config.git "$config_dir"
 | Read a guide or load a plugin help topic | `:ConfigHelp` or `:ConfigHelp dap-adapter` |
 | Check where Find, Grep or Replace will operate | `:WorkspaceInfo` from the file you're working in |
 
-Upgrading the [TODO search plugin](docs/workflows/install-update-uninstall.md#upgrading-todo-search)?
-Save local plugin changes first, run `:Lazy restore todo-comments.nvim`, then restart.
-
-Use `Space w S` to save your layout and `Space w f` to find a saved session.
-The [maintained AutoSession fork](https://github.com/abhi-k9/auto-session)
-writes the session files. This config supplies the tab, review and panel
-behavior. Save edited text separately. If you close every file before
-quitting, AutoSession can remove the active layout. Use `:AutoSession disable`
-to keep it for next time. See [session recovery](docs/workflows/state-files.md#sessions).
+**Save your work and your layout separately.** Use Ctrl-s to write the
+current file, `Space w S` to save the layout and `Space w f` to find a saved
+session. Closing every file before quitting can cause
+[AutoSession](https://github.com/abhi-k9/auto-session) to remove the active
+layout. Use `:AutoSession disable` to preserve the saved layout.
+See [session recovery](docs/workflows/state-files.md#sessions).
 
 ## Guides by task
 
@@ -123,6 +116,14 @@ to keep it for next time. See [session recovery](docs/workflows/state-files.md#s
 | Work in a large C++ project | [Build database selection](docs/scoper/scoper-integration-notes.md) · [Debugging and terminals](docs/configuration/debug-terminal-configuration.md) |
 | Change settings on this machine | [Personal and project settings](docs/configuration/customization.md) · [Search roots and sessions](docs/configuration/search-session-configuration.md) |
 | Update, roll back or recover work | [Install and update guide](docs/workflows/install-update-uninstall.md) · [Recover unsaved edits](docs/workflows/swap-files.md#recover-unsaved-work) · [Troubleshooting](docs/workflows/troubleshooting.md) |
-| Understand or contribute to the config | [Layout, plugins and keymaps](docs/configuration/config-reference.md) · [Integration ownership](docs/development/testing.md#integration-ownership) · [Run the checks](docs/development/testing.md#testing) · [Dependency audit](docs/development/testing.md#dependency-audit) · [Benchmarks](docs/development/testing.md#paired-editor-measurements) |
+| Make a first change | [Trace a shortcut and run its test](docs/development/contributing.md) · [Layout, plugins and keymaps](docs/configuration/config-reference.md) |
+| Maintain a plugin integration | [Integration ownership](docs/development/testing.md#integration-ownership) · [Dependency audit](docs/development/testing.md#dependency-audit) · [Benchmarks](docs/development/testing.md#paired-editor-measurements) |
 
 [Browse all guides](docs/README.md)
+
+## Upgrading an older checkout
+
+- **Bundled Scoper** — [Update the config](docs/workflows/install-update-uninstall.md#update-an-installed-git-checkout),
+  run `:Lazy restore` and restart. Lazy installs [scoper-lua](https://github.com/abhi-k9/scoper-lua).
+  Your saved scopes and build selection carry over in the same profile and project.
+- **[TODO search](docs/workflows/install-update-uninstall.md#upgrading-todo-search)** — Save any local plugin changes, run `:Lazy restore todo-comments.nvim`, then restart.

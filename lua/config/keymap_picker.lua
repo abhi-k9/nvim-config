@@ -1,3 +1,6 @@
+-- Combine live mappings with the searchable guide built by
+-- scripts/keymap-index.py. Only a live action in the original context
+-- can run. Entries from the guide or other buffers are for reference.
 local M = {}
 local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h")
 local mode_names = {

@@ -1,4 +1,5 @@
--- Small on-demand reader shared by config reports and existing Markdown guides.
+-- Shared read-only window for :WorkspaceInfo and the Markdown guides.
+-- Callers supply the lines and any actions to run after the window closes.
 local M = {}
 
 -- Right-aligned footers lose the close key first when Neovim clips them.
@@ -16,7 +17,8 @@ function M.open(lines, opts)
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   vim.bo[buf].bufhidden = "wipe"
-  -- References do not need FileType-driven LSP/parser/tool provisioning.
+  -- Set the filetype without starting language servers, parsers or
+  -- installers when the user opens a guide.
   vim.api.nvim_buf_call(buf, function()
     vim.api.nvim_cmd({
       cmd = "setlocal",

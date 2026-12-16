@@ -1,32 +1,15 @@
--- Explicit removal commands share the inventory's identity and ownership
--- checks. Revalidate candidates immediately before each destructive action.
+-- Register the explicit swap removal commands. config.swap inventories
+-- files and config.autocmds.swap handles collisions as files open. Both
+-- commands here default to Cancel and check ownership again after confirmation.
 local Util = require("config.util")
 local Swap = require("config.swap")
 
 return function()
   -- ---------------------------------------------------------------------------
-  -- :SwapDelete — remove a swap file without hunting down its on-disk path.
-  --
-  -- No argument → the swap(s) belonging to the CURRENT buffer. With an
-  -- argument → that explicit swap-file path, so a leftover can be cleared
-  -- without opening the file it belongs to. (The path is taken literally;
-  -- see the note on completion at the command definition below.)
-  --
-  -- Resolving the current buffer's swap is trickier than it looks:
-  -- vim.fn.swapname() returns "" for a buffer that was opened OVER an
-  -- existing swap (Edit-anyway / Open-read-only / Recover all leave
-  -- swapname empty), which is exactly the crash-leftover case this command
-  -- is for. So we don't trust swapname alone — we scan the 'directory'
-  -- swap dirs and match each swap's RECORDED file name (swapinfo().fname)
-  -- against the buffer's path. That's naming-scheme agnostic (handles the
-  -- dir// mangling and .swo/.swn collision generations) and cross-platform.
-  --
-  -- Deleting a swap is destructive, so we ALWAYS: (1) show the exact
-  -- path(s) and what we know about each, (2) require a confirm() that
-  -- defaults to Cancel, and (3) flatly refuse any swap a DIFFERENT live
-  -- Nvim is actively using — that instance needs it, and removing it
-  -- invites the very clobbering the guard exists to prevent. Deleting THIS
-  -- session's own swap, or a genuine crash leftover, is allowed.
+  -- With a path, :SwapDelete targets one named swap. Without a path, it
+  -- looks for leftovers belonging to the current file. After a crash,
+  -- swapname() can be empty. Read the original filename from each header
+  -- to find all generations, including .swo and .swn.
   -- ---------------------------------------------------------------------------
   vim.api.nvim_create_user_command("SwapDelete", function(cmd)
     local targets
@@ -47,10 +30,9 @@ return function()
         return
       end
       targets = Swap.swaps_for(path)
-      -- swapname() can still name one the scan missed (e.g. a swap dir not
-      -- in 'directory'), and the scan skips the unreadable swap the guard
-      -- opened this buffer over; fold them in.
-      -- ("%": like bufname(), swapname(0) means the alternate buffer.)
+      -- Include the active swap if its directory changed. Also include
+      -- the guard's unreadable swap only if it still matches this file
+      -- and the original metadata. Pass "%" for the current buffer.
       local hint = vim.b.swap_unreadable
       local unreadable = type(hint) == "table"
         and hint.file == path
@@ -62,17 +44,10 @@ return function()
       end
     end
 
-    -- Classify each existing swap. Foreign-live → refuse. This session's
-    -- OWN active swap is not a leftover, so no-arg mode leaves it in place
-    -- (it is cleaned on exit anyway, and it is the buffer's live crash
-    -- protection); an explicit path still deletes it if that is what the
-    -- user pointed at.
-    --
-    -- An explicit path is only taken if it IS a swap: a regular file (not
-    -- a link or folder) named *.sw? with a header swapinfo() can read. An
-    -- unreadable one needs the bang, so a mistyped path can't delete an
-    -- ordinary file. No-arg targets come from the scan, swapname() or the
-    -- guard, which already know them to be swaps.
+    -- Protect our own active swap unless the user names it explicitly.
+    -- A named unreadable swap or a swap from an unknown or remote host
+    -- requires both a path and !. Even then, refuse a swap in use by
+    -- another local process. Show any unsaved changes before asking.
     local explicit = cmd.args ~= ""
     local mypid, deletable, lines, own_skipped = vim.fn.getpid(), {}, {}, {}
     local stats = {}
@@ -160,16 +135,14 @@ return function()
 
     local removed = 0
     for _, swap in ipairs(deletable) do
-      -- Re-check right before deleting: the confirm() may have sat open
-      -- while the path was replaced.
+      -- Another editor may have changed this file during confirmation.
       local st, before = vim.uv.fs_lstat(swap), stats[swap]
       local ok, err = false, "changed since it was checked; not deleted"
       if Swap.same_swap_file(before, st) then
         local info = vim.fn.swapinfo(swap)
         local owner = Swap.live_owner(info)
-        -- vim.uv.fs_unlink reports failure by RETURNING nil, err (it does
-        -- not throw), so the return value is checked — a pcall would see
-        -- every failure as success.
+        -- Probing the owner takes time. Check the file once more before
+        -- removing it and inspect fs_unlink's return value for errors.
         if not Swap.same_swap_file(st, vim.uv.fs_lstat(swap)) then
           err = "changed while its header was checked; not deleted"
         elseif
@@ -202,19 +175,16 @@ return function()
   end, {
     nargs = "?",
     bang = true,
-    -- No complete="file": file completion makes Nvim expand '%' (and '#')
-    -- in the argument to the current file name BEFORE the callback runs,
-    -- which shreds swap paths — they are ALL '%' from the dir// mangling.
+    -- File completion would expand % and # before this callback runs.
+    -- Paths from a swap directory ending in // use literal % separators.
     desc = "Delete the swap file(s) for the current buffer (or a given swap path; ! for an unreadable one), with confirmation",
   })
 
   -- -------------------------------------------------------------------------
-  -- :SwapClean — review every swap in the 'directory' dirs and delete the
-  -- leftovers that can't hold lost work: no live owner and no unsaved
-  -- changes, or empty and over a minute old (the guard's rule). Kept and
-  -- listed: swaps of running Neovims, swaps WITH unsaved changes (recover
-  -- them first) and non-empty unreadable ones. "."-relative entries in
-  -- 'directory' are per edited file and can't be scanned here.
+  -- Offer only clean local leftovers and empty swaps over a minute old.
+  -- Keep unreadable data and swaps whose owner may still be running.
+  -- The inventory skips file-relative directories such as ./swap because
+  -- there is no single source file for this scan.
   -- -------------------------------------------------------------------------
   vim.api.nvim_create_user_command("SwapClean", function()
     local list, dirs = Swap.inventory()

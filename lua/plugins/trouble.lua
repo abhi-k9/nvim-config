@@ -1,8 +1,5 @@
--- lua/plugins/trouble.lua
---
--- trouble.nvim — a much better quickfix/diagnostics panel.
--- Lists LSP diagnostics, references, definitions, todo-comments, the
--- quickfix and loclist, etc. in a single navigable window.
+-- Trouble displays diagnostics, symbols, references and quickfix results.
+-- [q and ]q follow an open Trouble panel or use Neovim's quickfix list.
 
 return {
   "abhi-k9/trouble.nvim",
@@ -17,8 +14,8 @@ return {
     { "<leader>xq", "<cmd>Trouble qflist toggle<cr>",                                 desc = "Quickfix list" },
     -- stylua: ignore end
   },
-  -- Lazy's keys table loads the plugin before the callback runs. Install
-  -- these here so ordinary quickfix jumps never need to open a panel.
+  -- Register jumps in init. A Lazy key would load Trouble even for a
+  -- regular quickfix jump.
   init = function()
     local function map(lhs, command, action, desc)
       -- Replace only the stock Neovim jump. A local spec may already have
@@ -39,15 +36,13 @@ return {
     map("[q", "cprevious", "prev", "Previous trouble/quickfix item")
     map("]q", "cnext", "next", "Next trouble/quickfix item")
   end,
-  -- Gutter icons come from vim.diagnostic's sign config (lsp.lua). The
-  -- preview keeps trouble's default: the main editor window, with an
-  -- ephemeral buffer that stays out of :ls.
+  -- Diagnostic signs come from lua/plugins/lsp.lua.
   opts = {
-    -- References are a list workflow: keep even a single result visible.
+    -- Keep a single reference visible for inspection.
     modes = { lsp_references = { auto_jump = false } },
     auto_close = true, -- close the panel when its list becomes empty
     focus = true, -- jump cursor into the panel when it opens
-    -- Keep Trouble's native ? binding; these aliases open the same live help.
+    -- F1 and g? open the same help as Trouble's native ? key.
     keys = { ["<F1>"] = "help", ["g?"] = "help" },
   },
 }

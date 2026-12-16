@@ -1,9 +1,17 @@
 # Language tools and executable policies
 
-Put machine choices in the ignored `local.lua` at the config root. Return a
-table; the loader applies it before core behavior and Lazy activation. These
-settings do not edit the shipped plugin specs or pin updates automatically.
-Use normal Lazy spec overrides under `plugins` for other plugin options.
+Choose the tools this machine should install in [`local.lua`](customization.md).
+Use these three lists together.
+
+- `tools.servers` chooses language servers by their Neovim names.
+- `tools.packages` chooses other Mason packages, including formatters and
+  debug adapters.
+- `tools.parsers` chooses Tree-sitter parsers for syntax highlighting and
+  syntax-aware editing.
+
+**Each list replaces its defaults.** The example below narrows the installation
+to a few languages. Keep only the settings you want to change. Choosing a
+formatter in `tools.formatters` also requires its executable to be installed.
 
 ```lua
 return {
@@ -15,7 +23,7 @@ return {
     formatters = {
       lua = { "stylua" },
       python = { "ruff_format" },
-      c = {}, -- no Conform formatter for C; this does not stop core trimming
+      c = {}, -- Disable C formatters. The whitespace trim setting is separate.
     },
   },
   lsp = {
@@ -40,34 +48,37 @@ return {
 | `tools.development` | Whether LuaLS or StyLua is selected | Include optional `luacheck`/StyLua development checks in health reporting. |
 | `lsp.servers` | No overrides | Apply server configuration tables after shipped defaults and before the first automatic activation. A value of `false` suppresses installation from the server list and Mason automatic enable for that server. |
 
-An absent list retains defaults; an empty list replaces it. To extend a list,
-copy the desired shipped list and add entries, or use a native Lazy `opts`
-function. Native plugin options retain their plugin's merge rules; they are
-resolved before installer readiness filters run. Lazy handles appearance,
-schemas, filetypes, Lua globals, completion providers and lazydev's contextual
-libraries through these normal overrides. Lazydev continues loading libraries
-only when a Lua buffer refers to them.
+### Install, enable or remove a server
 
-The server installation list and server activation are distinct Mason options.
-Removing a server from `tools.servers` does not uninstall it or disable an
-already installed server. Use `lsp.servers.NAME = false` for that, or override
-`mason-lspconfig.nvim`'s `automatic_enable` with `false`, an allowlist, or an
-`exclude` list. This preserves Mason's established installed-server behavior.
+| Goal | What to change |
+| --- | --- |
+| Keep the shipped list | Omit the key. |
+| Extend the list | Copy the shipped entries and add your own, or extend them with a Lazy `opts` function. |
+| Stop requesting installation | Remove the server from `tools.servers`. Previously installed servers can still start. |
+| Stop automatic installation and activation | Set `lsp.servers.NAME = false`. The installed package stays on disk. |
+| Control activation separately | Override `mason-lspconfig.nvim`'s `automatic_enable` with `false`, an allowlist or an `exclude` list. |
+| Uninstall a package | Review the cleanup preview below or use Mason's own uninstall action. |
+
+Lazy merges plugin options before the installers check prerequisites.
+Use Lazy specs for completion providers, schemas and Lua libraries.
+Lazydev loads libraries only when a Lua buffer refers to them.
+
+### Conditions, version pins and offline installs
 
 Entries in `tools.packages` may use `condition = false` or a function returning
 a boolean. Server entries in `tools.servers` are name/version strings; disable
 their installation and automatic activation with `lsp.servers.NAME = false`.
-These are deliberate opt-outs: runtime installation, health reporting and seed
-checking honor them. A prerequisite failure is different: it skips automatic
-work quietly while the requested tool remains visible as unavailable. An
-unavailable requested tool still makes an offline seed incomplete. Conflicting
-enabled version requirements for the same Mason package raise a configuration
-error before either installer is configured, including requirements added with
-native Lazy `opts` functions and server/package aliases. Disabled conditions do
-not conflict with enabled pins. Pinned seeds must contain
-the requested installed version. Mason recognizes a package directory even
-when its contents are missing. The seed check and `:checkhealth config`
-inspect the install receipt and its recorded binary links and targets.
+An explicit opt-out applies to installation, health checks and offline seed
+validation. A missing prerequisite only skips automatic installation. The
+tool still appears as unavailable and the offline seed still needs it.
+
+If two enabled entries request different versions of the same package,
+setup reports an error before either installer runs. This check includes
+server aliases and requirements added by Lazy `opts` functions. Disabled
+entries do not count. Offline seeds must contain the requested version.
+An empty package directory can look installed to Mason, so both the seed
+check and `:checkhealth config` inspect the install receipt and verify the
+recorded binaries and links.
 For an incomplete package, reinstall with `:MasonInstall --force NAME`
 (include `@VERSION` for a pin), then repeat the check.
 
@@ -89,8 +100,9 @@ after version resolution identifies pending work. A current installation
 needs no Python probe, including for unpinned tools. See the
 [Python checks and upgrade behavior](#python-installation-checks).
 
-**Preview cleanup first.** After restoring the maintained installer and
-restarting Neovim, run `:MasonToolsClean --dry-run`. Review the names in
+### Preview cleanup before removing packages
+
+Run `:MasonToolsClean --dry-run` and review the names in
 `:messages`. Run `:MasonToolsClean` only if you want to uninstall all the
 listed packages. Declared servers stay protected even when disabled.
 `mason-lspconfig` still owns their installation. Manually installed packages
@@ -101,9 +113,8 @@ leaves every registered global package eligible for removal.
 
 The existing `globals = { treesitter_auto_install = false }` opt-out also
 removes parser build prerequisites and offline parser requirements, even if a
-nonempty parser list remains configured. This differs from missing compiler or
-download prerequisites: requested parsers remain seed requirements when their
-automatic provisioning is enabled but cannot run on this machine.
+nonempty parser list remains configured. If you keep automatic builds enabled but lack a compiler or download tools,
+the offline seed still requires the requested parsers.
 
 Selecting a language does not infer every formatter/debugger/parser package.
 Keep the three lists coherent. Ruff's server and Conform formatters share one
@@ -182,7 +193,7 @@ configured formatter selection and LSP fallback. The Conform mapping waits for
 formatting to finish or time out before returning to editing. Use `v` or `V`
 for a range where supported. A Ctrl-v block stays selected and unchanged.
 
-The LSP-only action discards a response if you edit the buffer while waiting.
+The LSP-only action ignores a late response if you edit the buffer while waiting.
 Saving, renaming, unloading or deleting the buffer, detaching its formatting server,
 starting another format, or reaching the five-second timeout cancels the
 outstanding request. Replies to cancelled requests cannot alter the buffer.
@@ -208,8 +219,7 @@ return {
 }
 ```
 
-Executable values are literal program names/paths, not shell command strings
-with flags. An explicit compiler wins over inherited `CC`, then normal compiler
+Enter a program name or path in `tools.executables`. Leave out shell flags. An explicit compiler wins over inherited `CC`, then normal compiler
 discovery applies. The selected compiler is exposed through `CC` to tree-sitter.
 Global project directory changes reconcile `CC` immediately: leaving a project
 compiler restores the inherited value, preserving intervening external edits.
@@ -257,21 +267,18 @@ The health report names a failed custom probe separately from the PATH check.
 
 ## Missing tools, inspection and verification
 
-Automatic installation remains enabled when prerequisites exist. Missing tools
-do not repeatedly trigger known failing automatic builds. Explicit `:MasonInstall`
-and `:TSInstall` remain available; they intentionally expose their own errors.
-The existing customizable monthly health reminder continues to use
-`:checkhealth config`; intentionally disabled packages are identified separately
-from missing prerequisites. Mason package installation details remain under
-`:Mason` / `:checkhealth mason`.
+| Question | Command |
+| --- | --- |
+| Did I disable this tool or is a prerequisite missing? | `:checkhealth config` |
+| Is the package installed? | `:Mason` or `:checkhealth mason` |
+| Which installation lists did Lazy resolve? | `:lua vim.print(require("config.tool_intent").resolved())` |
+| Which automatic actions were skipped? | `:lua vim.print(require("config.tooling").skipped())` |
+| How can I see an install error directly? | Run `:MasonInstall NAME` or `:TSInstall LANG` manually. |
 
-Inspect declared resolved lists with
-`:lua vim.print(require("config.tool_intent").resolved())` and recorded skips
-with `:lua vim.print(require("config.tooling").skipped())`. Declaration is read
-before prerequisite filtering, so strict offline preflight cannot mistake a
-minimal machine for a complete seed. `scripts/offline-seed-check.lua` shares
-identity, pin and condition handling with runtime/health rather than maintaining
-another server-name mapping policy.
+The offline check in [`scripts/offline-seed-check.lua`](../../scripts/offline-seed-check.lua)
+reads the requested lists before checking prerequisites. It shares package
+identities, versions and conditions with startup and the health report.
+This lets you prepare a seed on a machine that lacks a build tool.
 
 Targeted regressions cover pins, disabled conditions, unavailable requested
 packages, seed version mismatches, list replacement, empty parser opt-out,

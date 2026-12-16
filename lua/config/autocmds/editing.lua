@@ -1,7 +1,5 @@
--- lua/config/autocmds/editing.lua
---
--- Everyday editing: yank flash, last cursor position, split resize, trailing
--- whitespace, formatoptions, q-to-close panels, auto-mkdir, checktime.
+-- Everyday editing events. Read buffer-specific settings inside callbacks
+-- so the same editor can work with different filetypes and projects.
 
 local util = require("config.util")
 local augroup = util.augroup
@@ -75,30 +73,17 @@ vim.api.nvim_create_autocmd("VimResized", {
 })
 
 -- ---------------------------------------------------------------------------
--- Trim trailing whitespace on save. Keeps diffs clean.
---
--- Skipped for:
---   * binary / diff filetype      — whitespace can be load-bearing
---   * big_file buffers (>1 MB)   — a buffer-wide :s on a 50 MB log is a
---                                  multi-second save-time stall
---   * markdown (by default)      — trailing double-spaces are hard line
---                                  breaks; stripping them changes rendering
---   * EditorConfig files that set trim_trailing_whitespace (either way) —
---                                  the project decides; Neovim's built-in
---                                  editorconfig support trims when "true"
--- Set editing.trim_skip_filetypes to replace the configurable skip list;
--- the diff filetype stays protected. A window using :diffthis on ordinary
--- source code still follows the source filetype policy.
+-- Trim trailing whitespace only on full writes. EditorConfig takes
+-- precedence when the project specifies trim_trailing_whitespace.
+-- Markdown uses two trailing spaces for a line break, so the default
+-- skip list includes it. Binary files, patches and large files always
+-- skip this pass. A diff window still follows the file's own type.
 -- ---------------------------------------------------------------------------
 vim.api.nvim_create_autocmd("BufWritePre", {
   group = augroup("trim_whitespace"),
   pattern = "*",
   callback = function(args)
-    -- Read the EVENT buffer's options, not the ambient current buffer's.
-    -- They're the same buffer in the common `:w` case, but during `:wa`
-    -- Vim visits background buffers through the autocmd window; indexing
-    -- by args.buf keeps the guards correct regardless of context; nvim_buf_call
-    -- below explicitly runs the substitute in that same event buffer.
+    -- :wa can write a background buffer. Check and edit the event buffer.
     local buf = args.buf
     if vim.bo[buf].binary or vim.bo[buf].filetype == "diff" then return end
     if vim.b[buf].big_file then return end
@@ -135,9 +120,7 @@ vim.api.nvim_create_autocmd("BufWritePre", {
     end
     local ec = vim.b[buf].editorconfig
     if type(ec) == "table" and ec.trim_trailing_whitespace ~= nil then return end
-    -- Skip buffers the :s can't (or shouldn't) touch: read-only ones, and
-    -- special buffers (nofile/help/terminal/prompt/quickfix) — writing one of
-    -- those to a path would otherwise throw E21 from the substitute below.
+    -- Writing a panel to a path must never edit the panel itself.
     if not vim.bo[buf].modifiable or vim.bo[buf].readonly or vim.bo[buf].buftype ~= "" then
       return
     end
@@ -152,14 +135,8 @@ vim.api.nvim_create_autocmd("BufWritePre", {
 })
 
 -- ---------------------------------------------------------------------------
--- Don't auto-continue comments when opening new lines (o / O / <CR>
--- inside a comment).
---
--- This MUST be an autocmd rather than a one-shot `opt.formatoptions:
--- remove` in options.lua: 'formatoptions' is buffer-local and most
--- ftplugins set it again AFTER user options have run (`:verbose set
--- fo?` shows e.g. the runtime lua ftplugin winning). Re-applying on
--- every FileType is the only way the removal survives.
+-- Disable automatic comment continuation on o, O and Enter. Filetype
+-- plugins set formatoptions after startup, so apply this on FileType.
 -- ---------------------------------------------------------------------------
 vim.api.nvim_create_autocmd("FileType", {
   group = augroup("formatoptions"),

@@ -1,16 +1,11 @@
--- lua/plugins/colorscheme.lua
---
--- Colorscheme. `catppuccin` is loaded eagerly with priority = 1000 so
--- it's ready before any other plugin draws its UI. To change palette,
--- swap the `flavour` field below (or run `:colorscheme catppuccin-latte`
--- etc. ad-hoc). To replace the scheme entirely, add another plugin spec
--- and activate it in that spec. `ui.colorscheme` also accepts stock schemes.
+-- Select a built-in scheme or a Catppuccin variant with ui.colorscheme.
+-- Load Catppuccin before other UI plugins so they see the chosen palette.
 
 local selected = require("config.settings").get("ui.colorscheme", "catppuccin")
 local catppuccin = type(selected) == "string" and selected:match("^catppuccin") ~= nil
 if not catppuccin then
-  -- Built-in schemes need no plugin. Run before the UI specs draw anything;
-  -- a separate third-party theme spec can perform its own activation later.
+  -- Built-in schemes are available now. A third-party theme that loads
+  -- later can activate itself in its own plugin spec.
   local ok, err = pcall(vim.cmd.colorscheme, selected)
   if not ok then
     vim.notify("Could not load ui.colorscheme: " .. tostring(err), vim.log.levels.WARN)
@@ -18,10 +13,6 @@ if not catppuccin then
 end
 
 return {
-  -- -------------------------------------------------------------------------
-  -- Catppuccin — main colorscheme.
-  -- Four flavors: latte (light), frappe, macchiato, mocha (darkest).
-  -- -------------------------------------------------------------------------
   {
     "catppuccin/nvim",
     name = "catppuccin",

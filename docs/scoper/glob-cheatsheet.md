@@ -1,7 +1,9 @@
 # Glob cheatsheet
 
-Globs select **paths**. Regex searches **text** in Grug-Far's Search field
-(ripgrep engine). Use forward slashes in glob patterns, including on Windows.
+Globs select **paths**. For example, `src/**/*.cpp` limits a search to C++
+source files under `src`. To search inside those files, enter the text or
+regular expression in Grug-Far's **Search** field. Use forward slashes
+in glob patterns, including on Windows.
 
 ## Common patterns
 
@@ -16,9 +18,9 @@ Globs select **paths**. Regex searches **text** in Grug-Far's Search field
 | `**/part[0-9].cpp` | One digit after `part` |
 | `**/{build,vendor}/**` | Contents of directories named `build` or `vendor` |
 
-`*` matches within one path component; `**/` crosses zero or more directories.
-`?` matches one character; `[abc]` matches one listed character; `{a,b}` selects
-alternatives. A dot is literal: use `*.cpp`, not the regex `.*\.cpp$`.
+`*` matches within a single filename or directory name. `**/` crosses
+zero or more directories. Use `?` for one character, `[abc]` for one of
+the listed characters and `{a,b}` for alternatives. A dot is literal.
 
 ## Scoper
 
@@ -30,16 +32,18 @@ alternatives. A dot is literal: use `*.cpp`, not the regex `.*\.cpp$`.
 ```
 
 Use `:ScoperToggle` if status is OFF, then `:ScoperFind` or `:ScoperGrep`.
-`ScoperAdd` adds to existing includes; `ScoperClear` clears includes but keeps
-excludes. Ordinary directories such as `src/` include their descendants.
+To check why a particular file appears or disappears, run `:ScoperExplain`
+in its buffer. `:ScoperAdd` appends to existing includes. `:ScoperClear`
+clears includes and keeps exclusions. Ordinary directories such as `src/`
+include their descendants.
 
 - Empty includes mean everything, with exclusions still applied.
-- Exclusions always win; disabled Scoper ignores both lists.
-- Use `ScoperExclude pattern`, not `ScoperAdd !pattern`. Scoper does not use
-  leading `!` to negate an include.
-- `ScoperAdd` accepts multiple space-separated entries. Escape spaces in an
-  include: `:ScoperAdd my\ dir/**/*.cpp`. `ScoperExclude` takes its entire
-  argument as one pattern: `:ScoperExclude **/my dir/**`.
+- Exclusions always win. Disabling Scoper ignores both lists.
+- Use `:ScoperExclude pattern` to exclude a path. A leading `!` in
+  `:ScoperAdd` has no special meaning.
+- `:ScoperAdd` accepts multiple space-separated entries. Escape spaces inside
+  an include, as in `:ScoperAdd my\ dir/**/*.cpp`. `:ScoperExclude` takes its
+  entire argument as one pattern, as in `:ScoperExclude **/my dir/**`.
 - Prefer `**/*.cpp` for includes at every depth. A slashless **exclude**, such
   as `*.o` or `build`, matches path components at any depth.
 - Path suggestions stop once you type glob syntax, avoiding recursive

@@ -1,4 +1,6 @@
--- Loaded on demand. Use Diffview's public entry points and lifecycle hooks.
+-- lua/plugins/git.lua routes Git review mappings here. Each Diffview tab
+-- remembers its checkout and return window. Only one revision lookup can
+-- be pending across all tabs.
 local M = {}
 local api = vim.api
 local pending
@@ -7,8 +9,8 @@ local function origin(win)
   return { win = win, buf = api.nvim_win_get_buf(win) }
 end
 
--- Tab-local state dies with its view, including on :tabclose. Keep handles,
--- not tab numbers (tabs move) or a global "last window" (reviews can nest).
+-- Use window and tab handles because users can reorder tabs. Storing the
+-- origin on each review tab also lets nested reviews close in reverse order.
 function M.opened(view)
   pending = nil
   local tab = api.nvim_list_tabpages()[vim.fn.tabpagenr("#")]
@@ -62,8 +64,8 @@ local function warn(text)
   vim.notify(text, vim.log.levels.WARN, { title = "Git review" })
 end
 
--- Keep Diffview's complete Normal mappings. Match their callbacks, not a
--- coincidentally named user mapping or 'diff' (off in the one-pane layout).
+-- Track Diffview's whole-file choices by callback. A user mapping can
+-- reuse the same keys, and the one-pane layout disables the 'diff' option.
 local sides = { "<leader>cso", "<leader>cst", "<leader>csb" }
 local side_callbacks = {}
 function M.register_sides(mappings, overrides)
@@ -71,8 +73,8 @@ function M.register_sides(mappings, overrides)
     if map[1] == "n" and vim.list_contains(sides, map[2]) then
       local lhs = vim.keycode(map[2])
       side_callbacks[map[3]] = lhs
-      -- Diffview restores pre-existing local maps by their literal API lhs.
-      -- Spell the leader the same way and retain the chord in native help.
+      -- Diffview restores local mappings by their literal key sequence.
+      -- Expand <leader> for that lookup and keep the chord visible in help.
       local opts = vim.tbl_extend("force", map[4], { desc = map[4].desc .. " (" .. map[2] .. ")" })
       table.insert(overrides, { "n", map[2], false })
       table.insert(overrides, { "n", lhs, map[3], opts })
@@ -99,9 +101,9 @@ function M.side_prefix()
   return false
 end
 
--- which-key normally replays the full chord. A tab switch during getchar
--- could replay it in ordinary editing, swapping a parameter and inserting
--- a line. Dynamic choices belong to one popup and never install mappings.
+-- which-key normally replays the full chord. After a tab switch, replaying
+-- <leader>cso in ordinary editing could swap a parameter and insert a line.
+-- Give each popup callbacks tied to the original buffer and its current text.
 function M.side_choices()
   local choices = {}
   if not vim.t.git_review then return choices end
@@ -199,7 +201,7 @@ function M.worktrees(view, entries)
 end
 
 function M.enter_worktree()
-  -- worktree_overview_entered is a notification, too late to veto dispatch.
+  -- Check before opening. The entered hook cannot cancel the action.
   local paths = vim.t.git_review_rows
   if not paths or #paths ~= vim.fn.line("$") then
     return warn("Worktree list unavailable. Refresh with R before choosing a worktree.")
@@ -267,8 +269,8 @@ function M.history(pin_local, selection)
   local range
   local special = path:find("[%*%?%[]") or path:find("/:", 1, true)
   if special then
-    -- Only use Git magic when the file belongs to a Git checkout. Other
-    -- adapters have different path grammars. -L uses a filename directly.
+    -- The :(literal) prefix is specific to Git. For a selected range,
+    -- Diffview passes the filename directly to git log -L.
     local root = checkout(path)
     local dir = root and literal(root)
     local spec = root and git_path(root, path)
@@ -314,8 +316,8 @@ function M.staged()
   if root then open({ "--adapter=git", "--cached" }, root) end
 end
 
--- Resolve one revision as argv. Diffview only receives a verified object
--- ID, never user input that could become a flag, range or Ex expression.
+-- Ask Git to resolve the revision as a single argument. Pass only the
+-- verified commit ID to Diffview so input cannot become a flag or range.
 function M.compare(file_only)
   pending = nil
   local file = file_only and current_file() or nil
@@ -325,6 +327,8 @@ function M.compare(file_only)
   local path = file and git_path(root, file)
   if file and not path then return warn("Diffview cannot represent this file path literally") end
 
+  -- Both the prompt and Git finish asynchronously. Recheck the source
+  -- after each one so a late reply cannot open a review in another window.
   local request = origin(api.nvim_get_current_win())
   local cwd, name = vim.fn.getcwd(), api.nvim_buf_get_name(0)
   pending = request

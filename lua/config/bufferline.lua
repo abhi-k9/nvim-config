@@ -1,5 +1,6 @@
--- Keep Bufferline-specific inspection out of the shared safe-delete helpers.
--- Validate the public snapshot and pin query before selecting any close targets.
+-- Bufferline supplies the visible order and pin state. config.util handles
+-- the actual buffer deletion. Check every pin before closing anything so
+-- an unavailable or incomplete plugin response leaves all buffers intact.
 local M = {}
 
 function M.unpinned_buffers()
@@ -23,8 +24,8 @@ function M.unpinned_buffers()
         "invalid buffer entry"
       )
       local buf = element.id
-      -- Rendered state can lag a tab switch. Scope owns buflisted; never close
-      -- a hidden tab's buffer merely because it appeared in the last redraw.
+      -- Scope changes buflisted when switching tabs. Recheck the flag
+      -- because Bufferline's last redraw can still show the previous tab.
       if vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buflisted then
         local pinned = line.is_pinned(buf)
         assert(type(pinned) == "boolean", "unknown pin state")
@@ -88,8 +89,8 @@ function M.close_unpinned()
     vim.notify("Close unpinned cancelled: " .. err, vim.log.levels.WARN)
     return
   end
-  -- Batch the built-in policy to detach each affected window once. If
-  -- local.lua replaced or disabled it, let the fork dispatch that policy.
+  -- Batch the default close action to update each affected window once.
+  -- If local settings replace or disable it, let Bufferline apply that choice.
   local config = require("bufferline.config")
   local options = config.get().options
   if options.close_command == M.close_buffer then

@@ -8,9 +8,14 @@ file without searching parent directories or executing project-local Lua.
 
 ## Quick start
 
-Run `:ScoperConfigExport` to create an indented JSON file from current settings
-and scopes. Review it before committing it to your project. This file is optional;
-projects without it keep their existing behavior.
+1. Run `:ScoperShow` and check the project directory, scope and selected build.
+2. Run `:ScoperConfigExport` to write the current settings and scopes into
+   `.scoper.json`. The command stops if that file already exists.
+3. Review the exported paths before sharing the file. Replace any
+   machine-specific build directories with paths your team can use.
+
+This example gives a new project one C++ scope and a build database under
+`build/`. The scope omits generated code.
 
 ```json
 {
@@ -29,7 +34,7 @@ projects without it keep their existing behavior.
 }
 ```
 
-Paths resolve against the configured root; `/` works on Windows too. Scope
+Paths resolve against the configured root. Use `/` on Windows too. Scope
 patterns use [globs](glob-cheatsheet.md). Empty includes admit everything before
 applying exclusions. JSON requires double quotes and does not support comments.
 
@@ -37,9 +42,9 @@ applying exclusions. JSON requires double quotes and does not support comments.
 
 | Command | Effect |
 | --- | --- |
-| `:ScoperConfigExport` | Create `.scoper.json`; refuse to overwrite an existing file. |
+| `:ScoperConfigExport` | Create `.scoper.json` only if the file is absent. |
 | `:ScoperConfigExport!` | Explicitly replace an existing regular config file. |
-| `:ScoperConfigReload` | Read settings again; retain current scope definitions and selections. |
+| `:ScoperConfigReload` | Read settings again and retain current scope definitions and selections. |
 | `:ScoperConfigReload!` | Also apply configured scope definitions, active scope and enabled state. |
 | `:ScoperReload` | Resolve the root again and reload personal state. A root switch also loads the new project settings. |
 
@@ -54,23 +59,22 @@ Reloading a changed database selection in `selected` or `filtered` mode also
 restarts affected running clangd clients with the updated command. Updating the
 launch settings alone would only affect future clients.
 
-Configured scopes seed a root without saved state. Existing saved scopes win.
-Reload with `!` replaces matching named definitions but retains unmentioned local
-scopes; `active` and `enabled` change only if present in the file. Unsaved local
-changes block this explicit import. Save/recover them first. Import failures
-retain the in-memory state and report the persistence error.
+**Why didn't a changed scope appear?** The file supplies initial scopes
+for projects without saved state. Your saved scopes take priority.
+`:ScoperConfigReload!` replaces matching named definitions and keeps any
+local scopes omitted from the file. It changes `active` and `enabled` only
+when the file supplies them. Unsaved edits block this import. Follow the
+[recovery steps](scoper-core-notes.md#persistence-and-conflict-recovery)
+before trying again. A refused import leaves your running settings and
+local edits intact.
 
 A locally selected `:ScoperDatabase` still takes priority over the configured
 build path. Use `:ScoperDatabase!` to clear that selection. Export includes the
 current selection, made root-relative when inside the project.
 
-If `:ScoperConfigReload!` reports unsaved edits, preserve the local changes
-and resolve the storage problem before importing. A refused import leaves
-the running settings and local overlay intact.
-
 ## Precedence and supported settings
 
-Settings merge in this order, later values winning:
+Settings merge in the following order. Later values win.
 
 1. Scoper's built-in defaults.
 2. Optional `settings` in Scoper's [user config.json](https://github.com/abhi-k9/scoper-lua/blob/692d24e6bfc03ec92cab57ca43df8bd18e4361b5/docs/interface.md#state-migration).
@@ -79,8 +83,9 @@ Settings merge in this order, later values winning:
 5. Optional `overrides` in Scoper's user `config.json`.
 6. Trusted `project_config.overrides` supplied through the host.
 
-Dictionaries merge; arrays replace, including empty arrays. `default_excludes`
-seeds newly created scopes; a scope's explicit `exclude` list replaces it.
+Dictionaries merge. Arrays replace previous values, even when empty.
+`default_excludes` supplies the initial rules for new scopes. An explicit
+`exclude` list on a scope replaces those rules.
 Omitted scope includes default to empty. Without `active`, a new project's
 `default` scope wins if present, otherwise the first sorted name.
 

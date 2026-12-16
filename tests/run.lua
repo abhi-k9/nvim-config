@@ -1,6 +1,7 @@
--- -l exits with a nonzero status on Lua errors. An error in a -u init or
--- :PlenaryBustedDirectory Ex command can instead leave a headless editor open.
--- The caller selects the checkout via cwd, including isolated runner fixtures.
+-- From the checkout root, pass a spec path for one file or omit it for
+-- the full suite. Example in docs/development/contributing.md.
+-- Run this file with nvim -l so a Lua error returns a failing exit status.
+-- Each run gets its own config and state. Plugins stay in the test cache.
 local checkout = vim.fn.getcwd()
 local cache = vim.fn.stdpath("cache") .. "/config-tests"
 local run = vim.fn.tempname()
@@ -25,8 +26,8 @@ vim.opt.packpath = { vim.env.VIMRUNTIME }
 if vim.fn.filereadable(checkout .. "/lazy-lock.json") == 1 then
   local config = vim.fn.stdpath("config")
   vim.env.NVIM_TEST_CONFIG = config
-  -- Lazy can rewrite the lock during installation. Run the checkout's current
-  -- sources (including uncommitted edits) from a disposable config directory.
+  -- Test the files currently on disk, including local edits. Lazy can
+  -- rewrite its private lockfile during installation without touching ours.
   local function copy(relative)
     local destination = config .. "/" .. relative
     vim.fn.mkdir(vim.fs.dirname(destination), "p")

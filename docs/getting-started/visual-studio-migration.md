@@ -1,59 +1,57 @@
 # Visual Studio to Neovim: migration and feature reference
 
-This guide maps a Visual Studio desktop workflow to this configuration, with
-particular attention to C/C++. Start with the quick start, then look up features
-as you need them. It describes shipped defaults; `local.lua` overrides can change
-keys and behavior. The [Visual Studio shortcut cheatsheet](../cheatsheets/vs-to-nvim.html)
-is the compact side-by-side reference, and the [general quick start](quick-start.md)
-is a shorter introduction for any language.
+If you're moving a C or C++ project from Visual Studio, start by opening,
+editing and saving a file. Keep using your existing build command while you
+set up navigation and debugging. This guide assumes the shipped settings.
+Local overrides in `local.lua` can change the keys and behavior.
 
-Visual Studio shortcut references assume the General keyboard profile; language
-profiles, versions and personal bindings can differ. Microsoft's
-[shortcut reference](https://github.com/MicrosoftDocs/visualstudio-docs/blob/main/docs/ide/default-keyboard-shortcuts-in-visual-studio.md)
-helps identify the original command when your binding is different.
+[First session](#quick-start-your-first-working-session) ·
+[Project model](#the-project-model-you-are-moving-to) ·
+[Editing](#editing-completion-and-refactoring) ·
+[C++ setup](#c-project-setup) · [Build and test](#build-run-and-test) ·
+[Debugging](#debugging) · [Git and sessions](#git-sessions-and-recovery) ·
+[Troubleshooting](#when-a-familiar-feature-does-not-work)
 
-Jump to: [quick start](#quick-start-your-first-working-session),
-[project model](#the-project-model-you-are-moving-to),
-[editing/refactoring](#editing-completion-and-refactoring),
-[C++ setup](#c-project-setup), [build/run/test](#build-run-and-test),
-[debugging](#debugging), [Git/sessions](#git-sessions-and-recovery), or
-[troubleshooting](#when-a-familiar-feature-does-not-work).
+Keep the [Visual Studio shortcut cheatsheet](../cheatsheets/vs-to-nvim.html)
+open for side-by-side lookup. It assumes Visual Studio's General keyboard
+profile. If a binding differs, check Microsoft's
+[shortcut reference](https://github.com/MicrosoftDocs/visualstudio-docs/blob/main/docs/ide/default-keyboard-shortcuts-in-visual-studio.md).
+For a shorter introduction in any language, see the
+[general quick start](quick-start.md).
 
 ## Quick start: your first working session
 
-1. **Open your normal development shell in the project root.** On Windows, use
-   the Developer Command Prompt/PowerShell or company-provided environment you
-   normally build from. If setup opens a child shell, launch Neovim *inside that
-   configured shell*. Run `nvim` there. Opening a directory in the file tree does
-   not by itself establish the editor's project cwd.
-2. **Check readiness.** Run `:checkhealth config`; inspect `:Mason` if a selected
-   server or adapter is missing. Missing optional tools do not prevent basic
-   editing. Installation details are in the [setup reference](setup-reference.md#prerequisites).
-3. **Find a source file.** Press `Space`, `f`, `f`, type part of its name, then
-   Enter. `Space f g` searches file contents; `Space e` toggles the file tree.
-4. **Make and save an edit.** Press `i`, type, then Escape to return to Normal
-   mode. Ctrl+S saves a file; when used in Insert mode it also leaves Insert.
-   `:w` saves and `:q` closes a window/quits when it is the last one.
-5. **Navigate semantically.** With the language server attached, put the cursor
-   on a symbol and use `gd` for definition, `gr` for references, `K` for hover
-   when not peeking a closed fold, and Ctrl+O to return. For C++, first ensure
-   clangd has the correct compilation database; see [C++ setup](#c-project-setup).
-6. **Build with your existing command.** `Space t h` opens a horizontal shell.
-   Run the same build/test script you use outside the editor. This config does
-   not infer a startup project or build a solution when you press F5.
-7. **Debug a built executable.** Copy the [launch template](../templates/dap/launch.json.example)
-   to the project's `.vscode/launch.json`, keep the configuration you need, and
-   edit its executable, arguments and cwd. `Space d L` validates/previews it;
-   Return to a source file, place the cursor on an executable line and press
-   F9 to toggle its breakpoint. Press F5 there to choose a launch for that
-   filetype. See [debugging](#debugging).
-8. **Review and resume.** `Space g d` opens Git diff review. Save important edits,
-   then use `:confirm qall` to quit with unsaved-change prompts. Sessions can
-   restore layouts later, but they do not replace saving file contents.
+1. **Start in your development shell.** On Windows this might be Developer
+   PowerShell or the Developer Command Prompt. Run your usual setup script,
+   change to the project root and run `nvim .` in that same shell. Press
+   `Space w i` to check the working directories.
+2. **Check the setup.** Run `:checkhealth config`. Use `:Mason` to inspect
+   missing tools. You can edit files while setting up optional tools.
+   See [prerequisites](setup-reference.md#prerequisites).
+3. **Find a file.** Press Esc, then Space, `f`, `f`. Type part of the
+   filename and press Enter. `Space f g` searches file contents with ripgrep.
+   `Space e` toggles the file tree.
+4. **Edit and save.** Press `i` to type, then Esc to return to Normal mode.
+   Ctrl+S saves a file and leaves Insert mode. You can also use `:w` to
+   write and `:q` to close the window.
 
-You can stop after step 4 and use the editor productively. Navigation, building
-and debugging have their own tool prerequisites; they need not all be configured
-at once.
+Once you can edit, try the next steps as you need them.
+
+5. **Navigate code.** With a language server attached, use `gd` for a
+   definition, `gr` for references and Ctrl+O to go back. `K` opens hover
+   help or previews a closed fold. For C++, first check
+   [clangd's compilation database](#c-project-setup).
+6. **Build.** Press `Space t h` to open a horizontal shell. Run your usual
+   build or test command. Build the program before using F5.
+7. **Debug.** Check the launch file path in `:WorkspaceInfo`.
+   Use `:DapEditLaunch` to open it and adapt the
+   [launch template](../templates/dap/launch.json.example) for your executable,
+   arguments and working directory. Save it and press `Space d L` to preview.
+   Return to a source file, press F9 on an executable line to set a breakpoint
+   and F5 to choose a [launch](#debugging).
+8. **Review and quit.** `Space g d` opens a Git diff. Use `Space g D` to
+   return to your file. Save important edits, then use `:confirm qall` to
+   quit with prompts for unsaved changes. Sessions restore layouts.
 
 ## How to read the keys
 
@@ -66,17 +64,18 @@ at once.
 | `gD` | `g`, then uppercase `D` |
 | `:Command` | Type colon, the command, then Enter |
 
-Normal mode interprets keys as commands. Insert mode types text. Visual mode
-selects text (`v` for characters, `V` for lines); Escape returns to Normal mode.
-Most mappings in this guide are Normal-mode mappings unless stated otherwise.
-`Space` and a short wait opens which-key; `Space f k` searches mappings and
-`Space f c` searches commands. `:Tutor` teaches the editing model without requiring
-you to learn the entire plugin set first.
+**Normal mode** interprets keys as commands. **Insert mode** enters text.
+**Visual mode** selects text (`v` for characters, `V` for lines). Press Esc
+before trying a Normal-mode shortcut.
 
-For context-specific keys, press F1: pickers and supported panels show their
-native reference; other Normal-mode buffers show local mappings or Neovim help.
-Mason/grug-far also use `g?`; Neo-tree/Trouble use `g?` or `?`. See
-[in-feature discovery](quick-start.md#discover-actions-inside-a-feature).
+- Press Space and pause for suggestions. Use `Space f k` to search mappings
+  and `Space f c` to search commands.
+- Press F1 inside a picker or panel for context help. Other Normal-mode
+  buffers show local mappings or Neovim help. Mason and Grug-far also
+  accept `g?`. Neo-tree and Trouble accept `g?` or `?`. See the
+  [context help guide](quick-start.md#discover-actions-inside-a-feature).
+- To practice editing, launch a separate `nvim --clean` and run `:Tutor`.
+  This config disables the bundled Tutor plugin during normal startup.
 
 Use the portable leader mapping when a function-key chord does not arrive at
 Neovim. Modified keys depend on terminal/multiplexer encoding. See the
@@ -84,8 +83,9 @@ Neovim. Modified keys depend on terminal/multiplexer encoding. See the
 
 ## The project model you are moving to
 
-Visual Studio coordinates solution membership, build configurations, IntelliSense
-and the startup project. Here, those decisions belong to separate components:
+In Neovim, project membership, build settings, code navigation and debugging
+can each use a different directory. Start with `:WorkspaceInfo` to see which
+paths apply to the current window.
 
 | Visual Studio concept | Here | What it controls |
 | --- | --- | --- |
@@ -383,10 +383,10 @@ debugpy for Python, and a Bash adapter. CodeLLDB bundles LLDB; cppdbg needs its
 appropriate external debugger. A binary with usable debug information and the
 adapter's platform support are still required.
 
-Create `.vscode/launch.json` under the resolved debug root. This is nvim-dap's
-VS Code-style configuration input; Visual Studio project debugging properties
-are not imported automatically. Here is a native example; `out/debug/app` is an
-example output path, not a path the config creates:
+Use `:DapEditLaunch` to open the launch file. The default location is
+`.vscode/launch.json` under the debug root. Copy your executable path,
+arguments and working directory from Visual Studio into a VS Code-style
+configuration. Replace `out/debug/app` below with your build output.
 
 ```json
 {

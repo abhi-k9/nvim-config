@@ -1,37 +1,14 @@
--- lua/plugins/explorer.lua
+-- Neo-tree provides three views here. <leader>e toggles the tree, <leader>E
+-- reveals the current file, <leader>be switches between files and buffers,
+-- and <leader>ge shows Git status. Press F1 in the tree for its current keys.
 --
--- neo-tree.nvim — file explorer in a side panel (or float).
--- Press <leader>e to toggle. Inside the tree:
---   a   = add file (end with `/` to make a dir)     d = delete   r = rename
---   y/x/p = COPY/cut/paste FILES via neo-tree's OWN clipboard (y, then
---           navigate to a dir, then p duplicates the file). This is NOT
---           the system clipboard or a register — you can't paste it into
---           a buffer; <C-r> clears it. To copy a path as TEXT, use Y.
---   Y / <C-S-c> = copy the node's absolute path to the "+" register
---           (custom; mapped below). <C-S-c> is usually swallowed by the
---           terminal's own copy shortcut, so Y is the dependable one.
---   / = fuzzy-filter visible items     D = fuzzy-find directories
---   H = toggle hidden files            <CR>/l = open       h = close node
---   s/S = open in vsplit/split         P = toggle floating preview
---   <C-s> = quick-jump (labels each node; type a label to jump+open/toggle)
---   <Tab> = multi-select toggle        <C-;> = clear selection
---   ? / g? / <F1> = full keymap help
--- (<C-s> quick-jump and <Tab>/<C-;> select are neo-tree defaults that only
--- exist on branch="main", set below. Many terminals don't transmit <C-;>.)
---
--- We also map <leader>E to "reveal current file in tree", which is the
--- single most-used shortcut once you have many buffers open.
-
--- Copy the absolute path of the node under the cursor to the system
--- clipboard ("+") as plain TEXT. This is deliberately different from
--- neo-tree's `y` (copy_to_clipboard), which stages a FILE-copy in
--- neo-tree's OWN in-memory clipboard for a later `p` and never touches
--- the OS clipboard or any register. Bound to <C-S-c> and Y in
--- window.mappings below. Neo-tree stores the filesystem path separately
--- from its source-specific node ID.
+-- config.search supplies the initial visibility rules. config.scoper_explorer
+-- adds optional markers and filtering just before Neo-tree setup.
 local visibility = require("config.search").visibility("explorer", "find")
 local icons = require("config.settings").get("ui.icons", true)
 
+-- Node IDs depend on the active source. Only copy a real path supplied
+-- by that source, even when the displayed label looks like a filename.
 local function copy_node_path(state)
   local node = state.tree:get_node()
   if not node then return end
@@ -44,12 +21,9 @@ local function copy_node_path(state)
   vim.notify("Copied path: " .. path, vim.log.levels.INFO)
 end
 
--- Buffers view `d` / `bd`. neo-tree's stock buffer_delete calls
--- nvim_buf_delete directly: that closes every window showing the buffer
--- (:h :bdelete) and, on a modified buffer, throws E89 out of the mapping.
--- Route it through the same helper as <leader>bd, bufferline and both
--- fuzzy-finder pickers: layout kept, dirty buffers skipped with a
--- message, terminals forced.
+-- In the buffers view, use the same close policy as <leader>bd. Switching
+-- other windows to a replacement buffer first preserves their splits.
+-- The helper skips unsaved files and stops jobs when closing terminals.
 local function buffer_delete_keep_windows(state)
   local node = state.tree:get_node()
   local bufnr = node and node.extra and node.extra.bufnr
@@ -59,8 +33,8 @@ local function buffer_delete_keep_windows(state)
   require("neo-tree.sources.manager").refresh("buffers")
 end
 
--- Derive the next view from Neo-tree's visible state, never a second toggle
--- flag. Returning to filesystem leaves its remembered root untouched.
+-- Read the visible tree on each toggle so a manual source change also
+-- affects <leader>be. Keep the previous filesystem root when switching back.
 local function toggle_buffers_view()
   local available, command = pcall(require, "neo-tree.command")
   if not available then
@@ -84,8 +58,8 @@ local function toggle_buffers_view()
       reveal = false,
       position = state and state.current_position or nil,
     }
-    -- Focusing first also prevents position=current from replacing the editor;
-    -- Neo-tree can reuse an existing source window without focusing it itself.
+    -- Focus the tree before switching sources. With position=current the
+    -- command could otherwise replace the file in the active split.
     if state and state.winid ~= vim.api.nvim_get_current_win() then
       local win = state.winid
       local buf = vim.api.nvim_win_get_buf(win)
@@ -105,13 +79,8 @@ end
 
 return {
   "nvim-neo-tree/neo-tree.nvim",
-  -- `main`, NOT `v3.x`: the quick_jump / select / clear_selection commands
-  -- behind the default <C-s> / <Tab> / <C-;> keys only exist on neo-tree's
-  -- main branch (v3.x predates them). main is the active DEVELOPMENT
-  -- branch — less frozen than v3.x — so if a regression appears, pin back
-  -- to `branch = "v3.x"` and lose those three keys. After changing this
-  -- line, run :Lazy sync to re-checkout the branch (a plain restart won't
-  -- switch it).
+  -- The main branch provides quick jump (Ctrl-s), multi-select (Tab)
+  -- and clear selection (Ctrl-;). Some terminals intercept the last key.
   branch = "main",
   cmd = "Neotree",
   dependencies = {
@@ -135,7 +104,7 @@ return {
     local function open_directory(ev, f)
       local name = vim.api.nvim_buf_get_name(ev.buf)
       local win, tab = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_tabpage()
-      vim.schedule(function() -- ← defer until the event loop is idle
+      vim.schedule(function()
         -- A startup command or another callback may already have opened
         -- a file, closed this window or moved focus to another split.
         if
@@ -174,9 +143,8 @@ return {
           group = group,
           once = true,
           callback = function()
-            -- Session files use :doautoall SessionLoadPost: the current buffer
-            -- here can be a temporary hidden-buffer context. Capture the final
-            -- restored window/buffer only after that iteration has finished.
+            -- Session files use :doautoall SessionLoadPost. Wait until it
+            -- finishes visiting hidden buffers to identify the restored window.
             local tab = vim.api.nvim_get_current_tabpage()
             vim.schedule(function()
               if vim.api.nvim_get_current_tabpage() ~= tab then return end
@@ -231,10 +199,9 @@ return {
       group = group,
       desc = "Open neo-tree when nvim is launched on a directory",
       callback = function(ev)
-        -- Startup can enter a temporary buffer before the directory argument.
-        -- Do not consume the hook on that event; VimEnter checks the final
-        -- buffer as well, then retires the hook. Reloads inspect one entry
-        -- without consulting stale startup argv.
+        -- BufEnter can fire for a temporary buffer first. Leave the hook
+        -- active until VimEnter checks the final buffer. After a config
+        -- reload we get only BufEnter and can retire the hook immediately.
         local f = vim.api.nvim_buf_get_name(ev.buf)
         if f ~= "" and vim.fn.isdirectory(f) == 1 then
           open_directory(ev, f)
@@ -252,16 +219,13 @@ return {
     require("neo-tree").setup(opts)
   end,
   opts = {
-    -- Keep the last tree open until the user quits it. Neo-tree's optional
-    -- WinClosed handler schedules a rescue split for unsaved edits. A float
-    -- closing before that callback runs can schedule a second split against
-    -- the new layout, reopening the same modified buffer twice.
+    -- With auto-close enabled, two WinClosed events can each schedule a
+    -- split for the same unsaved file. Leave closing the last tree to the user.
     close_if_last_window = false,
     enable_diagnostics = true, -- show LSP errors/warnings on file rows
     enable_git_status = true,
     popup_border_style = "rounded",
-    -- Visual tweaks. Symbols are Nerd Font glyphs — they render as boxes if
-    -- you don't have a Nerd Font set in your terminal.
+    -- Set ui.icons to false for terminals without a Nerd Font.
     default_component_configs = {
       icon = icons and {} or {
         provider = false,
@@ -278,9 +242,7 @@ return {
         or { symbols = { error = "E", warn = "W", info = "I", hint = "H" } },
       git_status = {
         symbols = icons and {
-          -- gitsigns already shows +/-/~ in the buffer's sign column, so
-          -- we leave neo-tree's `added` blank to avoid duplication. The
-          -- other symbols keep neo-tree's defaults.
+          -- Gitsigns already marks additions alongside the file contents.
           added = "",
         } or {
           added = "",
@@ -296,22 +258,18 @@ return {
       },
     },
     window = {
-      width = 32, -- columns; 32 is a comfortable default
+      width = 32, -- columns
       mappings = {
-        -- A handful of muscle-memory overrides for h/j/k/l navigation.
-        -- neo-tree's defaults work fine if you remove these.
+        -- Allow the leader key and use h/l to collapse or open nodes.
         ["<space>"] = "none", -- free <space> so leader still works in the tree
         ["l"] = "open",
         ["h"] = "close_node",
         ["<F1>"] = "show_help",
         ["g?"] = "show_help",
 
-        -- ---- copy path-as-text (custom; branch-independent) ----
-        -- <C-S-c> follows the Windows "copy path" convention; Y is a
-        -- reliable fallback. TERMINAL CAVEAT: most terminals (Windows
-        -- Terminal included) grab Ctrl+Shift+C as their OWN copy shortcut
-        -- and never pass it to Neovim, so <C-S-c> usually only fires in GUI
-        -- builds (neovide). Y works everywhere.
+        -- Y copies the absolute path as text to the system clipboard. Use
+        -- it when the terminal intercepts Ctrl-Shift-C. Lowercase y stages
+        -- a file for Neo-tree's own paste command.
         -- stylua: ignore start
         ["<C-S-c>"] = { copy_node_path, desc = "Copy absolute path to clipboard" },
         ["Y"]       = { copy_node_path, desc = "Copy absolute path to clipboard" },
@@ -329,12 +287,8 @@ return {
       },
     },
     filesystem = {
-      -- Show dotfiles and gitignored files by default; press `H` inside
-      -- the tree to toggle hidden-file visibility on/off. Filtering a
-      -- few noisy names (.DS_Store, thumbs.db, node_modules by default)
-      -- keeps the tree readable in JS projects without affecting fuzzy
-      -- finding (each backend has its own visibility policy). These are
-      -- hide_by_name filters, not permanent never_show exclusions.
+      -- H toggles all these filters, including names from exclude_dirs.
+      -- The picker and explorer can each have their own visibility settings.
       filtered_items = {
         hide_dotfiles = not visibility.hidden,
         hide_gitignored = visibility.respect_gitignore,
@@ -342,9 +296,7 @@ return {
       },
       -- Keep the tree's cursor on the file you're currently editing.
       follow_current_file = { enabled = true },
-      -- Use libuv's filesystem watcher so external file changes
-      -- (e.g. `git checkout` from a terminal) refresh the tree in real
-      -- time, without a manual `r`.
+      -- Refresh after external changes such as a branch switch.
       use_libuv_file_watcher = true,
     },
   },

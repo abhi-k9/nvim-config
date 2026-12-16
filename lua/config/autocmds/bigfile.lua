@@ -1,29 +1,8 @@
--- lua/config/autocmds/bigfile.lua
---
--- Big-file mode: files over the threshold skip treesitter, folding, and
--- other per-buffer work.
-
+-- Mark large buffers before the read so Tree-sitter, folding and the LSP
+-- can skip expensive work. Read g:big_file_size in bytes on every open
+-- and reread. The default is 1 MiB.
 local augroup = require("config.util").augroup
 
--- ---------------------------------------------------------------------------
--- Disable certain features for huge files to keep things snappy.
---
--- Threshold: vim.g.big_file_size in bytes (default 1 MB), read at each
--- file open, so it can be changed at runtime (`:let g:big_file_size =
--- 5000000`) or set in your own config before this loads.
---
--- BufReadPre fires BEFORE the buffer is read, so no syntax/treesitter is
--- attached yet — we can't "clear" syntax here, we have to prevent it from
--- attaching. We do that by setting a buffer-local marker (`b:big_file`)
--- that the rest of the config reads (treesitter.lua skips the buffer,
--- LSP skips attachment, folding.lua turns ufo off), and by
--- applying the per-buffer cheapeners on BufReadPost.
---
--- Load-order rule: these handlers are registered before lazy.nvim sources
--- filetype.lua, so on BufReadPost they run BEFORE filetype detection.
--- Anything that detection (FileType, the `syntaxset` handler) would undo
--- has to be disabled again after filetype handlers run.
--- ---------------------------------------------------------------------------
 vim.api.nvim_create_autocmd("BufReadPre", {
   group = augroup("big_file_mark"),
   callback = function(args)
@@ -39,20 +18,15 @@ vim.api.nvim_create_autocmd("BufReadPre", {
       -- Cache the size so the BufReadPost handler doesn't fs_stat again
       -- just to format the notification.
       vim.b[args.buf].big_file_bytes = stats.size
-      -- Swap opt-out must happen HERE, not in the BufReadPost handler:
-      -- Vim creates the swap file and copies the entire file into it
-      -- when the buffer loads, so by BufReadPost a big file has
-      -- already paid a full extra write. Pre-read is the only moment
-      -- the opt-out actually prevents the work. The previous value is kept
-      -- so a re-read below the limit can restore it.
+      -- Disable swap before Neovim copies file contents into it. Keep the
+      -- original setting across repeated reads of the same large buffer.
       if vim.b[args.buf].big_file_swapfile == nil then
         vim.b[args.buf].big_file_swapfile = vim.bo[args.buf].swapfile
       end
       vim.bo[args.buf].swapfile = false
     elseif vim.b[args.buf].big_file then
-      -- Re-read (:e!) after the file shrank under the limit: swap
-      -- protection comes back (unless it was off before big-file mode).
-      -- The other cheapeners stay until the buffer is reopened.
+      -- A reread can bring the file back under the limit. Restore swap
+      -- and the indent guide without overwriting a later user preference.
       if vim.b[args.buf].big_file_swapfile then vim.bo[args.buf].swapfile = true end
       if vim.b[args.buf].indent_guide == false then
         vim.b[args.buf].indent_guide = vim.b[args.buf].big_file_saved_indent
@@ -69,10 +43,7 @@ vim.api.nvim_create_autocmd("BufReadPost", {
   group = augroup("big_file_apply"),
   callback = function(args)
     if not vim.b[args.buf].big_file then return end
-    -- Per-buffer cheapeners. These actually apply on this buffer only and
-    -- won't ripple to other buffers like `syntax clear` did. (The swap
-    -- opt-out lives in the BufReadPre handler above — it's only
-    -- effective before the file is read.)
+    -- Keep these changes local to the window displaying the large file.
     vim.opt_local.foldmethod = "manual"
     vim.opt_local.spell = false
     vim.notify(

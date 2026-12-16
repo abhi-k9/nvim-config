@@ -1,7 +1,7 @@
--- lua/plugins/ui.lua
---
--- Scope and Bufferline load before session restore. Lualine handles LSP
--- progress on VeryLazy. File splits use the native winbar in autocmds/editing.lua.
+-- Scope tracks which buffers belong to each tab. Bufferline displays
+-- listed buffers along the top. Both load before session restoration.
+-- Lualine draws the status line. The per-window path at the top of each
+-- split comes from config.autocmds.editing.
 
 local icons = require("config.icons")
 local settings = require("config.settings")
@@ -12,8 +12,7 @@ local function bufferline_highlights()
   return ok and theme.get_theme()() or {}
 end
 
--- fg of a highlight group as a lualine colour, so it follows the
--- colorscheme.
+-- Use the active highlight group's foreground in Lualine.
 local function hl_fg(name)
   local fg = vim.api.nvim_get_hl(0, { name = name, link = false }).fg
   return fg and { fg = ("#%06x"):format(fg) } or nil
@@ -31,25 +30,22 @@ end
 
 return {
   -- -------------------------------------------------------------------------
-  -- nvim-web-devicons — file-type icons. Used by lualine, bufferline,
-  -- telescope, trouble, etc. Loaded as a dependency of those plugins, but
-  -- declared here so we can configure it once.
+  -- Configure the shared file icons once for all dependent plugins.
   -- -------------------------------------------------------------------------
   {
     "nvim-tree/nvim-web-devicons",
     lazy = true,
     opts = {
-      -- Use the colored Nerd Font glyphs (requires a Nerd Font in your
-      -- terminal — install one from https://www.nerdfonts.com).
+      -- The terminal needs a Nerd Font to display these icons.
       color_icons = true,
       default = true,
     },
   },
 
   -- -------------------------------------------------------------------------
-  -- Load before auto-session so restored tabs have owners. The session
-  -- hooks call Scope's public API with the host's file and draft policies.
-  -- Bufferline and the listed-buffer pickers follow Neovim's buflisted flag.
+  -- Load Scope before AutoSession restores tabs. The session hooks
+  -- restore buffer membership through Scope's public API. Bufferline
+  -- and the buffer pickers read the resulting buflisted flags.
   {
     "abhi-k9/scope.nvim",
     cond = function()
@@ -58,7 +54,7 @@ return {
     lazy = false,
     config = function()
       require("scope").setup({})
-      -- Register only when Scope loads. Global-buffer mode has no owners.
+      -- The tab overview exists only when Scope manages buffer membership.
       vim.keymap.set("n", "<leader>bo", "<cmd>ScopeList!<cr>", { desc = "Tab and buffer overview" })
     end,
   },
@@ -83,11 +79,8 @@ return {
       return {
         options = {
           icons_enabled = icons.enabled,
-          -- "auto" derives the theme from the active colorscheme's
-          -- highlight groups. This means changing flavours in
-          -- colorscheme.lua (mocha → latte → frappe → …) or swapping to
-          -- a different scheme entirely Just Works, where a hardcoded
-          -- "catppuccin-mocha" would silently stay on the wrong palette.
+          -- Derive colors from the active theme so changing palettes
+          -- also updates the status line.
           theme = "auto",
           globalstatus = true, -- single bar across all splits (laststatus=3)
           -- stylua: ignore start
@@ -106,8 +99,8 @@ return {
               "diff",
               cond = full,
               symbols = icons.git,
-              -- gitsigns already counts the hunks; without a source lualine
-              -- runs its own `git diff` job on every BufEnter and write.
+              -- Reuse Gitsigns counts to avoid another Git process on
+              -- every buffer entry and write.
               source = function()
                 local g = vim.b.gitsigns_status_dict
                 if g then return { added = g.added, modified = g.changed, removed = g.removed } end
@@ -148,7 +141,7 @@ return {
                 end)
               end,
             },
-            -- macro recorder indicator — invaluable if you use macros.
+            -- Show the active recording register.
             {
               function()
                 return icons.misc.recording .. " " .. vim.fn.reg_recording()
@@ -190,30 +183,23 @@ return {
   },
 
   -- -------------------------------------------------------------------------
-  -- bufferline — tabs at the top, one per open buffer.
+  -- Bufferline shows listed buffers in the tabline.
   -- -------------------------------------------------------------------------
   {
     "abhi-k9/bufferline.nvim",
     commit = "16982e7fc06dbc7dc35550e88122ddf2e8420319",
-    -- At startup, not VeryLazy: setup() registers the SessionLoadPost
-    -- handlers that restore pins and buffer order. Auto-session restores the
-    -- session in VimEnter, before VeryLazy.
+    -- Register the SessionLoadPost handlers for pins and buffer order
+    -- before AutoSession restores a session during VimEnter.
     lazy = false,
     dependencies = { "nvim-tree/nvim-web-devicons" },
     keys = {
-      -- Cycle buffers in the BUFFERLINE'S VISUAL ORDER (pinned first,
-      -- custom sort) rather than buffer-number order, which also scrolls
-      -- hidden tabs into view: bufferline always keeps the current buffer
-      -- visible. Click a hidden count or use <leader>bs for the full list.
-      -- <S-l> / <S-h> ARE `L` / `H`, so they replace Vim's
-      -- "cursor to the bottom / top line of the window" motions.
+      -- L and H follow Bufferline's display order, including pinned
+      -- buffers. They replace the built-in bottom and top screen motions.
       -- stylua: ignore start
       { "<S-l>",      "<cmd>BufferLineCycleNext<cr>",            desc = "Next buffer (scrolls bufferline)" },
       { "<S-h>",      "<cmd>BufferLineCyclePrev<cr>",            desc = "Previous buffer (scrolls bufferline)" },
       -- stylua: ignore end
-      -- The right-click tab menu for the CURRENT buffer (pin, copy path,
-      -- open in split, close, close others); j/k + <CR> or 1-8 to pick,
-      -- q/<Esc> to dismiss.
+      -- Open the same menu as a right-click, targeting the current buffer.
       {
         "<leader>bm",
         function()
@@ -232,22 +218,20 @@ return {
         end,
         desc = "Close unpinned buffers",
       },
-      -- Quick-pick by letter — much faster than cycling with Shift-l.
+      -- Select by name, including buffers outside the visible strip.
       -- stylua: ignore start
       { "<leader>bs", "<cmd>BufferLineSelect<cr>",               desc = "Select buffer by name (including off-screen)" },
       { "<leader>bj", "<cmd>BufferLinePick<cr>",                 desc = "Pick buffer" },
       { "<leader>bJ", "<cmd>BufferLinePickClose<cr>",            desc = "Pick buffer (close)" },
       -- stylua: ignore end
-      -- Re-order tabs. (Move CURRENT buffer's position in the bufferline.)
-      -- These replace Neovim's default [B / ]B (:bfirst / :blast); [b / ]b
-      -- (:bprevious / :bnext) stay.
+      -- Move the current buffer along the strip. These keys replace
+      -- :bfirst and :blast shortcuts. Use [b and ]b to cycle by number.
       -- stylua: ignore start
       { "[B",         "<cmd>BufferLineMovePrev<cr>",             desc = "Move buffer left" },
       { "]B",         "<cmd>BufferLineMoveNext<cr>",             desc = "Move buffer right" },
       -- stylua: ignore end
-      -- Numeric jumps follow the strip order after grouping and sorting.
-      -- <leader>0 jumps to the LAST buffer regardless of position
-      -- (BufferLineGoToBuffer -1 is the documented "last" sentinel).
+      -- Numeric jumps use the sorted strip order. Bufferline accepts
+      -- -1 for the last buffer, mapped here to <leader>0.
       -- stylua: ignore start
       { "<leader>1",  "<cmd>BufferLineGoToBuffer 1<cr>",         desc = "Buffer 1" },
       { "<leader>2",  "<cmd>BufferLineGoToBuffer 2<cr>",         desc = "Buffer 2" },
@@ -308,8 +292,7 @@ return {
             -- stylua: ignore end
           },
         },
-        -- catppuccin's bufferline theme (catppuccin has no bufferline
-        -- integration switch); a function, so it follows flavour changes.
+        -- Read the Catppuccin palette again when the theme changes.
         highlights = bufferline_highlights,
       }
     end,

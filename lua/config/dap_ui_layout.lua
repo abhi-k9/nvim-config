@@ -1,10 +1,11 @@
--- DAP UI can redistribute fixed column widths while opening/closing nested
--- layouts. Protect live widths per operation, without a stale session snapshot.
+-- Session saves temporarily hide debugger panels. snapshot() and reopen()
+-- remember which tabs and panels to restore. attach() wraps UI operations
+-- to protect fixed-width columns when Neovim resizes neighboring splits.
 local M = {}
 local owners = setmetatable({}, { __mode = "k" })
 
--- DAP UI exposes open/close but no public visibility query. Keep reads of
--- the pinned layout representation here. A save must never load the debugger.
+-- Keep version-specific dap-ui layout reads here. Use package.loaded so
+-- saving an ordinary editing session never loads the debugger.
 local function layouts()
   local windows = package.loaded["dapui.windows"]
   if type(windows) == "table" and type(windows.layouts) == "table" then return windows.layouts end
@@ -16,7 +17,7 @@ end
 
 local function panel_windows()
   local result = {}
-  -- Use window identity: custom elements need not have a dapui filetype.
+  -- Custom panels can use any filetype. Identify them by window ID.
   for _, layout in ipairs(layouts() or {}) do
     for _, win in pairs(opened(layout)) do
       result[win] = true

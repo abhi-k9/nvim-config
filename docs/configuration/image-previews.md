@@ -2,46 +2,51 @@
 
 ## Quick start
 
-`:ImageOpen path/to/image.png` opens a local raster image. Tab completes file
-names, including Vim's escaping for spaces and `%` / `#`; do not use shell quoting.
-Relative paths use the invoking window's cwd, including `:lcd` / `:tcd`.
-Use `~/` for your home directory. On Unix a backslash in a filename is literal.
-`:ImageOpen` without a path uses the current buffer's file name. It does not
-infer a Markdown link or use Scoper's root/filter.
+Start with `:ImageOpen path/to/image.png`. **The system viewer opens by
+default.** To preview inside Neovim, [install ImageMagick](#platforms-and-dependencies),
+use a terminal that supports Kitty graphics and enable previews below.
 
-Terminal rendering is **off by default**. The command requests the system image
-viewer instead. To enable terminal previews, merge this into the ignored root
-`local.lua`, then restart Neovim:
+| Command | What opens |
+| --- | --- |
+| `:ImageOpen` | The image named by the current buffer. In Markdown, supply the image path explicitly. |
+| `:ImageOpen path/to/image.png` | The local file at that path. Press Tab for filename completion, including escaping spaces, `%` and `#`. |
+| `:ImageOpen! path/to/image.png` | The file in the system viewer, even with terminal previews enabled. Omit the path to use the current file. |
+
+Relative paths start from the invoking window's working directory. Check
+`:pwd` after `:lcd` or `:tcd`. Scoper's root and filters have no effect here.
+Use `~/` for your home directory and Vim filename escaping for special
+characters. On Unix, a backslash in a filename is literal.
+
+Merge the `images` table into [local.lua](customization.md) next to
+`init.lua` and restart Neovim.
 
 ```lua
 return {
   images = {
     enabled = true,
-    fallback = "external", -- or "notify": report a missing capability without opening an app
-    timeout_ms = 15000,     -- positive integer, up to 3600000; async preparation deadline
+    fallback = "external", -- Use "notify" to report errors without opening an app.
+    timeout_ms = 15000,    -- Allow 15 seconds to prepare the preview.
   },
 }
 ```
 
-Install ImageMagick and use a compatible terminal (below), then run `:ImageOpen`
-with an image path. `q` / Esc closes only the read-only preview; `e` closes it and
-requests the system viewer for the original file. `:ImageOpen! [path]` requests
-the system viewer directly, including when `fallback = "notify"`.
-`:ConfigHelp images` reads this guide inside Neovim.
+Try `:ImageOpen` again. In the read-only preview, `q` or Esc closes the
+window. Press `e` to close it and request the system viewer for the
+original image. Use `:ConfigHelp images` to read this guide in Neovim.
 
-The pinned **snacks.nvim** checkout also provides smooth scrolling. When
-scrolling is disabled, Snacks loads on demand for image previews. Disable/remove the checkout through a normal local Lazy override if
-desired: `{ "folke/snacks.nvim", enabled = false }` under `plugins`. The command
-and fallback still work. `:Lazy update snacks.nvim` explicitly moves the pin;
-`:Lazy restore snacks.nvim` installs the revision in the **current on-disk**
-lockfile. To undo an update, first recover the desired lockfile from Git or a
-backup, then restore. See the [plugin-update and rollback workflow](../workflows/install-update-uninstall.md#update-and-share-plugin-versions-git-checkout).
+[The plugin spec](../../lua/plugins/images.lua) uses **snacks.nvim** for
+both previews and smooth scrolling. Disabling scrolling leaves previews
+available on demand. Disabling the plugin with `{ "folke/snacks.nvim",
+enabled = false }` under `plugins` leaves the command and fallback available.
+Use `:Lazy restore snacks.nvim` for the current lockfile revision. To undo
+an update, first recover the previous lockfile. See the
+[plugin-update and rollback workflow](../workflows/install-update-uninstall.md#update-and-share-plugin-versions-git-checkout).
 
 ## Platforms and dependencies
 
-Terminal graphics support is independent of the shell: choosing Bash, PowerShell
-or cmd does not enable image rendering. This renderer uses the **Kitty Graphics
-Protocol**, not Sixel or an ASCII approximation.
+The terminal emulator needs the **Kitty Graphics Protocol**. Switching
+shells between Bash, PowerShell and cmd leaves that capability unchanged.
+A terminal with only Sixel graphics will use the fallback.
 
 | Environment | Terminal preview | System-viewer fallback |
 | --- | --- | --- |
@@ -96,8 +101,9 @@ when you want to reclaim space.
 
 Detection and conversion run asynchronously. A new request cancels the previous
 conversion. Source-window/buffer/cwd/mode changes discard a late result without
-opening an app or stealing focus. The asynchronous preparation stages—terminal
-detection, snapshot copying and conversion—share the `timeout_ms` deadline.
+opening an app or stealing focus. Terminal detection, snapshot copying and conversion share the
+`timeout_ms` deadline. Choose a positive whole number up to 3,600,000
+milliseconds.
 A copy already running in the OS may finish after cancellation; its completion
 only removes that request's snapshot.
 Unavailable plugins/APIs, missing tools, unsupported terminals and decoding

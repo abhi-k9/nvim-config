@@ -1,4 +1,6 @@
--- Keep these available before (or without) the optional plugin layer.
+-- Register commands before Lazy starts. Resolve each implementation only
+-- when the user runs it, so core help and workspace inspection still work
+-- when optional plugins are missing.
 vim.api.nvim_create_user_command("WorkspaceInfo", function()
   require("config.workspace").show()
 end, { desc = "Inspect directories, scope, language servers and debugging" })

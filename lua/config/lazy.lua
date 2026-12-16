@@ -1,21 +1,13 @@
--- lua/config/lazy.lua
---
--- Bootstraps lazy.nvim (the plugin manager) and tells it to load every spec
--- file under `lua/plugins/`. Those files group related integrations.
-
--- ---------------------------------------------------------------------------
--- Bootstrap: clone lazy.nvim into stdpath("data") on first run.
--- ---------------------------------------------------------------------------
+-- Install lazy.nvim on first use, then load plugin definitions from
+-- lua/plugins/. The manager lives in the data directory for this profile.
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
 -- Tests and `nvim -u /path/to/init.lua` can load this config outside
 -- stdpath("config"). Keep the lock beside the source in those cases too.
 local config_root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h")
 local lockfile = config_root .. "/lazy-lock.json"
 
--- Bootstrap failure (no git, offline first start, proxy) must not take the
--- editor down with it. Options, keymaps and autocmds are already loaded by
--- the time we get here, so on failure: explain, skip the plugin layer, and
--- leave a working plain Neovim. The next start retries the clone.
+-- The core mappings and commands already work. If setup fails, leave the
+-- editor usable so the user can read :ConfigHelp offline and retry later.
 local function bootstrap_failed(msg, recovery)
   vim.api.nvim_echo({
     { "lazy.nvim bootstrap failed — starting WITHOUT plugins.\n", "ErrorMsg" },
@@ -36,9 +28,9 @@ local function clone_manager()
     bootstrap_failed("git is not on PATH; it is needed to download lazy.nvim.", download_recovery)
     return
   end
-  -- The manager itself runs before lazy.nvim can read its lockfile. Check
-  -- out its locked commit before requiring it, so first boot cannot run a
-  -- newer manager and then overwrite the pinned entry during installation.
+  -- Lazy cannot restore itself before it starts. When the checkout has
+  -- a lockfile, validate and check out its manager pin before running Lua
+  -- from the clone. A missing lockfile falls back to the stable branch.
   local commit
   local stat, stat_error, code = vim.uv.fs_stat(lockfile)
   if not stat and code ~= "ENOENT" then
@@ -65,8 +57,8 @@ local function clone_manager()
     end
   end
   local lazyrepo = "https://github.com/folke/lazy.nvim.git"
-  -- Concurrent first starts must own separate partial clones. Only publish
-  -- a fully checked-out manager, and never clean up another editor's path.
+  -- Two editors may start at once. Give each clone a private directory
+  -- and move it into place only after verifying the checkout.
   local staging = lazypath .. ".tmp-" .. vim.fn.getpid() .. "-" .. vim.uv.hrtime()
   local out = vim.fn.system({
     "git",
@@ -96,9 +88,8 @@ local function clone_manager()
       bootstrap_failed("The cloned lazy.nvim checkout is incomplete")
       return
     end
-    -- Do not replace even an empty pre-existing target. A concurrently
-    -- published complete manager is nonempty, so rename cannot replace it;
-    -- reuse that winner if it appeared after the existence check.
+    -- Leave existing paths alone. If another editor installed Lazy
+    -- between the existence check and the rename, reuse its checkout.
     local published, err
     if not vim.uv.fs_lstat(lazypath) then
       published, err = vim.uv.fs_rename(staging, lazypath)
@@ -135,41 +126,28 @@ if not manager_installed() then
 end
 vim.opt.rtp:prepend(lazypath)
 
--- ---------------------------------------------------------------------------
--- Lazy setup
--- ---------------------------------------------------------------------------
--- The pinned loader rebuilds runtimepath from existing directories whenever it
--- loads a plugin. Keep the parser destination visible on the first start,
--- before any asynchronous installer has created it. A read-only data folder
--- can still use the bundled parsers.
+-- Lazy rebuilds runtimepath using existing directories. Create the parser
+-- destination before setup so the first asynchronous install is visible
+-- in this session. A read-only profile can still use the bundled parsers.
 pcall(vim.fn.mkdir, vim.fs.joinpath(vim.fn.stdpath("data"), "site"), "p")
 require("lazy").setup({
   lockfile = lockfile,
-  -- No plugin here is distributed as a luarocks rock, so lazy.nvim's rocks
-  -- support (a hererocks/luarocks toolchain it would try to set up) is off;
-  -- with it on, :checkhealth lazy reported an ERROR for the missing luarocks.
+  -- No plugin needs LuaRocks. Avoid installing and checking a second toolchain.
   rocks = { enabled = false },
   spec = {
-    -- Import every file under lua/plugins/ as a plugin spec.
-    -- Order inside that folder doesn't matter; lazy.nvim resolves
-    -- `dependencies` automatically.
+    -- Declare plugin load order through dependencies in the individual specs.
     { import = "plugins" },
     -- Machine-local spec overrides are last, after shipped defaults.
     require("config.settings").plugin_specs(),
   },
   defaults = {
-    -- Same as lazy.nvim's own default, spelled out because the specs rely
-    -- on it: a spec without a trigger (`event`, `cmd`, `keys`, `ft`, …)
-    -- loads eagerly at startup. Almost every plugin here DOES declare a
-    -- trigger; the eager default only catches the handful that must be
-    -- present at startup (colorscheme, session, scope, bufferline) plus
-    -- dependency-only entries pulled in by another spec anyway.
+    -- Top-level specs without a trigger load at startup. Use event, cmd,
+    -- ft or keys to load on demand, or lazy = true for an explicit require.
     lazy = false,
-    version = false, -- updates follow branch commits; lazy-lock.json records the tested revisions
+    version = false, -- follow branch commits unless a spec selects a release or commit
   },
   install = {
-    -- Pre-fetch the catppuccin colorscheme on first install so the install
-    -- UI itself isn't ugly. Replace with another scheme if you change it.
+    -- During installation, try Catppuccin and fall back to the built-in Habamax.
     colorscheme = { "catppuccin", "habamax" },
   },
   checker = {
@@ -187,9 +165,8 @@ require("lazy").setup({
   },
   performance = {
     rtp = {
-      -- lazy resets runtimepath to stdpath("config") on setup. A source
-      -- checkout loaded with -u may live elsewhere; keep its specs visible
-      -- when a cold install resets the module cache and reloads them.
+      -- Lazy resets runtimepath during setup. Keep the checkout on it so
+      -- a first install can reload specs even when started with -u.
       paths = { config_root },
       -- These names match runtime/plugin filenames without extensions.
       -- Keep the built-in ZIP reader, matchit and matchparen available.
@@ -201,5 +178,4 @@ require("lazy").setup({
   },
 })
 
--- Convenience keymap to open the lazy.nvim UI.
 vim.keymap.set("n", "<leader>L", "<cmd>Lazy<cr>", { desc = "Lazy.nvim UI" })

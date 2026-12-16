@@ -1,45 +1,20 @@
--- lua/config/autocmds/folds.lua
+-- Persist folds per file with :mkview and :loadview. Sessions save the
+-- window layout separately. The restore path also works without nvim-ufo.
 --
--- Fold persistence via view files (:mkview / :loadview) and the view-file
--- janitor.
+-- UFO can finish computing folds after the buffer appears. Restore on
+-- entry and try once more at the first CursorHold if the text and saved
+-- view still match. A slow provider can finish after that retry.
 
 local util = require("config.util")
 local augroup = util.augroup
 local settings = require("config.settings")
 
--- ---------------------------------------------------------------------------
--- Fold persistence — remember which folds you had open/closed, per file,
--- across restarts. Uses native view files (:mkview / :loadview); see the
--- viewoptions note in lua/config/options.lua for why this is decoupled from
--- both the session system and nvim-ufo.
---
--- The one wrinkle is timing: ufo recomputes folds ASYNCHRONOUSLY when a buffer
--- loads (LSP-backed) and would reopen them. Rather than hook ufo — it exposes
--- no "folds applied" event, and coupling to its internals is exactly what we're
--- avoiding — we restore on entry and reassert once on the first
--- CursorHold after entering. CursorHold fires after `updatetime` (250ms) of
--- idle. This usually follows ufo's initial work, but does not wait for an
--- arbitrarily slow provider. The same native restore also works without ufo.
--- NOTE: viewoptions is
--- folds-only, but that alone does NOT hold the cursor still — :loadview can
--- still shift it as a side effect of its fold-restore commands (the zE +
--- fold-recreation motions leave the cursor wherever they finish, and with no
--- `cursor` entry in the view there is nothing to put it back). Because the
--- reassert fires ~updatetime after entry — often just after a gd / <C-o> /
--- <C-i> jump has settled — an unguarded loadview yanks the cursor off the
--- jump target a beat later. So BOTH loadview calls below wrap it in
--- winsaveview()/winrestview(): the folds are applied, the cursor/scroll are
--- put back exactly where they were.
--- ---------------------------------------------------------------------------
 local fold_persistence = augroup("fold_persistence")
 
--- Only real, named file buffers get a persisted view. buftype ~= "" excludes
--- terminals, help, quickfix, neo-tree, dap panels, etc.; the skip-list covers
--- filetypes where a remembered fold state is unwanted (commit messages).
+-- Commit and rebase buffers should always open with a fresh view.
 local FOLD_VIEW_SKIP_FT = { gitcommit = true, gitrebase = true, hgcommit = true, help = true }
--- URI-named buffers (diffview://, fugitive://, …) are excluded even though
--- some have buftype "": their names aren't files, and loadview on one
--- failed with "E484: Can't open file …/view//diffview:=+…".
+-- is_file_buffer also excludes virtual panes such as diffview:// buffers,
+-- which can have an empty buftype just like ordinary files.
 local function fold_view_eligible(buf)
   -- Manual ranges in the view belong to the saved text. Never load
   -- them onto unsaved edits or replace them with ranges we may discard.
@@ -63,10 +38,8 @@ local function view_file(buf)
   return vim.fs.joinpath(vim.o.viewdir, name .. "=")
 end
 
--- Load the saved folds unless there is no view yet (loadview would leave
--- E484 in v:errmsg) or the file changed on disk after the view was
--- written (e.g. `git checkout`): stale manual fold ranges would land on
--- the wrong lines.
+-- An external edit or branch switch can invalidate the saved line ranges.
+-- Leave folds alone if the source is newer than the view.
 local function load_fold_view(buf)
   local saved = vim.uv.fs_stat(view_file(buf))
   -- First visits have nothing to restore. Avoid probing the source file
@@ -82,33 +55,22 @@ local function load_fold_view(buf)
   then
     return
   end
-  -- Apply only the folds; loadview can otherwise move the cursor (see the
-  -- header note), so bracket it with a view save/restore.
+  -- Fold commands move the cursor even when viewoptions saves only folds.
+  -- Preserve the current scroll position and any jump made before the retry.
   local view = vim.fn.winsaveview()
   local loaded = pcall(vim.cmd, "silent loadview")
   pcall(vim.fn.winrestview, view)
   return loaded
 end
 
--- Save fold state when leaving a window or after writing. Use pcall so an
--- odd buffer can never raise (e.g. a name that can't be encoded to a viewfile).
---
--- The view is saved IN a real window that shows the buffer
--- (nvim_win_call), found across all tabs. Two cases need this:
---   * Quitting: `:qa` fires BufWinLeave for every window while some OTHER
---     buffer is current, so "save only if the buffer is current" would
---     keep just one window's folds.
---   * `:wa`: background buffers are written from the temporary autocmd
---     window, which is a float; mkview there would record the autocmd
---     window's state. Floats are never used as the source.
+-- Save from a real window displaying the file. During :qa the current
+-- window may show another file. During :wa Neovim can run the write in a
+-- temporary floating window whose folds do not reflect the user's view.
 vim.api.nvim_create_autocmd({ "BufWinLeave", "BufWritePost" }, {
   group = fold_persistence,
   callback = function(args)
     if not fold_view_eligible(args.buf) then return end
-    -- Prefer the current window; otherwise the first NON-floating window
-    -- showing the buffer in ANY tab (win_findbuf — bufwinid() only looks
-    -- at the current tab, and while quitting the buffer's window is
-    -- usually in another one).
+    -- win_findbuf can locate a window in another tab during shutdown.
     local win = vim.api.nvim_get_current_win()
     if
       vim.api.nvim_win_get_buf(win) ~= args.buf
@@ -186,23 +148,15 @@ vim.api.nvim_create_autocmd("CursorHold", {
       and pending.revision == (vim.b[args.buf].fold_view_revision or 0)
       and fold_view_eligible(args.buf)
     then
-      -- Fires ~updatetime after a gd / <C-o> / <C-i> jump settles, hence the
-      -- cursor-preserving load.
       load_fold_view(args.buf)
     end
   end,
 })
 
 -- ---------------------------------------------------------------------------
--- View-file janitor. mkview above creates one file per edited buffer and
--- Neovim never deletes them, so 'viewdir' would grow without bound (a few
--- KB per file, but thousands of files after a year — and stale views for
--- long-gone projects). On the first eligible exit each day, prune views older than
--- retention.views_days (90 by default; false disables cleanup):
--- loadview refreshes a file's mtime implicitly via the following mkview
--- on leave, so anything 90 days cold belongs to files you no longer
--- open. Failed removals are ignored; the scan is flat and excludes unrelated
--- filenames and directories.
+-- Prune old views on exit. Saving a view refreshes its modification time.
+-- retention.views_days defaults to 90 days. Set it to false to disable
+-- cleanup. Only files with a native view name are eligible.
 -- ---------------------------------------------------------------------------
 local DAY = 86400
 

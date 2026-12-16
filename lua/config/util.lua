@@ -1,23 +1,7 @@
--- lua/config/util.lua
---
--- Shared helpers for this config:
---
---   * delete_buffer_keep_windows — the full "skip-if-dirty, detach, delete"
---     routine, used by smart_bdelete / <leader>bd (lua/config/keymaps.lua),
---     the Bufferline close policy (lua/config/bufferline.lua) and
---     delete_buffers_from_picker (below).
---   * delete_buffers_keep_windows / notify_bulk_result — the batched
---     variant for multi-select deletes.
---   * notify_undeleted — the shared "why didn't that buffer close?"
---     message for single deletes.
---   * delete_buffers_from_picker — close selected buffers while retaining
---     windows in the current-tab and all-tabs Telescope pickers.
---   * augroup, is_file_buffer, path helpers and windows_tar_shim.
---
--- The configured buffer-close mappings, menus and pickers share these helpers.
--- Normal closes skip unsaved changes; an explicitly forced single close can
--- discard them. Terminal deletion needs force and stops its running job.
--- Raw :bdelete/:bwipeout commands retain Neovim's own behavior.
+-- Helpers shared by mappings, plugins and event handlers. The buffer
+-- close paths all use the same order of operations. Check unsaved work,
+-- switch affected windows to replacements, then delete hidden buffers.
+-- A terminal close also ends the running job.
 
 local M = {}
 
@@ -70,19 +54,10 @@ function M.same_file_version(before, after)
     and before.mtime.nsec == after.mtime.nsec
 end
 
--- Pick the buffer a window should land on when its current buffer goes
--- away. `excluded` is a set (bufnr -> true) of buffers that must not be
--- chosen — for a single delete that's just the dying buffer, for a bulk
--- delete it's the whole doomed set (choosing a fellow victim is what
--- made bulk deletes chain; see delete_buffers_keep_windows below).
---
--- Prefer loaded replacements to avoid synchronous file reads and plugin
--- attachment while closing a buffer.
---   1. the window's own alternate buffer ('#'), if listed + LOADED
---   2. most-recently-used listed + LOADED buffer (lastused desc,
---      ties -> higher bufnr)
---   3. MRU listed buffer even if unloaded (cold load unavoidable)
---   4. nil -> caller parks the window on a fresh [No Name]
+-- Exclude the entire batch of buffers being closed. Prefer the window's
+-- loaded alternate (#), then the most recently used loaded buffer. Reading
+-- an unloaded file can trigger swap prompts or start plugins. If no listed
+-- buffer survives, the caller creates an empty buffer for the tab.
 local function pick_replacement(win, excluded, cache)
   local alt = vim.api.nvim_win_call(win, function()
     return vim.fn.bufnr("#")
@@ -117,9 +92,7 @@ local function pick_replacement(win, excluded, cache)
   return cache.replacement
 end
 
--- Re-point every window showing any buffer in `excluded` (a set) at a
--- replacement outside the set. Shared by the single- and bulk-delete
--- paths below.
+-- Share one search for replacement buffers across all tabs and splits.
 local function detach_set_from_windows(excluded)
   local cache, empty_by_tab = {}, {}
   for _, win in ipairs(vim.api.nvim_list_wins()) do
@@ -127,9 +100,8 @@ local function detach_set_from_windows(excluded)
     -- snapshot. Revalidate before inspecting each one and after a switch.
     if vim.api.nvim_win_is_valid(win) and excluded[vim.api.nvim_win_get_buf(win)] then
       local alt = pick_replacement(win, excluded, cache)
-      -- Switching to an UNLOADED replacement reads its file, which can
-      -- raise (a swap-file prompt answered with Abort → E325, a read
-      -- error); fall back to [No Name] then.
+      -- An unreadable file or an aborted swap prompt can make the switch
+      -- fail. Recheck the window before attempting a fallback.
       if
         not (alt and pcall(vim.api.nvim_win_set_buf, win, alt))
         and vim.api.nvim_win_is_valid(win)
@@ -140,7 +112,7 @@ local function detach_set_from_windows(excluded)
           -- included, so the window closes with its buffer.
           pcall(vim.api.nvim_win_close, win, false)
         else
-          -- :enew can reuse an empty unnamed victim. Create a distinct
+          -- :enew can reuse the buffer being closed. Create a distinct
           -- replacement and share it among affected splits in the same tab.
           local tab = vim.api.nvim_win_get_tabpage(win)
           local empty = empty_by_tab[tab]
@@ -188,10 +160,7 @@ function M.delete_buffer_keep_windows(bufnr, force)
   return ok and "deleted" or "failed"
 end
 
--- Standard warning for a delete_buffer_keep_windows call that didn't
--- delete, so every caller words it the same way. `status` is
--- the return value of delete_buffer_keep_windows; "deleted" is a no-op
--- so callers can pass every result through unconditionally.
+-- Callers can pass any single-close result here. Success stays silent.
 function M.notify_undeleted(bufnr, status)
   if status == "deleted" then return end
   local msg = status == "skipped"
@@ -203,26 +172,10 @@ function M.notify_undeleted(bufnr, status)
   )
 end
 
--- Bulk variant: delete many buffers as ONE operation. This is not a
--- loop over delete_buffer_keep_windows, and the difference is the whole
--- point. Deleting one-by-one, every time the DISPLAYED buffer dies its
--- window is repointed to the MRU buffer — which, when most recent
--- buffers are selected, is the next victim — so the window chains
--- through one repoint per buffer, each dragging BufWinLeave->mkview,
--- BufWinEnter->loadview, ufo and gitsigns along. Measured on a
--- 60-buffer sweep: ~21 s one-by-one vs a single repoint batched. Each
--- skipped buffer would also fire its own notification.
---
--- The batch does it right:
---   1. dirty buffers are set aside untouched (bulk deletion has no explicit
---      force-discard option),
---   2. every window showing ANY doomed buffer is repointed ONCE to a
---      survivor OUTSIDE the doomed set,
---   3. the buffers are deleted in a tight loop,
---   4. one summary is returned; callers show one notification via
---      notify_bulk_result instead of N popups.
---
--- Returns { deleted = n, skipped = {names}, failed = {names} }.
+-- A loop of single closes can make a window cycle through every selected
+-- buffer, running fold and Git hooks on each switch. Collect the targets
+-- first so each affected window needs at most one replacement.
+-- Skip modified buffers and return counts and names for one summary.
 function M.delete_buffers_keep_windows(bufs)
   local res = { deleted = 0, skipped = {}, failed = {} }
   local doomed, names = {}, {}
@@ -260,9 +213,7 @@ function M.delete_buffers_keep_windows(bufs)
   return res
 end
 
--- One summary notification for a bulk delete. Listing a few names keeps
--- the "why didn't everything close?" question answerable without
--- stacking one popup per buffer.
+-- Name a few skipped or failed buffers without flooding the message area.
 function M.notify_bulk_result(res)
   local parts = { ("Closed %d buffer(s)"):format(res.deleted) }
   local function name_list(t)
@@ -283,12 +234,9 @@ function M.notify_bulk_result(res)
   vim.notify(table.concat(parts, "; "), level)
 end
 
--- The delete action shared by both buffer pickers. `bufs` are the target
--- bufnrs: the multi-selection, or just the highlighted entry. One target
--- goes through delete_buffer_keep_windows with its specific "why not"
--- message; several go through the batched path with a single summary.
--- Either way dirty buffers are skipped untouched and terminals are forced.
--- The caller refreshes its list afterwards (deleted buffers are invalid).
+-- Both pickers pass the selected buffers, or just the highlighted entry.
+-- Give a specific reason for a single failure and summarize a batch.
+-- The picker refreshes its entries after this call.
 function M.delete_buffers_from_picker(bufs)
   local list = {}
   for _, b in ipairs(bufs) do
@@ -348,27 +296,15 @@ function M.is_tooling_buffer(buf)
   return file_buffer(buf, true) and not vim.b[buf].big_file
 end
 
--- ---------------------------------------------------------------------------
--- Windows: make `tar` mean Windows' own bsdtar for Neovim's child processes.
+-- Mason extracts archives with tar. Some Windows installations find a
+-- different tar first on PATH. It may reject --no-same-owner or interpret
+-- the drive letter in a Windows path as a remote host.
 --
--- Mason unpacks archives with `tar --no-same-owner -xvf …` (or `gtar` when
--- present). On Windows the first `tar` on PATH is often NOT
--- C:\Windows\System32\tar.exe but one bundled with some other tool (Git
--- for Windows, MSYS, vendor shells such as "ds_shell"), and those can reject
--- the option — "tar.EXE: unrecognized option `--no-same-owner'" — or
--- misread "C:\…" paths as remote hosts. Every Mason install that ships a
--- tarball then fails (shellcheck, …).
---
--- Fix, scoped to this Neovim process and its children: copy System32's
--- tar.exe once into stdpath("data")/tar-shim/ and put THAT directory first
--- on $PATH. Only `tar` changes — putting all of System32 first would also
--- swap `find`, `sort`, … for the Windows versions. No-op elsewhere, when
--- `tar` already is System32's, or when System32 has no tar.exe (pre-1803
--- Windows 10). Opt out with `vim.g.windows_tar_shim = false`.
---
--- `o` overrides the environment for tests: { is_win, system_tar, dir }.
--- Returns the shim directory when it was put on PATH, else nil.
--- ---------------------------------------------------------------------------
+-- Put a copy of System32's tar.exe in its own directory so other commands
+-- such as find and sort keep their usual meaning. Only this editor and its
+-- children inherit the change. Set vim.g.windows_tar_shim = false to opt out.
+-- Tests can supply is_win, system_tar and dir via o. Return the directory
+-- added to PATH, or nil when no change was needed.
 function M.windows_tar_shim(o)
   o = o or {}
   local is_win = o.is_win
@@ -385,11 +321,9 @@ function M.windows_tar_shim(o)
   if current ~= "" and same(current, system_tar) then return nil end
   local dir = o.dir or (vim.fn.stdpath("data") .. "/tar-shim")
   local shim = dir .. "/" .. vim.fs.basename(system_tar)
-  -- The copy is current when it is a plain file with the source's size AND
-  -- modification time (set on the copy below), so an update of System32's
-  -- tar that keeps its size still refreshes it. A link is never reused.
-  -- Copied to a temp name and renamed, so a failed copy can't leave a
-  -- truncated tar.exe first on PATH.
+  -- Compare size and modification time to catch same-size updates.
+  -- Reject links and publish a complete copy with one rename so a failed
+  -- copy cannot put a truncated executable first on PATH.
   local dst = vim.uv.fs_lstat(shim)
   if not dst or dst.type ~= "file" or dst.size ~= src.size or dst.mtime.sec ~= src.mtime.sec then
     vim.fn.mkdir(dir, "p")

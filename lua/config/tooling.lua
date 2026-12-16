@@ -1,5 +1,6 @@
--- Optional tooling policy. Missing prerequisites skip automatic work quietly;
--- health checks retain the reasons. Explicit installer commands still work.
+-- Check prerequisites before starting automatic installs and builds.
+-- Save skipped steps for :checkhealth config. Users can still request an
+-- install explicitly. See tool_intent.lua for the original tool selection.
 local M = {}
 local skipped, msvc, python_cache, python_alias_cache = {}, nil, {}, {}
 local assigned_cc, previous_cc

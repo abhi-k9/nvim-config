@@ -1,33 +1,52 @@
-*config-keymaps*                 Discover this configuration's keymaps
+*config-keymaps*                 Find and use shortcuts in this configuration
 
-:ConfigHelp keymaps     Read full descriptions by mode and buffer context.
-                        Use / to search and q to return to your buffer.
+READING THE KEYS ~
 
-<leader>wi              Inspect the source window with :WorkspaceInfo.
+Press Esc to return to Normal mode. By default, <leader> is Space.
+For <leader>ff, press Space, then f, then f to find a file. Pause after
+Space to see which-key suggestions. Uppercase letters matter.
+<C-s> means hold Ctrl and press s. <CR> means Enter.
+
+FIND A SHORTCUT ~
+
+<leader>h               Open the guide menu. Try :ConfigHelp quickstart.
+<leader>fk              Search by key, action, mode or context. Enter can
+                        run a live Normal-mode mapping in the source buffer.
+                        Guide entries and other buffers' keys are for lookup.
+<leader>?               Show mappings local to this buffer.
+<F1>                    Show help for the current picker, panel or buffer.
+:ConfigHelp keymaps     Browse full descriptions by mode and buffer context.
+:ConfigHelp help        Read the help conventions for each feature.
+
+After :ConfigHelp and a space, press Tab to complete topics and plugin tags.
+In a guide, use / to search, gf to follow a local Markdown link and q to
+return to your buffer.
+
+CHECK THE WORKSPACE ~
+
+<leader>wi              Inspect search roots and builds with :WorkspaceInfo.
 <leader>wp              Open :ScoperShow. Press s for scopes, b for builds,
                         f to find, g to grep, r to refresh or q to close.
 
-<leader>fk              Search by key, action, mode, or context. Includes
-                        global maps, loaded buffer maps and guide entries.
-
-<leader>                Pause after the leader to see compact which-key hints.
-<F1>                    Show help for the current picker, panel or buffer.
-:ConfigHelp help        Read the help conventions for each feature.
-                        In a guide, gf follows Markdown links inside docs/.
-                        Tab completes guide names and plugin help tags.
+MANAGE BUFFERS AND SHELLS ~
 
 <leader>bs              Choose a buffer by name, including off-screen entries.
 <leader>bj / <leader>bJ Jump to or close a visible buffer by its letter.
 <leader>bm              Open the current buffer's action menu. Use j/k and
                         Enter or a number from 1 to 8. Esc cancels.
+<leader>bd              Close a saved buffer and keep its split when possible.
+<leader>bD              Discard unsaved edits and close the buffer.
 
 <leader>ts / <leader>tp Select a shell across projects or in this project.
 <leader>tm              Focus, rename, hide or restart an exited terminal.
 :TermManage!            Include hidden helpers such as LazyGit.
-:3TermHide / :3TermFocus Hide shell 3 or return to it without restarting.
+:3TermHide / :3TermFocus
+                        Hide shell 3 or return to it without restarting.
+
+JUMP AND SEARCH ~
 
 s                       Type a pattern, then its label or Enter.
-ds:<Enter>              Delete through the next colon. Move and use . to repeat.
+ds:<Enter>              Delete through the next colon. Use . to repeat.
 Ctrl-s during / or ?    Toggle Flash labels. Esc cancels the search.
 :ConfigHelp flash.nvim.txt
                         Read the motion and search options.
@@ -40,19 +59,30 @@ Ctrl-s during / or ?    Toggle Flash labels. Esc cancels the search.
 :ConfigHelp todo-comments.nvim.txt
                         Open marker and search options.
 
-:ConfigHelp git          Review staged changes, branches and conflicts.
+REVIEW CHANGES ~
+
+:ConfigHelp git         Review staged changes, branches and conflicts.
+<leader>gd / <leader>gi Review unstaged or staged changes.
+<leader>gD              Close the review and return to the source window.
+<leader>gw              List worktrees. Enter opens the selected checkout.
+                        Use Git directly if a path warning appears.
+<leader>cb / <leader>cB Take BASE for one conflict or all conflicts. Each
+                        needs ancestor markers from Git's diff3 or zdiff3.
 <leader>cs              Swap the next parameter in ordinary editing.
                         In a merge pane, pause for whole-file choices.
-                        Esc cancels. o, t or b takes OURS, THEIRS or BASE.
-                        Stay in the same pane to finish the choice.
-                        Use g<C-x> for four panes to take the entire BASE file.
-<leader>cb / <leader>cB Take BASE for one / all conflicts. Requires
-                        ancestor markers from Git's diff3 or zdiff3 style.
-<leader>gw              List worktrees. Enter opens the literal Git path.
-                        Use Git directly if a path warning appears.
-:ConfigHelp diffview.txt Load Diffview+ and open its native help.
-:ConfigHelp dap-adapter  Load the debugger and open its native help.
-:verbose nmap <leader>lh Check which Normal mapping is active in this file.
-:verbose xmap <leader>cf Check the Visual mapping for formatting.
+                        Press Esc to cancel. In the same pane, press o for
+                        OURS, t for THEIRS or b for BASE (four panes only).
+                        A whole-file choice replaces unsaved edits too.
+
+CHECK A MAPPING ~
+
+:verbose nmap <leader>lh
+                        See who last set the Normal-mode inlay hint toggle.
+:verbose xmap <leader>cf
+                        Check the Visual-mode formatting shortcut.
+:ConfigHelp diffview.txt
+                        Load Diffview+ and open its native help.
+:ConfigHelp dap-adapter
+                        Load the debugger and open its native help.
 
  vim:tw=78:ts=8:noet:ft=help:norl:
