@@ -7,6 +7,19 @@
 local visibility = require("config.search").visibility("explorer", "find")
 local icons = require("config.settings").get("ui.icons", true)
 
+-- Neo-tree disables undo for generated rows, but NuiTree sets it back to
+-- zero during construction. Zero still records the latest change, including
+-- positions for every highlight added by repeated redraws. Restore -1 only
+-- on the rendered tree. The user may be editing another buffer by now.
+local function discard_render_history(state)
+  local buf = state.bufnr
+  if not buf or buf <= 0 or not vim.api.nvim_buf_is_loaded(buf) then return end
+  local bo = vim.bo[buf]
+  if bo.filetype == "neo-tree" and bo.buftype == "nofile" and bo.undolevels == 0 then
+    bo.undolevels = -1
+  end
+end
+
 -- Node IDs depend on the active source. Only copy a real path supplied
 -- by that source, even when the displayed label looks like a filename.
 local function copy_node_path(state)
@@ -222,6 +235,9 @@ return {
     -- With auto-close enabled, two WinClosed events can each schedule a
     -- split for the same unsaved file. Leave closing the last tree to the user.
     close_if_last_window = false,
+    event_handlers = {
+      { event = "after_render", handler = discard_render_history },
+    },
     enable_diagnostics = true, -- show LSP errors/warnings on file rows
     enable_git_status = true,
     popup_border_style = "rounded",

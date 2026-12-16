@@ -99,6 +99,16 @@ It reads redraw events without a physical terminal.
   time for comparison. Long-running leaks, physical terminal rendering and
   network shares need separate checks.
 
+**If memory rises with the explorer open**, compare the same layout
+after warmup and after closing the panels. A stable Lua heap can coexist
+with growing native undo history. In a rendered Neo-tree buffer,
+`:setlocal undolevels?` should show `-1`. Zero still keeps one change,
+which can collect highlight positions across many redraws. Check for
+custom `event_handlers` that replace the shipped `after_render` handler.
+Run `tests/explorer_render_history_spec.lua` with the
+[host runner](testing.md#testing) to verify the tree and the adjacent
+file's undo history. Never clear the file's undo history to test this.
+
 **Time limits.** The portable job allows 20 minutes, including five for
 the lifecycle step and seven for optional measurements. Plugin preparation
 allows 180 seconds. The default UI check allows 45 seconds including 15 for
