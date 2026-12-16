@@ -428,7 +428,8 @@ The standalone Scoper suite manages its own Plenary revision.
 | TODO comments fork | Check timestamps, comment jumps and [location-list ownership](../development/testing.md#checking-todo-marker-matches). |
 | Plenary fork | Run `make test` to exercise the host and its runner. |
 | scoper-lua | Run `make test` and `make test-scoper`. Check scoped search, build selection and clangd reloads. |
-| nvim-ufo and which-key forks | Open a folded buffer, peek a fold with `K`, then press Space and check the configured leader groups. |
+| nvim-ufo fork | Open a folded buffer and peek a fold with `K`. |
+| which-key fork | Press Space and check the leader groups. Pause after `v` and verify the statusline changes before you move. Check [mode triggers and contextual help](../development/testing.md#changing-a-fork-integration). |
 | DAP UI fork | Verify repeated open/close, immediate reopen after a control-buffer wipe and floating-window cleanup. Test the separate fixed-width guard independently. [Lifecycle checks](../configuration/debug-terminal-configuration.md#dap-ui-fork-and-toolbar-lifecycle) |
 | DAP virtual text fork | Check current-frame inline values and the optional all-frames mode. Deliver a delayed variables response after switching sessions and verify the focused session’s values stay visible. |
 | Persistent breakpoints fork | Before switching, verify that the candidate reads existing project stores, preserves all breakpoint fields, rejects stale writes, exports pending edits with `:PBExport`, and reports failed clears. Back up the stores before a trial. [Storage and recovery](breakpoint-persistence.md) |

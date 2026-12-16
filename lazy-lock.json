@@ -44,5 +44,5 @@
   "todo-comments.nvim": { "branch": "main", "commit": "151b61c3f0cd3d38ae3c1e6a9583a97980f8b0ea" },
   "toggleterm.nvim": { "branch": "main", "commit": "94fb02fbc848a02c35f9c0dca0348b3436076223" },
   "trouble.nvim": { "branch": "main", "commit": "07f91d34a0ada13b59f451017277847e1bc5df11" },
-  "which-key.nvim": { "branch": "main", "commit": "d29765c2626386f91dd1790028ca7ee9aa83978c" }
+  "which-key.nvim": { "branch": "main", "commit": "467c7a1befae60f53802466d7b6690f984b2ce7a" }
 }

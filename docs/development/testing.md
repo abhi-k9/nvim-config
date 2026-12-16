@@ -324,11 +324,21 @@ spec pins alongside the lockfile using the
 
 | When changing | Where the behavior belongs | Host regression to run |
 | --- | --- | --- |
+| Which-key mode triggers | The fork schedules input after `ModeChanged`. The host supplies popup labels, local help and guarded Git review actions. | `tests/which_key_layout_spec.lua`, `tests/keymap_picker_spec.lua`, `tests/context_help_spec.lua`, `tests/git_review_keys_spec.lua` |
 | Scope tab membership | The fork handles session groups and repair. The host selects file buffers, drafts and Git exclusions. Exercise real auto-session and background reads after updating the Scope lock entry. | `tests/session_scope_spec.lua`, `tests/session_nested_restore_b09_spec.lua`, `tests/session_draft_b09_spec.lua` |
 | Bufferline diagnostic cache | The host enables the fork’s cache. Check a silent diagnostic change on a reused buffer, then fire `SessionLoadPost` and check the count again. | `tests/bufferline_diagnostics_spec.lua` |
 | Bufferline pins and ordering | Bufferline stores and resolves pins and order. The single `config.session.restore_buffers` hook waits for Scope to restore hidden buffers and reconcile membership. AutoSession isolates hook failures, so only independent work such as breakpoint loading belongs in a separate hook. | `tests/session_scope_spec.lua` |
 | Debugger panels | DAP UI manages its controls. `lua/plugins/dap.lua` decides when sessions share or release the panels. `lua/config/dap_ui_layout.lua` preserves fixed editor-column widths around layout changes. | `tests/dap_ui_lifecycle_spec.lua`, `tests/dap_sidebar_width_spec.lua` |
 | Breakpoint mappings | The host collects the condition, hit count or log message. The persistence fork saves changes and handles conflicts. Exercise cancellation as well as a save and reload. | `tests/breakpoint_lifecycle_spec.lua` |
+
+For a which-key update, compare the repository and revision printed by
+`python3 scripts/audit-dependencies.py offline --resolve which-key.nvim`
+with `git remote get-url origin` and `git rev-parse HEAD` in the test checkout.
+After loading the plugin, check that
+`debug.getinfo(require("which-key.events").setup, "S").source` points inside
+that same checkout. In a scratch buffer containing `one two three`, pause
+after `2d`, then type `w`. Only `three` should remain. Undo and try `d`,
+Ctrl-C, then `w`. The cursor should move to `two` with the line intact.
 
 For Git reviews, run `tests/git_review_spec.lua` with the host runner below.
 It creates its own commits, conflicts and linked worktree. The Linux and
