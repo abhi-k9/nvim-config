@@ -392,6 +392,20 @@ To prefer PowerShell on Windows, set `terminal.shell = "legacy"`. This uses
 
 New shells start in the active working directory, including paths with spaces
 or a literal `$NAME`. Reopening a shell keeps its directory and environment.
+Relative paths use the invoking window's `:lcd`, then its tab's `:tcd`, then
+the global directory. This also applies to commands inside `nvim_win_call()`.
+
+Run `:TermNew dir="%:p:h"` to start beside the current file. For a new
+numbered shell, `:4TermExec cmd="git status" dir=git_dir open=0` starts
+at the current file's Git worktree root, falling back to the active directory
+outside Git. If shell 4 already exists it keeps its own directory.
+
+Every component must exist. `missing/../src` fails when `missing` is absent.
+If `alias` points to `other/build`, `alias/../src` reaches `other/src`.
+An existing literal directory wins before home or variable expansion,
+including in quoted paths. If a shell's tracked directory disappears,
+`:TermExec` refuses input. Restore the path or use `:TermNew` in a valid
+directory. You can still inspect the old buffer.
 
 | Normal-mode shortcut or command | What it does |
 | --- | --- |
@@ -452,7 +466,8 @@ callable input configurations and provider ownership. `tests/debug_activation_sp
 checks overrides before the real Lazy/DAP activation. Existing Python transport
 and Windows adapter tests remain in place. `tests/terminal_policy_spec.lua`
 covers shell resolution, project filters and stale LazyGit handles.
-`tests/terminal_literal_cwd_spec.lua` uses real processes to check literal paths.
+`tests/terminal_literal_cwd_spec.lua` checks shell destinations, failed
+numbered sends, window-local directories and the cwd of a LazyGit fixture.
 The [native test instructions](../development/testing.md#checking-terminal-integration)
 cover first-use counts, repeated toggles and session restoration.
 The opt-in native smoke runner checks real DAP UI toolbar presence, buffer

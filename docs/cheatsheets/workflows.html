@@ -479,6 +479,8 @@
     <tr><td><kbd class="green">&lt;Esc&gt;&lt;Esc&gt;</kbd></td><td>Leave term mode <span class="note">a single <kbd>&lt;Esc&gt;</kbd> goes to the program</span></td></tr>
     <tr class="divider"><td colspan="2">Run an ad-hoc command</td></tr>
     <tr><td><code>:TermExec cmd="npm test"</code></td><td>Opens a terminal and runs it</td></tr>
+    <tr><td><code>:TermNew dir="%:p:h"</code></td><td>Start a new shell beside the current file. Every directory in the path must exist.</td></tr>
+    <tr><td><code>:4TermExec cmd="git status" dir=git_dir open=0</code></td><td>Start shell 4 at the worktree root. An existing shell keeps its directory.</td></tr>
     <tr class="divider"><td colspan="2">Return to a running shell</td></tr>
     <tr><td><code>:2TermExec cmd="echo hello world" open=0</code></td><td>Start in the background without moving focus</td></tr>
     <tr><td><code>:2ToggleTermSetName build</code></td><td>Name shell 2 for later</td></tr>

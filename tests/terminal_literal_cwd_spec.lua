@@ -114,13 +114,77 @@ describe("real POSIX shell literal cwd", function()
     capture(true)
   end)
 
+  shell_it("uses the invoking window's local cwd without stealing focus", function()
+    local editor = vim.api.nvim_get_current_win()
+    vim.cmd.split()
+    local other = vim.api.nvim_get_current_win()
+    assert(vim.uv.chdir(literal))
+    vim.cmd.lcd(".")
+    vim.api.nvim_set_current_win(editor)
+    -- Keep the foreground cwd distinct. nvim_win_call() changes windows
+    -- without changing the process directory used by a bare getcwd().
+    vim.api.nvim_set_current_dir(previous)
+    local output = base .. "/window.txt"
+    vim.api.nvim_win_call(other, function()
+      require("toggleterm").exec(
+        "pwd > " .. vim.fn.shellescape(output),
+        { id = 42, dir = ".", open = false }
+      )
+    end)
+    vim.api.nvim_win_close(other, true)
+    assert.is_true(vim.wait(3000, function()
+      return vim.fn.filereadable(output) == 1 and #vim.fn.readfile(output) > 0
+    end))
+    assert.equals(vim.uv.fs_realpath(literal), vim.uv.fs_realpath(vim.fn.readfile(output)[1]))
+    assert.equals(editor, vim.api.nvim_get_current_win())
+    assert.equals(previous, vim.fn.getcwd())
+  end)
+
+  shell_it("rejects a missing parent before launching or reusing a numbered terminal", function()
+    local src = base .. "/src"
+    vim.fn.mkdir(src)
+    vim.fn.writefile({ "sibling" }, src .. "/marker.txt")
+    vim.fn.writefile({ "literal" }, literal .. "/marker.txt")
+    local function run(dir, output)
+      vim.cmd(('42TermExec cmd="cat marker.txt > %s" dir="%s" open=0'):format(output, dir))
+    end
+    local bad = base .. "/missing/../src"
+    local window = vim.api.nvim_get_current_win()
+    assert.has_error(function()
+      run(bad, "wrong")
+    end)
+    assert.is_nil(terminals.get(42, true))
+    run(literal, "actual")
+    local t = terminals.get(42)
+    local id = t.job_id
+    assert.has_error(function()
+      run(bad, "wrong")
+    end)
+    -- Wait for the same shell to drain all preceding commands.
+    t:write("echo done > ready")
+    assert.is_true(vim.wait(3000, function()
+      return vim.fn.filereadable(literal .. "/ready") == 1
+    end))
+    assert.same({ "literal" }, vim.fn.readfile(literal .. "/actual"))
+    assert.equals(0, vim.fn.filereadable(src .. "/wrong"))
+    assert.equals(0, vim.fn.filereadable(literal .. "/wrong"))
+    assert.equals(id, t.job_id)
+    assert.is_false(t:is_open())
+    assert.equals(window, vim.api.nvim_get_current_win())
+  end)
+
   shell_it("keeps shell number one available when LazyGit is opened first", function()
+    assert(vim.uv.chdir(literal))
+    vim.api.nvim_set_current_dir(".")
+    vim.fn.writefile({ "literal" }, literal .. "/marker.txt")
+    vim.fn.writefile({ "expanded" }, base .. "/expanded/marker.txt")
     local executable = base .. "/lazygit"
-    vim.fn.writefile({ "#!/bin/sh", "exec /bin/sh" }, executable)
+    -- Sample the actual argv child's cwd before starting its interactive shell.
+    vim.fn.writefile({ "#!/bin/sh", "cat marker.txt > observed", "exec /bin/sh" }, executable)
     assert(vim.uv.fs_chmod(executable, 448))
     local path = vim.env.PATH
     vim.env.PATH = base .. ":" .. path
-    local spec = dofile("lua/plugins/terminal.lua")[1]
+    local spec = dofile(previous .. "/lua/plugins/terminal.lua")[1]
     local ok, err = pcall(function()
       for _, key in ipairs(spec.keys) do
         if key[1] == "<leader>tg" then key[2]() end
@@ -134,6 +198,11 @@ describe("real POSIX shell literal cwd", function()
     assert.equals(1, #created)
     local git = created[1]
     assert.is_true(git.hidden)
+    assert.is_true(vim.wait(3000, function()
+      local observed = literal .. "/observed"
+      return vim.fn.filereadable(observed) == 1 and vim.fn.readfile(observed)[1] == "literal"
+    end))
+    assert.equals(0, vim.fn.filereadable(base .. "/expanded/observed"))
     git:close()
     require("toggleterm").toggle(1, nil, ".", "horizontal")
     local shell = terminals.get(1)
