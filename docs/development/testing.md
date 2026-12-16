@@ -292,8 +292,12 @@ can be cached across calls. Keep compact labels inside which-key.
 search, view history and resizing. `tests/transient_close_spec.lua` covers
 closing the last help window and preserving edits and native handlers.
 `tests/scrollbar_spec.lua` attaches a UI and reads the rightmost cells in a
-temporary Git repository. ScrollView owns the viewport, search and diagnostic
-marks. `lua/plugins/scrollbar.lua` reads Gitsigns hunks for the active file.
+temporary repository and a standalone file. ScrollView owns the viewport,
+search, diagnostics and latest change mark. `lua/plugins/scrollbar.lua`
+keeps a decoded snapshot for eligible files and drops it when Gitsigns
+reports the buffer, the file changes names or the buffer unloads. Compare
+with `vim.text.diff` only after an edit settles. Test undo across a write,
+writing a copy and switching splits with unsaved changes in both buffers.
 Keep the equal-count move case when changing this integration. A hunk can
 move without a new status summary. Check the idle refresh as well as the
 Git event, and avoid building patches during ordinary scrolling.

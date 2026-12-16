@@ -6,6 +6,15 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Show edits outside Git in the overview scrollbar
+
+### Changed
+
+- The [overview](docs/configuration/editing-ui-configuration.md#overview-scrollbar)
+  shows standalone changes since the last read or save. Git files keep
+  their Gitsigns comparison. A blue `*` marks the latest edit in either case.
+  Use `:ScrollViewToggle latestchange` for the star or `<leader>wb` for the bar.
+
 ## 2026-12-16 — Protect saved breakpoints across project changes
 
 ### Fixed

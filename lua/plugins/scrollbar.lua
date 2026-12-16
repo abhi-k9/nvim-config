@@ -1,4 +1,4 @@
--- ScrollView draws the viewport, search matches and diagnostics. Keep its
+-- ScrollView owns the viewport, search, diagnostics and latest edit. Keep its
 -- native toggle as the single source of truth, including after a tab switch.
 local api = vim.api
 
@@ -9,6 +9,129 @@ local function toggle()
   else
     vim.cmd.ScrollViewToggle()
   end
+end
+
+-- Both comparisons use the same symbols, with one mark per hunk. Keep
+-- independent groups so disabling Git marks never changes the comparison.
+local function change_signs(view, group)
+  view.register_sign_group(group)
+  local function sign(kind, symbol, priority, color)
+    return view.register_sign_spec({
+      group = group,
+      variant = kind,
+      highlight = group == "gitsigns" and "GitSigns" .. kind or color,
+      symbol = symbol,
+      priority = priority,
+    }).name
+  end
+  local names = {
+    add = sign("Add", "+", 30, "DiagnosticOk"),
+    change = sign("Change", "~", 35, "DiagnosticWarn"),
+    delete = sign("Delete", "-", 40, "DiagnosticError"),
+  }
+  view.set_sign_group_state(group, true)
+  return function(buf, lines)
+    for kind, name in pairs(names) do
+      vim.b[buf][name] = lines and lines[kind] or nil
+    end
+  end
+end
+
+local function buffer_text(buf)
+  local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
+  if #lines == 1 and lines[1] == "" then return "" end
+  -- Terminate the last line too, so appending doesn't mark it as changed.
+  return table.concat(lines, "\n") .. "\n"
+end
+
+local function track_saved(view, group, util)
+  local publish = change_signs(view, "saved")
+  local saved = {}
+
+  local function forget(buf)
+    local base = saved[buf]
+    saved[buf] = nil
+    if not base or not base.tick then return end
+    publish(buf, nil)
+    if buf == api.nvim_get_current_buf() and view.is_sign_group_active("saved") then
+      view.refresh()
+    end
+  end
+
+  -- Capture Neovim's decoded lines. Rereading the path on an edit would
+  -- include external writes and could compare different encodings.
+  local function remember(buf, new)
+    forget(buf)
+    if
+      vim.b[buf].gitsigns_status_dict
+      or vim.bo[buf].binary
+      or not util.is_file_buffer(buf)
+      or vim.b[buf].big_file
+    then
+      return
+    end
+    local count = api.nvim_buf_line_count(buf)
+    local lines, bytes = vim.g.scrollview_line_limit, vim.g.scrollview_byte_limit
+    if lines and lines >= 0 and count > lines then return end
+    if bytes and bytes >= 0 and api.nvim_buf_get_offset(buf, count) > bytes then return end
+    saved[buf] = { text = new and "" or buffer_text(buf) }
+  end
+
+  api.nvim_create_autocmd({ "BufReadPost", "BufNewFile", "BufWritePost" }, {
+    group = group,
+    callback = function(ev)
+      -- :write {copy} leaves the original file's edits outstanding.
+      if ev.event == "BufWritePost" and vim.bo[ev.buf].modified then return end
+      remember(ev.buf, ev.event == "BufNewFile")
+    end,
+  })
+  api.nvim_create_autocmd({ "BufUnload", "BufFilePost" }, {
+    group = group,
+    callback = function(ev)
+      forget(ev.buf)
+    end,
+  })
+  -- UIEnter can follow startup reads (including other splits). Never
+  -- mistake a draft that predates the UI for saved text.
+  for _, buf in ipairs(api.nvim_list_bufs()) do
+    if api.nvim_buf_is_loaded(buf) and not vim.bo[buf].modified then remember(buf) end
+  end
+
+  -- ScrollView refreshes on every keystroke to avoid covering text. Diff
+  -- only once the user pauses or leaves Insert/Replace mode.
+  api.nvim_create_autocmd({ "CursorHoldI", "InsertLeave" }, {
+    group = group,
+    callback = function(ev)
+      local base = saved[ev.buf]
+      if base and base.tick ~= vim.b.changedtick and view.is_sign_group_active("saved") then
+        base.ready = vim.b.changedtick
+        view.refresh()
+      end
+    end,
+  })
+  view.set_sign_group_callback("saved", function()
+    local current = api.nvim_get_current_buf()
+    local base = saved[current]
+    if not base then return end
+    if not vim.bo.modified then
+      if base.tick then publish(current, nil) end
+      base.tick = nil
+      return
+    end
+    local tick = vim.b.changedtick
+    if base.tick == tick or (base.ready ~= tick and vim.fn.mode():match("^[iR]")) then return end
+    if #view.get_sign_eligible_windows() == 0 then return end
+    local lines = { add = {}, change = {}, delete = {} }
+    vim.text.diff(base.text, buffer_text(current), {
+      on_hunk = function(_, removed, start, added)
+        local kind = removed == 0 and "add" or added == 0 and "delete" or "change"
+        table.insert(lines[kind], math.max(1, start))
+      end,
+    })
+    publish(current, lines)
+    base.tick = tick
+  end)
+  return forget
 end
 
 local function setup(_, opts)
@@ -48,37 +171,21 @@ local function setup(_, opts)
   -- The bundled contrib handler reads every tab on GitSignsUpdate. Use
   -- ScrollView's sign API to read only this file, without loading Gitsigns.
   local git = "gitsigns"
-  view.register_sign_group(git)
-  local function sign(kind, symbol, priority)
-    return view.register_sign_spec({
-      group = git,
-      variant = kind,
-      highlight = "GitSigns" .. kind,
-      symbol = symbol,
-      priority = priority,
-    }).name
-  end
-  local names = {
-    add = sign("Add", "+", 30),
-    change = sign("Change", "~", 35),
-    delete = sign("Delete", "-", 40),
-  }
+  local publish = change_signs(view, git)
+  local forget_saved = track_saved(view, group, util)
   view.set_sign_group_callback(git, function()
     local buf = api.nvim_get_current_buf()
     if buf == cached or #view.get_sign_eligible_windows() == 0 then return end
-    local provider = package.loaded.gitsigns
+    local provider = vim.b[buf].gitsigns_status_dict and package.loaded.gitsigns
     local hunks = provider and provider.get_hunks and provider.get_hunks(buf) or {}
     local lines = { add = {}, change = {}, delete = {} }
     for _, hunk in ipairs(hunks) do
       -- One mark per hunk. A deletion before the first line has start 0.
       table.insert(lines[hunk.type], math.max(1, hunk.added.start))
     end
-    for kind, name in pairs(names) do
-      vim.b[buf][name] = lines[kind]
-    end
+    publish(buf, lines)
     cached = buf
   end)
-  view.set_sign_group_state(git, true)
 
   local function invalidate()
     cached = nil
@@ -88,7 +195,11 @@ local function setup(_, opts)
     group = group,
     pattern = "GitSignsUpdate",
     callback = function(event)
-      if event.data and event.data.buffer == api.nvim_get_current_buf() then invalidate() end
+      -- Gitsigns discovers the repository asynchronously. Release even a
+      -- hidden buffer's snapshot as soon as Git takes ownership.
+      local buf = event.data and event.data.buffer
+      if buf then forget_saved(buf) end
+      if buf == api.nvim_get_current_buf() then invalidate() end
     end,
   })
   -- GitSignsUpdate can be absent if an edit moves but totals stay equal.
@@ -111,6 +222,10 @@ return {
   "dstein64/nvim-scrollview",
   event = "UIEnter",
   keys = { { "<leader>wb", toggle, desc = "Toggle overview scrollbar" } },
+  init = function()
+    -- Supply the theme link before ScrollView installs its default.
+    api.nvim_set_hl(0, "ScrollViewLatestChange", { link = "DiagnosticInfo", default = true })
+  end,
   opts = {
     on_startup = require("config.settings").boolean("ui.scrollbar", true),
     current_only = true,
@@ -123,7 +238,8 @@ return {
     mouse_primary = vim.NIL,
     mouse_secondary = vim.NIL,
     hover = false,
-    signs_on_startup = { "diagnostics", "search" },
+    signs_on_startup = { "diagnostics", "search", "latestchange" },
+    latestchange_symbol = "*",
     signs_max_per_row = 1,
     signs_scrollbar_overlap = "over",
     signs_show_in_folds = true,
