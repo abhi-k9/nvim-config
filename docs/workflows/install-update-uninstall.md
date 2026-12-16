@@ -283,10 +283,13 @@ rebuild their seed after restoring online. Existing Mason tools stay in
 place. No cleanup is needed for the upgrade. Before any later cleanup,
 [preview the affected packages](../configuration/tooling-configuration.md).
 
-**Plenary.** When switching from upstream, preserve any local plugin edits first.
-Run `:Lazy restore plenary.nvim` and restart Neovim. Lazy replaces the old
-origin in its existing plugin slot. Offline users should rebuild the seed
-with the new lockfile after restoring online.
+**Plenary.** Preserve local plugin edits first. Run `:Lazy restore plenary.nvim`
+and restart Neovim. This updates the plugin in its existing slot. The new
+pin fixes previews that opened a different file when a directory symlink
+was followed by `..`. It also keeps recursive copies in the original directory
+and leaves files untouched when you decline an overwrite. For offline use,
+rebuild the [plugin seed](offline-install.md) with the matching lockfile
+after restoring online.
 
 **Bufferline.** If it reports `component is not implemented yet` during a restore,
 save your files and quit the editor completely. An open editor can still have
@@ -427,7 +430,7 @@ The standalone Scoper suite manages its own Plenary revision.
 | Scope fork | Check `:ScopeList!` with a shared file and a modified draft. Verify the [session integration](../configuration/search-session-configuration.md#sessions-and-global-buffers) restores hidden files and leaves global-buffer mode alone. |
 | Bufferline fork | Check numeric labels against jump targets after pinning, `is_pinned(bufnr)`, diagnostic caching, and compact rendering. Restore a session with hidden buffers, a custom order and a pinned filename containing a comma. [Migration and rollback](../configuration/editing-ui-configuration.md#migrating-saved-pins) |
 | TODO comments fork | Check timestamps, comment jumps and [location-list ownership](../development/testing.md#checking-todo-marker-matches). |
-| Plenary fork | Run `make test` to exercise the host and its runner. |
+| Plenary fork | Run [the Telescope path spec](../../tests/plenary_filesystem_spec.lua) with the [host runner](../development/testing.md#install-the-test-runner), then run `make ci`. It checks real file entries and preview contents, including POSIX symlinks and literal punctuation. |
 | scoper-lua | Run `make test` and `make test-scoper`. Check scoped search, build selection and clangd reloads. |
 | nvim-ufo fork | Open a folded buffer and peek a fold with `K`. |
 | which-key fork | Press Space and check the leader groups. Pause after `v` and verify the statusline changes before you move. Check [mode triggers and contextual help](../development/testing.md#changing-a-fork-integration). |
