@@ -37,13 +37,14 @@ def metadata(source, nvim, msgpack, dedicated):
                  "tests/manual/portable_smoke.lua", "tests/mason_installer_spec.lua",
                  "tests/fixtures/mason_specs.lua", "tests/plugin_revisions.lua"):
         harness.update((ROOT / name).read_bytes().replace(b"\r\n", b"\n"))
+    status = subprocess.run(["git", "--no-optional-locks", "status", "--porcelain", "--",
+                             "init.lua", "lua", "docs", "lazy-lock.json"],
+                            cwd=source, capture_output=True, timeout=10)
     return {
         "schema": SCHEMA,
         "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "revision": version("git", "rev-parse", "HEAD"),
-        "dirty": subprocess.run(["git", "--no-optional-locks", "diff", "--quiet", "HEAD", "--",
-                                 "init.lua", "lua", "docs", "lazy-lock.json"], cwd=source,
-                                stderr=subprocess.DEVNULL, timeout=10).returncode != 0,
+        "dirty": bool(status.returncode or status.stdout),
         "lock": lock_digest(source),
         "harness": harness.hexdigest(),
         "environment": {
@@ -82,12 +83,22 @@ def benchmark_report(samples):
     return {"phase": "bench", "pairs": pairs, "samples": samples, "summary": summary,
             "units": {key: unit(key) for key in names},
             "cache": {"cold": "empty XDG cache", "warm": "one primer then shared XDG cache",
-                      "state": "fresh per editor", "os": "not flushed", "order": "alternating"}}
+                      "state": "fresh per editor", "data": "plugins only", "os": "not flushed", "order": "alternating"}}
 
 
 def console_report(report):
     compact = {key: value for key, value in report.items() if key != "samples"}
     if report["phase"] != "bench":
+        # Retain an auditable trace of the Windows first-access case in
+        # the job log too, without printing the full autocmd inventory.
+        original = report["before"]["diagnostic_buffers"]
+        compact["diagnostic_handlers"] = {}
+        for label, snapshot in report["samples"].items():
+            buffers = snapshot["diagnostic_buffers"]
+            compact["diagnostic_handlers"][label] = {
+                "count": len(buffers),
+                "added": {buf: ft for buf, ft in buffers.items() if buf not in original},
+            }
         for boundary in ("before", "after"):
             compact[boundary] = {key: v for key, v in report[boundary].items() if not isinstance(v, dict)}
     return compact

@@ -13,8 +13,6 @@ import tempfile
 import threading
 import time
 
-import performance
-
 
 REPO = Path(__file__).resolve().parents[1]
 PREFERENCES = """return {
@@ -23,7 +21,10 @@ PREFERENCES = """return {
   sessions = { auto_save = false, auto_restore = false },
   ui = { reduced_motion = true },
   plugins = {
-    { "mason-org/mason.nvim", build = false },
+    -- mason-lspconfig refreshes even with an empty ensure_installed.
+    -- Only seed_roundtrip.py's explicit online setup installs StyLua.
+    { "mason-org/mason.nvim", build = false,
+      opts = { registry_cache = { refresh = vim.env.SEED_PHASE == "prepare" } } },
     { "mason-org/mason-lspconfig.nvim", opts = { automatic_enable = false } },
     { "abhi-k9/mason-tool-installer.nvim", opts = { run_on_start = false } },
     { "nvim-treesitter/nvim-treesitter", build = false },
@@ -94,6 +95,7 @@ end})"""
         stderr=log, bufsize=0, **process_options(),
     ) as process:
         def receive():
+            answered = False
             try:
                 for packet in msgpack.Unpacker(process.stdout, raw=False, read_size=4096):
                     if packet[0] == 2 and packet[1] == "bench_ready":
@@ -104,7 +106,12 @@ end})"""
                     # Drain redraw notifications; only responses finish the check.
                     if packet[0] == 1 and (packet[1] == 2 or packet[2] is not None):
                         replies.put(packet)
-                        return
+                        if packet[2] is not None:
+                            return
+                        # Drain the UI through a normal exit, too.
+                        answered = True
+                if answered:
+                    return
                 # A closed stdout can precede the process exit notification.
                 # Keep the wait bounded if a live process closed only its pipe.
                 try:
@@ -136,6 +143,11 @@ end})"""
                 raise RuntimeError(str(reply))
             if reply[2] is not None:
                 raise RuntimeError(str(reply[2]))
+            # Let Neovim reap outstanding jobs after measurement. In
+            # particular, taskkill can race a short-lived Windows child.
+            process.stdin.write(msgpack.packb([2, "nvim_command", ["qa!"]]))
+            if process.wait(timeout=5):
+                raise RuntimeError("embedded editor failed during shutdown")
             if phase == "bench":
                 return dict(reply[3], init_to_enter=ready[0], process_to_redraw=ready[1])
             report = reply[3]
@@ -158,6 +170,8 @@ end})"""
 def benchmark(nvim, config, env, root, pairs):
     """Alternate empty and primed XDG caches with identical pinned plugins."""
 
+    from performance import benchmark_report
+
     fixture = REPO / "tests/manual/benchmark.lua"
     samples = {"cold": [], "warm": []}
 
@@ -166,7 +180,19 @@ def benchmark(nvim, config, env, root, pairs):
     fixture_dir = config / "tests/fixtures"
     fixture_dir.mkdir(parents=True)
     shutil.copy2(REPO / "tests/fixtures/mason_specs.lua", fixture_dir)
-    lazy = Path(env["XDG_DATA_HOME"]) / ("nvim-data" if os.name == "nt" else "nvim") / "lazy"
+    app = "nvim-data" if os.name == "nt" else "nvim"
+    lazy = Path(env["XDG_DATA_HOME"]) / app / "lazy"
+    # Reuse only verified plugins. Keep their paths stable for the warm
+    # bytecode cache. Never clean or relocate entries in --data-home.
+    home = root / "sample-data"
+    data = home / app
+    data.mkdir(parents=True)
+    if os.name == "nt":
+        # Creating symlinks on Windows can require administrator privileges.
+        shutil.copytree(lazy, data / "lazy")
+    else:
+        (data / "lazy").symlink_to(lazy, target_is_directory=True)
+    env = dict(env, XDG_DATA_HOME=str(home))
 
     def run(label, index):
         case = root / f"{label}-{index}"
@@ -176,6 +202,11 @@ def benchmark(nvim, config, env, root, pairs):
                      TEMP=str(case), XDG_CACHE_HOME=str(cache), XDG_STATE_HOME=str(case / "state"),
                      NVIM_BENCH_ROOT=str(config))
         row = run_ui(nvim, fixture, "bench", config, child)
+        # Park generated sessions, history and project state outside the
+        # data path before the next editor. The case dies with the run.
+        for entry in list(data.iterdir()):
+            if entry.name != "lazy":
+                entry.rename(case / entry.name)
         # The isolated registry requires its own process. Only the three
         # Lua intervals count, excluding synthetic package construction.
         command = [nvim, "--headless", "--noplugin", "-u", "NONE", "-i", "NONE",
@@ -198,11 +229,14 @@ def benchmark(nvim, config, env, root, pairs):
     for index in range(1, pairs + 1):
         for label in (["cold", "warm"] if index % 2 else ["warm", "cold"]):
             samples[label].append(run(label, index))
-    return performance.benchmark_report(samples)
+    return benchmark_report(samples)
 
 
 
 def main():
+    # seed_roundtrip.py reads PREFERENCES via runpy without adding scripts to sys.path.
+    import performance
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stress", action="store_true", help="also run 25 bounded lifecycle cycles")
     parser.add_argument("--data-home", type=Path, help="reuse a dedicated test data cache; never use your normal Neovim data")
@@ -219,7 +253,11 @@ def main():
         source = args.config_root.resolve()
         if not args.bench or not (source / "init.lua").is_file():
             parser.error("--config-root requires --bench and a configuration checkout")
-        if not performance.same_lock(REPO, source):
+        try:
+            matched = performance.same_lock(REPO, source)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+        if not matched:
             parser.error("both checkouts must have the same lazy-lock.json")
 
     if args.bench is not None and (args.stress or not 1 <= args.bench <= 50):
@@ -248,7 +286,7 @@ def main():
             shutil.copytree(source / name, config / name)
         (config / "local.lua").write_text(PREFERENCES, encoding="utf-8")
         env = os.environ.copy()
-        for name in ("NVIM", "VIMINIT", "EXINIT", "NVIM_LISTEN_ADDRESS", "NVIM_LOG_FILE",
+        for name in ("NVIM", "SEED_PHASE", "VIMINIT", "EXINIT", "NVIM_LISTEN_ADDRESS", "NVIM_LOG_FILE",
                      "NVIM_RPLUGIN_MANIFEST", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
             env.pop(name, None)
         env.update(HOME=str(root), USERPROFILE=str(root), NVIM_STRESS_CYCLES=str(args.cycles or 25))

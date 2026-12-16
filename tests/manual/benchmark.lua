@@ -279,5 +279,12 @@ measure("git_review", function()
   vim.cmd("DiffviewClose")
 end)
 assert(#vim.lsp.get_clients() == 0, "unexpected language server")
+-- The LSP bridge calls refresh() on first FileType even when no tools
+-- were requested. A fresh profile must never start a registry download.
+assert(not require("mason.settings").current.registry_cache.refresh, "registry refresh enabled")
+assert(
+  vim.fn.isdirectory(vim.fn.stdpath("data") .. "/mason/registries") == 0,
+  "registry downloaded"
+)
 resources("end")
 return results
