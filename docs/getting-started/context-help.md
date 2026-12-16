@@ -79,7 +79,7 @@ search either report and `q` or Escape to close. See
 | Set up your environment | `install`, `offline`, `tools`, `migration` |
 | Work on a project | `workspace`, `git`, `debugging` |
 | Compare `:DiagnosticShare` with the detailed dumps | [`diagnostics`](../workflows/troubleshooting.md#share-diagnostics) |
-| Adjust the config | `customization`, `images` |
+| Adjust the config | `customization`, `formatting`, `images` |
 | Recover work or diagnose problems | `recovery`, `swap`, `troubleshooting` |
 | Browse titles and headings | `search` |
 
@@ -181,7 +181,7 @@ mode. To see Neovim's local mappings, return to Normal mode first.
 | Jump labels / structural jumps | Use Ctrl-s during `/` or `?` to toggle Flash labels. Esc cancels. Repeat a confirmed local edit with `.`. See `:ConfigHelp flash.nvim.txt` and global mapping search. | F1 is not an extra character-input handler inside Flash. |
 | Fold preview | `K` peeks a closed fold. Elsewhere it tries LSP hover, then native keyword lookup. See `:ConfigHelp ufo.txt`. | Tab switches focus. In either window, `]f` previews a child and `[f` returns to its parent. In the preview, Enter jumps to the selected line and `q` dismisses the preview without opening the fold. |
 | Quickfix/location lists | `:help quickfix`, or F1 / `<leader>?` for existing local mappings. `[q` and `]q` move through quickfix unless a Trouble list is open in this tab. | Use `:cclose` for quickfix or `:lclose` for a location list. |
-| Formatters and optional tools | `:ConformInfo`, `:checkhealth config` and command completion show configured/available integrations. | Inspection does not imply every optional tool is installed. |
+| Formatters and optional tools | `:FormatInfo` previews decisions. `:ConformInfo` loads Conform. `:checkhealth config` checks tool installation. | Inspection does not imply every optional tool is installed. |
 
 ## Portability and customization
 

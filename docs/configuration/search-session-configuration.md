@@ -169,6 +169,13 @@ before changing a build.
 working directories, configured project root and visible Neo-tree roots.
 It also shows Scoper's filter state, selected build, resolved clangd database,
 preparation status, attached LSP roots and debugging context.
+The report also shows unsaved edits, swap status, large-file restrictions,
+Tree-sitter highlighting and a [formatting summary](tooling-configuration.md#inspect-formatting-for-this-file).
+A requested swap may have no open file yet. An active swap does not guarantee
+that the most recent edit has reached disk. See [swap recovery](../workflows/swap-files.md).
+Client methods describe current buffer capabilities. Scoper database preparation
+and a live clangd attachment are separate checks. For example, a prepared
+database can coexist with disabled automatic activation.
 It flags different configured and active project directories. Separate root
 overrides can make this intentional. With filtering enabled, the Scoper
 section also explains whether the source file is in scope. An exclusion
@@ -180,6 +187,9 @@ snapshot as the build details. The root can differ from the window's
 working directory. A search-root callback appears as `computed on invocation`
 and runs when you use the command. If the resolved Replace root differs from
 the window cwd, the report tells you to change cwd before opening grug-far.
+Custom project, debug-root and launch-file callbacks are labeled as computed
+when needed. Refresh with `r` after switching the global directory or changing
+the file. A closed or replaced source window requires a new report.
 Debug context includes the next launch root/file and the active session's name,
 type, program and cwd; environment/argument tables are not dumped.
 Window cwd and the default debug root are resolved for the original window,

@@ -6,6 +6,18 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Inspect formatting and workspace state
+
+### Changed
+
+- Use `:FormatInfo` to check save eligibility, pauses, formatter order,
+  executable availability, LSP fallback and independent whitespace cleanup.
+  `:ConfigHelp formatting` explains the preview and its limits.
+- `:WorkspaceInfo` now includes formatting, language server capabilities,
+  Tree-sitter highlighting, clangd startup and swap status. Both reports
+  refresh from the original window. The workspace command leaves custom
+  project and launch resolvers for the action that needs them.
+
 ## 2026-12-16 — Review a local diagnostic summary before sharing
 
 ### Changed
