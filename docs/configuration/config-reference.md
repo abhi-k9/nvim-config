@@ -103,6 +103,7 @@ relative to `lua/plugins/`. Open `:Lazy` to see the full plugin list.
 | `abhi-k9/mason-tool-installer.nvim` | Installs selected non-server packages. Preview cleanup with `:MasonToolsClean --dry-run`. | `mason.lua` |
 | `mason-org/mason-lspconfig.nvim`  | Enables selected LSP configurations after the client defaults load. | `mason.lua` |
 | `nvim-lualine/lualine.nvim` | Global statusline with a compact layout below 80 columns, LSP progress at 80+ and the active Scoper scope at 100+. | `ui.lua` |
+| `abhi-k9/nvim-ufo` | [Folding and nested previews](editing-ui-configuration.md#fold-persistence-and-split-sizing) with LSP, Tree-sitter or indentation. | `folding.lua` |
 | `abhi-k9/auto-session` | Atomic session writes, validation and restart coordination. [Session settings](search-session-configuration.md#sessions-and-global-buffers) | `session.lua` |
 | `abhi-k9/trouble.nvim` | List panels. `[q` / `]q` use the open list in this tab or navigate quickfix without loading Trouble. | `trouble.lua` |
 | `abhi-k9/scope.nvim`              | Per-tab buffer groups for Bufferline and session restore. | `ui.lua`          |

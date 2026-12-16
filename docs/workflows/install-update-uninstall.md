@@ -246,6 +246,14 @@ commands or unexpected defaults, see [Scoper after an update](troubleshooting.md
 Offline users need a new [seed](offline-install.md#keeping-a-seed-current)
 containing the locked plugin.
 
+**Folding.** If your checkout still has the older UFO, start Neovim without
+opening a file, run `:Lazy restore nvim-ufo` and restart before opening
+folded files. The new UFO works without `promise-async`. If your own plugins
+or settings still import `promise` or `async`, declare their dependency or
+[migrate your fold provider](../configuration/editing-ui-configuration.md#fold-persistence-and-split-sizing)
+before removing the old checkout. Review all entries in `:Lazy` before
+running `:Lazy clean`.
+
 **AutoSession.** Before upgrading, back up the complete sessions directory,
 including any `.vim.diffview.json`, `x.vim` and `.shada` companions. Close
 other editors using it. Preserve local plugin edits and run
