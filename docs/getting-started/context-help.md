@@ -21,9 +21,22 @@ selections also work in plain text.
 
 In `<leader>fk`, type a chord such as `<leader>lr` or `<Space>lr`, an action
 such as `stage hunk`, or a mode such as `Terminal`. Results include global
-mappings, local bindings from loaded buffers and contextual shortcuts from
-the keymap cheat sheet. Enter runs an active Normal-mode binding. On a guide entry
-or a binding for another buffer or mode, Enter shows the shortcut and where to use it.
+and local mappings plus contextual shortcuts from the keymap cheat sheet.
+Both the picker and `:ConfigHelp keymaps` show full descriptions. Look at
+the mode and the label before using a shortcut.
+
+| Label | What it means in the window where you started |
+| --- | --- |
+| `[Active global]` | This binding applies in the indicated mode. |
+| `[Active buffer #N]` | Buffer N supplies the binding for this mode. |
+| `[Shadowed global]` | The row names the local action that wins. Another mode may still use the global action. |
+| `[Other … buffer #N]` | A different loaded buffer has this mapping. Similar entries for the same filetype show a count and one example buffer. |
+| `[Guide]` | A documented shortcut for a particular context, even if the tool is closed. |
+
+A file and line, when available, identify the script or Lua callback.
+In the picker, Enter runs only a binding that was active in Normal mode
+and still matches in the original window and buffer. Other rows show
+details. If the mapping or window changes, reopen the picker to refresh it.
 
 The focused pane matters. For example, in Diffview+ the merge result and
 file history panel offer different actions. Press F1 in the pane you plan
@@ -66,15 +79,28 @@ search either report and `q` or Escape to close. See
 | Set up your environment | `install`, `offline`, `tools`, `migration` |
 | Work on a project | `workspace`, `git`, `debugging` |
 | Adjust the config | `customization`, `images` |
+| Recover work or diagnose problems | `recovery`, `swap`, `troubleshooting` |
+| Browse titles and headings | `search` |
 
-The reader opens a read-only copy. Reading a guide does not start its
-language server or install parsers. Use `/` to search and Ctrl-d / Ctrl-u
-to scroll. The same keys work when a narrow window shortens the footer.
+Try `:ConfigHelp search mapping active` to match both words in any order.
+Use `:ConfigHelp search` for the full outline. Move to a result with `/`
+or the cursor keys and press Enter or `gf` to read the section.
+
+The reader opens a read-only copy without starting a language server or
+installing parsers. Use `/` to search and Ctrl-d / Ctrl-u to scroll.
+In a guide, `gf` follows a relative Markdown link inside `docs/`. Use
+Ctrl-o to go back and Ctrl-i to go forward within that reading session.
+Each visit restores your cursor and scroll position. Following a new link
+after going back replaces the forward history. Press `b` for the topic
+menu or `q` / Esc to close. Reports recenter on resize. Short footers use
+`^O` and `^I` for Ctrl-o and Ctrl-i.
 
 For plugin references listed below, type `:ConfigHelp ` and press Tab, or run
 an exact tag such as `:ConfigHelp dap-adapter`. This loads the provider and
 opens native help. Use `:helpclose` to return. Direct `:help` can report E149
-before a lazy plugin has loaded.
+before a lazy plugin has loaded. In a native help window, `q` closes the
+split. If `:only` left help as the sole window, `q` returns to a loaded
+editing alternate or opens an empty buffer. It leaves unsaved work intact.
 
 If a search or launch uses the wrong directory, press `<leader>wi` or run
 `:WorkspaceInfo` in the affected window.

@@ -195,4 +195,142 @@ describe("keymap search", function()
       assert.equals(0, calls)
     end
   )
+
+  local function accept()
+    require("telescope.actions").select_default(prompt)
+    vim.api.nvim_feedkeys("", "x", false)
+  end
+
+  it("marks the local winner and never replays a shadowed action even after detach", function()
+    local calls = 0
+    vim.keymap.set("n", "zZtest", function()
+      calls = calls + 1
+    end, { desc = "Global original" })
+    local owner = require("config.mapping_owner").new(buf)
+    owner.set("n", "zZtest", function()
+      calls = calls + 10
+    end, "Temporary panel")
+    local ok, err = pcall(function()
+      local lines = table.concat(require("config.keymap_picker").help_lines(), "\n")
+      assert.matches("Shadowed global.-Global original.-buffer #%d+ wins: Temporary panel", lines)
+      assert.matches("Active buffer #%d+.-Temporary panel", lines)
+      assert.is_truthy(lines:find("keymap_picker_spec.lua:", 1, true))
+      open()
+      find("Global original", function(map)
+        return map.desc == "Global original"
+      end)
+      assert.matches("Shadowed global", picker:get_selection().display)
+      owner.release()
+      accept()
+      assert.equals(0, calls)
+      open()
+      find("Global original", function(map)
+        return map.desc == "Global original"
+      end)
+      accept()
+      assert.equals(1, calls)
+    end)
+    vim.keymap.del("n", "zZtest")
+    assert(ok, err)
+  end)
+
+  it("separates the overridden Visual half of a Visual/Select map", function()
+    local calls = 0
+    vim.keymap.set("v", "zZtest", "<Nop>", { desc = "Combined modes" })
+    vim.keymap.set("x", "zZtest", "<Nop>", { buf = buf, desc = "Visual only" })
+    vim.keymap.set("n", "zZtest", function()
+      calls = calls + 1
+    end, { buf = buf })
+    local ok, err = pcall(function()
+      local lines = table.concat(require("config.keymap_picker").help_lines(), "\n")
+      assert.is_truthy(lines:find("[Active global] [Select]  zZtest  Combined modes", 1, true))
+      assert.is_truthy(lines:find("[Shadowed global] [Visual]  zZtest  Combined modes", 1, true))
+      open()
+      find("Visual only", function(map)
+        return map.mode == "x" and map.desc == "Visual only"
+      end)
+      accept()
+      assert.equals(0, calls)
+    end)
+    vim.keymap.del("v", "zZtest")
+    assert(ok, err)
+  end)
+
+  it("rejects a replacement callback with the same chord and description", function()
+    local calls = 0
+    local opts = { buf = buf, desc = "Changing action" }
+    vim.keymap.set("n", "zZtest", function()
+      calls = calls + 1
+    end, opts)
+    open()
+    find("Changing action", function(map)
+      return map.desc == opts.desc
+    end)
+    vim.keymap.set("n", "zZtest", function()
+      calls = calls + 10
+    end, opts)
+    accept()
+    assert.equals(0, calls)
+  end)
+
+  it("refuses replay after a lazy trigger turns into the real mapping", function()
+    local key = "<leader>xx"
+    local before = vim.fn.maparg(key, "n", false, true)
+    assert.is_function(before.callback)
+    open()
+    find("Diagnostics", function(map)
+      return map.lhsraw == before.lhsraw and map.mode == "n"
+    end)
+    require("lazy").load({ plugins = { "trouble.nvim" } })
+    assert.is_not.equal(before.callback, vim.fn.maparg(key, "n", false, true).callback)
+    local notices, notify = {}, vim.notify
+    vim.notify = function(msg)
+      notices[#notices + 1] = msg
+    end
+    local ok, err = pcall(accept)
+    vim.notify = notify
+    assert(ok, err)
+    assert.matches("Mapping or source changed", table.concat(notices, " "))
+    assert.equals(buf, vim.api.nvim_get_current_buf())
+  end)
+
+  it("does not replay in another split of the same buffer when the source closes", function()
+    local calls = 0
+    vim.keymap.set("n", "zZtest", function()
+      calls = calls + 1
+    end, { buf = buf, desc = "Closed source" })
+    vim.cmd.split()
+    local win = vim.api.nvim_get_current_win()
+    open()
+    find("Closed source", function(map)
+      return map.desc == "Closed source"
+    end)
+    vim.api.nvim_win_close(win, true)
+    accept()
+    assert.equals(0, calls)
+  end)
+
+  it("keeps a mapping in another tab informational even with an identical callback", function()
+    local calls = 0
+    local function action()
+      calls = calls + 1
+    end
+    vim.keymap.set("n", "zZtest", action, { buf = buf, desc = "Shared chord" })
+    vim.cmd.tabnew()
+    local other = vim.api.nvim_get_current_buf()
+    vim.keymap.set("n", "zZtest", action, { buf = other, desc = "Shared chord" })
+    vim.cmd.tabprevious()
+    local ok, err = pcall(function()
+      open()
+      find("Other", function(map)
+        return map.desc == "Shared chord" and map.buffer == other
+      end)
+      assert.is_truthy(picker:get_selection().display:find("Other buffer #" .. other, 1, true))
+      accept()
+      assert.equals(0, calls)
+    end)
+    vim.cmd.tabnext()
+    vim.cmd("tabclose!")
+    assert(ok, err)
+  end)
 end)
