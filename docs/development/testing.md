@@ -240,7 +240,13 @@ sheet when users should be able to find them with the panel closed.
 for both keymap search and `:ConfigHelp keymaps`. Keep short popup labels in
 `lua/plugins/which-key.lua`. To check a change, open its buffer, search for
 the full action with `<leader>fk`, and inspect the hint in the popup.
-`tests/keymap_picker_spec.lua` checks the searchable entries.
+`tests/keymap_picker_spec.lua` selects real Telescope entries and checks
+overrides by mode, lazy loading and changes to the source window or binding.
+Read live mappings afresh on each invocation. Only the static guide index
+can be cached across calls. Keep compact labels inside which-key.
+`tests/help_navigation_spec.lua` checks local link boundaries, outline
+search, view history and resizing. `tests/transient_close_spec.lua` covers
+closing the last help window and preserving edits and native handlers.
 `tests/which_key_layout_spec.lua` renders the real popup at 100 columns.
 The docs guard compares complete quoted leader chords to keycaps, including
 punctuation in `<leader>f/` and `<leader>f:`. Keep each chord in one keycap.

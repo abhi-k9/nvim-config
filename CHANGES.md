@@ -6,6 +6,23 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Identify active shortcuts and navigate local guides
+
+### Fixed
+
+- The keymap picker and `:ConfigHelp keymaps` identify active and shadowed
+  bindings for each mode. The picker rechecks the source and binding after
+  closing. Stale, shadowed and other-buffer entries cannot run.
+- After `:help options` and `:only`, `q` returns to an editing buffer or a
+  fresh buffer. Modified panels and existing local handlers are preserved.
+
+### Changed
+
+- Use `:ConfigHelp search [words]` to browse guide titles and headings.
+  Open `recovery`, `swap` or `troubleshooting` directly. Follow local links
+  with `gf`, restore views with Ctrl-o and Ctrl-i, or choose topics with `b`.
+  Read-only reports recenter and adjust their hints when the editor resizes.
+
 ## 2026-12-16 — Standalone UFO folding
 
 ### Changed

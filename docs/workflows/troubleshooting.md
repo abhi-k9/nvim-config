@@ -14,6 +14,9 @@
 
 Start in the affected buffer. Use `:ConfigHelp keymaps` or `<leader>fk` to
 find the full action, then check its mode and where it was last set.
+If a global binding says `Shadowed global`, look for the winning buffer
+number and action on that row. A Visual override can leave the Normal
+binding active. Reopen the list after a plugin attaches or detaches.
 
 | Command | What to check |
 | --- | --- |

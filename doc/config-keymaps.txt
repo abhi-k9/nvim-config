@@ -11,16 +11,24 @@ FIND A SHORTCUT ~
 
 <leader>h               Open the guide menu. Try :ConfigHelp quickstart.
 <leader>fk              Search by key, action, mode or context. Enter can
-                        run a live Normal-mode mapping in the source buffer.
-                        Guide entries and other buffers' keys are for lookup.
+                        run an active Normal-mode binding if the mapping,
+                        source window and buffer still match. Shadowed, guide
+                        and other-buffer entries are for lookup only.
 <leader>?               Show mappings local to this buffer.
 <F1>                    Show help for the current picker, panel or buffer.
 :ConfigHelp keymaps     Browse full descriptions by mode and buffer context.
 :ConfigHelp help        Read the help conventions for each feature.
 
 After :ConfigHelp and a space, press Tab to complete topics and plugin tags.
-In a guide, use / to search, gf to follow a local Markdown link and q to
-return to your buffer.
+Try :ConfigHelp recovery, :ConfigHelp swap or :ConfigHelp troubleshooting.
+Use :ConfigHelp search [words] to find titles and headings. Press Enter on
+a result. In a guide, / searches the text and gf follows a local link.
+CTRL-O and CTRL-I restore earlier and later views. Press b for topics or
+q to return to your buffer.
+
+Check the mode beside Active global or Active buffer #N. A Shadowed global
+row names the winning local action. Source locations point to the script
+or Lua callback when available. Reopen the list after changing a mapping.
 
 CHECK THE WORKSPACE ~
 
