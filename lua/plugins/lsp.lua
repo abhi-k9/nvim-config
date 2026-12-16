@@ -42,7 +42,7 @@ return {
       -- A filetypes list replaces the upstream list. Keep only names this
       -- config detects so :checkhealth vim.lsp can flag genuine mismatches.
       vim.lsp.config("clangd", {
-        filetypes = { "c", "cpp", "objc", "objcpp", "cuda" },
+        filetypes = vim.list_extend({}, require("config.tool_intent").clangd_filetypes),
       })
       vim.lsp.config("marksman", {
         filetypes = { "markdown" },

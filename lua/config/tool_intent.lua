@@ -3,6 +3,10 @@
 -- tool from a requested one that could not be installed.
 local M = {}
 
+-- Workspace inspection needs the same baseline as LSP setup without asking
+-- Neovim to evaluate disabled or deferred server configurations.
+M.clangd_filetypes = { "c", "cpp", "objc", "objcpp", "cuda" }
+
 M.server_packages = {
   bashls = "bash-language-server",
   lua_ls = "lua-language-server",

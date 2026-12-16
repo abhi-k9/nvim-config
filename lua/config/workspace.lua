@@ -62,7 +62,85 @@ local function scope_membership(scoper, path)
   return ("%s (%s)"):format(decision.matched and "in scope" or "out of scope", reason)
 end
 
-function M.snapshot(win, source_buf)
+-- Keep explicit snapshot callers' resolver behavior. Interactive inspection
+-- must leave trusted project and launch callbacks for the actual action.
+local function roots(data, inspect)
+  local settings = require("config.settings")
+  local project = settings.get("project.root")
+  if project == nil then project = settings.get("scoper.project.root") end
+  local dynamic = inspect and type(project) == "function"
+  if dynamic then
+    data.project_error = "computed on invocation"
+  else
+    data.project_root, data.project_error = attempt(settings.project_root)
+  end
+  local debug_root = settings.get("debug.root")
+  if
+    inspect
+    and (
+      type(debug_root) == "function"
+      or dynamic and (debug_root == "project" or debug_root == "scope")
+    )
+  then
+    data.debug_error = "computed at launch"
+  else
+    data.debug_root, data.debug_error = attempt(function()
+      return require("config.dap").root()
+    end)
+  end
+  local launch = settings.get("debug.launch_file")
+  if
+    inspect
+    and (type(launch) == "function" or data.debug_error == "computed at launch" and launch ~= false)
+  then
+    data.launch_error = "computed at launch"
+  elseif not data.debug_error then
+    data.launch_file, data.launch_error = attempt(function()
+      return require("config.dap").launch_file(data.debug_root)
+    end)
+  end
+end
+
+local function capabilities(client, buf)
+  if type(client.supports_method) ~= "function" then return "capabilities unavailable" end
+  local supported = {}
+  for _, method in ipairs({
+    "formatting",
+    "rangeFormatting",
+    "definition",
+    "references",
+    "hover",
+    "codeAction",
+  }) do
+    if client:supports_method("textDocument/" .. method, buf) then
+      supported[#supported + 1] = method
+    end
+  end
+  return #supported > 0 and table.concat(supported, ", ") or "none of the inspected methods"
+end
+
+-- Observe the buffer's current swap, not just the requested policy. A
+-- successful option change alone doesn't mean a checkpoint was written.
+local function recovery(buf)
+  local bo, b = vim.bo[buf], vim.b[buf]
+  local items = { bo.modified and "unsaved edits" or "unmodified" }
+  if b.big_file then
+    items[#items + 1] = "large file (" .. text(b.big_file_recovery or "restricted") .. ")"
+  end
+  if vim.fn.swapname(buf) ~= "" then
+    items[#items + 1] = "swap active"
+  elseif vim.o.updatecount == 0 then
+    items[#items + 1] = "swap disabled by updatecount"
+  elseif bo.swapfile then
+    items[#items + 1] = "swap requested, no swap open"
+  else
+    items[#items + 1] = "swap off" .. (b.big_file and " • :BigFileSwap to checkpoint" or "")
+  end
+  if b.swap_unreadable then items[#items + 1] = "unreadable swap reported" end
+  return table.concat(items, " | ")
+end
+
+function M.snapshot(win, source_buf, inspect)
   win = win or vim.api.nvim_get_current_win()
   local data = { global_cwd = vim.fn.getcwd(-1, -1), clients = {}, trees = {} }
   if not vim.api.nvim_win_is_valid(win) then
@@ -78,23 +156,17 @@ function M.snapshot(win, source_buf)
   data.filename = vim.api.nvim_buf_get_name(buf)
   data.window_cwd = vim.fn.getcwd(win, vim.api.nvim_tabpage_get_number(tab))
   data.tab_cwd = vim.fn.getcwd(-1, vim.api.nvim_tabpage_get_number(tab))
-  data.project_root, data.project_error = attempt(function()
-    return vim.api.nvim_win_call(win, function()
-      return require("config.settings").project_root()
+  data.ft = vim.bo[buf].filetype
+  data.recovery = recovery(buf)
+  data.highlight = vim.treesitter.highlighter.active[buf] ~= nil
+  data.large = vim.b[buf].big_file
+  data.language = vim.treesitter.language.get_lang(data.ft)
+  vim.api.nvim_win_call(win, function()
+    roots(data, inspect)
+    data.format, data.format_error = attempt(function()
+      return require("config.format_info").snapshot(buf)
     end)
   end)
-  data.debug_root, data.debug_error = attempt(function()
-    return vim.api.nvim_win_call(win, function()
-      return require("config.dap").root()
-    end)
-  end)
-  if not data.debug_error then
-    data.launch_file, data.launch_error = attempt(function()
-      return vim.api.nvim_win_call(win, function()
-        return require("config.dap").launch_file(data.debug_root)
-      end)
-    end)
-  end
 
   local manager = package.loaded["neo-tree.sources.manager"]
   if type(manager) == "table" and type(manager.get_state_for_window) == "function" then
@@ -158,13 +230,47 @@ function M.snapshot(win, source_buf)
     end)
   end)
 
+  local intent = require("config.tool_intent")
+  local tools = package.loaded["config.tooling"]
   for _, client in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
-    data.clients[#data.clients + 1] =
-      { name = client.name, root = client.root_dir or (client.config or {}).root_dir }
+    local supported = attempt(function()
+      return capabilities(client, buf)
+    end)
+    if client.name == "clangd" then data.clangd = true end
+    local package_name = intent.server_packages[client.name]
+    if package_name and type(tools) == "table" and tools.runtime_missing then
+      local missing = tools.runtime_missing(package_name)
+      if #missing > 0 then
+        supported = (supported or "") .. " • missing on PATH: " .. table.concat(missing, ", ")
+      end
+    end
+    data.clients[#data.clients + 1] = {
+      name = client.name,
+      root = client.root_dir or (client.config or {}).root_dir,
+      methods = supported or "capabilities unavailable",
+    }
   end
   table.sort(data.clients, function(a, b)
     return a.name < b.name
   end)
+  local override = require("config.settings").get("lsp.servers.clangd")
+  local types = type(override) == "table" and rawget(override, "filetypes")
+  if type(types) ~= "table" then types = intent.clangd_filetypes end
+  if data.clangd or vim.tbl_contains(types, data.ft) then
+    local disabled = override == false
+    data.clangd_status = data.clangd and "attached" or "not attached"
+    if disabled then
+      data.clangd_status = data.clangd_status .. " (automatic activation disabled)"
+    elseif not data.clangd then
+      if vim.b[buf].big_file then
+        data.clangd_status = "blocked by large-file mode"
+      elseif not vim.lsp.is_enabled("clangd") then
+        data.clangd_status = "not enabled for automatic start"
+      elseif vim.fn.executable("clangd") == 0 then
+        data.clangd_status = "not attached, clangd missing on PATH"
+      end
+    end
+  end
   local dap = package.loaded.dap
   data.dap = not dap and "not loaded"
     or type(dap) == "table" and type(dap.session) == "function" and "no active session"
@@ -200,6 +306,11 @@ function M.lines(data)
     "Workspace context (read-only)",
     "",
     "File: " .. text(data.filename),
+    "Filetype: " .. text(data.ft ~= "" and data.ft or "(unset)"),
+    "Tree-sitter: "
+      .. (data.highlight and "active" or "inactive")
+      .. (data.language ~= data.ft and data.language and " (" .. text(data.language) .. ")" or ""),
+    "Recovery: " .. data.recovery,
     "Window cwd: " .. text(data.window_cwd),
     "Tab cwd: " .. text(data.tab_cwd),
     "Global cwd: " .. text(data.global_cwd),
@@ -239,6 +350,10 @@ function M.lines(data)
     end
     lines[#lines + 1] = "  Explicit build: " .. text(scope.database)
     local lsp = scope.lsp or {}
+    if lsp.mode then lines[#lines + 1] = "  clangd mode: " .. text(lsp.mode) end
+    if lsp.startup and lsp.startup.state then
+      lines[#lines + 1] = "  clangd startup: " .. text(lsp.startup.state)
+    end
     local selection = lsp.selection or {}
     lines[#lines + 1] = "  Resolved database: "
       .. text(selection.path or selection.requested or lsp.source)
@@ -267,10 +382,21 @@ function M.lines(data)
       lines[#lines + 1] = "  Check the build output, then retry with :ScoperLspReload."
     end
   end
+  if data.clangd_status then lines[#lines + 1] = "clangd: " .. data.clangd_status end
   vim.list_extend(lines, { "", "Language servers attached to this file:" })
-  if #data.clients == 0 then lines[#lines + 1] = "  (none; :checkhealth vim.lsp for setup)" end
+  if #data.clients == 0 then
+    lines[#lines + 1] = data.large and "  None • large-file mode blocks LSP attachment"
+      or "  None • :checkhealth vim.lsp for setup"
+  end
   for _, client in ipairs(data.clients) do
-    lines[#lines + 1] = "  " .. client.name .. " — " .. text(client.root)
+    lines[#lines + 1] = "  " .. text(client.name) .. " — " .. text(client.root)
+    lines[#lines + 1] = "    " .. client.methods
+  end
+  vim.list_extend(lines, { "", "Formatting • :FormatInfo" })
+  if data.format then
+    vim.list_extend(lines, require("config.format_info").summary(data.format))
+  else
+    lines[#lines + 1] = "  Formatter state unavailable"
   end
   vim.list_extend(lines, {
     "",
@@ -302,7 +428,7 @@ function M.show(win, source_buf)
   if not source_buf and vim.api.nvim_win_is_valid(win) then
     source_buf = vim.api.nvim_win_get_buf(win)
   end
-  return require("config.readonly").open(M.lines(M.snapshot(win, source_buf)), {
+  return require("config.readonly").open(M.lines(M.snapshot(win, source_buf, true)), {
     title = "Workspace summary",
     footer = " q / Esc: close | r: refresh | h: guide ",
     short_footer = " q close r refresh h guide ",
