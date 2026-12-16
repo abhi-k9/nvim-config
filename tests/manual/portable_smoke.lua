@@ -15,10 +15,10 @@ assert(package.loaded.lazy, "plugin bootstrap did not finish")
 local lazy = require("lazy")
 local config = require("lazy.core.config")
 config.options.checker.enabled = false
+local repo = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h")
 if phase == "prepare" then
   -- Only this preparation phase may repair a dedicated disposable cache.
   -- Look up the original lock beside the fixture, outside Lazy's config copy.
-  local repo = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h")
   local check = dofile(repo .. "/tests/plugin_revisions.lua")
   local lock, root = repo .. "/lazy-lock.json", config.options.root
   local stale, missing = check(lock, root)
@@ -127,6 +127,8 @@ do
   if vim.api.nvim_buf_is_valid(other) then vim.api.nvim_buf_delete(other, { force = true }) end
 end
 
+checkpoint("jump to a reference in a modified file with an escaped URI")
+dofile(repo .. "/tests/fixtures/trouble_references.lua")
 checkpoint("load editor integrations")
 lazy.load({
   plugins = {
@@ -134,7 +136,6 @@ lazy.load({
     "telescope.nvim",
     "neo-tree.nvim",
     "nvim-dap-ui",
-    "trouble.nvim",
     "conform.nvim",
     "gitsigns.nvim",
   },

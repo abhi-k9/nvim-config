@@ -324,12 +324,20 @@ spec pins alongside the lockfile using the
 
 | When changing | Where the behavior belongs | Host regression to run |
 | --- | --- | --- |
+| Trouble diagnostics and references | The fork matches buffer IDs and converts URIs. The host maps `<leader>xX` to the current buffer, focuses the panel and keeps a single `gr` result open. | `tests/trouble_buffers_spec.lua`, `tests/trouble_navigation_spec.lua`, `tests/trouble_lifecycle_spec.lua`, `tests/trouble_fallback_spec.lua` |
 | Which-key mode triggers | The fork schedules input after `ModeChanged`. The host supplies popup labels, local help and guarded Git review actions. | `tests/which_key_layout_spec.lua`, `tests/keymap_picker_spec.lua`, `tests/context_help_spec.lua`, `tests/git_review_keys_spec.lua` |
 | Scope tab membership | The fork handles session groups and repair. The host selects file buffers, drafts and Git exclusions. Exercise real auto-session and background reads after updating the Scope lock entry. | `tests/session_scope_spec.lua`, `tests/session_nested_restore_b09_spec.lua`, `tests/session_draft_b09_spec.lua` |
 | Bufferline diagnostic cache | The host enables the fork’s cache. Check a silent diagnostic change on a reused buffer, then fire `SessionLoadPost` and check the count again. | `tests/bufferline_diagnostics_spec.lua` |
 | Bufferline pins and ordering | Bufferline stores and resolves pins and order. The single `config.session.restore_buffers` hook waits for Scope to restore hidden buffers and reconcile membership. AutoSession isolates hook failures, so only independent work such as breakpoint loading belongs in a separate hook. | `tests/session_scope_spec.lua` |
 | Debugger panels | DAP UI manages its controls. `lua/plugins/dap.lua` decides when sessions share or release the panels. `lua/config/dap_ui_layout.lua` preserves fixed editor-column widths around layout changes. | `tests/debug_first_launch_spec.lua`, `tests/dap_ui_lifecycle_spec.lua`, `tests/dap_sidebar_width_spec.lua` |
 | Breakpoint mappings | The host collects the condition, hit count or log message. The persistence fork saves changes and handles conflicts. Exercise cancellation as well as a save and reload. | `tests/breakpoint_lifecycle_spec.lua` |
+
+The Trouble spec opens diagnostics through Lazy, renames a draft and checks
+that the focused list stays separate from another tab's workspace list.
+The [references fixture](../../tests/fixtures/trouble_references.lua) starts
+a Neovim LSP client with an in-process server. Both the spec and native
+portable smoke checks use the real `gr` and Enter mappings to jump past an
+emoji in unsaved text. No external language server is required.
 
 For a which-key update, compare the repository and revision printed by
 `python3 scripts/audit-dependencies.py offline --resolve which-key.nvim`
