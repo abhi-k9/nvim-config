@@ -6,6 +6,13 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Limit memory growth during explorer redraws
+
+### Fixed
+
+- Keep generated Neo-tree highlights out of undo history when the file
+  tree refreshes repeatedly. Undo and redo in ordinary files are unchanged.
+
 ## 2026-12-16 — Check the swap path in WorkspaceInfo
 
 ### Fixed
