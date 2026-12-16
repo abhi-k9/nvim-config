@@ -20,6 +20,12 @@ describe("right-hand file overview", function()
     end
   end
 
+  local function expect_initial_diff()
+    -- Gitsigns publishes repository metadata before it attaches. Only the
+    -- first diff supplies counts, and detaching before then has no effect.
+    expect("(vim.b.gitsigns_status_dict or {}).changed == 0")
+  end
+
   before_each(function()
     -- Never let Git's hook environment redirect staging to the caller's index.
     env = {}
@@ -96,7 +102,7 @@ describe("right-hand file overview", function()
   end)
 
   it("clears the unstaged mark on staging and detach, retaining the unsaved edit", function()
-    expect("vim.b.gitsigns_status_dict ~= nil")
+    expect_initial_diff()
     eval([[
       api.nvim_buf_set_lines(0,9,10,false,{"draft"})
       api.nvim_win_set_cursor(0,{10,0})
@@ -113,7 +119,7 @@ describe("right-hand file overview", function()
   end)
 
   it("follows a moved hunk without a totals change and clears marks after undo", function()
-    expect("vim.b.gitsigns_status_dict ~= nil")
+    expect_initial_diff()
     -- Drive the idle boundary ourselves after the asynchronous diff is ready.
     eval([[
       vim.o.updatetime = 60000
@@ -174,7 +180,7 @@ describe("right-hand file overview", function()
   it("excludes panels and large files even when the same window and filetype are reused", function()
     -- Remove other sources of asynchronous refresh before changing only
     -- buftype. No BufEnter event will fire for this transition.
-    expect("vim.b.gitsigns_status_dict ~= nil")
+    expect_initial_diff()
     eval([[vim.cmd("Gitsigns detach")]])
     expect("vim.b.gitsigns_status_dict == nil and overview() ~= nil")
     eval("vim.bo.buftype='nofile'")
