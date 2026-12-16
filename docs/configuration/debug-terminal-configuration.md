@@ -272,6 +272,19 @@ benefit from on-demand loading.
 References: [CodeLLDB launch sequence](https://github.com/vadimcn/codelldb/blob/v1.12.3/MANUAL.md#launch-sequence),
 [LLDB on-demand symbols and tradeoffs](https://github.com/llvm/llvm-project/blob/llvmorg-22.1.8/lldb/docs/use/ondemand.rst).
 
+## Debugger source paths
+
+If a frame names `sample[1].lua`, inline values and the current breakpoint
+belong to that file. Having only `sample1.lua` open leaves it unmarked.
+Use the Stacks panel to open the frame. Returning to an existing source
+through a `file:` URI keeps your unsaved edits.
+
+Inline values require a loaded buffer, a parser and a locals query. Run
+`:checkhealth nvim-dap-virtual-text` in the source buffer to check them.
+For remote debugging, configure the adapter's source mapping. A positive
+`sourceReference` identifies content in the debugger session, even if
+the adapter supplies a path that also exists locally.
+
 ## DAP UI fork and toolbar lifecycle
 
 The config uses [abhi-k9/nvim-dap-ui](https://github.com/abhi-k9/nvim-dap-ui),
@@ -304,7 +317,7 @@ immediately to restore the controls.
 After pulling this config, start Neovim and run:
 
 ```vim
-:Lazy restore nvim-dap-ui
+:Lazy restore nvim-dap-ui nvim-dap-virtual-text
 ```
 
 Then restart Neovim to load the new plugin code. This targeted restore switches
