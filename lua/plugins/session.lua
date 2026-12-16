@@ -49,7 +49,7 @@ local panels = require("config.session_panels")()
 return {
   "abhi-k9/auto-session",
   branch = "main",
-  commit = "eb95fa83192eb81c79b981b74f8aaee8ae9afe67",
+  commit = "fab45b5866ec97ff5f72b6db731e61c76c762a17",
   lazy = false, -- must hook into VimEnter early
   keys = {
     -- stylua: ignore start

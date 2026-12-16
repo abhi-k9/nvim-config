@@ -483,7 +483,7 @@ final ordering, previews and redraws.
 
 ### Checking an auto-session upgrade
 
-The [maintained fork at eb95fa8](https://github.com/abhi-k9/auto-session/blob/eb95fa83192eb81c79b981b74f8aaee8ae9afe67/docs/architecture.md)
+The [maintained fork at fab45b5](https://github.com/abhi-k9/auto-session/blob/fab45b5866ec97ff5f72b6db731e61c76c762a17/docs/architecture.md)
 owns session persistence. It requires Neovim 0.12 or newer. The full config
 requires 0.13. Lazy passes the [session spec](../../lua/plugins/session.lua)
 options to the fork's normal setup. No host method overrides are needed.
@@ -546,6 +546,12 @@ a new plugin cache. The directory must have enough room for the locked plugins.
 - Update the commit in the Lazy spec and lockfile together. Check the
   [runtime source and pin](../workflows/install-update-uninstall.md) before
   trusting a warm cache. Keep the old adapter and its pin together on rollback.
+- `tests/session_delete_spec.lua` saves `one two` using the installed fork.
+  Both delete and restore must reject missing names `one%20two` and
+  `one/20two`. Compare the script and review file IDs and bytes, Scope state,
+  hidden draft, manual session and autosave setting. The native portable
+  smoke also saves both spellings and deletes each independently.
+  Keep name decoding in AutoSession so picker and command behavior agree.
 - `tests/fixtures/session_transition.lua` enables global directory handling
   for one child editor. Expect one `auto-session.atomic.save` and one post
   event for each Lua, command, mapping, automatic and directory-change save.

@@ -176,12 +176,23 @@ inspect the open windows and `:ls!` before retrying. A failure after cleanup
 begins can leave a partial layout with autosave disabled. Save any drafts,
 verify the intended layout and use `:AutoSession enable` to resume autosaving.
 
-When restoring an older filename, AutoSession migrates its commands, ShaDa
-and Diffview metadata with the layout. An occupied destination or a filesystem
-without hard links can block migration. Close other writers and back up the
-entire sessions folder. Check both sets of names before moving anything.
-Never attach an unrelated command file to the layout. If manual migration
-is necessary, move the matching companions first and the script last.
+**An older session is missing.** Try the original logical name first.
+For example, `one%20two.vim` belongs to `one two`. A literal `one%20two`
+has its own filename. Current names take precedence. AutoSession migrates
+unambiguous older layouts with their commands, ShaDa and Diffview metadata.
+It leaves uncertain aliases alone. An older Windows name such as
+`C++-src-app.vim` could mean two directories or a single folder with a dash.
+
+If the name is ambiguous, a destination is occupied or the filesystem lacks
+hard links, close other writers and back up the entire sessions folder.
+Inspect the saved directory and buffers in the script as text. Verify that
+the review belongs to that layout. Choose an unused simple name such as
+`Recovered`. Check that all its destinations are free before moving anything.
+Move only matching companions to `Recoveredx.vim`, `Recovered.vim.shada` and
+`Recovered.vim.diffview.json`, then move the script to `Recovered.vim`.
+Run `:AutoSession restore Recovered` and check the tabs and review before
+retiring the backup. See `:help auto-session-storage-older-session-names` for
+the fork's naming rules.
 
 If Neovim reports a session name conflict, close editors using that folder
 and back up the whole sessions folder. Neovim runs `Layoutx.vim` when

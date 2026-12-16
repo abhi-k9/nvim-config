@@ -42,6 +42,31 @@ assert(#vim.api.nvim_list_uis() > 0, "smoke workflows require the runner UI")
 local function checkpoint(action)
   vim.rpcnotify(1, "portable_smoke_stage", action)
 end
+checkpoint("verify literal session names and review ownership")
+do
+  -- Run against the actual installed fork on every native smoke runner.
+  -- Keep these sessions out of the shared plugin cache.
+  local auto = require("auto-session")
+  local settings = require("auto-session.config")
+  local saved_root = auto.get_root_dir()
+  local dir = vim.fn.tempname() .. "/"
+  assert(vim.fn.mkdir(dir, "p") == 1)
+  settings.root_dir = dir
+  assert(auto.save_session("one two"))
+  local active = vim.v.this_session
+  local review = active .. ".diffview.json"
+  assert(vim.fn.writefile({ "original" }, review) == 0)
+  assert(not auto.delete_session("one%20two"))
+  assert(not auto.restore_session("one/20two"))
+  assert(active == vim.v.this_session and auto.manually_named_session)
+  assert(auto.save_session("one%20two"))
+  assert(auto.delete_session("one%20two"))
+  assert(vim.fn.readfile(review)[1] == "original")
+  assert(auto.delete_session("one two"))
+  assert(not vim.uv.fs_lstat(review))
+  settings.root_dir = saved_root
+  assert(vim.fn.delete(dir, "rf") == 0)
+end
 checkpoint("start numbered background shell")
 local cycles = phase == "stress" and tonumber(vim.env.NVIM_STRESS_CYCLES or "25") or 1
 local terminal_cycles = cycles
