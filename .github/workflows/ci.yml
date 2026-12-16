@@ -215,6 +215,15 @@ jobs:
           py=$(command -v python3 || command -v python)
           "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -i NONE -l tests/fixtures/git_review_paths.lua "$RUNNER_TEMP/diffview-plus.nvim"
 
+      # Also exercise the real recovery process in the manual macOS job.
+      - &large-file-recovery
+        name: Recover a large file after a competing editor and forced exit
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          py=$(command -v python3 || command -v python)
+          "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -i NONE -l tests/fixtures/large_file_recovery.lua
+
       - name: Native Windows DAP, image, window-context and session fixtures
         if: runner.os == 'Windows'
         timeout-minutes: 2
@@ -268,6 +277,8 @@ jobs:
       - *nvim-staging
 
       - *setup-neovim
+
+      - *large-file-recovery
 
       - *plugin-inventory
 

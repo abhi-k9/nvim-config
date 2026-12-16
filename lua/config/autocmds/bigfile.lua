@@ -2,13 +2,17 @@
 -- can skip expensive work. Read g:big_file_size in bytes on every open
 -- and reread. The default is 1 MiB.
 local augroup = require("config.util").augroup
+local recovery = require("config.bigfile_recovery")
+recovery.setup()
 
 vim.api.nvim_create_autocmd("BufReadPre", {
   group = augroup("big_file_mark"),
   callback = function(args)
-    local ok, stats = pcall(vim.uv.fs_stat, vim.api.nvim_buf_get_name(args.buf))
+    local path = recovery.filename(args.buf)
+    if not path then return end
+    local ok, stats = pcall(vim.uv.fs_stat, path)
     local limit = tonumber(vim.g.big_file_size) or 1024 * 1024
-    if ok and stats and stats.size > limit then
+    if ok and stats and stats.type == "file" and stats.size > limit then
       if not vim.b[args.buf].big_file then
         vim.b[args.buf].big_file_saved_indent = vim.b[args.buf].indent_guide
       end
@@ -18,23 +22,16 @@ vim.api.nvim_create_autocmd("BufReadPre", {
       -- Cache the size so the BufReadPost handler doesn't fs_stat again
       -- just to format the notification.
       vim.b[args.buf].big_file_bytes = stats.size
-      -- Disable swap before Neovim copies file contents into it. Keep the
-      -- original setting across repeated reads of the same large buffer.
-      if vim.b[args.buf].big_file_swapfile == nil then
-        vim.b[args.buf].big_file_swapfile = vim.bo[args.buf].swapfile
-      end
-      vim.bo[args.buf].swapfile = false
+      recovery.before_read(args.buf, true)
     elseif vim.b[args.buf].big_file then
-      -- A reread can bring the file back under the limit. Restore swap
-      -- and the indent guide without overwriting a later user preference.
-      if vim.b[args.buf].big_file_swapfile then vim.bo[args.buf].swapfile = true end
+      -- Restore only the options we changed when a reread falls below the limit.
+      recovery.before_read(args.buf, false)
       if vim.b[args.buf].indent_guide == false then
         vim.b[args.buf].indent_guide = vim.b[args.buf].big_file_saved_indent
       end
       vim.b[args.buf].big_file_saved_indent = nil
       vim.b[args.buf].big_file = nil
       vim.b[args.buf].big_file_bytes = nil
-      vim.b[args.buf].big_file_swapfile = nil
     end
   end,
 })
@@ -43,6 +40,7 @@ vim.api.nvim_create_autocmd("BufReadPost", {
   group = augroup("big_file_apply"),
   callback = function(args)
     if not vim.b[args.buf].big_file then return end
+    recovery.watch(args.buf)
     -- Keep these changes local to the window displaying the large file.
     vim.opt_local.foldmethod = "manual"
     vim.opt_local.spell = false

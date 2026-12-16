@@ -73,8 +73,8 @@ opt.inccommand = "split"      -- live-preview :s/.../.../ in a split
 -- Files & undo
 -- ---------------------------------------------------------------------------
 -- Swaps support crash recovery and warn about concurrent edits.
--- autocmds/swap.lua handles collisions. Large buffers opt out before
--- their first read in autocmds/bigfile.lua.
+-- autocmds/swap.lua handles collisions. For large files, big_file.recovery
+-- controls whether swap stays enabled or starts on the first edit.
 opt.swapfile = true
 opt.undofile = true -- persistent undo across sessions (stdpath("state")/undo)
 -- 'updatetime' also sets how often the swap file is flushed to disk.

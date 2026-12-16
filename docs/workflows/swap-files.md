@@ -40,9 +40,48 @@ next one is `.swo`, then `.swn`, and so on. Examples:
 | `C%%Users%me%proj%main.cpp.swp` | `C:\Users\me\proj\main.cpp` |
 | `%home%me%proj%main.cpp.swp` | `/home/me/proj/main.cpp` |
 
-Big files (over `vim.g.big_file_size`, default 1 MiB) are opened without a swap.
-They also skip on-demand parser installation and saved fold views. Changing the
-filetype keeps highlighting disabled while the buffer is in big-file mode.
+## Editing large files
+
+Files **larger than** `vim.g.big_file_size` (default 1 MiB) skip swap by
+default. If you decide to edit one, run **`:BigFileSwap`** before typing or
+when the first unprotected edit warns you. It enables local swap, runs
+`:preserve` immediately and reports the swap path. It does not write the
+original file or turn highlighting, LSP, automatic folding, saved fold views
+or parser installation back on.
+
+To apply a policy to future reads, merge this into [local.json](../configuration/customization.md)
+and restart Neovim. The Lua equivalent is `big_file = { recovery = "on_edit" }`
+inside the table returned by `local.lua`.
+
+```json
+{ "big_file": { "recovery": "on_edit" } }
+```
+
+| Policy | While reading | When you edit |
+|---|---|---|
+| `never` (default) | No persistent swap | Warn once per read. Use `:BigFileSwap` to opt in for this buffer. |
+| `on_edit` | No persistent swap | At the next event-loop turn after the first change, enable swap and checkpoint the unsaved text. |
+| `always` | Keep native swap enabled | Neovim writes periodically. Use `:preserve` for an immediate checkpoint. |
+
+Neovim can check for conflicts and create a small swap header before the
+config sees the file size. The first two policies release that header before
+reading the contents. Choose `always` if other editors should see a live
+swap as soon as you open the file. Use `:noswapfile edit path` to opt out
+explicitly. Automatic recovery respects that choice and leaves `-n` alone.
+The policy applies to local files, excluding URI and special buffers.
+
+A checkpoint can pause editing while Neovim copies the file to swap. A
+crash **before** the checkpoint can lose that edit. Afterward, ordinary
+`'updatetime'` and `'updatecount'` rules apply. Use `:swapname` to check
+the actual path. After a crash, [recover and compare](#recover-unsaved-work)
+before replacing the saved file.
+
+If a checkpoint fails, **keep the editor open**. Use `:write {unused-path}`
+to save a separate copy of the draft. Check `:set directory? updatecount?`,
+free space and permissions. After fixing the problem, retry `:BigFileSwap`.
+If another swap appeared while you were reading, the default guard marks
+the buffer read-only. Verify the owner and recover any stale draft separately.
+Retrying does not clear read-only mode. Avoid `:e!` with unsaved edits.
 
 ## When you open a file that has a swap
 
@@ -212,13 +251,13 @@ the rest.
 
 - Quit Neovim (`:qa`) before you close its terminal window or tab, end an
   SSH session, or shut down. Closing the window kills Neovim and leaves
-  a swap for every open file.
+  a swap for each swap-backed file.
 - On Windows, a terminal tab killed by an update or a crash leaves
   swaps too. Run `:SwapClean` after such an event.
 - Open a file in one Neovim only. Use `:e!` to take over once the other
   one has quit, rather than "Edit anyway".
-- A file you never want swapped (a secret, a huge log): `:setlocal
-  noswapfile` before you edit it.
+- To avoid creating a swap for a file, open it with `:noswapfile edit path`.
+  Turning swap off later removes the existing recovery file.
 
 ## Diagnose
 
