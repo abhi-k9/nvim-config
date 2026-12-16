@@ -126,7 +126,7 @@ describe("guide navigation and report layout", function()
     local before = count()
     local guide = require("config.guides").show("git")
     local report = require("config.readonly").open({ string.rep("word ", 26) })
-    for _, width in ipairs({ 24, 48, 110 }) do
+    for _, width in ipairs({ 24, 32, 40, 48, 110 }) do
       vim.o.columns = width
       api.nvim_exec_autocmds("VimResized", {})
       assert.equals(report.win, api.nvim_get_current_win())
@@ -138,7 +138,7 @@ describe("guide navigation and report layout", function()
         assert.is_true(vim.fn.strdisplaywidth(cfg.footer[1][1]) <= cfg.width)
       end
       local footer = api.nvim_win_get_config(guide.win).footer[1][1]
-      assert.matches("q.*b.*gf", footer)
+      assert.matches("q.*b.*gf.*%^O.*%^I", footer)
       assert.equals(
         api.nvim_win_text_height(report.win, {}).all,
         api.nvim_win_get_height(report.win)

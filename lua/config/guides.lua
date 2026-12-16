@@ -244,7 +244,7 @@ local function open(initial)
           and (" q / Esc: close | b topics | " .. follow .. " | ^O back | ^I forward | / search ")
         or " q / Esc: close | b: topics | /: search ",
       medium_footer = follow and " q close b topics " .. follow .. " ^O back ^I fwd ",
-      short_footer = follow and " q close  b topics  " .. follow .. " "
+      short_footer = follow and " q b topics " .. follow .. " ^O ^I "
         or " q close b topics / search ",
       tiny_footer = targets and "q b Enter ^O ^I" or file and "q b gf ^O ^I" or "q b /",
       actions = {
