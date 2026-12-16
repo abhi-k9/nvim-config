@@ -223,8 +223,11 @@ Remote operations and other labeled targets can still require a choice.
 - **Big-file threshold**: files larger than `vim.g.big_file_size` bytes
   (default 1 MiB) use manual folding. You can still create a fold with
   `:1,3fold`. The config skips automatic fold providers, Treesitter highlighting,
-  regex syntax, swap, LSP attachment and whitespace trimming for these buffers.
-  Set it in your own config or live: `:let g:big_file_size = 5000000`.
+  regex syntax, LSP attachment and whitespace trimming for these buffers.
+  Change the threshold with `:let g:big_file_size = 5000000` before opening.
+  Swap is off by default. Use `:BigFileSwap` or set
+  [`big_file.recovery`](../workflows/swap-files.md#editing-large-files)
+  to choose when to enable it independently of that threshold.
 - **Treesitter parsers on demand**: opening a filetype whose parser isn't
   installed builds it in the background (needs the tree-sitter CLI; once
   you install its CLI, compiler, curl, and tar, the next buffer starts the build).

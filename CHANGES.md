@@ -6,6 +6,21 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Choose swap recovery for large files
+
+### Changed
+
+- Large files still skip swap by default. The first unprotected edit warns
+  once per read. Use `:BigFileSwap` for the current buffer or choose
+  `big_file.recovery = "on_edit"` or `"always"` in personal settings.
+- Enabling recovery keeps large-file optimizations active. A late swap
+  conflict leaves the draft in memory and warns before you take over.
+
+### Docs
+
+- Added [recovery and retry instructions](docs/workflows/swap-files.md#editing-large-files)
+  and a [crash test and paired benchmark](docs/development/testing.md#check-large-file-recovery).
+
 ## 2026-12-16 — Follow symlinks before resolving parent directories
 
 ### Fixed

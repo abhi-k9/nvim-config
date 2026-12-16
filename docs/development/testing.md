@@ -574,6 +574,38 @@ warm. Keep the machine, tools and lock constant when comparing changes.
   retained buffers and windows, Lua heap and RSS in KiB where available.
   Use `--stress` separately to check repeated lifecycles and handler growth.
 
+### Check large-file recovery
+
+[Large-file mode](../../lua/config/autocmds/bigfile.lua) checks size on
+each read. [Recovery](../../lua/config/bigfile_recovery.lua) resolves the
+policy then, observes buffer changes even in hidden buffers and schedules
+the checkpoint outside textlock. Recheck the buffer, modified state and
+swap ownership at dispatch. A reload can supersede an edit and another
+editor can claim the file while it is open without a swap.
+
+```sh
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/bigfile_recovery_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/fixtures/large_file_recovery.lua
+nvim --headless -u NONE -i NONE -l tests/manual/large_file_recovery.lua /path/to/baseline 21 > timings.csv
+```
+
+The standalone fixture uses its own temporary file and swap directory.
+Two readers edit in turn, then the test kills only its own writer, opens
+the stale swap read-only and runs `nvim -r` in another process. It compares
+the recovered bytes and the untouched disk file independently. This fixture
+also runs on the Linux and Windows CI runners and in manual native smoke.
+
+For the benchmark pass an unchanged checkout as the baseline. Each row
+uses a fresh headless process with only swap and large-file handlers.
+After one warmup per mode, the runner rotates the order of the baseline
+and three policies on identical 128-byte lines. Exactly 1 MiB exercises
+normal editing. The 10 and 32 MiB files exceed the default threshold.
+Opening excludes startup. First change includes any scheduled checkpoint.
+The final column times 100 further line replacements together. Report
+median, nearest-rank p95, range and sample count by size and mode. Compare
+matching rounds and keep the CSV outside the checkout. These timings exclude
+UI rendering and later periodic swap flushes.
+
 ### Measure Bufferline redraws under diagnostic load
 
 In a disposable terminal UI, start `nvim -u NONE -i NONE --noplugin` from

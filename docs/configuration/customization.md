@@ -174,6 +174,7 @@ continues to mean the **global** working directory, as described above.
 - [Scoper compilation databases and clangd modes](../scoper/scoper-integration-notes.md)
 - [Search, selector, explorer and sessions](search-session-configuration.md)
 - [Debug adapters, launch files and terminals](debug-terminal-configuration.md)
+- [Large-file swap recovery](../workflows/swap-files.md#editing-large-files)
 - [Editing, UI and retention](editing-ui-configuration.md)
 - [Optional local-image previews and system-viewer fallback](image-previews.md)
 - [Running the configuration tests](../development/testing.md#testing)
