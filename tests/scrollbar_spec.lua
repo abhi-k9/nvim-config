@@ -1,7 +1,7 @@
 -- Attach a real UI so ScrollView initializes through the shipped Lazy event.
 -- Look at rendered cells rather than its sign registry or cached hunk tables.
 describe("right-hand file overview", function()
-  local editor, root, env
+  local editor, fixture, root, plain, env
   local function eval(code, ...)
     return vim.rpcrequest(editor, "nvim_exec_lua", code, { ... })
   end
@@ -10,7 +10,9 @@ describe("right-hand file overview", function()
   end
   local function expect(condition)
     local ok = vim.wait(5000, function()
-      return eval("return " .. condition)
+      -- RPC turns an absent mark into vim.NIL, which is truthy in Lua.
+      local value = eval("return " .. condition)
+      return value and value ~= vim.NIL
     end, 20)
     if not ok then
       error(condition .. " | " .. eval([[
@@ -33,12 +35,19 @@ describe("right-hand file overview", function()
       env[key] = vim.env[key] or false
       vim.env[key] = nil
     end
-    root = vim.fn.tempname()
+    fixture = vim.fn.tempname()
+    root = fixture .. "/repo"
+    plain = fixture .. "/outside/standalone.txt"
+    vim.fn.mkdir(vim.fs.dirname(plain), "p")
+    -- The temporary directory itself might be inside a checkout.
+    env.GIT_CEILING_DIRECTORIES = vim.env.GIT_CEILING_DIRECTORIES or false
+    vim.env.GIT_CEILING_DIRECTORIES = fixture
     vim.fn.mkdir(root, "p")
     local lines = {}
     for i = 1, 300 do
       lines[i] = tostring(i)
     end
+    vim.fn.writefile(lines, plain)
     vim.fn.writefile(lines, root .. "/sample.txt")
     local function git(...)
       local result = vim.system({ "git", "-C", root, ... }):wait(10000)
@@ -98,7 +107,7 @@ describe("right-hand file overview", function()
     for key, value in pairs(env) do
       vim.env[key] = value or nil
     end
-    vim.fn.delete(root, "rf")
+    vim.fn.delete(fixture, "rf")
   end)
 
   it("clears the unstaged mark on staging and detach, retaining the unsaved edit", function()
@@ -176,6 +185,91 @@ describe("right-hand file overview", function()
       assert.equals("draft", eval("return vim.fn.getline(6)"))
     end
   )
+
+  it("compares a standalone file with its last save through undo, redo and reload", function()
+    eval("vim.cmd.edit(...)", plain)
+    expect("overview() and vim.b.gitsigns_status_dict == nil")
+    eval([[api.nvim_buf_set_lines(0,89,90,false,{"draft"})]])
+    expect([[overview("~") and not overview("*")]])
+    assert.equals("90", vim.fn.readfile(plain)[90])
+    keys("u")
+    expect([[not vim.bo.modified and not overview("~")]])
+    keys("<C-r>")
+    expect([[vim.bo.modified and overview("~")]])
+    eval("vim.cmd.write()")
+    expect([[not overview("~") and overview("*")]])
+    assert.equals("draft", vim.fn.readfile(plain)[90])
+    -- Undo across the write boundary compares with the new contents.
+    keys("u")
+    expect([[vim.fn.getline(90) == "90" and overview("~")]])
+    eval("vim.cmd('edit!')")
+    expect([[vim.fn.getline(90) == "draft" and not overview("~")]])
+    eval([[
+      api.nvim_buf_set_lines(0,0,1,false,{})
+      api.nvim_buf_set_lines(0,220,220,false,{"inserted"})
+    ]])
+    expect([[overview("-") and overview("-") < 4 and overview("+") and overview("+") > 18]])
+    eval("vim.cmd('ScrollViewDisable saved')")
+    expect([[not overview("-") and not overview("+") and overview("*")]])
+    eval("vim.cmd('ScrollViewEnable saved')")
+    expect([[overview("-") and overview("+")]])
+    assert.equals("1", vim.fn.readfile(plain)[1])
+  end)
+
+  it("updates on insert idle and retains the comparison after a failed write", function()
+    local path = plain .. ".new"
+    eval("vim.cmd.edit(...)", path)
+    eval([[
+      vim.o.updatetime = 60000
+      api.nvim_buf_set_lines(0,0,-1,false,vim.tbl_map(tostring,vim.fn.range(1,300)))
+    ]])
+    expect([[overview("+") and not overview("~")]])
+    eval("vim.cmd.write()")
+    expect([[not overview("+") and overview("*")]])
+    keys("120G")
+    expect("vim.fn.line('.') == 120")
+    keys("Aedit")
+    expect([[vim.fn.mode() == 'i' and vim.fn.getline(120) == "120edit"]])
+    eval([[api.nvim_exec_autocmds("CursorHoldI",{})]])
+    expect([[overview("~") and vim.fn.mode() == 'i']])
+    keys("<Esc>")
+    expect("vim.fn.mode() == 'n'")
+    -- Force a failed write instead of prompting to overwrite a read-only file.
+    assert.is_false(eval([[
+      vim.o.confirm = false
+      vim.bo.readonly = true
+      local ok = pcall(vim.cmd.write)
+      vim.bo.readonly = false
+      return ok
+    ]]))
+    assert.equals("120", vim.fn.readfile(path)[120])
+    eval([[api.nvim_buf_set_lines(0,219,220,false,{"another"})]])
+    expect([[overview("~") and overview("~") < 16 and vim.bo.modified]])
+    assert.equals("120edit", eval("return vim.fn.getline(120)"))
+  end)
+
+  it("keeps the saved comparison with its file across splits, toggles and copy writes", function()
+    expect_initial_diff()
+    eval("vim.cmd.vsplit(...)", plain)
+    expect("overview() and vim.b.gitsigns_status_dict == nil")
+    keys(" wb")
+    expect("not overview()")
+    eval([[api.nvim_buf_set_lines(0,269,270,false,{"standalone"})]])
+    keys(" wb")
+    expect([[overview("~") and overview("~") > 20]])
+    eval("vim.cmd.write(...)", root .. "/copy.txt")
+    eval("vim.cmd.wincmd('p')")
+    expect([[vim.b.gitsigns_status_dict and overview() and not overview("~")]])
+    eval([[api.nvim_buf_set_lines(0,29,30,false,{"tracked"})]])
+    expect([[overview("~") and overview("~") < 10]])
+    eval("vim.cmd.wincmd('p')")
+    expect([[overview("~") and overview("~") > 20]])
+    assert.equals("270", vim.fn.readfile(plain)[270])
+    eval("vim.cmd.write()")
+    expect([[not overview("~") and overview("*") and overview("*") > 20]])
+    eval("vim.cmd.wincmd('p')")
+    expect([[overview("~") and overview("~") < 10 and vim.bo.modified]])
+  end)
 
   it("excludes panels and large files even when the same window and filetype are reused", function()
     -- Remove other sources of asynchronous refresh before changing only
