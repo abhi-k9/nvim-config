@@ -31,6 +31,20 @@ describe("workspace context inspection", function()
     vim.api.nvim_buf_delete(buf, { force = true })
     vim.fn.delete(root, "rf")
   end)
+  it("checks the swap path before reporting active recovery", function()
+    local swapname = vim.fn.swapname
+    local path = root .. "/missing.swp"
+    -- Keep this portable. Windows can prevent renaming an editor's open swap.
+    vim.fn.swapname = function(id)
+      if id == buf then return path end
+      return swapname(id)
+    end
+    local ok, result = pcall(module.snapshot, current)
+    vim.fn.swapname = swapname
+    assert.is_true(ok, tostring(result))
+    assert.is_nil(result.recovery:find("swap active", 1, true))
+    assert.is_truthy(result.recovery:find("swap path unavailable", 1, true))
+  end)
   it("keeps global, tab and window directories separate without loading plugins", function()
     vim.cmd.lcd(root .. "/local")
     local data = module.snapshot(current)

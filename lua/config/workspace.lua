@@ -127,8 +127,12 @@ local function recovery(buf)
   if b.big_file then
     items[#items + 1] = "large file (" .. text(b.big_file_recovery or "restricted") .. ")"
   end
-  if vim.fn.swapname(buf) ~= "" then
-    items[#items + 1] = "swap active"
+  local swap = vim.fn.swapname(buf)
+  if swap ~= "" then
+    -- Neovim can keep an open descriptor after the swap path disappears.
+    local stat = vim.uv.fs_stat(swap)
+    items[#items + 1] = stat and stat.type == "file" and "swap active"
+      or "swap path unavailable • save a copy"
   elseif vim.o.updatecount == 0 then
     items[#items + 1] = "swap disabled by updatecount"
   elseif bo.swapfile then
