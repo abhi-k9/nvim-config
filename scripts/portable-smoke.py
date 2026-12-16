@@ -247,6 +247,11 @@ def main():
             if args.bench:
                 benchmark(nvim, config, env, root, args.bench)
             else:
+                # Exercise the actual checkhealth FileType event, Windows launcher
+                # shims and a disposable local registry before the UI loads LSP.
+                for health in ("health_profile.lua", "health_registry.lua"):
+                    case = REPO / "tests" / "fixtures" / health
+                    run_phase([*command, str(case), "portable"], REPO, env, 45)
                 run_ui(nvim, fixture, "stress" if args.stress else "smoke", config, env)
         except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
             print(f"Portable check failed: {error}", flush=True)
