@@ -18,6 +18,11 @@ FIND A SHORTCUT ~
 :ConfigHelp keymaps     Browse full descriptions by mode and buffer context.
 :ConfigHelp help        Read the help conventions for each feature.
 
+:ConfigValidate         Check loaded local settings and project overrides.
+:ConfigInfo editing     Inspect a section. Use Tab to complete setting names.
+:ConfigHelp customization
+                        Read the load order and project rules.
+
 After :ConfigHelp and a space, press Tab to complete topics and plugin tags.
 In a guide, use / to search, gf to follow a local Markdown link and q to
 return to your buffer.

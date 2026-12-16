@@ -50,6 +50,46 @@ personal settings. You can do the same to isolate a startup problem.
 nvim --cmd "let g:config_local_file = v:false"
 ```
 
+## Inspect a setting
+
+If saving still strips spaces after you set `editing.trim_whitespce` to
+`false`, restart and run `:ConfigValidate`. The report suggests
+`editing.trim_whitespace`. Check the spelling in your active file, then use
+this JSON and restart.
+
+```json
+{ "editing": { "trim_whitespace": false } }
+```
+
+Run `:ConfigInfo editing.trim_whitespace`. Look for `false (disabled)`,
+the source that supplied it, the default `true` and the timing `write`.
+Use `:ConfigInfo editing` for the section or `:ConfigInfo` for everything.
+Press Tab after a space to complete keys. Search either report with `/`
+and close with `q` or Escape.
+
+Both commands inspect the **loaded** profile. They never reload personal
+files, run callbacks or activate a plugin to resolve its options. Validation
+checks the machine layer and each project matching the global working
+directory. It also checks the merged selection for conflicting explicit
+tool requirements. Warnings are advisory, including those for an overridden
+setting. A bad value can still trigger its consumer's normal fallback or error.
+Run `:checkhealth config` for tool availability and `:messages` for load errors.
+
+Project numbers follow application order. In a project label, `.` means the
+global working directory and `..` its parent. The closest matching root wins
+for a single value. A `+` lists dictionary layers in merge order. A `via`
+label identifies a fallback such as `search.root` for `search.grep_root`.
+Run the report again after `:cd`. Startup and setup rows describe the inputs
+for this directory. Already registered mappings and configured plugins can
+still reflect the earlier directory. Use `:verbose set` to check live options.
+
+For privacy, the reports summarize collections and hide custom paths,
+commands, arbitrary strings and plugin payloads. They distinguish `false`,
+`[]`, `{}` and `null`. Only likely typos are echoed among unrecognized keys.
+For an anonymous unknown key, compare the indicated section with the keys
+listed by `:ConfigInfo`. Free-form globals, plugin options, server settings and
+custom executable names remain open to extensions.
+
 ## Load order and override rules
 
 1. Capture explicitly pre-set Neovim options and load the selected personal settings file.

@@ -114,6 +114,7 @@ See [session recovery](docs/workflows/state-files.md#sessions).
 | Inspect scope membership, edit rules or choose a C++ build | `<leader>wp` opens `:ScoperShow` · `<leader>wi` opens `:WorkspaceInfo` |
 | Limit search to part of a project | [Try a named scope](docs/getting-started/quick-start.md#scope-a-large-project) · [Share project defaults](docs/scoper/scoper-project-config.md) |
 | Work in a large C++ project | [Build database selection](docs/scoper/scoper-integration-notes.md) · [Debugging and terminals](docs/configuration/debug-terminal-configuration.md) |
+| Check a local setting or project override | `:ConfigValidate` finds likely mistakes. `:ConfigInfo editing.trim_whitespace` shows which setting wins. |
 | Change settings on this machine | [Personal and project settings](docs/configuration/customization.md) · [Search roots and sessions](docs/configuration/search-session-configuration.md) |
 | Edit a large file safely | [Choose swap recovery or use `:BigFileSwap` for one buffer](docs/workflows/swap-files.md#editing-large-files) |
 | Update, roll back or recover work | [Install and update guide](docs/workflows/install-update-uninstall.md) · [Recover unsaved edits](docs/workflows/swap-files.md#recover-unsaved-work) · [Troubleshooting](docs/workflows/troubleshooting.md) |

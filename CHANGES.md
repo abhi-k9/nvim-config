@@ -6,6 +6,16 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Inspect local and project settings
+
+### Changed
+
+- Run `:ConfigValidate` to find misspelled settings, invalid values, conflicting
+  tool pins and a `local.json` hidden by `local.lua`. The checks are advisory.
+- Use `:ConfigInfo` with an optional section or dotted key to see defaults,
+  matching projects, precedence and when a setting takes effect. Both commands
+  work before plugin installation and leave callbacks unevaluated.
+
 ## 2026-12-16 — Choose swap recovery for large files
 
 ### Changed

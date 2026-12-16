@@ -23,6 +23,27 @@ to fetch the locked plugins. Use Neovim 0.13.0 or newer.
 nvim --headless --noplugin -u NONE -l tests/run.lua tests/config_spec.lua
 ```
 
+For a host setting, run the focused inspection checks as well.
+
+```sh
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/settings_inspection_spec.lua
+```
+
+The consumer owns runtime defaults and invalid-value behavior. Keep the
+on-demand [inventory](../../lua/config/settings_schema.lua) in sync when
+adding a setting. Record the accepted shape, a safe default description,
+read timing and any inherited key. Prefer a pure consumer helper for
+derived defaults, as with search visibility. The spec checks literal
+settings readers, simple defaults and both shipped templates. Add explicit
+examples for dynamic keys and precedence.
+
+[Settings](../../lua/config/settings.lua) owns matching and merging.
+[Validation](../../lua/config/settings_validate.lua) checks the loaded layers
+and static conflicts. The [report](../../lua/config/settings_report.lua)
+only formats safe summaries. Never run user code to improve a preview or
+print raw errors, environment values or plugin data. Exercise new extension
+points with a callback that records calls and a synthetic private value.
+
 Replace `tests/config_spec.lua` with the relevant `tests/*_spec.lua` path.
 Omit that argument to run the full config suite. A missing path or a
 directory without specs fails the run. Scoper has a separate runner

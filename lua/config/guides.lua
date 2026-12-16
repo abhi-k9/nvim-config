@@ -41,7 +41,11 @@ local topics = {
     "## 2. Install (on the offline machine)",
   },
   { "migration", "Visual Studio migration", "getting-started/visual-studio-migration.md" },
-  { "customization", "Local settings and project policy", "configuration/customization.md" },
+  {
+    "customization",
+    "Local settings, :ConfigValidate and :ConfigInfo",
+    "configuration/customization.md",
+  },
 }
 
 -- Use the same tags as native help, but load only the requested provider.
