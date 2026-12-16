@@ -6,7 +6,8 @@
 -- Review the report before sharing. Redaction covers sensitive keys in
 -- the debug adapter and launch settings. Arguments, file paths, messages
 -- and logs can still contain secrets. :DiagnosticDump! disables that
--- redaction while retaining the output limits.
+-- redaction while retaining the output limits. :DiagnosticShare uses
+-- a separate allowlist and shares only the report writer below.
 
 local M = {}
 
@@ -340,7 +341,8 @@ local function collect(opts)
   return table.concat(sections, "\n") .. "\n"
 end
 
-local function write(body)
+local function write(body, share)
+  local label = share and "Diagnostic summary" or "Diagnostic dump"
   -- The log directory may not exist on a fresh nvim install — stdpath
   -- returns the path, doesn't create it. mkdir -p is a no-op if the
   -- directory already exists.
@@ -348,16 +350,17 @@ local function write(body)
   local made, mkdir_error = pcall(vim.fn.mkdir, log_dir, "p")
   if not made then
     vim.notify(
-      ("Diagnostic dump FAILED to create %s: %s"):format(log_dir, mkdir_error),
+      ("%s FAILED to create %s: %s"):format(label, log_dir, mkdir_error),
       vim.log.levels.ERROR
     )
     return nil
   end
 
-  -- Filename: timestamp at second resolution + PID, separating concurrent
-  -- Neovim instances. Repeated dumps in the same second from one instance
-  -- get a -2, -3, … suffix instead of overwriting an existing report.
-  local base = ("%s/diagnostic_%s_%d"):format(log_dir, os.date("%Y%m%d_%H%M%S"), vim.uv.os_getpid())
+  -- Keep the existing dump filenames. Use a distinct prefix for summaries
+  -- so they are easy to pick out and do not put a PID in an attachment.
+  local stamp = os.date("%Y%m%d_%H%M%S")
+  local base = share and ("%s/diagnostic-share_%s"):format(log_dir, stamp)
+    or ("%s/diagnostic_%s_%d"):format(log_dir, stamp, vim.uv.os_getpid())
   local dest, n = base .. ".txt", 1
   -- Reports can contain credentials. Claim the filename exclusively and
   -- request owner-only permissions on platforms with POSIX mode bits.
@@ -368,14 +371,15 @@ local function write(body)
     fd, err, code = vim.uv.fs_open(dest, "wx", 384)
   end
   if not fd then
-    vim.notify(("Diagnostic dump FAILED to create %s: %s"):format(dest, err), vim.log.levels.ERROR)
+    vim.notify(("%s FAILED to create %s: %s"):format(label, dest, err), vim.log.levels.ERROR)
     return nil
   end
   local written, write_error = vim.uv.fs_write(fd, body, 0)
   local closed, close_error = vim.uv.fs_close(fd)
   if written ~= #body or not closed then
     vim.notify(
-      ("Diagnostic dump FAILED to complete %s: %s"):format(
+      ("%s FAILED to complete %s: %s"):format(
+        label,
         dest,
         write_error or close_error or "short write"
       ),
@@ -383,12 +387,17 @@ local function write(body)
     )
     return nil
   end
-  vim.notify(("Diagnostic dump → %s"):format(dest), vim.log.levels.INFO)
+  local reminder = share and " (review before sharing)" or ""
+  vim.notify(("%s → %s%s"):format(label, dest, reminder), vim.log.levels.INFO)
   return dest
 end
 
 function M.dump(opts)
   return write(collect(opts or {}))
+end
+
+function M.share()
+  return write(require("config.diagnostic_share")(), true)
 end
 
 return M
