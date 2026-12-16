@@ -55,6 +55,11 @@ also invokes native completion.
 Use `<leader>h` to choose a guide or type `:ConfigHelp ` and press Tab to
 complete a topic. To jump directly to a guide, try `:ConfigHelp git`.
 
+For machine and project settings, start with `:ConfigValidate`. Type
+`:ConfigInfo ` and press Tab to choose a section or setting. Use `/` to
+search either report and `q` or Escape to close. See
+[how to read the results](../configuration/customization.md#inspect-a-setting).
+
 | Task | Topics |
 | --- | --- |
 | Start using Neovim | `quickstart`, `navigation`, `buffers`, `help`, `keymaps` |
