@@ -6,6 +6,17 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Follow symlinks before resolving parent directories
+
+### Fixed
+
+- On POSIX, project settings, Scoper, Find, Grep and debugger launches now
+  follow the filesystem when a path contains `..`. For example, if `repoAlias`
+  points to `other/build`, then `repoAlias/../src` selects `other/src`.
+- Refuse replacement when the root cannot be resolved or the directory
+  Grug-far would use differs from the selected window's root. Keep ordinary
+  symlink names, new launch filenames and session suppression globs intact.
+
 ## 2026-12-15 — Use Diffview+ native BASE actions and literal worktree paths
 
 ### Changed

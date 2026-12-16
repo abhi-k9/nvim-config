@@ -18,12 +18,8 @@ function M.launch_file(root)
   if type(path) == "function" then path = path(root, vim.api.nvim_get_current_buf()) end
   if path == false then return nil end
   assert(type(path) == "string" and path ~= "", "debug.launch_file must return a path or false")
-  local util = require("config.util")
-  path = vim.fs.normalize(util.expand_home(path), { plain = true })
-  if path:sub(1, 1) == "/" or path:match("^%a:[/\\]") or path:sub(1, 2) == "\\\\" then
-    return path
-  end
-  return vim.fs.normalize(util.join_relative(root, path), { plain = true })
+  -- Resolve the parent only. :DapEditLaunch can open a new file.
+  return require("config.util").absolute_path(path, root, false)
 end
 
 function M.hover()

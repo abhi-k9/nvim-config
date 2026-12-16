@@ -334,6 +334,7 @@ describe("search and session policies", function()
       assert.is_false(matches(project .. "/src", directories({})))
       assert.is_false(matches(project .. "/src/deeper", directories({ "src" })))
       assert.is_true(matches(project .. "/src", directories({ "src" })))
+      assert.is_true(matches(project .. "/src", directories({ "../project/**" })))
       assert.is_true(matches(project .. "/a #+%", directories({ "a #+%" })))
       if vim.fn.has("win32") == 0 then
         local alias = root .. "/alias"

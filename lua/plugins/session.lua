@@ -15,9 +15,10 @@ do
     -- Resolve a leading environment variable before anchoring relative
     -- patterns. Otherwise an absolute $ROOT/** ends up below the cwd.
     if p:sub(1, 1) == "$" then p = vim.fs.normalize(p) end
-    p = settings.resolve(function()
-      return p
-    end)
+    -- Suppression patterns such as ../project/** are lexical. A glob
+    -- need not exist as a directory for AutoSession to match it.
+    p = require("config.util").anchor_path(p, vim.fn.getcwd(-1, -1))
+    p = vim.fs.normalize(p, { plain = true })
     -- Resolve existing aliases once, including short temp paths and names
     -- containing brackets that a glob matcher treats as a pattern.
     p = vim.uv.fs_realpath(p) or p
