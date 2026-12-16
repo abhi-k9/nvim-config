@@ -28,6 +28,12 @@ local topics = {
     "Launch configurations and debugging",
     "configuration/debug-terminal-configuration.md",
   },
+  {
+    "formatting",
+    "Formatting and save decisions (:FormatInfo)",
+    "configuration/tooling-configuration.md",
+    "## Inspect formatting for this file",
+  },
   { "git", "Git reviews and conflicts", "workflows/git-review.md" },
   { "keymaps", "Keymaps by mode and context" },
   { "search", "Search guide titles and headings" },

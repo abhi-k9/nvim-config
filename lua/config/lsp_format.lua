@@ -5,6 +5,10 @@ local M = {}
 local pending = {}
 local method = "textDocument/formatting"
 
+function M.clients(buf)
+  return vim.lsp.get_clients({ bufnr = buf, method = method })
+end
+
 function M.format(buf, opts)
   opts = opts or {}
   if not buf or buf == 0 then buf = vim.api.nvim_get_current_buf() end
@@ -33,7 +37,7 @@ function M.format(buf, opts)
     pending[buf] = state
   end
   if not vim.api.nvim_buf_is_loaded(buf) then return finish() end
-  local clients = vim.lsp.get_clients({ bufnr = buf, method = method })
+  local clients = M.clients(buf)
   if #clients == 0 then
     vim.notify("[LSP] No formatting server attached. Use :checkhealth vim.lsp or :ConformInfo.")
     return finish()

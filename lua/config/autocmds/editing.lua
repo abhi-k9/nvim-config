@@ -85,45 +85,7 @@ vim.api.nvim_create_autocmd("BufWritePre", {
   callback = function(args)
     -- :wa can write a background buffer. Check and edit the event buffer.
     local buf = args.buf
-    if vim.bo[buf].binary or vim.bo[buf].filetype == "diff" then return end
-    if vim.b[buf].big_file then return end
-    local policy = settings.get("editing.trim_whitespace", true)
-    if type(policy) == "function" then
-      -- Only an explicit true authorizes edits. Bad project callbacks
-      -- should neither strip whitespace nor prevent the write itself.
-      local ok, result = pcall(policy, buf)
-      if not ok or type(result) ~= "boolean" then
-        local reason = ok and "expected a boolean" or tostring(result)
-        vim.notify_once(
-          "editing.trim_whitespace: " .. reason .. ". Skipping trim.",
-          vim.log.levels.WARN
-        )
-        return
-      end
-      if not result then return end
-    elseif type(policy) ~= "boolean" then
-      vim.notify_once(
-        "editing.trim_whitespace must be a boolean or function. Skipping trim.",
-        vim.log.levels.WARN
-      )
-      return
-    elseif not policy then
-      return
-    end
-    if
-      vim.tbl_contains(
-        settings.string_list("editing.trim_skip_filetypes", { "markdown", "diff" }),
-        vim.bo[buf].filetype
-      )
-    then
-      return
-    end
-    local ec = vim.b[buf].editorconfig
-    if type(ec) == "table" and ec.trim_trailing_whitespace ~= nil then return end
-    -- Writing a panel to a path must never edit the panel itself.
-    if not vim.bo[buf].modifiable or vim.bo[buf].readonly or vim.bo[buf].buftype ~= "" then
-      return
-    end
+    if require("config.format_policy").trim_skip(buf) then return end
     vim.api.nvim_buf_call(buf, function()
       local view = vim.fn.winsaveview()
       -- Auto selection can fall back to quadratic backtracking on long

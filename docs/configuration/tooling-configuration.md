@@ -23,7 +23,7 @@ return {
     formatters = {
       lua = { "stylua" },
       python = { "ruff_format" },
-      c = {}, -- Disable C formatters. The whitespace trim setting is separate.
+      c = {}, -- Remove clang_format. The unlisted-filetype policy can still run.
     },
   },
   lsp = {
@@ -44,7 +44,7 @@ return {
 | `tools.packages` | Existing `mason-tool-installer.nvim` list in `lua/plugins/mason.lua` | Replace the requested non-server Mason package list. Strings or Mason installer entries are accepted. A pin may use `name@version` or `{ "name", version = "version" }`. |
 | `tools.parsers` | Existing parser list in `lua/plugins/treesitter.lua` | Replace startup parser requirements. An empty list disables this config's automatic parser builds, including first use and update hooks. Installed/bundled parsers can still highlight. |
 | `tools.parsers_on_demand` | `true` | With a nonempty parser list, also install supported parsers when opening additional languages. Set `false` to keep automatic provisioning to the startup list. |
-| `tools.formatters` | No overrides | Merge filetype keys into Conform defaults; each filetype value replaces its formatter list/options. `{}` disables that filetype's formatter list. |
+| `tools.formatters` | No overrides | Merge filetype keys into Conform defaults; each filetype value replaces its formatter list/options. `{}` clears that list and allows the unlisted-filetype fallback. |
 | `tools.development` | Whether LuaLS or StyLua is selected | Include optional `luacheck`/StyLua development checks in health reporting. |
 | `lsp.servers` | No overrides | Apply server configuration tables after shipped defaults and before the first automatic activation. A value of `false` suppresses installation from the server list and Mason automatic enable for that server. |
 
@@ -136,6 +136,43 @@ Explicit `lsp.servers.pyright = false`/`ruff = false` also informs coordination.
 If manually enabling providers outside these installation lists, set the policy
 explicitly. Python formatting still requests `ruff_format` by default; replace
 `tools.formatters.python` when using another formatter or no Ruff binary.
+
+## Inspect formatting for this file
+
+Run **`:FormatInfo`** in the source window, even with unsaved changes.
+Search with `/`, refresh with `r` and close with `q` or Escape. Refresh follows
+the original split and buffer. If you replace the buffer or close that split,
+run the command again in the desired file. Inspection sends no formatting
+request and never writes the file.
+
+| Question | Where to look |
+| --- | --- |
+| Will saving run Conform? | Check **On save**, eligibility and both pause flags. A custom Conform hook controls its own timing and pauses. |
+| What will `<leader>cf` do in Normal mode? | Check the ordered list and LSP policy. In Visual mode the selection can require range support. |
+| Can I request only LSP formatting? | **Direct LSP** lists whole-document candidates for `<leader>lf`. It requests edits from the attached formatters in sequence. |
+| Why did whitespace change? | Check EditorConfig and **Separate host trim**. Each operates independently of the Conform pause flags. |
+
+Before Conform loads, the preview uses declared settings and checks executables
+on PATH. Lazy overrides can change these settings. A local Prettier install
+can win even when PATH has no executable. After Conform loads, **Plan** uses
+its whole-buffer selection API for supported static configurations. Dynamic
+selectors, conditions and custom LSP filters can make the result indeterminate.
+Use `:ConformInfo` or `<leader>cF` to load Conform explicitly and see its runtime
+diagnostics. Conform's own inspection can evaluate user hooks.
+
+- JavaScript and Markdown use the first available choice, `prettierd` then
+  `prettier`. Both need Node. Python can run Ruff formatting followed by
+  import organization. A fallback server is used when no tool is available.
+- For an unlisted filetype, Conform prefers LSP and otherwise runs its own
+  `trim_whitespace`. Clearing a filetype list with `{}` permits this fallback.
+  This can still trim a file when the separate host trim is disabled.
+- Nearby formatter files are **candidates**. Finding `package.json` or
+  `pyproject.toml` alone says nothing about its contents. Each tool decides
+  what to read. For shell files the shipped shfmt policy omits `-ci` when
+  it finds an ancestor `.editorconfig`.
+- The format-on-save switch follows the current project. Formatter lists are
+  part of plugin configuration. Restart in the intended project after changing
+  those lists. Use `:WorkspaceInfo` to inspect active clients and directories.
 
 ## Opt into format-on-save
 

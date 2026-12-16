@@ -161,6 +161,27 @@ dedicated cache and verifies the result against the same source lock.
 nvim --headless --noplugin -u NONE -l tests/run_scoper.lua tests/state_contract_spec.lua
 ```
 
+### Verify format and workspace reports
+
+```sh
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/format_info_spec.lua
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/workspace_info_spec.lua
+```
+
+The format spec uses real Neovim LSP clients with a controlled transport.
+On POSIX it also records synthetic formatter processes launched by Conform
+and verifies that the reports launch none. When adding a formatter, keep
+the filetype list in the plugin spec. Review its command, working directory
+and condition before allowing inspection to query it. An unrecognized hook
+should leave the plan indeterminate. Keep PATH hints separate from the
+loaded plugin's decision and avoid resolving Lazy functions or registry
+metadata just to display a report.
+
+The interactive workspace report defers user resolvers. Its programmatic
+`snapshot(win, buf)` still resolves paths for callers that request them.
+Pass the original window and buffer through refresh and check their identity
+before querying providers. Never use a focused report buffer as the source.
+
 ## Dependency audit
 
 Run from the checkout without starting Neovim. The default mode only reads
@@ -243,6 +264,7 @@ helper only for decisions that must stay identical across consumers.
 | Save recovery | [Session panels](../../lua/config/session_panels.lua) | Sidebars belong to a tab. An in-place tree can return only to the same split and fallback buffer. |
 | DAP UI visibility | [Layout adapter](../../lua/config/dap_ui_layout.lua) | The pinned UI lacks a public visibility query. Keep layout access here and discard saved indices when the UI replaces its layout list. |
 | Statusline | [UI spec](../../lua/plugins/ui.lua) | Read Git counts from the buffer, Trouble mode from the window and the active scope from an already loaded Scoper. A redraw must never start a plugin. |
+| Format inspection | [Save and trim policy](../../lua/config/format_policy.lua) and [report](../../lua/config/format_info.lua) | Share write exclusions and the direct LSP candidate lookup. Keep formatter selection in Conform. |
 | LSP attach and format-on-save | [Buffer predicates](../../lua/config/util.lua) | Both accept ordinary drafts and skip large or virtual buffers. Formatting adds write checks. Named-file consumers keep their own size and draft rules. |
 
 For deferred work, capture the target separately from the source window.

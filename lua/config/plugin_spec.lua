@@ -31,6 +31,15 @@ function M.options(spec, list)
   return require("lazy.core.plugin").values(spec, "opts", false)
 end
 
+-- Inspection must never resolve opts just to answer a question. Prefer the
+-- table Lazy already merged. Without its cache only the top declaration is
+-- visible, which may itself be a function. Neither result is ours to mutate.
+function M.peek_options(spec)
+  local cache = spec._ and spec._.cache
+  if type(cache) == "table" and type(cache.opts) == "table" then return cache.opts, true end
+  return spec.opts, false
+end
+
 function M.is_loaded(spec)
   return not not (spec._ and spec._.loaded)
 end

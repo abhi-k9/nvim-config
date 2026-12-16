@@ -50,6 +50,7 @@ whitespace on save. Check them in this order.
 2. Check `editing.trim_whitespace` and the filetype exceptions above.
    Use `:setlocal filetype?` to see which filetype applies.
 3. Check [format on save](tooling-configuration.md#opt-into-format-on-save).
+   [`:FormatInfo`](tooling-configuration.md#inspect-formatting-for-this-file) shows which trimming rule applies.
    `:FormatToggle` controls Conform independently of trimming.
 
 The config's trim hook skips binary, read-only, nonmodifiable, special and
