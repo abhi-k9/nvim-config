@@ -171,8 +171,10 @@ It also shows Scoper's filter state, selected build, resolved clangd database,
 preparation status, attached LSP roots and debugging context.
 The report also shows unsaved edits, swap status, large-file restrictions,
 Tree-sitter highlighting and a [formatting summary](tooling-configuration.md#inspect-formatting-for-this-file).
-A requested swap may have no open file yet. An active swap does not guarantee
-that the most recent edit has reached disk. See [swap recovery](../workflows/swap-files.md).
+A requested swap may have no open file yet. If the report says **swap path
+unavailable**, save your edits to a new file with `:write {new path}` before
+closing the buffer. Even an active swap may lack your latest edits.
+See [swap recovery](../workflows/swap-files.md).
 Client methods describe current buffer capabilities. Scoper database preparation
 and a live clangd attachment are separate checks. For example, a prepared
 database can coexist with disabled automatic activation.
