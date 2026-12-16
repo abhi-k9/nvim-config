@@ -1,5 +1,5 @@
 describe("health reports effective tool intent", function()
-  local saved, handlers, messages, probed, tooling, install_supported, skipped
+  local saved, handlers, messages, probed, tooling, install_missing, skipped
   local has, executable, exepath, system
 
   before_each(function()
@@ -34,13 +34,13 @@ describe("health reports effective tool intent", function()
       end,
     }
     tooling = require("config.tooling")
-    install_supported, skipped = tooling.install_supported, tooling.skipped
-    tooling.install_supported = function(name)
+    install_missing, skipped = tooling.install_missing, tooling.skipped
+    tooling.install_missing = function(name)
       probed[name] = true
-      return false
+      return { "tar" }
     end
     tooling.skipped = function()
-      return { ["Mason install: lua-language-server"] = "tar" }
+      return { ["Mason install: lua-language-server"] = "old prerequisite" }
     end
     for _, level in ipairs({ "start", "info", "ok", "warn", "error" }) do
       handlers[level] = vim.health[level]
@@ -66,7 +66,7 @@ describe("health reports effective tool intent", function()
     }) do
       if saved[name] == nil then package.loaded[name] = nil end
     end
-    tooling.install_supported, tooling.skipped = install_supported, skipped
+    tooling.install_missing, tooling.skipped = install_missing, skipped
     for level, handler in pairs(handlers) do
       vim.health[level] = handler
     end
@@ -86,7 +86,9 @@ describe("health reports effective tool intent", function()
           true
         )
       )
-      assert.is_truthy(report:find("Mason install: lua-language-server: missing tar", 1, true))
+      assert.is_truthy(report:find("lua-language-server@3.13.5 — missing", 1, true))
+      assert.is_truthy(report:find("Install blocked, missing tar", 1, true))
+      assert.is_falsy(report:find("old prerequisite", 1, true))
       assert.is_truthy(report:find("Rust language-server tooling is not selected.", 1, true))
     end
   )
@@ -184,9 +186,10 @@ describe("health reports effective tool intent", function()
     vim.fn.exepath = function(bin)
       return "C:\\Users\\user\\AppData\\Local\\Microsoft\\wInDoWsApPs\\" .. bin .. ".exe"
     end
-    local calls, working = {}, false
+    local calls, imports, working = {}, {}, false
     vim.system = function(argv)
-      calls[#calls + 1] = argv[1]
+      local log = argv[2] == "-c" and imports or calls
+      log[#log + 1] = argv[1]
       return {
         wait = function(_, timeout)
           assert.equals(1500, timeout)
@@ -197,6 +200,7 @@ describe("health reports effective tool intent", function()
     end
     require("config.health").check()
     assert.same({ "python3", "python" }, calls)
+    assert.same({ "python", "python3" }, imports)
     assert.is_truthy(
       table.concat(messages, "\n"):find("execution alias is not a working interpreter", 1, true)
     )
@@ -205,6 +209,7 @@ describe("health reports effective tool intent", function()
     working = true
     require("config.health").check()
     assert.same({ "python3", "python", "python3", "python" }, calls)
+    assert.same({ "python", "python3", "python" }, imports)
     assert.is_truthy(table.concat(messages, "\n"):find("Python 3 — Python 3.12.0", 1, true))
   end)
 
