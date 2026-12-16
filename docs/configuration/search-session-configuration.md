@@ -334,6 +334,8 @@ Marks survive changes to the query. **All remaining includes hidden marks.**
 Clear the query first to review them or press Alt-u with an empty query to
 unmark everything. A shared buffer changes in every tab that displays it.
 Closing a buffer keeps editor splits where possible and never deletes the file.
+Each split [chooses a replacement from its own tab](editing-ui-configuration.md#closing-a-file-shared-by-several-tabs),
+even when the picker is open in another tab.
 
 Save and reload actions skip unnamed drafts, read-only files, unloaded
 buffers and special buffers. Reload also requires a readable file on disk.

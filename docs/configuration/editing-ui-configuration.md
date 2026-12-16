@@ -254,6 +254,25 @@ Pinning keeps focus in the original window. Opening a
 file from a sidebar or floating preview uses an editor window in the same tab.
 The icon-free profile uses thin separators and ordinary `<` and `>` arrows.
 
+### Closing a file shared by several tabs
+
+Closing a buffer removes it from every tab that shares it. For example,
+open A and then Shared in one tab, B and then Shared in another. Press
+`<leader>bd` on Shared in the first tab. The first tab returns to A and
+the second to B. Focus stays in the first tab. The same rule applies to
+Bufferline and the [buffer pickers](search-session-configuration.md#context-help-and-buffer-actions).
+
+Each affected split prefers its alternate buffer (`#`) if it still belongs
+to that tab. Otherwise it shows the most recently used loaded file or draft
+in the tab. Panels and files selected for closing are skipped. If nothing
+qualifies, the affected splits in that tab share a new empty buffer.
+With `sessions.global_buffers = true`, all tabs choose from the global list.
+
+`<leader>bP` keeps pinned buffers. Use `<leader>bo` to inspect which tabs
+share a file before closing it. A window with `'winfixbuf'` cannot switch
+buffers. It closes when possible, and the buffer stays open if a window
+still needs it.
+
 ## Bufferline diagnostic counts
 
 `ui.bufferline_diagnostic_cache` defaults to `true` and selects the maintenance
