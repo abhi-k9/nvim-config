@@ -291,6 +291,13 @@ can be cached across calls. Keep compact labels inside which-key.
 `tests/help_navigation_spec.lua` checks local link boundaries, outline
 search, view history and resizing. `tests/transient_close_spec.lua` covers
 closing the last help window and preserving edits and native handlers.
+`tests/scrollbar_spec.lua` attaches a UI and reads the rightmost cells in a
+temporary Git repository. ScrollView owns the viewport, search and diagnostic
+marks. `lua/plugins/scrollbar.lua` reads Gitsigns hunks for the active file.
+Keep the equal-count move case when changing this integration. A hunk can
+move without a new status summary. Check the idle refresh as well as the
+Git event, and avoid building patches during ordinary scrolling.
+
 `tests/which_key_layout_spec.lua` renders the real popup at 100 columns.
 The docs guard compares complete quoted leader chords to keycaps, including
 punctuation in `<leader>f/` and `<leader>f:`. Keep each chord in one keycap.

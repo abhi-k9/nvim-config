@@ -51,6 +51,8 @@ to use.
 
 - **Global** shortcuts such as `<leader>fk` work across buffers. A local
   mapping can take priority in a particular file or panel.
+- **Window shortcuts** appear under Space w. Press `b` there to toggle the
+  overview. `:ConfigHelp scrollbar` explains the marks and startup setting.
 - **Buffer** actions follow the current file. For example, hunk actions appear
   when Gitsigns attaches to a tracked file. On detach, earlier local mappings
   return unless you have since changed the shortcut.

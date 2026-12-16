@@ -30,6 +30,7 @@
   {"keys": "<leader>wv", "desc": "Split vertically", "context": "Windows & Buffers / Splits"},
   {"keys": "<leader>wc", "desc": "Close window", "context": "Windows & Buffers / Splits"},
   {"keys": "<leader>wo", "desc": "Close all other windows", "context": "Windows & Buffers / Splits"},
+  {"keys": "<leader>wb", "desc": "Toggle overview scrollbar", "context": "Windows & Buffers / Splits"},
   {"keys": "<leader>wm", "desc": "Toggle window zoom", "context": "Windows & Buffers / Splits"},
   {"keys": "<S-l> <S-h>", "desc": "Next / prev buffer", "context": "Windows & Buffers / Buffers (bufferline)"},
   {"keys": "<leader>bo", "desc": "Tab and buffer overview", "context": "Windows & Buffers / Buffers (bufferline)"},

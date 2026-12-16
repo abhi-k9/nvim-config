@@ -162,6 +162,44 @@ Content-editing policies are checked when their corresponding events run.
 Layout, glyph and folding-provider refinements remain ordinary plugin `opts`
 overrides rather than separate configuration keys.
 
+## Overview scrollbar
+
+Press **Space w b** in Normal mode to toggle the right-hand overview for
+this editor. Pause after **Space w** for the which-key hint. The overview
+starts on and follows the active split. It appears when the file extends
+beyond the window. The shaded segment shows the visible region. Positions
+use file lines, so folding and wrapping can make the scale approximate.
+
+| Mark | Meaning | Next action |
+| --- | --- | --- |
+| `+` / `~` / `-` | Start of an added, changed or deleted Git hunk, in the gutter's colors | `]h` / `[h` to visit a hunk, `<leader>gp` to preview |
+| `E` / `W` | Diagnostic error or warning | `<leader>fD` to list diagnostics in this buffer |
+| `=` | Highlighted search match | `n` / `N` to move, Escape to clear highlighting |
+
+The one-column display gives errors priority over warnings, then Git
+changes, then search matches. It yields to text and the cursor at the
+right edge. It leaves normal mouse bindings and left gutter signs alone.
+Git marks follow Gitsigns' buffer comparison with the index by default.
+Saving can leave a mark in place. Staging the hunk removes it from the
+unstaged overview. See [Git comparisons](../workflows/git-review.md#choose-the-comparison).
+
+Use `:ScrollViewToggle` for the same switch, or `:ScrollViewToggle search`
+to toggle just the search marks. The other groups are `gitsigns` and
+`diagnostics`. To start hidden, merge the following into `local.json`
+or set `ui = { scrollbar = false }` in the table returned by `local.lua`.
+Restart Neovim. The shortcut still works. `:ConfigInfo ui.scrollbar` reports
+the startup preference.
+
+```json
+{ "ui": { "scrollbar": false } }
+```
+
+Panels, terminal buffers, floats, virtual documents and files in large-file
+mode have no bar. ScrollView also limits sign processing to 20,000 lines and
+1,000,000 bytes by default. A longer ordinary file can show just the viewport.
+If the bar is missing after updating, run `:Lazy restore` and restart. When
+installing offline, use a seed built with the updated lockfile.
+
 ## Tab and buffer overview
 
 Open `<leader>bo` or `:ScopeList!` to see one row per tab membership.

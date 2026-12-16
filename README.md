@@ -97,6 +97,7 @@ and git clone https://github.com/abhi-k9/nvim-config.git "$config_dir"
 | Find guide headings or recover work | `:ConfigHelp search [words]` or `:ConfigHelp recovery` |
 | Read a guide or load a plugin help topic | `:ConfigHelp` or `:ConfigHelp dap-adapter` |
 | Find out why formatting did or didn't run | `:FormatInfo` in the source buffer · [Formatting decisions](docs/configuration/tooling-configuration.md#inspect-formatting-for-this-file) |
+| Locate changes across a file | `Space w b` toggles the [overview scrollbar](docs/configuration/editing-ui-configuration.md#overview-scrollbar) · `]h` / `[h` visit Git hunks |
 | Check where Find, Grep or Replace will operate | `:WorkspaceInfo` from the file you're working in |
 
 **Save your work and your layout separately.** Use Ctrl-s to write the
