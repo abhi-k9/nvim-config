@@ -7,72 +7,36 @@ local M = {}
 
 local h = vim.health
 
-local function have(bin)
-  return vim.fn.executable(bin) == 1
-end
+local tools = require("config.tooling")
+local inventory = require("config.health_tools")
 
--- A tool can be available without reporting a version. Treat an empty
--- or failed probe as an unknown version.
-local function version(bin, arg)
-  if not have(bin) then return nil end
-  local ok, result = pcall(function()
-    return vim.system({ bin, arg or "--version" }, { text = true }):wait(1500)
-  end)
-  if not ok or result.code ~= 0 then return nil end
-  -- A few runtimes (including older Python builds) print versions to stderr.
-  for line in ((result.stdout or "") .. "\n" .. (result.stderr or "")):gmatch("[^\r\n]+") do
-    if line:match("%S") then return (line:gsub("%s+$", "")) end
-  end
-  return nil
-end
-
--- Report a single required/recommended tool. `level` is "error" (required) or
--- "warn" (recommended); present tools always report ok with their version.
-local function check(bin, label, level, why)
-  if have(bin) then
-    local found_version = version(bin)
-    h.ok(("%s — %s"):format(label, found_version or "found (version unknown)"))
-    return true, found_version
-  end
-  local msg = ("%s not found on PATH"):format(label)
-  if level == "error" then
-    h.error(msg, why)
-  else
-    h.warn(msg, why)
-  end
-  return false
-end
-
--- Report the first of several interchangeable binaries that is present.
-local function check_any(bins, label, level, why)
-  for _, b in ipairs(bins) do
-    if have(b) then
-      h.ok(("%s — %s (%s)"):format(label, version(b) or "found", b))
-      return true
+local function check(item, label, level, why, choices)
+  if item then
+    local suffix = choices and (" (" .. item.argv[1] .. ")") or ""
+    if item.failure then
+      h.warn(label .. " — found (version unknown), probe " .. item.failure .. suffix)
+    else
+      h.ok(label .. " — " .. (item.version or "found (version unknown)") .. suffix)
     end
+    return
   end
-  local msg = ("%s not found (looked for: %s)"):format(label, table.concat(bins, ", "))
-  if level == "error" then
-    h.error(msg, why)
-  else
-    h.warn(msg, why)
-  end
-  return false
+  local reason = choices and " not found (looked for: " .. table.concat(choices, ", ") .. ")"
+    or " not found on PATH"
+  h[level](label .. reason, why)
 end
 
--- Python 3 for Mason's PyPI packages. On Windows, python3/python under
--- ...\Microsoft\WindowsApps\ may be a Store shortcut rather than Python.
--- A bounded probe with arguments distinguishes them without opening the Store.
-local function check_python(why, explicit)
+-- A WindowsApps path can be a working interpreter or a Store shortcut.
+-- Probe with arguments so the shortcut cannot launch the Store.
+local function check_python(candidates, why, explicit)
   local stub
-  for _, b in ipairs(explicit and { explicit } or { "python3", "python" }) do
-    local v = version(b)
-    if v and v:match("^Python 3%.") then
-      h.ok(("Python 3 — %s (%s)"):format(v, b))
+  for _, item in ipairs(candidates) do
+    local bin = item.argv[1]
+    if item.version and item.version:match("^Python 3%.") then
+      h.ok(("Python 3 — %s (%s)"):format(item.version, bin))
       return
     end
-    local path = vim.fn.exepath(b)
-    if require("config.tooling").is_windows_store_alias(path) then stub = path end
+    local path = vim.fn.exepath(bin)
+    if tools.is_windows_store_alias(path) then stub = path end
   end
   if stub then
     h.warn(
@@ -84,6 +48,66 @@ local function check_python(why, explicit)
   else
     h.warn("Python 3 not found (looked for: python3, python)", why)
   end
+end
+
+local compilers, finders = { "cc", "clang", "gcc", "cl" }, { "fd", "fdfind" }
+local function gather(profile, parser_builds)
+  local settings = require("config.settings")
+  local probes = require("config.health_probes").new()
+  local request = probes.request
+  local function first(bins)
+    for _, bin in ipairs(bins) do
+      if probes.have(bin) then return request(bin) end
+    end
+  end
+  local selected = profile.selected
+  local p = { git = request("git"), have = probes.have }
+  if parser_builds then
+    p.explicit_cc = settings.get("tools.executables.compiler", vim.env.CC)
+    if p.explicit_cc then
+      p.compiler = request(p.explicit_cc)
+    else
+      p.msvc = tools.msvc_install_path()
+      if not p.msvc then p.compiler = first(compilers) end
+    end
+    p.ts, p.curl, p.tar = request("tree-sitter"), request("curl"), request("tar")
+  end
+  if profile.downloads and not p.curl then p.downloader = first(tools.mason_downloaders()) end
+  p.rg, p.fd = request("rg"), first(finders)
+  p.cpp = selected.clangd or selected["clang-format"] or selected.cpptools or selected.codelldb
+  if p.cpp and not selected["clang-tidy"] then p.tidy = request("clang-tidy") end
+  if profile.node then p.node = request("node") end
+  if selected["rust-analyzer"] then p.cargo = request("cargo") end
+  p.development =
+    settings.get("tools.development", selected["lua-language-server"] or selected.stylua)
+  if p.development then
+    if not selected.luacheck then p.luacheck = request("luacheck") end
+    if not selected.stylua then p.stylua = request("stylua") end
+  end
+  if profile.python then
+    p.explicit = settings.get("tools.executables.python")
+    if p.explicit then p.custom = request(p.explicit) end
+  end
+  -- Try alternatives only on failure. Mason resolves PATH independently
+  -- of the optional custom runtime, and only pending PyPI installs need it.
+  p.python = {}
+  local candidates, imports = tools.python_candidates()
+  if profile.needs_python then
+    p.python[1] = request("python3")
+    imports = request(candidates[1], tools.python_check)
+  end
+  probes.run()
+  if profile.needs_python then
+    if not (p.python[1] and (p.python[1].version or ""):match("^Python 3%.")) then
+      p.python[#p.python + 1] = request("python")
+    end
+    if not (imports and imports.ok) then imports = request(candidates[2], tools.python_check) end
+    probes.run()
+  end
+  p.python_ready = function()
+    return imports and imports.ok
+  end
+  return p
 end
 
 -- Neovim creates some state directories on first use. For a missing
@@ -125,33 +149,23 @@ local function check_state_dir(label, path, why)
 end
 
 function M.check()
-  -- Load Mason first: its setup prepends Mason's bin dir to PATH, so the
-  -- PATH probes below also see the clangd / clang-format / stylua it
-  -- installed (and on Windows the tar shim is in place).
+  -- Resolve Mason first so PATH includes its configured launchers and
+  -- Windows tar shim. Never initialize the bridge or refresh a registry here.
   local mason_ok = pcall(require, "mason")
   local intent = require("config.tool_intent")
-  local declared = intent.resolved()
-  local intent_ok, requested = pcall(intent.packages, declared.servers, declared.packages)
+  local declared_ok, declared, unavailable = pcall(intent.resolved)
+  local parser_builds = declared_ok and intent.parser_provisioning(declared.parsers)
+  local intent_ok, profile = declared_ok, declared
+  if declared_ok then
+    intent_ok, profile = pcall(inventory.collect, declared)
+  end
   local intent_error
   if not intent_ok then
-    intent_error = tostring(requested)
-    requested = {}
+    intent_error = tostring(profile)
+    profile = { selected = {} }
   end
-  local function selected(name)
-    return requested[name] and requested[name].enabled
-  end
-  local parser_builds = intent.parser_provisioning(declared.parsers)
-  -- Reuse the installer package policies while walking enabled intent.
-  local tools = require("config.tooling")
-  local mason_downloads, node, python = false, false, false
-  for name, item in pairs(requested) do
-    if item.enabled then
-      mason_downloads = true
-      node = node or tools.uses_node(name)
-      python = python or tools.uses_python(name)
-      tools.install_supported(name)
-    end
-  end
+  local selected = profile.selected
+  local p = gather(profile, parser_builds)
 
   -- ── Neovim itself ─────────────────────────────────────────────────────────
   h.start("Neovim")
@@ -183,28 +197,24 @@ function M.check()
   -- ── Core system prerequisites Mason cannot provide ────────────────────────
   h.start("Core prerequisites (must be on PATH — Mason cannot supply these)")
   local offline_help = "For installation from an offline seed, run :ConfigHelp offline"
-  check("git", "git", "error", {
+  check(p.git, "git", "error", {
     "Required by lazy.nvim to clone/update plugins and by Mason.",
     offline_help,
   })
   if parser_builds then
-    local msvc = tools.msvc_install_path()
-    local explicit_cc = require("config.settings").get("tools.executables.compiler", vim.env.CC)
-    if explicit_cc then
+    if p.explicit_cc then
       check(
-        explicit_cc,
+        p.compiler,
         "Configured C compiler",
         "error",
         { "Used through CC by tree-sitter, CMake and the Unix sorter Makefile." }
       )
-    elseif msvc then
-      h.ok("C compiler — MSVC Build Tools (" .. msvc .. ")")
+    elseif p.msvc then
+      h.ok("C compiler — MSVC Build Tools (" .. p.msvc .. ")")
     else
-      check_any({ "cc", "clang", "gcc", "cl" }, "C compiler", "error", {
-        "nvim-treesitter compiles parsers from source; without a compiler the",
-        "parser build fails. Any of cc / clang / gcc will do; on Windows the",
-        "MSVC Build Tools are found automatically (cl need not be on PATH).",
-      })
+      check(p.compiler, "C compiler", "error", {
+        "Install a C compiler for parser builds. Windows also supports MSVC Build Tools.",
+      }, compilers)
     end
     -- nvim-treesitter's `main` branch builds EVERY parser with
     -- `tree-sitter build` — there are no prebuilt downloads. Without the CLI,
@@ -220,44 +230,38 @@ function M.check()
       "`cargo install --locked tree-sitter-cli`, or a release binary from",
       "https://github.com/tree-sitter/tree-sitter/releases — not npm.",
     }
-    local found, tree_sitter_version = check("tree-sitter", "tree-sitter CLI", "error", ts_why)
-    if found then
-      local tv = vim.version.parse(tree_sitter_version or "", { strict = false })
-      if tv and not vim.version.ge(tv, { 0, 26, 1 }) then
-        h.error(("tree-sitter CLI %s is older than 0.26.1"):format(tostring(tv)), ts_why)
-      elseif vim.fn.exepath("tree-sitter"):find("node_modules", 1, true) then
-        h.info(
-          "tree-sitter CLI comes from npm; nvim-treesitter's README asks for a "
-            .. "package-manager, cargo or release build instead."
-        )
+    local tv = p.ts and vim.version.parse(p.ts.version or "", { strict = false })
+    if tv and not vim.version.ge(tv, { 0, 26, 1 }) then
+      h.error(("tree-sitter CLI %s is older than 0.26.1"):format(tostring(tv)), ts_why)
+    else
+      check(p.ts, "tree-sitter CLI", "error", ts_why)
+      if p.ts and vim.fn.exepath("tree-sitter"):find("node_modules", 1, true) then
+        h.info("tree-sitter CLI comes from npm. Prefer a package-manager, cargo or release build.")
       end
     end
-    check("curl", "curl", "warn", {
-      "Used by nvim-treesitter to download parser sources.",
-    })
-    check("tar", "tar", "warn", {
-      "nvim-treesitter (main) unpacks downloaded parser sources with tar.",
-    })
+    check(p.curl, "curl", "warn", { "Used by nvim-treesitter to download parser sources." })
+    check(p.tar, "tar", "warn", { "Used to unpack downloaded parser sources." })
   else
     h.info("Automatic parser builds are disabled or no parser languages are selected.")
   end
-  if mason_downloads and not (parser_builds and have("curl")) then
-    check_any(
-      tools.mason_downloaders(),
+  if profile.downloads and not p.curl and (p.downloader or not parser_builds) then
+    check(
+      p.downloader,
       "Mason downloader",
       "warn",
-      { "Needed for requested Mason package downloads." }
+      { "Needed for requested Mason package downloads." },
+      tools.mason_downloaders()
     )
   end
   -- Windows: Mason needs a tar that accepts `--no-same-owner` and C:\ paths.
   -- util.windows_tar_shim() puts System32's bsdtar first on PATH when Mason
   -- loads; report which tar Neovim's child processes actually get.
-  if vim.fn.has("win32") == 1 then
+  if profile.downloads and vim.fn.has("win32") == 1 then
     local tar = vim.fn.exepath("tar")
     local sys = ((vim.env.SystemRoot or "C:\\Windows") .. "\\System32\\tar.exe")
     local shim = vim.fn.stdpath("data") .. "/tar-shim"
-    local norm = function(p)
-      return vim.fs.normalize(p):lower()
+    local norm = function(path)
+      return vim.fs.normalize(path):lower()
     end
     if tar ~= "" and (norm(tar) == norm(sys) or vim.startswith(norm(tar), norm(shim))) then
       h.ok("tar for Mason: Windows bsdtar (" .. tar .. ")")
@@ -289,14 +293,14 @@ function M.check()
 
   -- ── Search & pickers ──────────────────────────────────────────────────────
   h.start("Search & pickers")
-  check("rg", "ripgrep (rg)", "warn", {
+  check(p.rg, "ripgrep (rg)", "warn", {
     "Required for Telescope live grep and preferred for file searches.",
   })
   -- Debian/Ubuntu install fd as fdfind.
-  check_any({ "fd", "fdfind" }, "fd", "warn", {
+  check(p.fd, "fd", "warn", {
     "Optional but recommended: faster file traversal for find_files.",
     "Telescope can also use ripgrep or its platform fallback.",
-  })
+  }, finders)
 
   -- ── Optional image previews ───────────────────────────────────────────────
   h.start("Optional image previews")
@@ -304,37 +308,24 @@ function M.check()
 
   -- ── C/C++ toolchain (this config's primary focus) ─────────────────────────
   h.start("C/C++ toolchain")
-  if
-    selected("clangd")
-    or selected("clang-format")
-    or selected("cpptools")
-    or selected("codelldb")
-  then
-    if selected("clangd") then
+  if p.cpp then
+    h.info("See the Mason section for selected C/C++ servers, formatters and adapters.")
+    if not selected["clang-tidy"] then
       check(
-        "clangd",
-        "clangd",
+        p.tidy,
+        "clang-tidy",
         "warn",
-        { "Selected C/C++ language server; Mason or a system LLVM can supply it." }
+        { "Optional standalone Clang-Tidy. clangd includes its own tidy support." }
       )
     end
-    if selected("clang-format") then
-      check("clang-format", "clang-format", "warn", { "Selected C/C++ formatter." })
-    end
-    check(
-      "clang-tidy",
-      "clang-tidy",
-      "warn",
-      { "Optional standalone Clang-Tidy; clangd includes its own tidy support." }
-    )
   else
     h.info("C/C++ tools are not selected for automatic installation.")
   end
 
   h.start("Language runtimes")
-  if node then
+  if profile.node then
     check(
-      "node",
+      p.node,
       "Node.js",
       "warn",
       { "Required by selected JavaScript-based servers, formatters or adapters." }
@@ -342,89 +333,76 @@ function M.check()
   else
     h.info("No Node-based tools are selected.")
   end
-  if python then
-    check_python({ "Selected Mason PyPI tools need Python 3 with venv/ensurepip." })
-    local explicit = require("config.settings").get("tools.executables.python")
-    if explicit then
-      check_python({ "Configured interpreter for the optional runtime probe." }, explicit)
-      h.info(
-        "The configured Python path is a runtime probe. Mason's PyPI installer independently resolves python/python3 on PATH."
-      )
-    end
-  else
-    h.info("No Python-based Mason packages are selected.")
+  if profile.needs_python then
+    check_python(p.python, { "Selected Mason PyPI tools need Python 3 with venv/ensurepip." })
   end
-  if selected("rust-analyzer") then
+  if p.explicit and not vim.tbl_contains(p.python, p.custom) then
+    check_python(
+      { p.custom },
+      { "Configured interpreter for the optional runtime probe." },
+      p.explicit
+    )
+    h.info(
+      "The configured Python path is a runtime probe. Mason's PyPI installer independently resolves python/python3 on PATH."
+    )
+  end
+  if selected["rust-analyzer"] then
     check(
-      "cargo",
+      p.cargo,
       "cargo (Rust)",
       "warn",
-      { "rust-analyzer runs cargo metadata; install the Rust toolchain via rustup." }
+      { "rust-analyzer runs cargo metadata. Install the Rust toolchain via rustup." }
     )
   else
     h.info("Rust language-server tooling is not selected.")
   end
 
   h.start("Dev & test tooling (optional)")
-  if
-    require("config.settings").get(
-      "tools.development",
-      selected("lua-language-server") or selected("stylua")
-    )
-  then
-    check("luacheck", "luacheck", "warn", { "make lint and the pre-commit hook use it." })
-    check("stylua", "stylua", "warn", { "Lua formatting and make check use it." })
+  if p.development then
+    if not selected.luacheck then
+      check(p.luacheck, "luacheck", "warn", { "make lint and the pre-commit hook use it." })
+    end
+    if not selected.stylua then
+      check(p.stylua, "stylua", "warn", { "Lua formatting and make check use it." })
+    end
+    if selected.stylua or selected.luacheck then
+      h.info("See the Mason section for selected development tools.")
+    end
   else
     h.info("Lua config-development checks are not selected.")
   end
 
-  -- ── Mason-managed tooling (delegated) ─────────────────────────────────────
   h.start("Mason-managed servers / formatters / debug adapters")
-  if intent_error then h.error("Cannot resolve selected tool requirements: " .. intent_error) end
-  local registry = mason_ok and require("mason-registry")
-  for name, item in pairs(requested) do
-    if not item.enabled then
-      h.info("Intentionally disabled Mason package: " .. name)
-    elseif registry and registry.is_installed(name) then
-      local problem = intent.installed_problem(registry, name, item.version)
-      if problem then
-        local target = item.version and (name .. "@" .. item.version) or name
-        h.warn("Mason package " .. name .. ": " .. problem, {
-          "Reinstall with :MasonInstall --force "
-            .. target
-            .. " and run :checkhealth config again.",
-        })
-      end
-    end
-  end
-  if mason_ok then
-    h.ok("mason.nvim is available")
-    h.info(
-      "Review tools.servers and tools.packages against the defaults in "
-        .. "lua/plugins/mason.lua. Verify installed packages with "
-        .. ":Mason and :checkhealth mason."
+  if intent_error then
+    h.error("Cannot resolve selected tool requirements: " .. intent_error)
+  elseif unavailable then
+    h.warn(
+      "Lazy tool declarations unavailable. Check startup errors in :messages.",
+      { offline_help }
     )
   else
-    h.warn(
-      "mason.nvim not loaded",
-      { "Run once after startup so lazy.nvim can install it.", offline_help }
-    )
+    if not mason_ok and #profile.items > 0 then
+      h.warn("mason.nvim not loaded", { "Check the installation in :Lazy.", offline_help })
+    end
+    inventory.report(profile, p.have, p.python_ready)
   end
 
   h.start("Optional tooling skipped on this machine")
+  -- The live inventory supersedes startup decisions about packages and LSP
+  -- runtimes. Keep independent build and parser skips here.
   local skipped = tools.skipped()
-  if next(skipped) == nil then
-    h.ok("No optional tooling was skipped by prerequisite checks.")
-  else
-    local names = vim.tbl_keys(skipped)
-    table.sort(names)
-    for _, name in ipairs(names) do
-      h.warn(name .. ": missing " .. skipped[name])
+  for name in pairs(skipped) do
+    if vim.startswith(name, "Mason install: ") or vim.startswith(name, "LSP runtime: ") then
+      skipped[name] = nil
     end
-    h.info(
-      "Install the prerequisites and restart. Explicit :MasonInstall / :TSInstall commands remain available."
-    )
   end
+  if not parser_builds then skipped["Treesitter automatic parser installation"] = nil end
+  local names = vim.tbl_keys(skipped)
+  table.sort(names)
+  for _, name in ipairs(names) do
+    h.warn(name .. ": missing " .. skipped[name])
+  end
+  if #names == 0 then h.info("No other skipped build steps recorded.") end
 end
 
 return M

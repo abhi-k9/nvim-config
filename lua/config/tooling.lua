@@ -222,11 +222,16 @@ function M.python_path(bin)
   return python_alias_cache[key] and path or nil
 end
 
-local function python(probe)
+function M.python_candidates()
   -- Mason's PyPI installer resolves these names itself. A custom runtime
   -- probe cannot substitute for an installer interpreter available on PATH.
-  local candidates = vim.fn.has("win32") == 1 and { "python", "python3" } or { "python3", "python" }
-  for _, bin in ipairs(candidates) do
+  return vim.fn.has("win32") == 1 and { "python", "python3" } or { "python3", "python" }
+end
+
+M.python_check = "import sys, venv, ensurepip; assert sys.version_info.major == 3"
+
+local function python(probe)
+  for _, bin in ipairs(M.python_candidates()) do
     -- Probe with arguments: Store shortcuts fail without opening the Store,
     -- while a working Store-installed Python must still supply venv/ensurepip.
     local path = vim.fn.exepath(bin)
@@ -234,12 +239,7 @@ local function python(probe)
       local key = path .. "\n" .. (vim.env.PATH or "")
       if python_cache[key] == nil then
         local ok, result = pcall(function()
-          return vim
-            .system(
-              { bin, "-c", "import sys, venv, ensurepip; assert sys.version_info.major == 3" },
-              { text = true }
-            )
-            :wait(1500)
+          return vim.system({ bin, "-c", M.python_check }, { text = true }):wait(1500)
         end)
         python_cache[key] = ok and result.code == 0
       end
@@ -273,15 +273,17 @@ function M.uses_python(package)
   return package == "clang-format" or package == "debugpy"
 end
 
-function M.install_supported(package, probe)
+-- A health run supplies its own bounded Python probe and consumes the reasons
+-- directly. Only the installer should update the history of skipped work.
+function M.install_missing(package, probe, inspect_python)
   probe = probe or have
   local missing = M.runtime_missing(package, probe)
   local windows = vim.fn.has("win32") == 1
   if not M.mason_download_ready(probe) then
-    missing[#missing + 1] = "curl/wget (or PowerShell on Windows)"
+    missing[#missing + 1] = table.concat(M.mason_downloaders(), "/")
   end
   if npm[package] and not probe("npm") then missing[#missing + 1] = "npm" end
-  if M.uses_python(package) and not python(probe) then
+  if M.uses_python(package) and not (inspect_python or python)(probe) then
     missing[#missing + 1] = "Python 3 with venv/ensurepip"
   end
   -- The configured Mason packages use these prebuilt archive formats.
@@ -309,7 +311,11 @@ function M.install_supported(package, probe)
   elseif archive == "gzip" and not probe("gzip") then
     missing[#missing + 1] = "gzip"
   end
-  return M.record("Mason install: " .. package, missing)
+  return missing
+end
+
+function M.install_supported(package, probe)
+  return M.record("Mason install: " .. package, M.install_missing(package, probe))
 end
 
 function M.configure_servers(opts)
