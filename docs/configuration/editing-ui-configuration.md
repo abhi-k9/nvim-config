@@ -35,6 +35,7 @@ return {
 | `editing.trim_whitespace` | `true` | Strip trailing whitespace on save. Accepts a boolean or `function(bufnr)` returning whether to trim the written buffer. Only `true` allows trimming. An error or a non-boolean result warns and leaves whitespace intact. |
 | `editing.trim_skip_filetypes` | `{ "markdown", "diff" }` | Replace the filetype exception list. An empty list removes these configurable exceptions. |
 | `editing.continue_comments` | `false` | When false, remove `c`, `r` and `o` from the filetype's `formatoptions`. When true, leave the filetype/user's flags alone; this does not force continuation in every filetype. |
+| `big_file.recovery` | `"never"` | [Large-file swap](../workflows/swap-files.md#editing-large-files). Choose `"on_edit"` to checkpoint the first edit or `"always"` to keep native swap from open. |
 | `editing.equalize_windows` | `true` | Equalize split sizes when Neovim receives `VimResized`. |
 | `editing.prose_undo.enabled` | `true` | Create an insert-mode undo break after configured punctuation in configured prose filetypes. |
 | `editing.prose_undo.filetypes` | `{ "markdown", "text", "gitcommit" }` | Replace the list of participating filetypes. An empty list disables participation. |

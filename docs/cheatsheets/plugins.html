@@ -752,9 +752,15 @@
         <i>who</i> owns the swap.</td>
     </tr>
     <tr>
+      <td>Large file (over 1 MiB by default)</td>
+      <td colspan="3">Swap defaults to off. Use <code>:BigFileSwap</code> to checkpoint this buffer.
+        Set <code>big_file.recovery</code> to <code>on_edit</code> for a first-edit checkpoint
+        or <code>always</code> for native swap from open.</td>
+    </tr>
+    <tr>
       <td>File open in another Nvim</td>
       <td colspan="3">Live owner detected → the file opens <b>read-only</b> here with a one-line notice.
-        Close it there, then <code>:e!</code> to take over.</td>
+        Save any local draft separately before reloading after the other editor closes.</td>
     </tr>
     <tr>
       <td>Crash leftover</td>

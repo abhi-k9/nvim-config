@@ -2,6 +2,8 @@
 -- local.lua is ignored by Git and takes precedence over local.json.
 -- Merge personal settings into this one returned table.
 return {
+  -- Use "on_edit" for a checkpoint on the first change or "always" for native swap.
+  big_file = { recovery = "never" },
   explorer = {
     scope_filter = false, -- Startup default; :ScoperFilterToggle switches at runtime.
     scope_markers = {

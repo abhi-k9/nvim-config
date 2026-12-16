@@ -1,4 +1,5 @@
 {
+  "big_file": { "recovery": "never" },
   "explorer": {
     "scope_filter": false,
     "scope_markers": {
