@@ -331,6 +331,7 @@ spec pins alongside the lockfile using the
 
 | When changing | Where the behavior belongs | Host regression to run |
 | --- | --- | --- |
+| Saved breakpoints | The fork validates prompt targets and owns the store. Exercise the host mappings during a real workspace restore, with a hidden sidebar and after debugger termination. Check the installed fork and DAP revisions against the lockfile. | `tests/breakpoint_workspace_spec.lua`, `tests/breakpoint_lifecycle_spec.lua`, `tests/debug_first_launch_spec.lua` |
 | Trouble paths, diagnostics and references | The fork preserves literal paths, matches buffer IDs and converts URIs. The host maps `<leader>xX` to the current buffer, focuses the panel and keeps a single `gr` result open. | `tests/trouble_paths_spec.lua`, `tests/trouble_buffers_spec.lua`, `tests/trouble_navigation_spec.lua`, `tests/trouble_lifecycle_spec.lua`, `tests/trouble_fallback_spec.lua` |
 | Which-key mode triggers | The fork schedules input after `ModeChanged`. The host supplies popup labels, local help and guarded Git review actions. | `tests/which_key_layout_spec.lua`, `tests/keymap_picker_spec.lua`, `tests/context_help_spec.lua`, `tests/git_review_keys_spec.lua` |
 | Scope tab membership | The fork handles session groups and repair. The host selects file buffers, drafts and Git exclusions. Exercise real auto-session and background reads after updating the Scope lock entry. | `tests/session_scope_spec.lua`, `tests/session_nested_restore_b09_spec.lua`, `tests/session_draft_b09_spec.lua` |

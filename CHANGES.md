@@ -6,6 +6,17 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Protect saved breakpoints across project changes
+
+### Fixed
+
+- Updated [persistent-breakpoints.nvim to `5930ea0`](https://github.com/abhi-k9/persistent-breakpoints.nvim/pull/6).
+  After a failed workspace switch, F9 and `<leader>dX` leave the previous
+  project's breakpoints intact. Use `:ConfigHelp breakpoints` to inspect,
+  export and recover the retained snapshot.
+- Prompted commands and mappings cancel if the target changes during input.
+  Run `:Lazy restore persistent-breakpoints.nvim` and restart Neovim.
+
 ## 2026-12-16 — Protect sessions with percent escapes in their names
 
 ### Fixed
