@@ -986,6 +986,9 @@ macOS UI and offline-seed checks. The same dispatch runs a separate Windows
 job for live clangd reloads and CodeLLDB launches with a PDB. The **stress**
 checkbox adds 25 UI lifecycle cycles. Enabling **performance** adds Linux and
 five cold/warm pairs per platform, with 100 cycles if stress is selected.
+The macOS seed and routine smoke jobs use the standard macOS 26 Intel pool
+to avoid Arm64 queue cancellations. Performance runs keep the Arm64 runner
+so comparisons use the same architecture.
 See the [native checks guide](ci-troubleshooting.md#manual-native-smoke-and-stress-checks)
 for the job limits and local UI command.
 
