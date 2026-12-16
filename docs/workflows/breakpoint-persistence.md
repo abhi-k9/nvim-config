@@ -56,6 +56,15 @@ unchanged data and cannot detect external renames of unopened files. Each
 record keeps `line`, `condition`, `hitCondition` and `logMessage`. Adapter
 IDs, verification results and buffer numbers last only for the session.
 
+A confirmed file move transfers breakpoints to an unused path. Saving a copy
+with `:saveas new.py` keeps the original list and copies the breakpoints after
+the write. If `:file b.py` would take over another file's records, both saved
+lists stay intact. F9 and the prompt mappings pause for the renamed buffer.
+Use `:PBList` to inspect the saved entries. Restore the original name with
+`:file a.py` or use `:saveas` with a fresh name. To open the destination
+itself, preserve any unsaved text first, then use `:bwipeout` and reopen it.
+A reload with `:edit!` can retain signs from the previous file.
+
 Conditional breakpoints, hit counts and logpoints require support from the
 selected debug adapter.
 
