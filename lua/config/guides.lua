@@ -37,7 +37,7 @@ local topics = {
   { "help", "Help inside each feature", "getting-started/context-help.md" },
   {
     "diagnostics",
-    "Review and share diagnostics",
+    "Choose :DiagnosticShare or :DiagnosticDump",
     "workflows/troubleshooting.md",
     "## Share diagnostics",
   },

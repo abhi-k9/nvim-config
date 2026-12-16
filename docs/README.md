@@ -36,6 +36,7 @@ the [developer walkthrough](development/contributing.md).
 - [Prepare an offline installation](workflows/offline-install.md)
 - [Recover a swap file](workflows/swap-files.md) or [locate undo history, sessions and logs](workflows/state-files.md)
 - [Recover saved breakpoints or resolve a conflict between editors](workflows/breakpoint-persistence.md)
+- [Choose a diagnostic report and review it before sharing](workflows/troubleshooting.md#share-diagnostics)
 - [Troubleshoot terminal input, caches or editor hangs](workflows/troubleshooting.md)
 
 ## Reference

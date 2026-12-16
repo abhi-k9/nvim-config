@@ -154,6 +154,16 @@ describe("local diagnostic summaries", function()
     assert.is_false(pcall(vim.cmd, "DiagnosticShare extra"))
   end)
 
+  it("offers the report guide through command completion at the privacy instructions", function()
+    assert.is_true(
+      vim.tbl_contains(vim.fn.getcompletion("ConfigHelp diag", "cmdline"), "diagnostics")
+    )
+    local view = assert(require("config.guides").show("diagnostics"))
+    local title = api.nvim_get_current_line()
+    view.close()
+    assert.equals("## Share diagnostics", title)
+  end)
+
   it("ignores private filetypes, cyclic metadata and callback-backed fields", function()
     vim.bo[buf].filetype = "internal_sentinel_917"
     local calls = 0

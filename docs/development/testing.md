@@ -322,6 +322,28 @@ Run a single host regression from the repository root. This command exercises th
 nvim --headless --noplugin -u NONE -l tests/run.lua tests/dap_sidebar_width_spec.lua
 ```
 
+### Check diagnostic privacy
+
+[DiagnosticShare](../../lua/config/diagnostic_share.lua) builds its own
+summary. Only the [writer](../../lua/config/diagnostics.lua) is shared with
+the full dump. Add fixed labels, booleans or bounded counts. Avoid
+stringifying user values, exceptions, plugin specs or callback results.
+Keep DAP redaction and the log-tail limits independent of the summary.
+
+```sh
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/diagnostic_share_spec.lua
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/diagnostic_redaction_spec.lua
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/diagnostic_tail_spec.lua
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/retention_policy_spec.lua
+```
+
+The sharing spec reads the final files, checks that synthetic private data
+stays out of the summary and verifies that both detailed commands retain
+their intended output. Three child editors compete with a pre-existing file
+at the same timestamp. Tests also cover failed creates and short writes.
+Use synthetic data only. See [report contents](../workflows/troubleshooting.md#share-diagnostics)
+before including evidence in an issue.
+
 ### Checking folding changes
 
 Run `tests/fold_provider_spec.lua` in a fresh test cache to exercise UFO

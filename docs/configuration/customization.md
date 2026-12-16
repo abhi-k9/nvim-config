@@ -224,9 +224,10 @@ Inspect one effective value with
 `:lua vim.print(require("config.settings").info())` shows the local source path
 and registered project roots, without dumping arbitrary settings or secrets.
 Use `:checkhealth config` for tool readiness, `:ScoperStatus` for scope state,
-and the Scoper integration guide for compilation status. `:DiagnosticDump`
-still requires review before sharing: paths, messages, and log tails can contain
-sensitive data.
+and the Scoper integration guide for compilation status. When asking for help,
+review a [`:DiagnosticShare` summary](../workflows/troubleshooting.md#share-diagnostics)
+first. Keep `:DiagnosticDump` local because paths, messages and log tails
+can contain sensitive data.
 
 Existing `vim.g` controls (large files, health reminders, swap/tar safeguards,
 parser auto-install) remain supported; put them under `globals` in `local.lua`.
