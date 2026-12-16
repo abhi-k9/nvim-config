@@ -2,6 +2,7 @@
 
 | Symptom | First check |
 | --- | --- |
+| A file saves without formatting or still loses trailing spaces | Check both pause flags, LSP candidates and the independent trim rules in [`:FormatInfo`](../configuration/tooling-configuration.md#inspect-formatting-for-this-file). |
 | A local setting has no effect | Restart, run `:ConfigValidate`, then [inspect the winning value](../configuration/customization.md#inspect-a-setting) with `:ConfigInfo`. |
 | A shortcut behaves differently in one buffer | [Inspect the active mapping](#which-mapping-is-active) in that buffer. |
 | A key or mouse gesture never reaches Neovim | [Check the terminal and multiplexer](#terminal--multiplexer-notes). |

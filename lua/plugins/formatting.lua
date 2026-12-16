@@ -1,12 +1,9 @@
 -- <leader>cf runs Conform on the buffer or selection. <leader>lf requests
--- LSP formatting directly. Use :ConformInfo to see the active formatters.
+-- LSP formatting directly. Use :FormatInfo to inspect without loading Conform.
 -- Set editing.format_on_save = true in local.lua or local.json to opt in.
 -- A custom Conform save callback takes precedence over the policy below.
 
--- A copied npm launcher can remain executable after Node is removed.
-local function has_node()
-  return vim.fn.executable("node") == 1
-end
+local policy = require("config.format_policy")
 
 -- The config defines :FormatToggle. Register it in init so it works even
 -- before Conform loads and survives Lazy removing its command stubs.
@@ -19,12 +16,7 @@ local function register_save_policy(plugin)
     -- Check the merged options, including local plugin overrides. Resolving
     -- them only on opt-in or toggle keeps the default write path lazy.
     local opts = require("config.plugin_spec").options(plugin)
-    return opts.format_on_save ~= nil or opts.format_after_save ~= nil
-  end
-
-  local function blocked(buf)
-    if vim.g.disable_autoformat then return "global" end
-    if vim.b[buf].disable_autoformat then return "buffer" end
+    return policy.custom_save(opts)
   end
 
   vim.api.nvim_create_user_command("FormatToggle", function(args)
@@ -33,7 +25,7 @@ local function register_save_policy(plugin)
     local action = (args.bang and "Global" or "Buffer")
       .. " pause "
       .. (scope.disable_autoformat and "set. " or "cleared. ")
-    local pause = blocked(0)
+    local pause = policy.paused(0)
     if custom_save() then
       vim.notify(action .. "Custom Conform options control formatting on save.")
     elseif not enabled() then
@@ -52,10 +44,8 @@ local function register_save_policy(plugin)
     desc = "Apply the configured save formatter once to ordinary files",
     callback = function(event)
       local buf = event.buf
-      if not enabled() or blocked(buf) then return end
-      if not require("config.util").is_tooling_buffer(buf) then return end
-      local bo = vim.bo[buf]
-      if bo.readonly or bo.binary or bo.filetype == "diff" or not bo.modifiable then return end
+      if not enabled() or policy.paused(buf) then return end
+      if policy.exclusion(buf) then return end
       local ok, err = pcall(function()
         if not custom_save() then
           require("conform").format({ bufnr = buf, async = false, timeout_ms = 500 })
@@ -135,8 +125,8 @@ return {
       }),
 
       formatters = {
-        prettierd = { condition = has_node },
-        prettier = { condition = has_node },
+        prettierd = { condition = policy.has_node },
+        prettier = { condition = policy.has_node },
         -- Conform returns the last selected character's offset. StyLua uses
         -- an exclusive end offset, so add one to include the last statement.
         stylua = {
@@ -158,8 +148,7 @@ return {
         -- switch cases with -ci only when the project has no .editorconfig.
         shfmt = {
           prepend_args = function(_, ctx)
-            local found = vim.fs.find(".editorconfig", { path = ctx.dirname, upward = true })
-            return found[1] and {} or { "-ci" }
+            return policy.editorconfig(ctx.dirname) and {} or { "-ci" }
           end,
         },
       },

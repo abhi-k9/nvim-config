@@ -1,9 +1,12 @@
 -- Register commands before Lazy starts. Resolve each implementation only
 -- when the user runs it, so core help and workspace inspection still work
 -- when optional plugins are missing.
+vim.api.nvim_create_user_command("FormatInfo", function()
+  require("config.format_info").show()
+end, { desc = "Inspect formatters, save policy and LSP fallback for this file" })
 vim.api.nvim_create_user_command("WorkspaceInfo", function()
   require("config.workspace").show()
-end, { desc = "Inspect directories, scope, language servers and debugging" })
+end, { desc = "Inspect roots, scope, tools, formatting, recovery and debugging" })
 vim.api.nvim_create_user_command("ConfigHelp", function(opts)
   require("config.guides").show(opts.args)
 end, {
