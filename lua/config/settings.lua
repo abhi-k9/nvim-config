@@ -3,8 +3,9 @@
 -- See docs/configuration/customization.md for supported keys and examples.
 local M = {}
 local values, projects, captured = {}, {}, {}
-local matched_cwd, matched_projects
+local matched_cwd, matched_projects, matched_path
 local source, loaded = nil, false
+local load_state, default_root
 
 local function copy(value)
   return type(value) == "table" and vim.deepcopy(value) or value
@@ -60,7 +61,7 @@ local function matching_projects()
   table.sort(out, function(a, b)
     return #a.root < #b.root
   end)
-  matched_cwd, matched_projects = raw, out
+  matched_cwd, matched_projects, matched_path = raw, out, cwd
   return out
 end
 
@@ -148,25 +149,31 @@ function M.for_project(root, opts)
   assert(type(root) == "string" and root ~= "", "project root must be a nonempty path")
   assert(type(opts) == "table", "project configuration must be a table")
   local identity = key(root, global_cwd())
-  matched_cwd, matched_projects = nil, nil
+  matched_cwd, matched_projects, matched_path = nil, nil, nil
   projects[identity] = { root = identity, values = copy(opts) }
 end
 
 function M.reset()
-  matched_cwd, matched_projects = nil, nil
+  matched_cwd, matched_projects, matched_path = nil, nil, nil
   values, projects, captured = {}, {}, {}
   source, loaded = nil, false
+  load_state, default_root = nil, nil
 end
 
 local function load(path, fallback_root)
-  matched_cwd, matched_projects = nil, nil
+  matched_cwd, matched_projects, matched_path = nil, nil, nil
   values, projects = {}, {}
   source, loaded = path, true
-  if path == false or path == nil then return true end
+  load_state, default_root = "failed", fallback_root
+  if path == false or path == nil then
+    load_state = "disabled"
+    return true
+  end
   assert(type(path) == "string", "local configuration path must be a string or false")
   local stat, stat_err, stat_code = vim.uv.fs_lstat(path)
   if not stat and stat_code == "ENOENT" then
     if fallback_root then return M.load(vim.fs.joinpath(fallback_root, "local.json")) end
+    load_state = "missing"
     return true
   end
   if stat and stat.type == "link" then
@@ -195,9 +202,10 @@ local function load(path, fallback_root)
   end)
   if ok and type(result) == "table" then
     values = copy(result)
+    load_state = "loaded"
     return true
   end
-  matched_cwd, matched_projects = nil, nil
+  matched_cwd, matched_projects, matched_path = nil, nil, nil
   values, projects = {}, {}
   local message = ok and "expected a returned table" or tostring(result)
   vim.notify(
@@ -366,6 +374,47 @@ function M.plugin_specs()
     return {}
   end
   return specs
+end
+
+-- Inspect only what was loaded. Re-reading trusted Lua would repeat side effects.
+-- Drop user metatables before traversal or merging (including __index callbacks).
+function M.inspection()
+  local function plain(value, seen)
+    if type(value) ~= "table" then return value end
+    if seen[value] then return seen[value] end
+    local out = vim.islist(value) and {} or vim.empty_dict()
+    seen[value] = out
+    for k, v in next, value do
+      out[k] = plain(v, seen)
+    end
+    return out
+  end
+  local name = "machine"
+  if type(source) == "string" then
+    local file = vim.fs.basename(source)
+    name = (file == "local.lua" or file == "local.json") and file
+      or (source:lower():match("%.json$") and "custom JSON" or "custom Lua")
+  end
+  local layers = { { name = name, values = plain(values, {}) } }
+  local effective = vim.tbl_extend("force", {}, layers[1].values)
+  for i, project in ipairs(matching_projects()) do
+    local overrides = plain(project.values, {})
+    -- Reuse the exact match, even for aliases. Identify roots by distance
+    -- from the global cwd without disclosing the user's directory names.
+    local _, levels = matched_path:sub(#project.root + 1):gsub("[^/]+", "")
+    local location = levels == 0 and "." or string.rep("../", levels):sub(1, -2)
+    layers[#layers + 1] = { name = "project " .. i .. " (" .. location .. ")", values = overrides }
+    for section, value in pairs(overrides) do
+      effective[section] = merge(effective[section], value)
+    end
+  end
+  return {
+    layers = layers,
+    values = effective,
+    state = load_state or "not loaded",
+    shadowed = default_root ~= nil
+      and vim.uv.fs_lstat(vim.fs.joinpath(default_root, "local.json")) ~= nil,
+  }
 end
 
 function M.info()
