@@ -2,6 +2,7 @@
 """Run opt-in smoke, stress or paired benchmarks with isolated state and hard deadlines."""
 
 import argparse
+import json
 import os
 from pathlib import Path
 import queue
@@ -11,6 +12,8 @@ import subprocess
 import tempfile
 import threading
 import time
+
+import performance
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -67,9 +70,9 @@ def run_phase(command, directory, env, seconds):
 
 
 def run_ui(nvim, fixture, phase, directory, env):
-    import json
     import msgpack
 
+    timeout = max(45, 30 + int(env["NVIM_STRESS_CYCLES"]) * 0.6) if phase == "stress" else 45
     start, replies = time.monotonic(), queue.Queue()
     command = [nvim, "--embed", "--headless", "--noplugin", "-u", "NONE", "-i", "NONE"]
     if phase == "bench":
@@ -126,16 +129,19 @@ end})"""
                 [str(fixture), phase],
             ]]))
             try:
-                reply = replies.get(timeout=45)
+                reply = replies.get(timeout=timeout)
             except queue.Empty as error:
-                raise RuntimeError("embedded smoke/stress exceeded 45 seconds") from error
+                raise RuntimeError(f"embedded {phase} exceeded {timeout:g} seconds") from error
             if isinstance(reply, Exception):
                 raise RuntimeError(str(reply))
             if reply[2] is not None:
                 raise RuntimeError(str(reply[2]))
             if phase == "bench":
                 return dict(reply[3], init_to_enter=ready[0], process_to_redraw=ready[1])
-            print(json.dumps(reply[3]), flush=True)
+            report = reply[3]
+            # terminal-parity.py shares the transport and consumes stdout.
+            if phase not in ("stress", "smoke"):
+                print(json.dumps(report), flush=True)
         except queue.Empty as error:
             raise RuntimeError("timed out waiting for VimEnter") from error
         finally:
@@ -145,17 +151,22 @@ end})"""
             details = log.read().decode("utf-8", errors="replace")
             if details:
                 print(details, flush=True)
-    print(f"{phase} phase: {time.monotonic() - start:.2f}s (limit 45s)", flush=True)
+    print(f"{phase} phase: {time.monotonic() - start:.2f}s (limit {timeout:g}s)", flush=True)
+    return report
 
 
 def benchmark(nvim, config, env, root, pairs):
     """Alternate empty and primed XDG caches with identical pinned plugins."""
-    import json
-    import math
-    import statistics
 
     fixture = REPO / "tests/manual/benchmark.lua"
     samples = {"cold": [], "warm": []}
+
+    # Use this runner's fixture against the selected config's own Mason
+    # spec and tool policy, even when benchmarking a previous checkout.
+    fixture_dir = config / "tests/fixtures"
+    fixture_dir.mkdir(parents=True)
+    shutil.copy2(REPO / "tests/fixtures/mason_specs.lua", fixture_dir)
+    lazy = Path(env["XDG_DATA_HOME"]) / ("nvim-data" if os.name == "nt" else "nvim") / "lazy"
 
     def run(label, index):
         case = root / f"{label}-{index}"
@@ -167,11 +178,10 @@ def benchmark(nvim, config, env, root, pairs):
         row = run_ui(nvim, fixture, "bench", config, child)
         # The isolated registry requires its own process. Only the three
         # Lua intervals count, excluding synthetic package construction.
-        lazy = Path(env["XDG_DATA_HOME"]) / "nvim/lazy"
         command = [nvim, "--headless", "--noplugin", "-u", "NONE", "-i", "NONE",
-                   "-l", "tests/mason_installer_spec.lua", "offline-registry", "bench",
+                   "-l", str(REPO / "tests/mason_installer_spec.lua"), "offline-registry", "bench",
                    str(lazy / "mason.nvim"), str(lazy / "mason-tool-installer.nvim")]
-        output = subprocess.run(command, cwd=REPO, env=child, stdout=subprocess.PIPE,
+        output = subprocess.run(command, cwd=config, env=child, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True, timeout=45)
         if output.returncode:
             raise RuntimeError(output.stdout[-1500:])
@@ -179,6 +189,8 @@ def benchmark(nvim, config, env, root, pairs):
             sample = json.loads(output.stdout.splitlines()[-1])
         except (IndexError, ValueError) as error:
             raise RuntimeError("missing provisioning result") from error
+        if sample["probes"] != 0:
+            raise RuntimeError("installed Mason packages triggered a Python prerequisite probe")
         row.update({"mason_" + key: value for key, value in sample.items()})
         return row
 
@@ -186,14 +198,8 @@ def benchmark(nvim, config, env, root, pairs):
     for index in range(1, pairs + 1):
         for label in (["cold", "warm"] if index % 2 else ["warm", "cold"]):
             samples[label].append(run(label, index))
-    summary = {}
-    for label, rows in samples.items():
-        summary[label] = {}
-        for key in rows[0]:
-            values = sorted(row[key] for row in rows)
-            summary[label][key] = dict(median=statistics.median(values),
-                                       p90=values[math.ceil(0.9 * pairs) - 1], maximum=values[-1])
-    print(json.dumps(dict(pairs=pairs, summary=summary), sort_keys=True))
+    return performance.benchmark_report(samples)
+
 
 
 def main():
@@ -202,7 +208,20 @@ def main():
     parser.add_argument("--data-home", type=Path, help="reuse a dedicated test data cache; never use your normal Neovim data")
     parser.add_argument("--nvim", default="nvim", help="Neovim executable (default: nvim on PATH)")
     parser.add_argument("--bench", type=int, metavar="PAIRS", help="measure 1 to 50 cold/warm pairs")
+    parser.add_argument("--cycles", type=int, help="override --stress cycle count (1 to 200, default 25)")
+    parser.add_argument("--json-out", type=Path, help="save the versioned report, including individual samples")
+    parser.add_argument("--config-root", type=Path, help="benchmark a trusted checkout with the same lockfile")
     args = parser.parse_args()
+    if args.cycles is not None and (not args.stress or not 1 <= args.cycles <= 200):
+        parser.error("--cycles needs --stress and accepts 1 to 200")
+    source = REPO
+    if args.config_root:
+        source = args.config_root.resolve()
+        if not args.bench or not (source / "init.lua").is_file():
+            parser.error("--config-root requires --bench and a configuration checkout")
+        if not performance.same_lock(REPO, source):
+            parser.error("both checkouts must have the same lazy-lock.json")
+
     if args.bench is not None and (args.stress or not 1 <= args.bench <= 50):
         parser.error("--bench accepts 1 to 50 pairs and runs separately from --stress")
     nvim = shutil.which(args.nvim)
@@ -210,9 +229,13 @@ def main():
         parser.error("Neovim was not found; install it or pass --nvim")
     nvim = os.path.abspath(nvim)  # Child processes run in a different working directory.
     try:
-        import msgpack  # noqa: F401 -- check the optional transport before downloads
+        import msgpack  # check the optional transport before downloads
     except ImportError:
         parser.error("install the optional test transport first: python -m pip install msgpack==1.2.1")
+    try:
+        metadata = performance.metadata(source, nvim, msgpack, args.data_home is not None)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        parser.error(str(error))
     # Copy only shipped config surfaces. Ignore private local.lua; Lazy can
     # rewrite only the copied lockfile, leaving the working checkout untouched.
     with tempfile.TemporaryDirectory(prefix="nvim-portable-") as temporary:
@@ -220,12 +243,15 @@ def main():
         config = root / "config" / "nvim"
         config.mkdir(parents=True)
         for name in ("init.lua", "lazy-lock.json", "README.md", "CHANGES.md"):
-            shutil.copy2(REPO / name, config / name)
+            shutil.copy2(source / name, config / name)
         for name in ("lua", "docs"):
-            shutil.copytree(REPO / name, config / name)
+            shutil.copytree(source / name, config / name)
         (config / "local.lua").write_text(PREFERENCES, encoding="utf-8")
         env = os.environ.copy()
-        env.pop("NVIM", None)
+        for name in ("NVIM", "VIMINIT", "EXINIT", "NVIM_LISTEN_ADDRESS", "NVIM_LOG_FILE",
+                     "NVIM_RPLUGIN_MANIFEST", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+            env.pop(name, None)
+        env.update(HOME=str(root), USERPROFILE=str(root), NVIM_STRESS_CYCLES=str(args.cycles or 25))
         env.pop("SCOPER_STATE_DIR", None)
         env.pop("SCOPER_EXECUTABLE", None)
         env["XDG_CONFIG_DIRS"] = str(root / "system-config")
@@ -245,15 +271,25 @@ def main():
                 run_phase([*command, str(context)], config, env, 15)
             run_phase([*command, str(fixture), "prepare"], config, env, 180)
             if args.bench:
-                benchmark(nvim, config, env, root, args.bench)
+                # Preparation already verified the entire lock. Timed Git
+                # work uses local synthetic repositories only.
+                env.update(GIT_ALLOW_PROTOCOL="file", GIT_TERMINAL_PROMPT="0",
+                           SHELL="cmd.exe" if os.name == "nt" else "/bin/sh")
+                report = benchmark(nvim, config, env, root, args.bench)
             else:
                 # Exercise the actual checkhealth FileType event, Windows launcher
                 # shims and a disposable local registry before the UI loads LSP.
                 for health in ("health_profile.lua", "health_registry.lua"):
                     case = REPO / "tests" / "fixtures" / health
                     run_phase([*command, str(case), "portable"], REPO, env, 45)
-                run_ui(nvim, fixture, "stress" if args.stress else "smoke", config, env)
-        except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
+                report = run_ui(nvim, fixture, "stress" if args.stress else "smoke", config, env)
+            report.update(metadata)
+            if args.json_out:
+                args.json_out.write_text(json.dumps(report, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+            # Keep existing stdout fields, without flooding CI with every
+            # owner at every checkpoint. The artifact has the full samples.
+            print(json.dumps(performance.console_report(report), sort_keys=True), flush=True)
+        except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
             print(f"Portable check failed: {error}", flush=True)
             return 1
         except KeyboardInterrupt:

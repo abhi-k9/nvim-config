@@ -5,3 +5,6 @@
 
 # Neovim can start logging before its state directory is available.
 /nvim.log
+
+# Python imports shared by developer tools.
+/scripts/__pycache__/

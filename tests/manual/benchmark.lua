@@ -169,6 +169,7 @@ measure("telescope_buffers", function()
   end, 5))
   require("telescope.actions").close(buf)
 end)
+results.native_sorter = package.loaded["fzf_lib"] and 1 or 0
 local shell
 measure("terminal_open", function()
   vim.cmd("37ToggleTerm")
