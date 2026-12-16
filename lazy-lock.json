@@ -24,7 +24,7 @@
   "nui.nvim": { "branch": "main", "commit": "10fc361835c856ba4233ef5ea135b919bf3dce97" },
   "nvim-autopairs": { "branch": "master", "commit": "3172f40c16563db871a58f20d205c710ad782311" },
   "nvim-dap": { "branch": "master", "commit": "844fb68fb8716fb85e68e133668f4f195ac7aa5f" },
-  "nvim-dap-ui": { "branch": "master", "commit": "d63222d06058b486f6b4ec0ace09eb665aa6f8df" },
+  "nvim-dap-ui": { "branch": "master", "commit": "69179cea05da241e571f57cf8ff66d4f20971b59" },
   "nvim-dap-virtual-text": { "branch": "master", "commit": "9363d1bbb396c73da0dd1a698618026e74f45216" },
   "nvim-lspconfig": { "branch": "master", "commit": "679e0746bcc04d523235fe5c3af5a11bd5edf75d" },
   "nvim-nio": { "branch": "master", "commit": "edcc181a875301dd21840189aa2f2f9ad69fc172" },
@@ -44,5 +44,5 @@
   "todo-comments.nvim": { "branch": "main", "commit": "151b61c3f0cd3d38ae3c1e6a9583a97980f8b0ea" },
   "toggleterm.nvim": { "branch": "main", "commit": "94fb02fbc848a02c35f9c0dca0348b3436076223" },
   "trouble.nvim": { "branch": "main", "commit": "5e1d20bbefcc75048311a43bdedd9e7bf562c858" },
-  "which-key.nvim": { "branch": "main", "commit": "d29765c2626386f91dd1790028ca7ee9aa83978c" }
+  "which-key.nvim": { "branch": "main", "commit": "467c7a1befae60f53802466d7b6690f984b2ce7a" }
 }

@@ -16,6 +16,25 @@ that a later change undid is marked *(Reverted in …)* where it appears.
   The host tests follow `gr` to an unsaved UTF-16 location in a file whose
   name includes Unicode, spaces, `%` and `#`.
 
+## 2026-12-16 — Let the statusline follow mode changes while typing
+
+### Fixed
+
+- Updated [which-key to `467c7a1`](https://github.com/abhi-k9/which-key.nvim/pull/10).
+  When you pause after `v` or `d`, later `ModeChanged` handlers can refresh
+  the statusline before the next key. Interrupting an operator with Ctrl-C
+  leaves the next motion free to move the cursor.
+
+## 2026-12-16 — Remember debugger scope choices across steps
+
+### Fixed
+
+- Update [nvim-dap-ui](https://github.com/abhi-k9/nvim-dap-ui/pull/2) so
+  expanding Registers once keeps it open across steps and panel toggles.
+  Each debugger session gets its own choices. Expensive scopes start closed
+  on the next launch. Run `:Lazy restore nvim-dap-ui` and restart Neovim
+  to load the pinned fix.
+
 ## 2026-12-16 — Limit memory growth during explorer redraws
 
 ### Fixed
