@@ -2,6 +2,7 @@
 
 | Symptom | First check |
 | --- | --- |
+| A local setting has no effect | Restart, run `:ConfigValidate`, then [inspect the winning value](../configuration/customization.md#inspect-a-setting) with `:ConfigInfo`. |
 | A shortcut behaves differently in one buffer | [Inspect the active mapping](#which-mapping-is-active) in that buffer. |
 | A key or mouse gesture never reaches Neovim | [Check the terminal and multiplexer](#terminal--multiplexer-notes). |
 | Startup fails with E282 | [Check for an environment variable in the config path](#startup-reports-e282-for-an-existing-initlua). |

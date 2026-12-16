@@ -12,6 +12,12 @@ ignored by Git. Restart after editing. Startup reads Lua first and selects JSON
 only when Lua is absent. See the [customization guide](customization.md)
 for examples, precedence and project settings.
 
+| Command | What it shows |
+| --- | --- |
+| `:ConfigValidate` | Advisory checks on loaded settings and matching projects, including whether Lua shadows JSON. |
+| `:ConfigInfo [section or key]` | Current source order, selected values, defaults, timing and warnings. Try `:ConfigInfo search.grep_root`. |
+| `:ConfigHelp customization` | [Inspection examples and privacy limits](customization.md#inspect-a-setting), startup order and project rules. |
+
 To show scope exclusions in Neo-tree, use `:ScoperMarkersToggle`. To hide
 excluded entries, use `:ScoperFilterToggle`. Both start off and can be set
 independently in your [explorer preferences](search-session-configuration.md#optional-scoper-markers-in-neo-tree).

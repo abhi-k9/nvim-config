@@ -10,5 +10,8 @@
       "show_scope": true,
       "debounce_ms": 100
     }
+  },
+  "editing": {
+    "trim_whitespace": true
   }
 }

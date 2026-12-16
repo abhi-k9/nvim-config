@@ -13,6 +13,18 @@ end, {
   end,
   desc = "Read a workflow guide or open a documented plugin help tag",
 })
+vim.api.nvim_create_user_command("ConfigValidate", function()
+  require("config.settings_report").show(nil, true)
+end, { desc = "Check loaded local settings and matching project overrides" })
+vim.api.nvim_create_user_command("ConfigInfo", function(opts)
+  require("config.settings_report").show(opts.args)
+end, {
+  nargs = "?",
+  complete = function(prefix)
+    return require("config.settings_report").complete(prefix)
+  end,
+  desc = "Inspect settings, defaults and project precedence",
+})
 vim.api.nvim_create_user_command("DapLaunch", function()
   require("config.dap_launch").choose()
 end, { desc = "Choose a debug launch with setup details" })

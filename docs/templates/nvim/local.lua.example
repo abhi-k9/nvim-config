@@ -1,6 +1,7 @@
 -- Copy this file to local.lua beside init.lua, then restart Neovim.
 -- local.lua is ignored by Git and takes precedence over local.json.
 -- Merge personal settings into this one returned table.
+-- Check with :ConfigValidate and :ConfigInfo editing.trim_whitespace.
 return {
   -- Use "on_edit" for a checkpoint on the first change or "always" for native swap.
   big_file = { recovery = "never" },
@@ -14,5 +15,8 @@ return {
       show_scope = true, -- Show the active scope beside the tree root.
       debounce_ms = 100, -- Coalesce scope-change redraws.
     },
+  },
+  editing = {
+    trim_whitespace = true, -- Set false to keep trailing whitespace on save.
   },
 }

@@ -23,6 +23,16 @@ that a later change undid is marked *(Reverted in …)* where it appears.
   with `gf`, restore views with Ctrl-o and Ctrl-i, or choose topics with `b`.
   Read-only reports recenter and adjust their hints when the editor resizes.
 
+## 2026-12-16 — Inspect local and project settings
+
+### Changed
+
+- Run `:ConfigValidate` to find misspelled settings, invalid values, conflicting
+  tool pins and a `local.json` hidden by `local.lua`. The checks are advisory.
+- Use `:ConfigInfo` with an optional section or dotted key to see defaults,
+  matching projects, precedence and when a setting takes effect. Both commands
+  work before plugin installation and leave callbacks unevaluated.
+
 ## 2026-12-16 — Standalone UFO folding
 
 ### Changed
