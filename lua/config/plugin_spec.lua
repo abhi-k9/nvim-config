@@ -2,6 +2,13 @@
 -- Callers can ask about optional integrations during startup or recovery.
 local M = {}
 
+-- Lazy replays FileType for scratch buffers. Exclude only the health report:
+-- its final setfiletype would otherwise start the bridge and refresh Mason.
+-- The autocmd glob begins with a negative lookahead for the exact filetype.
+function M.lsp_events()
+  return { "BufReadPre", "BufNewFile", [[FileType \(checkhealth$\)\@!*]] }
+end
+
 -- A caller inspecting several plugins can share one list for that operation.
 -- Do not cache it across setup, Lazy reloads or configuration changes.
 function M.list()

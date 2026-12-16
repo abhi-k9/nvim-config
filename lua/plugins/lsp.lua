@@ -6,7 +6,7 @@ return {
     "neovim/nvim-lspconfig",
     -- Scratch buffers can get a filetype without reading or creating a file.
     -- Lazy replays FileType after loading so enabled servers can attach.
-    event = { "BufReadPre", "BufNewFile", "FileType" },
+    event = require("config.plugin_spec").lsp_events(),
     dependencies = {
       "saghen/blink.cmp", -- so completion capabilities are advertised to servers
     },

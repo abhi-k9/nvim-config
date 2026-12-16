@@ -57,7 +57,7 @@ function M.mapping()
       end
     end
   end
-  return mapping
+  return mapping, #specs > 0
 end
 
 function M.option(name, default)
@@ -103,7 +103,7 @@ end
 function M.packages(servers, packages, mapping)
   if servers and #servers > 0 then mapping = mapping or M.mapping() end
   local wanted = {}
-  local function add(name, version, enabled, source)
+  local function add(name, version, enabled, source, check)
     assert(
       version == nil or type(version) == "string" and version ~= "",
       "tool version must be a nonempty string"
@@ -113,7 +113,15 @@ function M.packages(servers, packages, mapping)
       error("conflicting version requirements for Mason package " .. name)
     end
     if not item or enabled then
-      wanted[name] = { name = name, version = version, enabled = enabled, source = source }
+      local checks = item and item.checks or nil
+      -- Preserve distinct readiness gates when several declarations share
+      -- a package. They do not affect selection or strict offline preflight.
+      if enabled and check then
+        checks = checks or {}
+        if not vim.tbl_contains(checks, check) then checks[#checks + 1] = check end
+      end
+      wanted[name] =
+        { name = name, version = version, enabled = enabled, source = source, checks = checks }
     end
   end
   for _, server in ipairs(servers or {}) do
@@ -123,7 +131,13 @@ function M.packages(servers, packages, mapping)
   end
   for _, entry in ipairs(packages or {}) do
     local name, version = M.package(entry)
-    add(name, version, M.enabled(entry), "package")
+    add(
+      name,
+      version,
+      M.enabled(entry),
+      "package",
+      type(entry) == "table" and entry.install_condition
+    )
   end
   return wanted
 end
@@ -136,12 +150,15 @@ local LSP, TOOLS = "mason-lspconfig.nvim", "mason-tool-installer.nvim"
 
 function M.resolved()
   local specs = require("config.plugin_spec")
-  local list = specs.list() or {}
+  local list = specs.list()
+  local unavailable = list == nil
+  list = list or {}
   return {
     servers = requirements(LSP, list),
     packages = requirements(TOOLS, list),
     parsers = specs.options("nvim-treesitter", list).parsers or {},
-  }
+  },
+    unavailable
 end
 
 -- Validate both owners before scheduling installs. Lazy already resolved the
@@ -159,18 +176,27 @@ end
 
 -- Mason considers a package directory installed even if its receipt or
 -- launchers are gone. Only inspect packages it already claims are present.
-function M.installed_problem(registry, name, version)
-  local ok, problem = pcall(function()
-    local pkg = registry.get_package(name)
+-- Health can reuse the package it already inspected for an active install.
+-- Keep the first return (and offline diagnostics) stable. The other results
+-- distinguish a pin mismatch from an incomplete install without parsing text.
+function M.installed_problem(registry, name, version, package_info)
+  local ok, problem, kind, launchers = pcall(function()
+    local pkg = package_info or registry.get_package(name)
+    local bins = {}
     local receipt = pkg:get_receipt():or_else(nil)
     if not receipt then return "missing install receipt" end
-    for entry, target in pairs(receipt:get_links().bin or {}) do
+    local targets = receipt:get_links().bin or {}
+    local entries = vim.tbl_keys(targets)
+    table.sort(entries)
+    for _, entry in ipairs(entries) do
+      local target = targets[entry]
       local bin = vim.fs.joinpath(require("mason.settings").current.install_root_dir, "bin")
       if vim.fn.has("win32") == 1 and receipt:get_schema_version() == "1.0" then
         entry = entry .. ".cmd"
       end
+      bins[entry] = vim.fs.joinpath(bin, entry)
       if
-        vim.fn.filereadable(vim.fs.joinpath(bin, entry)) == 0
+        vim.fn.filereadable(bins[entry]) == 0
         or vim.fn.filereadable(vim.fs.joinpath(pkg:get_install_path(), target)) == 0
       then
         return "missing launcher or target: " .. entry
@@ -178,11 +204,16 @@ function M.installed_problem(registry, name, version)
     end
     if version then
       local actual = receipt:get_installed_package_version()
-      if actual ~= version then return "installed: " .. (actual or "version unknown") end
+      if actual ~= version then
+        return "installed: " .. (actual or "version unknown"),
+          actual and "version" or "unknown",
+          bins
+      end
     end
+    return nil, nil, bins
   end)
-  if not ok then return "cannot read installed package: " .. tostring(problem) end
-  return problem
+  if not ok then return "cannot read installed package: " .. tostring(problem), "incomplete" end
+  return problem, kind or (problem and "incomplete"), launchers
 end
 
 function M.missing_packages(wanted, registry)

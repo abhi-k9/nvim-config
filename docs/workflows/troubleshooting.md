@@ -7,10 +7,32 @@
 | A key or mouse gesture never reaches Neovim | [Check the terminal and multiplexer](#terminal--multiplexer-notes). |
 | Startup fails with E282 | [Check for an environment variable in the config path](#startup-reports-e282-for-an-existing-initlua). |
 | Scoper commands or builds disappeared | [Check the installed plugin and project root](#scoper-after-an-update). |
+| A selected development tool is missing | [Check the Mason entry and PATH](#a-selected-tool-is-missing). |
 | Generated files seem stale after an update | [Review the reset options](#clearing-caches) before deleting anything. |
 | Someone asks for diagnostics | [Choose a local report and review it](#share-diagnostics). |
 | Neovim stopped responding | [Collect evidence and recover](#troubleshooting-hangs). |
 | You lost unsaved edits | [Check swap files](swap-files.md#recover-unsaved-work) before clearing any state. |
+
+## A selected tool is missing
+
+Run `:checkhealth config` and search for the Mason name, for example
+`/lua-language-server`. If a job is running in this editor, wait for it
+in `:Mason`. For a failed job, inspect `:MasonLog`.
+
+- Compare `:echo exepath('lua-language-server')` with
+  `command -v lua-language-server` in a Unix shell or
+  `Get-Command lua-language-server -All` in PowerShell. Mason usually adds
+  its own bin directory to the editor's PATH. A GUI can also inherit a
+  different PATH from the one in your terminal.
+- Fix any missing prerequisites first. On Windows, check the tar path and
+  verify that `python --version` or `python3 --version` reports Python 3.
+  A Store shortcut can exist without a working interpreter.
+- On a connected machine, use `:MasonUpdate` if the registry is unavailable.
+  Follow the suggested install or repair command, including the version pin.
+  On a disconnected machine use `:ConfigHelp offline` and rebuild the seed
+  on the connected host if necessary.
+- If the package is installed but the server is absent, open the source
+  file, check `:set filetype?` and run `:checkhealth vim.lsp`.
 
 ## Which mapping is active?
 
