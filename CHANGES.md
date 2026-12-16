@@ -6,6 +6,17 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Keep Trouble results on the original file
+
+### Fixed
+
+- Updated [Trouble to `4cfcacc`](https://github.com/abhi-k9/trouble.nvim/pull/2).
+  A directory named `$PROJECT` keeps its literal name in TODO results,
+  diagnostics and quickfix. Reopening a match after wiping its buffer
+  targets the same file.
+- Telescope results follow a symlink before stepping through `..`. Scratch
+  previews treat brackets in filenames literally and reuse unsaved text.
+
 ## 2026-12-16 — Show Trouble diagnostics for unnamed buffers
 
 ### Fixed

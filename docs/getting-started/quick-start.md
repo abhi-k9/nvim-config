@@ -54,6 +54,11 @@ In the references panel, Enter opens a result and keeps the list. Press `o` to
 open the result and close the list. From the file window, use
 `:Trouble lsp_references close` to dismiss the list while keeping the file open.
 
+In Trouble, press `p` to preview a result, Ctrl-s to open it in a horizontal
+split or Ctrl-v to open it in a vertical split. Filenames such as
+`$PROJECT/[test].lua` are literal. The preview uses unsaved edits when the
+file is already open.
+
 To switch projects, use `:cd /path/to/project` (Windows example
 `:cd C:/work/OtherProject`). If a search finds files from the wrong project,
 use `:WorkspaceInfo` to compare the [directories used by each feature](../configuration/search-session-configuration.md#changing-directories-after-startup).
