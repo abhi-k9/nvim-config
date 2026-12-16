@@ -117,7 +117,10 @@ class Base(unittest.TestCase):
         # fixture against that same filesystem identity instead of its alias.
         self.tmp = Path(tempfile.mkdtemp(prefix="seed-test-")).resolve()
         self.addCleanup(shutil.rmtree, self.tmp, True)
-        self.data = self.tmp / S.data_dir_name()
+        # The checkout supplies the app name. Give it its own data home so
+        # names like "config" or "bin" cannot alias sibling test fixtures.
+        self.data = self.tmp / "data" / S.data_dir_name()
+        self.data.parent.mkdir()
 
     def install(self, seed, **kw):
         """Exit code of `install`: 0, or the failure message."""
@@ -141,9 +144,10 @@ class Base(unittest.TestCase):
         return [p.name for p in self.data.iterdir() if p.name.startswith((".offline-seed-staging", "offline-seed-backup"))]
 
     def outside(self):
-        """Every path under tmp except the data dir and the seeds: nothing may appear here."""
+        """Check for writes outside the install, including siblings in the data home."""
+        allowed = {self.data.parent, self.data, self.tmp / "seed.zip", self.tmp / "seed.zip.sha256"}
         return sorted(str(p.relative_to(self.tmp)) for p in self.tmp.rglob("*")
-                      if self.data not in p.parents and p != self.data and not p.name.startswith("seed"))
+                      if p not in allowed and self.data not in p.parents)
 
 
 class RoundTrip(Base):
@@ -741,8 +745,8 @@ class CompletenessCheck(Base):
         self.assertFalse((site / "out").exists())
 
     def test_wrong_data_dir_name(self):
-        with self.assertRaises(S.CheckFailed):
-            S.run_check(self.tmp / "elsewhere")
+        with self.assertRaisesRegex(S.CheckFailed, "data dir must be named"):
+            S.run_check(self.data.with_name(self.data.name + "-other"))
 
     def test_check_and_build_exit_codes(self):
         ns = argparse.Namespace(data_dir=str(self.data))
