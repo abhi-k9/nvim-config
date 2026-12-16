@@ -10,6 +10,7 @@ matching check from the repository root.
 | Documentation or generated keymap index | `make check-docs` |
 | Plugin source, branch or commit | `make check-dependencies` |
 | Full configuration | Rerun [the failing spec](#automatic-checks-execution-bounds-and-failure-visibility), then use `make test` if needed. |
+| Benchmark report format or comparison | `make check-performance` |
 | Standalone Scoper | `make test-scoper` |
 | Offline installer | `make test-seed` |
 
@@ -46,6 +47,26 @@ You can also start a manual run with GitHub CLI.
 gh workflow run ci.yml --ref main -f stress=true
 ```
 
+**Collect performance reports.** Select **performance** to include Linux
+and measure five cold/warm pairs on each platform. With **stress** enabled
+this also runs 100 lifecycle cycles per editor. Disable stress to pair
+benchmarks with one smoke cycle.
+
+```sh
+gh workflow run ci.yml --ref main -f stress=true -f performance=true
+gh run list --workflow ci.yml --event workflow_dispatch
+gh run download RUN_ID --pattern 'performance-*' --dir PATH_TO_RESULTS
+```
+
+Each job writes tables to its summary. The `performance-*` artifacts retain
+`lifecycle.json` and, when requested, `benchmark.json` for 30 days. Only
+completed reports are uploaded. Keep platforms and runner architectures
+separate when comparing results. See [paired editor measurements](testing.md#paired-editor-measurements)
+for units, comparison commands and profile limitations. Save runs at milestones
+or before and after a suspected change. Scheduled collection is left off
+because hosted hardware and images vary and repeated native installs cost
+runner time. No timing cutoffs are used to infer regressions.
+
 **Windows debugger check.** The eight-minute job runs with either stress
 setting. It builds a C++ executable with MSVC and a full program database
 (PDB) for debug symbols. It switches a live clangd client from Debug to
@@ -78,13 +99,15 @@ It reads redraw events without a physical terminal.
   time for comparison. Long-running leaks, physical terminal rendering and
   network shares need separate checks.
 
-**Time limits.** Each native job has 12 minutes. The UI step allows four
-minutes. Within it, cold plugin preparation allows 180 seconds, the UI
-check allows 45 seconds and the cycle loop allows 15 seconds. A timeout
-stops the test editor and its child processes. Warm caches matching the
-lockfile skip `Lazy restore` and its downloads.
+**Time limits.** The portable job allows 20 minutes, including five for
+the lifecycle step and seven for optional measurements. Plugin preparation
+allows 180 seconds. The default UI check allows 45 seconds including 15 for
+the loop. At 100 cycles those budgets increase to 90 and 60 seconds. Each
+benchmark editor has a separate startup and workload deadline. Timeouts
+stop the test process tree. Warm plugin caches matching the lockfile skip
+`Lazy restore` and its downloads.
 
-The separate six-minute installer step builds an offline archive with the
+On Windows and macOS the separate six-minute installer step builds an offline archive with the
 locked plugins, Mason StyLua and Lua and JavaScript parsers. It restores
 over known files, verifies the backup and checks the restored tools with
 outbound access blocked. Windows also removes and reinstalls the restored
@@ -96,6 +119,8 @@ The test client needs MessagePack.
 ```sh
 python -m pip install msgpack==1.2.1
 python scripts/portable-smoke.py --stress
+python scripts/portable-smoke.py --stress --cycles 100 --json-out lifecycle.json
+python scripts/performance.py lifecycle.json
 ```
 
 Use `python3` where that is the Python executable. Add `--data-home PATH` to reuse
@@ -104,6 +129,25 @@ because preparation can restore plugin checkouts to the repository's pins. Omit
 `--stress` for one measured cycle, or pass `--nvim PATH` for another editor build.
 Fresh runs without a data cache download plugins again. The default test suite
 does not discover this manual fixture as a spec.
+
+**Read the resource checkpoints.** Use `--cycles 1` through `--cycles 200`
+with `--stress`. Compare `before` and `after` with the same warmed panels.
+The report also samples cycles 1, 5 and every 25, then panel close and
+explicit idle delivery. In-loop samples can include pending callbacks.
+Inspect `groups`, `ungrouped` by event and callback site, timer counts,
+Lua-visible libuv process handles, live terminal jobs and LSP clients.
+Process handles cover luv, while terminal counts use Neovim job channels.
+Heap is sampled after Lua collection. RSS includes native allocations and
+retained allocator pages. Check for a sustained increase over successive
+checkpoints and reproduce with more cycles before diagnosing a leak.
+
+Neovim 0.13 [registers a diagnostic cleanup callback](https://github.com/neovim/neovim/blob/v0.13.0/runtime/lua/vim/diagnostic/_store.lua#L12)
+when diagnostics first touch a buffer. A recreated `dap-repl` can acquire
+one registration after warmup. Inspect `diagnostic_handlers` in the log
+or `diagnostic_buffers` in the samples to identify the buffer and filetype.
+Each sampled registration must have a valid buffer and a unique owner.
+The fixture also checks stable DAP controls and config groups, buffer and
+window counts, terminal teardown and zero LSP clients.
 
 The first short run exposed repeated `BufWinLeave`/`WinClosed` registration in
 the pinned DAP UI control panel (`DAPUIControls`, 4 to 30 entries over 25 cycles). The
@@ -136,7 +180,7 @@ These limits apply to the automatic jobs in `ci.yml`.
 
 | Job | Maximum job time | Test/check step limit |
 | --- | --- | --- |
-| Lint and documentation | 10 minutes | 3 minutes for lint and format, 4 minutes for docs, action pins and dependency checks |
+| Lint and documentation | 10 minutes | 3 minutes for lint and format, 4 minutes for docs, action pins, reports and dependency checks |
 | Full configuration | 20 minutes | 10 minutes tests |
 | Scoper, each OS | 10 minutes | 5 minutes for specs, 2 minutes each for plugin fetch, Git paths and Windows fixtures |
 | Python seed tests, each OS | 5 minutes | 3 minutes tests |

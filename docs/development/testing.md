@@ -54,6 +54,7 @@ whose spec paths are relative to the plugin checkout.
 | `make check` | Runs `make lint` (Luacheck) and `make fmt-check` (StyLua) on Lua sources, scripts and tests. |
 | `make format` | **Rewrites files in place.** Review the diff afterwards. |
 | `make check-docs` | Verifies the plugin inventory, layout, mappings, commands, version, templates, guide links and generated keymap index. |
+| `make check-performance` | Tests report statistics, compatibility and the native seed import offline. |
 | `make check-actions` | Checks GitHub Actions pins and tests the updater offline. |
 | `make check-dependencies` | Validates plugin declarations and pins, then tests the dependency auditor offline. |
 | `make test` | Runs the full config suite through `tests/run.lua`. |
@@ -612,43 +613,88 @@ use a disposable project with clangd and Neovim on PATH.
 
 ## Paired editor measurements
 
-Use Git, Neovim 0.13 and the portable smoke transport
-(`python3 -m pip install msgpack==1.2.1`). Run from the repo root.
+Use Git, Neovim 0.13+ and the test transport
+(`python3 -m pip install msgpack==1.2.1`). From the repo root, use a
+disposable directory for reports and plugin downloads. The shell example
+compares a change with a trusted local checkout of its parent. Substitute
+the revision you want to measure. Both revisions execute Lua code.
 
 ```sh
-python3 scripts/portable-smoke.py --bench 10
+results=$(mktemp -d)
+git worktree add --detach "$results/base" HEAD^
+python3 scripts/portable-smoke.py --bench 10 --data-home "$results/data" --config-root "$results/base" --json-out "$results/before.json"
+python3 scripts/portable-smoke.py --bench 10 --data-home "$results/data" --json-out "$results/after.json"
+python3 scripts/performance.py "$results/before.json" "$results/after.json"
+git worktree remove "$results/base"
 ```
 
-Use `--data-home` only with a **dedicated disposable** test cache. Preparation
-can restore its plugins. The default uses temporary directories. Keep the
-last JSON line for comparison. The output gives the pair count, median,
-nearest-rank p90 and maximum for each measurement. No timing gates run in CI.
+Use `python3 scripts/portable-smoke.py --bench 10` for a single run or pass
+one saved report to `scripts/performance.py` to print its tables. On Windows
+use `python` and replace the shell paths with a disposable directory. Keep
+`--data-home` separate from your personal Neovim data. Preparation can
+download or restore checkouts there. The default uses temporary directories.
+Save the JSON files you want and remove the disposable directory afterwards.
 
-Each sample starts a separate editor with an attached 180 by 60 UI and a
-fresh state directory. One unmeasured run primes the warm XDG cache. Each
-cold sample starts with an empty XDG cache. The order alternates between
-pairs. OS filesystem caches, plugin checkouts and compiled artifacts can stay
-warm. Keep the machine, tools and lock constant when comparing changes.
+### Compare like workloads
 
-- Times are milliseconds per named operation or batch. `init_to_enter` spans
-  the pre-init command through VimEnter. `process_to_redraw` includes spawning
-  the editor, attaching the UI and receiving a scheduled redraw acknowledgement.
-  This is the empty editor. Lazy features and deferred work can still follow.
-- File samples include edit and redraw. Parser checks run separately. The
-  `has_parser`, `highlighted` and `large_active_at_redraw` values are 0/1 flags.
-  The fixture uses a 1.21 MB Lua comment file. To investigate error recovery
-  replace each 120-byte line with 120 repeated letters in a disposable copy.
-  `fold_ready` waits for a real Lua fold after switching back.
-- The terminal, review, picker, panel, Scoper and session operations include
-  lazy loads and any waits inside the named interval. Scoper switches two
-  small projects and empty databases. Use `tests/manual/scoper_worktrees.lua`
-  for large databases with clangd. Other language servers, parser downloads,
-  automatic provisioning and native sorter builds stay off.
-- A separate process prepares 22 Mason receipts outside the timer. It reports
-  first-check and update time plus Python launches as `mason_probes`.
-  Startup and end snapshots give loaded plugins and modules, autocmds,
-  retained buffers and windows, Lua heap and RSS in KiB where available.
-  Use `--stress` separately to check repeated lifecycles and handler growth.
+Use the **same runner** for both revisions. It copies the selected config,
+ignores private preferences and verifies the source lock before timing.
+`--config-root` requires identical plugin pins. Each sample runs a separate
+editor with a 180 × 60 attached UI, fresh home, state and project data.
+The verified plugin paths stay fixed. One unmeasured process primes the
+warm XDG cache. Each cold sample starts with an empty XDG cache. The order
+alternates between pairs. OS filesystem caches and compiled artifacts may
+stay warm. The profile uses reduced motion. Language servers, Mason registry
+refresh, automatic provisioning, parser downloads and native sorter builds
+stay off. Available bundled parsers vary by platform.
+
+The versioned JSON includes UTC, config revision and modification flag,
+workload and lock fingerprints, environment, cache policy, units, raw rows
+and summaries. Each metric reports count, median, nearest-rank P90 and
+maximum. The last stdout JSON omits the individual rows. Keep the full
+`--json-out` files for comparisons. The comparison rejects differing
+harnesses, profiles, sample counts, toolchains, locks, parser availability
+and sorter availability. Even matching metadata cannot establish identical
+hardware, CPU load or power settings.
+
+Timing rows appear in descending order of median increase. A positive
+delta means slower. Inspect the absolute difference and raw spread before
+investigating a large percentage on a sub-millisecond operation. With five
+samples P90 equals the maximum. Confirm a suspected slowdown locally with
+more pairs, reverse the order of the two revisions and check the first
+affected operation. Keep CI timing informational. Fail on broken behavior
+or deterministic counts such as duplicate handlers and unexpected probes.
+
+### Interpret the measurements
+
+- `init_to_enter` spans the pre-init command through VimEnter.
+  `process_to_redraw` includes process creation, UI attachment and receipt
+  of a scheduled redraw acknowledgement. Both measure an empty editor.
+  `git_process` separately measures a local Git invocation.
+- `first_file` opens a small text file. Lua, Python, C++ and a 1.21 MB Lua
+  comment file follow in that order. Edit and redraw precede parser checks.
+  Parser availability, highlighting and large-file flags are 0/1 values.
+  `fold_ready` waits for a Lua fold after switching back.
+- Buffer switching, hidden buffer closes, split and tab operations,
+  statusline evaluation, redraws and a 200-diagnostic tabline workload use
+  the batch sizes in the metric names. The two keymap measurements build
+  the live reference with a cold and warm static guide index.
+- `telescope_buffers` includes construction, first results, filtering and
+  close. The construction and result-wait metrics are parts of this total.
+  Neo-tree measurements separate the open and refresh calls from waiting
+  for actual filenames. Session restore verifies the contents of two saved
+  splits after replacing the layout. A delayed sidebar draw cannot satisfy
+  that check. The terminal command waits for a file written by the shell.
+  Waits measure the remaining delay after a call returns.
+- Debugger UI, Git review and Scoper use real plugins. Scoper switches two
+  small projects with empty databases. For large databases with clangd use
+  `tests/manual/scoper_worktrees.lua`. A separate editor builds 22 local
+  Mason receipts outside the timed intervals. The setup, installed check
+  and update must finish without a Python prerequisite probe.
+- Startup and end snapshots report plugin, module, buffer, window and
+  autocommand counts, Lua heap and RSS when available. These endpoints
+  include first-use initialization. Use the [warmed stress checks](ci-troubleshooting.md#manual-native-smoke-and-stress-checks)
+  to investigate retained resources.
 
 ### Check large-file recovery
 
@@ -880,7 +926,7 @@ Hosted jobs also exercise native platform behavior.
 
 | Job | What runs |
 | --- | --- |
-| Lint and docs on Ubuntu | `make check`, then `make check-docs check-actions check-dependencies`. |
+| Lint and docs on Ubuntu | `make check`, then `make check-docs check-actions check-performance check-dependencies`. |
 | Full config on Ubuntu | `make test` with StyLua, the Tree-sitter CLI, ripgrep, fd and ImageMagick available. Pending Plenary cases appear in the job summary. |
 | Scoper on Ubuntu and Windows | The locked suite with ripgrep and the native Diffview+ path check. Windows also checks DAP process creation, image opening, window context and Scope session restoration. |
 | Offline install on Ubuntu, Windows and macOS | The same Python tests as `make test-seed`. Windows runs a relocated Python launcher from the runner's bundled pip resources. |
@@ -891,7 +937,9 @@ for time limits, failure annotations and reproduction steps.
 Manually dispatch **Actions → CI → Run workflow** for the native Windows and
 macOS UI and offline-seed checks. The same dispatch runs a separate Windows
 job for live clangd reloads and CodeLLDB launches with a PDB. The **stress**
-checkbox adds 25 UI lifecycle cycles. See the [native checks guide](ci-troubleshooting.md#manual-native-smoke-and-stress-checks)
+checkbox adds 25 UI lifecycle cycles. Enabling **performance** adds Linux and
+five cold/warm pairs per platform, with 100 cycles if stress is selected.
+See the [native checks guide](ci-troubleshooting.md#manual-native-smoke-and-stress-checks)
 for the job limits and local UI command.
 
 ### Check staged files before committing

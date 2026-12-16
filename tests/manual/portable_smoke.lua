@@ -43,7 +43,17 @@ local function checkpoint(action)
   vim.rpcnotify(1, "portable_smoke_stage", action)
 end
 checkpoint("start numbered background shell")
-local terminal_cycles = phase == "stress" and 25 or 1
+local cycles = phase == "stress" and tonumber(vim.env.NVIM_STRESS_CYCLES or "25") or 1
+local terminal_cycles = cycles
+local function terminal_jobs()
+  local jobs = 0
+  for _, channel in ipairs(vim.api.nvim_list_chans()) do
+    if channel.mode == "terminal" and channel.stream == "job" and channel.exitcode == -1 then
+      jobs = jobs + 1
+    end
+  end
+  return jobs
+end
 do
   -- Exercise actual lazy dispatch before loading the UI stack. A range stub
   -- would reject this ID in a one-line buffer before the plugin ever loads.
@@ -86,6 +96,7 @@ do
     }, { term = true })
   end)
   assert(external > 0 and not vim.b[other].toggle_number)
+  assert(terminal_jobs() == 2, "missing managed or external PTY")
   for _, map in ipairs(vim.api.nvim_buf_get_keymap(other, "t")) do
     assert(map.lhs ~= "<C-H>", "Toggleterm took over an external terminal")
   end
@@ -316,58 +327,105 @@ drain()
 assert(control_buffer() == replacement, "Deferred callback displaced the new toolbar")
 ui.close()
 drain()
+-- Compare equivalent warmed layouts. Keep a second boundary after panel
+-- cleanup and idle delivery to distinguish one-shot callbacks from leaks.
 local function resources()
   collectgarbage("collect")
-  local groups = {}
-  for _, autocmd in ipairs(vim.api.nvim_get_autocmds({})) do
-    local name = autocmd.group_name or "ungrouped"
-    groups[name] = (groups[name] or 0) + 1
-  end
-  return {
-    buffers = #vim.api.nvim_list_bufs(),
-    windows = #vim.api.nvim_list_wins(),
-    autocmds = #vim.api.nvim_get_autocmds({}),
+  local snapshot = {
     lua_kib = math.floor(collectgarbage("count")),
-    groups = groups,
+    buffers = #vim.api.nvim_list_bufs(),
+    loaded_buffers = 0,
+    windows = #vim.api.nvim_list_wins(),
+    tabs = #vim.api.nvim_list_tabpages(),
+    timers = 0,
+    active_timers = 0,
+    processes = 0,
+    terminal_jobs = terminal_jobs(),
+    lsp_clients = #vim.lsp.get_clients(),
+    plugins = lazy.stats().loaded,
+    groups = {},
+    ungrouped = vim.empty_dict(),
+    diagnostic_buffers = vim.empty_dict(),
   }
-end
-local function control_handlers(snapshot)
-  return snapshot.groups.DAPUIControls or 0
-end
--- Identify surviving registrations even when the owner did not assign a group.
-local function ungrouped()
-  local sites = {}
-  for _, item in ipairs(vim.api.nvim_get_autocmds({})) do
-    if not item.group then
-      local info = type(item.callback) == "function" and debug.getinfo(item.callback, "S")
-      local site = info and (info.source .. ":" .. info.linedefined) or item.command or "unknown"
-      local key = item.event .. " " .. site
-      sites[key] = (sites[key] or 0) + 1
+  local rss = vim.uv.resident_set_memory()
+  if rss then snapshot.rss_kib = math.floor(rss / 1024) end
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_loaded(buf) then
+      snapshot.loaded_buffers = snapshot.loaded_buffers + 1
     end
   end
-  return sites
+  -- luv exposes its own handles. Neovim's native jobs are counted via
+  -- channel metadata instead. Don't call jobwait() inside a snapshot.
+  vim.uv.walk(function(handle)
+    if handle:is_closing() then return end
+    local kind = handle:get_type()
+    if kind == "timer" then
+      snapshot.timers = snapshot.timers + 1
+      if handle:is_active() then snapshot.active_timers = snapshot.active_timers + 1 end
+    elseif kind == "process" then
+      snapshot.processes = snapshot.processes + 1
+    end
+  end)
+  local hooks = vim.api.nvim_get_autocmds({})
+  snapshot.autocmds = #hooks
+  for _, item in ipairs(hooks) do
+    local name = item.group_name or "ungrouped"
+    snapshot.groups[name] = (snapshot.groups[name] or 0) + 1
+    if name == "nvim.diagnostic.buf_wipeout" then
+      -- Neovim 0.13 creates this on the first diagnostic access per
+      -- buffer. A new valid owner is different from a duplicate handler.
+      local buf = item.buf
+      assert(buf and vim.api.nvim_buf_is_valid(buf), "orphaned diagnostic handler")
+      local id = tostring(buf)
+      assert(not snapshot.diagnostic_buffers[id], "duplicate diagnostic handler for #" .. id)
+      snapshot.diagnostic_buffers[id] = vim.bo[buf].filetype
+    elseif not item.group then
+      -- Include the event and site without publishing temporary paths or
+      -- arbitrary command text in a retained artifact.
+      local info = type(item.callback) == "function" and debug.getinfo(item.callback, "S")
+      local file = info and info.source:match("([^/\\]+%.lua)$")
+      local site = file and file .. ":" .. info.linedefined or (info and "Lua" or "command")
+      local key = item.event .. " " .. site
+      snapshot.ungrouped[key] = (snapshot.ungrouped[key] or 0) + 1
+    end
+  end
+  snapshot.control_handlers = snapshot.groups.DAPUIControls or 0
+  return snapshot
 end
-local baseline, checkpoints = ungrouped(), {}
+
+local before = resources()
+assert(before.control_handlers > 0, "DAP control lifecycle was not exercised")
+local samples, checkpoints = { before = before }, {}
 local function sample(label)
-  local delta = {}
-  for site, count in pairs(ungrouped()) do
-    if count > (baseline[site] or 0) then delta[site] = count - (baseline[site] or 0) end
+  local snapshot = resources()
+  samples[label] = snapshot
+  local delta = vim.empty_dict()
+  for site, count in pairs(snapshot.ungrouped) do
+    local extra = count - (before.ungrouped[site] or 0)
+    if extra > 0 then delta[site] = extra end
   end
   checkpoints[label] = delta
+  return snapshot
 end
-local before = resources()
-assert(control_handlers(before) > 0, "DAP control lifecycle was not exercised")
-local cycles, started = phase == "stress" and 25 or 1, vim.uv.hrtime()
+
+local started = vim.uv.hrtime()
 for index = 1, cycles do
-  assert((vim.uv.hrtime() - started) / 1e9 < 15, "lifecycle cycle budget exceeded")
+  assert(
+    (vim.uv.hrtime() - started) / 1e9 < math.max(15, cycles * 0.6),
+    "lifecycle cycle budget exceeded"
+  )
   cycle()
-  if index == 1 or index == 5 or index == 25 then sample(tostring(index)) end
+  if index == 1 or index == 5 or index % 25 == 0 then sample(tostring(index)) end
 end
 drain()
-local after = resources()
-assert(control_handlers(after) == control_handlers(before), "DAP control handlers accumulated")
-assert(after.buffers <= before.buffers, "buffers accumulated: " .. vim.inspect({ before, after }))
-assert(after.windows == before.windows, "windows accumulated")
+local after = sample("after")
+assert(after.control_handlers == before.control_handlers, "DAP control handlers accumulated")
+assert(
+  after.buffers <= before.buffers and after.loaded_buffers <= before.loaded_buffers,
+  "buffers accumulated"
+)
+assert(after.windows == before.windows and after.tabs == before.tabs, "windows or tabs accumulated")
+assert(after.terminal_jobs == 0 and after.lsp_clients == 0, "unexpected terminal or LSP client")
 local growth = {}
 for group, count in pairs(after.groups) do
   if count > (before.groups[group] or 0) then
@@ -375,27 +433,19 @@ for group, count in pairs(after.groups) do
     assert(not group:match("^user_"), "config autocommands accumulated: " .. group)
   end
 end
--- Plugins and Neovim can register lazily, so total registry growth is reported
--- separately from config-owned groups. Known upstream growth is documented;
--- a passing smoke check must not be read as an absence-of-leaks claim.
 table.sort(growth)
-before.control_handlers, after.control_handlers = control_handlers(before), control_handlers(after)
-before.groups, after.groups = nil, nil
-assert(#errors == 0, table.concat(errors, "\n"))
-assert(#vim.lsp.get_clients() == 0, "smoke unexpectedly started a language server")
 explorer.execute({ action = "close" })
 ui.close()
 drain()
-sample("after_close")
--- This fixture runs as one blocking RPC. Deliver the idle event explicitly
--- to distinguish one-shot callbacks from registrations surviving that event.
+local closed = sample("after_close")
+-- The blocking RPC prevents natural idle delivery. Measure both sides of
+-- this event with the same layout, including grouped matchparen callbacks.
 vim.api.nvim_exec_autocmds("SafeState", {})
-sample("after_safe_state")
--- Neovim 0.13 groups its one-shot callbacks. Ungrouped samples alone
--- cannot tell whether the callbacks observed during the loop survived.
-local idle = resources()
+local idle = sample("after_safe_state")
+assert(#errors == 0, table.concat(errors, "\n"))
 return {
   terminal_cycles = terminal_cycles,
+  matchparen_before_safe_state = closed.groups.matchparen or 0,
   matchparen_after_safe_state = idle.groups.matchparen or 0,
   ungrouped_growth = checkpoints,
   phase = phase,
@@ -403,5 +453,6 @@ return {
   seconds = (vim.uv.hrtime() - started) / 1e9,
   before = before,
   after = after,
+  samples = samples,
   observed_autocmd_growth = growth,
 }

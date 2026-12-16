@@ -24,6 +24,11 @@ local function resources(prefix)
   if rss then results[prefix .. "_rss_kib"] = rss / 1024 end
 end
 resources("startup")
+-- Isolate an external process round trip from the editor operations that
+-- follow. Project setup, Git commits and creation of files are not timed.
+measure("git_process", function()
+  assert(vim.system({ "git", "--version" }):wait(5000).code == 0)
+end)
 local root = vim.fn.tempname()
 local function git(dir, ...)
   local job = vim.system({ "git", "-C", dir, ... }):wait(5000)
@@ -44,6 +49,12 @@ vim.fn.writefile({ "local function f()", "  return 2", "end" }, "source.lua")
 vim.fn.writefile({ "def f():", "    return 1" }, "source.py")
 vim.fn.writefile({ "int main() {", "  return 0;", "}" }, "source.cpp")
 vim.fn.writefile(vim.fn["repeat"]({ "-- " .. string.rep("x", 117) }, 10000), "large.lua")
+vim.fn.writefile({ "ordinary file" }, "ordinary.txt")
+measure("first_file", function()
+  vim.cmd.edit("ordinary.txt")
+  vim.cmd("redraw!")
+end)
+assert(api.nvim_get_current_line() == "ordinary file")
 for _, name in ipairs({ "source.lua", "source.py", "source.cpp", "large.lua" }) do
   measure(name, function()
     vim.cmd.edit(name)
@@ -89,6 +100,16 @@ measure("buffer_pairs_20", function()
     vim.cmd("buffer source.py | buffer source.lua")
   end
 end)
+local close = require("config.util").delete_buffer_keep_windows
+local scratch = {}
+for i = 1, 10 do
+  scratch[i] = api.nvim_create_buf(true, false)
+end
+measure("buffer_close_10", function()
+  for _, buf in ipairs(scratch) do
+    assert(close(buf) == "deleted" and not api.nvim_buf_is_valid(buf))
+  end
+end)
 measure("splits_10", function()
   for _ = 1, 10 do
     vim.cmd("vsplit | close")
@@ -123,13 +144,24 @@ measure("diagnostics_tabline_20", function()
   end
 end)
 vim.diagnostic.reset(ns)
+local function discover()
+  local entries = require("config.keymap_picker").help_lines()
+  assert(#entries > 0)
+  results.keymap_entries = #entries
+end
+measure("keymaps_first", discover)
+measure("keymaps_repeat", discover)
 measure("telescope_buffers", function()
-  require("telescope.builtin").buffers({ previewer = false })
+  measure("telescope_construct", function()
+    require("telescope.builtin").buffers({ previewer = false })
+  end)
   local buf = api.nvim_get_current_buf()
   local picker = require("telescope.actions.state").get_current_picker(buf)
-  assert(vim.wait(3000, function()
-    return picker.manager and picker.manager:num_results() > 1
-  end, 5))
+  measure("telescope_results_wait", function()
+    assert(vim.wait(3000, function()
+      return picker.manager and picker.manager:num_results() > 1
+    end, 5))
+  end)
   local before = picker.manager
   picker:set_prompt("source.cpp")
   assert(vim.wait(3000, function()
@@ -137,10 +169,23 @@ measure("telescope_buffers", function()
   end, 5))
   require("telescope.actions").close(buf)
 end)
+results.native_sorter = package.loaded["fzf_lib"] and 1 or 0
 local shell
 measure("terminal_open", function()
   vim.cmd("37ToggleTerm")
   shell = assert(require("toggleterm.terminal").get(37))
+end)
+-- A PTY can echo input before its shell is ready. Wait for the child to
+-- write a marker in the synthetic project, outside the open() interval.
+measure("terminal_command_wait", function()
+  shell:send("echo ready > shell-ready.txt")
+  assert(
+    vim.wait(10000, function()
+      return vim.fn.filereadable("shell-ready.txt") == 1
+        and vim.trim(vim.fn.readfile("shell-ready.txt")[1] or "") == "ready"
+    end, 5),
+    "terminal command did not run"
+  )
 end)
 measure("terminal_toggle", function()
   shell:toggle()
@@ -159,23 +204,57 @@ end)
 measure("neo_tree", function()
   require("neo-tree.command").execute({ action = "show", source = "filesystem", position = "left" })
 end)
+local function tree_contains(name)
+  for _, win in ipairs(api.nvim_tabpage_list_wins(0)) do
+    local buf = api.nvim_win_get_buf(win)
+    if vim.bo[buf].filetype == "neo-tree" then
+      for _, line in ipairs(api.nvim_buf_get_lines(buf, 0, -1, false)) do
+        if line:find(name, 1, true) then return true end
+      end
+    end
+  end
+  return false
+end
+measure("neo_tree_wait", function()
+  assert(vim.wait(5000, function()
+    return tree_contains("ordinary.txt")
+  end, 5))
+end)
+vim.fn.writefile({ "new file" }, "refreshed.txt")
+measure("neo_tree_refresh", function()
+  require("neo-tree.sources.manager").refresh("filesystem")
+end)
+measure("neo_tree_refresh_wait", function()
+  assert(vim.wait(5000, function()
+    return tree_contains("refreshed.txt")
+  end, 5))
+end)
+-- Wait for a real tree above before saving. The active sidebar closes
+-- on save. A pending first render can otherwise masquerade as a restore.
 local auto = require("auto-session")
+vim.cmd("vsplit source.py")
 measure("session_save", function()
   assert(auto.save_session(root))
 end)
-require("neo-tree.command").execute({ action = "close" })
+vim.cmd("only | edit ordinary.txt")
+assert(#api.nvim_tabpage_list_wins(0) == 1)
 measure("session_restore", function()
   assert(auto.restore_session(root))
+end)
+measure("session_layout_wait", function()
   assert(
-    vim.wait(3000, function()
+    vim.wait(5000, function()
+      local files = {}
       for _, win in ipairs(api.nvim_tabpage_list_wins(0)) do
-        if vim.bo[api.nvim_win_get_buf(win)].filetype == "neo-tree" then return true end
+        local buf = api.nvim_win_get_buf(win)
+        files[vim.fs.basename(api.nvim_buf_get_name(buf))] =
+          api.nvim_buf_get_lines(buf, 0, 1, false)[1]
       end
+      return files["source.py"] == "def f():" and files["source.lua"] == "local function f()"
     end, 5),
-    "explorer not restored"
+    "session did not restore both files"
   )
 end)
-require("neo-tree.command").execute({ action = "close" })
 measure("scoper_projects", function()
   local scoper = require("scoper")
   for _, dir in ipairs({ root .. "/other", root }) do
@@ -200,5 +279,12 @@ measure("git_review", function()
   vim.cmd("DiffviewClose")
 end)
 assert(#vim.lsp.get_clients() == 0, "unexpected language server")
+-- The LSP bridge calls refresh() on first FileType even when no tools
+-- were requested. A fresh profile must never start a registry download.
+assert(not require("mason.settings").current.registry_cache.refresh, "registry refresh enabled")
+assert(
+  vim.fn.isdirectory(vim.fn.stdpath("data") .. "/mason/registries") == 0,
+  "registry downloaded"
+)
 resources("end")
 return results

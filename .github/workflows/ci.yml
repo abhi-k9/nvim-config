@@ -14,9 +14,13 @@ on:
   workflow_dispatch:
     inputs:
       stress:
-        description: Include 25 short lifecycle cycles
+        description: Exercise 25 lifecycle cycles (100 with performance)
         type: boolean
         default: true
+      performance:
+        description: Collect five cold/warm pairs and include Linux
+        type: boolean
+        default: false
 
 # Cancel superseded runs on the same ref so a rapid push sequence doesn't
 # pile up. Manual native checks have their own group and do not cancel normal CI.
@@ -67,9 +71,9 @@ jobs:
         run: python3 scripts/ci-run.py make check
 
       # Run together so the docs and dependency gates share one inventory.
-      - name: Documentation, immutable action pins and dependency checks
+      - name: Documentation, action pins, performance reports and dependency checks
         timeout-minutes: 4
-        run: python3 scripts/ci-run.py make check-docs check-actions check-dependencies
+        run: python3 scripts/ci-run.py make check-docs check-actions check-performance check-dependencies
 
   test:
     if: github.event_name != 'workflow_dispatch'
@@ -265,11 +269,14 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     name: manual native smoke (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 12
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUTF8: "1"
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: ${{ fromJSON(inputs.performance && '["windows-latest","macos-latest","ubuntu-latest"]' || '["windows-latest","macos-latest"]') }}
         nvim: *nvim-versions
     steps:
       - *checkout
@@ -304,17 +311,44 @@ jobs:
           printf 'PORTABLE_PYTHON=%s\n' "$py" >> "$GITHUB_ENV"
 
       - name: Native startup and bounded lifecycle checks
-        timeout-minutes: 4
+        timeout-minutes: 5
         shell: bash
         env:
           PORTABLE_DATA_HOME: ${{ runner.temp }}/portable-nvim-data
-          PYTHONDONTWRITEBYTECODE: "1"
         run: |
-          "$PORTABLE_PYTHON" scripts/ci-run.py "$PORTABLE_PYTHON" scripts/portable-smoke.py --data-home "$PORTABLE_DATA_HOME" ${{ inputs.stress && '--stress' || '' }}
+          mkdir -p "$RUNNER_TEMP/portable-results"
+          out="$RUNNER_TEMP/portable-results/lifecycle.json"
+          args=()
+          if [[ "${{ inputs.stress }}" == true ]]; then
+            args=(--stress --cycles ${{ inputs.performance && 100 || 25 }})
+          fi
+          "$PORTABLE_PYTHON" scripts/ci-run.py "$PORTABLE_PYTHON" scripts/portable-smoke.py --data-home "$PORTABLE_DATA_HOME" --json-out "$out" "${args[@]}"
+          "$PORTABLE_PYTHON" scripts/performance.py "$out" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Collect paired editor measurements
+        if: inputs.performance
+        timeout-minutes: 7
+        shell: bash
+        env:
+          PORTABLE_DATA_HOME: ${{ runner.temp }}/portable-nvim-data
+        run: |
+          out="$RUNNER_TEMP/portable-results/benchmark.json"
+          "$PORTABLE_PYTHON" scripts/ci-run.py "$PORTABLE_PYTHON" scripts/portable-smoke.py --data-home "$PORTABLE_DATA_HOME" --bench 5 --json-out "$out"
+          "$PORTABLE_PYTHON" scripts/performance.py "$out" >> "$GITHUB_STEP_SUMMARY"
+
+      # Never include the disposable home, plugin cache, logs or sample projects.
+      - name: Retain completed performance reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: performance-${{ matrix.os }}-${{ runner.arch }}-${{ matrix.nvim }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/portable-results/*.json
+          retention-days: 30
 
       - *setup-treesitter
 
       - name: Build and restore native offline seed
+        if: runner.os != 'Linux'
         timeout-minutes: 6
         shell: bash
         env:

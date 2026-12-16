@@ -1,0 +1,104 @@
+"""Offline tests of the portable report format. No editor or UI transport needed."""
+
+from copy import deepcopy
+import json
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from scripts import performance
+
+
+ROOT = Path(__file__).resolve().parents[1]
+RUNNER = ROOT / "scripts/portable-smoke.py"
+
+
+def benchmark():
+    rows = [{"first_file": i, "mason_probes": 0, "startup_lua_kib": 10, "source.lua_has_parser": 1}
+            for i in range(10, 0, -1)]
+    report = performance.benchmark_report({"cold": rows, "warm": list(reversed(rows))})
+    report.update(schema=1, revision="123456789abcdef", dirty=False, harness="fixture", lock="pins",
+                  environment={"os": "Linux", "arch": "x86_64", "nvim": "0.13"})
+    return report
+
+
+class PortableReports(unittest.TestCase):
+    def test_pairs_use_nearest_rank_and_preserve_individual_rows(self):
+        report = benchmark()
+        for label in ("cold", "warm"):
+            self.assertEqual(report["summary"][label]["first_file"],
+                             dict(median=5.5, p90=9, maximum=10, count=10))
+        self.assertEqual(report["samples"]["cold"][0]["first_file"], 10)
+        self.assertEqual(report["units"], {"first_file": "ms", "mason_probes": "count",
+                                          "startup_lua_kib": "KiB", "source.lua_has_parser": "flag"})
+        self.assertNotIn("samples", performance.console_report(report))
+
+    def test_incomplete_pairs_and_changing_measurements_are_rejected(self):
+        for warm in ([], [{"missing": 1}]):
+            with self.assertRaises(ValueError):
+                performance.benchmark_report({"cold": [{"a": 1}], "warm": warm})
+
+    def test_comparison_separates_counts_and_times_and_handles_a_zero_median(self):
+        after = benchmark()
+        before = deepcopy(after)
+        before["summary"]["cold"]["first_file"]["median"] = 0
+        before["summary"]["warm"]["first_file"]["median"] = 11
+        text = performance.render(after, before)
+        self.assertIn("| first_file | ms | 0.00 | +5.50 |", text)
+        self.assertIn("| first_file | ms | 11.00 | -5.50 (-50.0%) |", text)
+        self.assertIn("| mason_probes | count | 0.00 | +0.00 |", text)
+
+    def test_incompatible_profiles_are_never_reported_as_regressions(self):
+        before = benchmark()
+        for key in ("harness", "lock", "environment", "pairs", "cache", "units"):
+            after = deepcopy(before)
+            del after[key]
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
+                performance.check_pair(before, after)
+        after = deepcopy(before)
+        after["samples"]["cold"][2]["source.lua_has_parser"] = 0
+        with self.assertRaisesRegex(ValueError, "availability"):
+            performance.check_pair(before, after)
+
+    def test_retained_report_and_compact_idle_and_ownership_output(self):
+        native = "nvim.diagnostic.buf_wipeout"
+        first = {"groups": {"matchparen": 60, native: 1}, "diagnostic_buffers": {"2": "text"}}
+        last = {"groups": {"matchparen": 210, native: 2},
+                "diagnostic_buffers": {"2": "text", "19": "dap-repl"}}
+        idle = {"groups": {"matchparen": 10, native: 2}, "diagnostic_buffers": last["diagnostic_buffers"]}
+        report = dict(benchmark(), phase="stress", cycles=25, before=first, after=last,
+                      samples=dict(before=first, after=last, after_close=last, after_safe_state=idle),
+                      observed_autocmd_growth=[])
+        compact = performance.console_report(report)
+        self.assertNotIn("groups", compact["after"])
+        self.assertEqual(compact["diagnostic_handlers"]["after"]["added"], {"19": "dap-repl"})
+        self.assertIn("| matchparen | 60 | 210 | 210 | 10 |", performance.render(report))
+        self.assertIn("groups", report["samples"]["after"])
+
+    def test_unsupported_schema_and_different_lockfile_are_rejected_before_launch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lock = root / "lazy-lock.json"
+            lock.write_text(json.dumps({"schema": 999}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "schema"):
+                performance.load(lock)
+            (root / "init.lua").touch()
+            self.assert_cli_error("same lazy-lock.json", "--bench", "1", "--config-root", tmp)
+
+    def assert_cli_error(self, message, *args):
+        proc = subprocess.run([sys.executable, str(RUNNER), *args, "--nvim", "absent-test-editor"],
+                              capture_output=True, text=True, timeout=10)
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn(message, proc.stderr)
+
+    def test_only_bounded_stress_cycles_are_allowed(self):
+        self.assert_cli_error("--cycles", "--cycles", "1")
+        for count in ("0", "201"):
+            self.assert_cli_error("--cycles", "--stress", "--cycles", count)
+
+    def test_native_seed_can_read_preferences_outside_the_scripts_directory(self):
+        # seed_roundtrip.py uses runpy with no scripts/ on sys.path.
+        self.assertIn("registry_cache", runpy.run_path(str(RUNNER))["PREFERENCES"])
