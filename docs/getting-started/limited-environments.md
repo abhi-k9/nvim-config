@@ -55,8 +55,9 @@ an explicit `debug.python` still takes precedence. See the
 
 ## Reporting and recovery
 
-1. Run `:checkhealth config` and look for **Optional tooling skipped on
-   this machine**. Check the version warnings as well.
+1. Run `:checkhealth config`. Look up the package in the
+   [Mason report](../configuration/tooling-configuration.md#reading-the-mason-health-report).
+   Check **Optional tooling skipped on this machine** for other builds.
 2. Install the prerequisites for the features you need. Restart Neovim so
    it checks your environment again and can enable the affected servers.
 3. Inspect packages in `:Mason`. To retry an install, use

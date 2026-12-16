@@ -73,9 +73,10 @@ and git clone https://github.com/abhi-k9/nvim-config.git "$config_dir"
 1. From your project directory, run `nvim .`. Let the plugin manager
    (Lazy) finish installing plugins. Type `:qa` and press Enter to quit,
    then run `nvim .` again.
-2. Run `:checkhealth config` to see which tools are ready and which optional
-   installs were skipped. Use `:Lazy` for plugin installation errors or
-   `:MasonLog` for a language-tool installation error.
+2. Run `:checkhealth config`. Look for the package name in the
+   [Mason section](docs/configuration/tooling-configuration.md#reading-the-mason-health-report).
+   It shows missing tools, external commands and installation blockers.
+   Use `:Lazy` for plugin errors or `:MasonLog` for a failed tool install.
 3. Press Esc to enter Normal mode. **Space** is the default leader key.
    Press it and pause to see available shortcuts. In the guides,
    `<leader>ff` means press Space, then `f` twice.

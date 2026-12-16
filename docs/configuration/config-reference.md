@@ -294,11 +294,16 @@ files to run.
 | **Runtime state directories** | Write access for swap files and, when `'undofile'` is on, undo files. |
 | **Search & pickers** | `rg` and `fd` for content and file searches. |
 | **Optional image previews** | Whether previews are enabled, ImageMagick and a system viewer. |
-| **C/C++ toolchain** | `clangd`, `clang-format` and `clang-tidy`. |
+| **C/C++ toolchain** | Optional `clang-tidy`. Find selected `clangd` and `clang-format` packages in the Mason section. |
 | **Language runtimes** | Node, Python 3 (`python3` or `python`) and Rust tools for selected languages. |
 | **Dev & test tooling** | Optional checks for contributors. |
-| **Mason-managed servers / formatters / debug adapters** | See `:checkhealth mason` for package details. |
-| **Optional tooling skipped on this machine** | Prerequisites that prevented automatic installs, builds or server startup. |
+| **Mason-managed servers / formatters / debug adapters** | One entry per configured package, including version pins, disabled entries, external executables, incomplete installs and prerequisites. |
+| **Optional tooling skipped on this machine** | Other skipped builds, such as parser installation or the native sorter. |
+
+The check reads local state. Opening the report keeps the language-server
+bridge deferred and leaves installation to Mason. An external command can
+be useful even when the [Mason requirement](tooling-configuration.md#reading-the-mason-health-report)
+is missing. Use `:checkhealth vim.lsp` in the source buffer to check attachment.
 
 Implemented in [`lua/config/health.lua`](../../lua/config/health.lua).
 See [tool selection](tooling-configuration.md) to change what is requested.

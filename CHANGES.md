@@ -6,6 +6,26 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Development tool health
+
+### Fixed
+
+- `:checkhealth config` now lists missing Mason requirements, including
+  `lua-language-server`, and distinguishes external commands, broken receipts,
+  wrong pins, disabled tools, pending jobs and unavailable registry data.
+- Opening the health report no longer starts the deferred LSP bridge or
+  triggers its registry refresh.
+
+### Changed
+
+- Run up to four executable probes concurrently, share identical probes
+  within one report and close active jobs on interruption.
+
+### Docs
+
+- Added [package status and repair instructions](docs/configuration/tooling-configuration.md#reading-the-mason-health-report),
+  offline requirements and native test coverage.
+
 ## 2026-12-16 — Inspect local and project settings
 
 ### Changed

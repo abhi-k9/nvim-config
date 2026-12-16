@@ -704,6 +704,35 @@ Neovim omits `DirChanged`. With file watching disabled, it switches builds
 in each project and checks the filtered flags, both client roots and the
 other client's ID. This fixture tests isolation with sparse matches.
 
+### Check tool health without provisioning
+
+Run the following focused test from the repository root.
+
+```sh
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/health_profile_spec.lua
+```
+
+The fresh profile compares the real `:checkhealth config` buffer against
+`config.tool_intent.missing_packages()` after `FileType checkhealth`. It
+checks that the bridge remains deferred until an ordinary scratch filetype.
+The registry fixture builds local tools and receipts before the read-only
+phase, then forbids refresh and package changes. Both fixtures also run
+in the opt-in Windows and macOS smoke workflow.
+
+Use `tests/health_probes_spec.lua` for interruption, timeout and alias cases.
+`config.health_probes` queues at most four concurrent jobs with a 1.5 second
+timeout each. Neovim can take additional time to terminate a stuck child.
+Only identical executable and argument probes share results within a report.
+`config.health_tools` reads the resolved declarations, applies the same
+receipt and prerequisite checks as provisioning and reports packages in
+name order. Use `tests/health_tool_intent_spec.lua`, `tests/tooling_spec.lua`
+and `tests/mason_installer_spec.lua` for the Windows, policy and offline cases.
+
+For timing comparisons, launch fresh processes with the same locked plugins
+and local registry. Time `:checkhealth config` through the final report
+filetype. Record subprocess counts, keep setup outside the timer and compare
+installed, empty PATH, slow, hung and aliased executable cases separately.
+
 ### Measure Mason provisioning
 
 `tests/mason_installer_spec.lua` uses isolated child editors with a local

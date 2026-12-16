@@ -69,8 +69,9 @@ Entries in `tools.packages` may use `condition = false` or a function returning
 a boolean. Server entries in `tools.servers` are name/version strings; disable
 their installation and automatic activation with `lsp.servers.NAME = false`.
 An explicit opt-out applies to installation, health checks and offline seed
-validation. A missing prerequisite only skips automatic installation. The
-tool still appears as unavailable and the offline seed still needs it.
+validation. Missing installation prerequisites can block an automatic install.
+A working installation can still run without a downloader. A missing runtime
+such as Node affects already installed servers too.
 
 If two enabled entries request different versions of the same package,
 setup reports an error before either installer runs. This check includes
@@ -254,8 +255,10 @@ an arbitrary custom interpreter path does not override that interface. The
 installer readiness gate checks the same PATH candidates and venv/ensurepip
 with a bounded subprocess. Use `condition` to select packages and
 `install_condition(name)` for extra readiness checks on pending work. Both
-the custom readiness check and the host checks must pass. Health still
-checks requested tools explicitly.
+the custom readiness check and the host checks must pass. Keep those
+callbacks read-only. Health evaluates selection and checks pending installs,
+including custom readiness gates. An up-to-date PyPI installation needs no
+installer interpreter probe.
 Until `:Lazy restore mason-tool-installer.nvim` and a restart, an older
 checkout checks prerequisites earlier and may still launch Python.
 
@@ -264,6 +267,31 @@ uninstalled App Installer shortcut fails the probe without opening the Store.
 Add the intended Python installation to PATH
 for Mason; use `debug.python` for the debugger's literal custom interpreter.
 The health report names a failed custom probe separately from the PATH check.
+
+## Reading the Mason health report
+
+Run `:checkhealth config` and search for the package name. For example,
+`lua_ls` appears as `lua-language-server`. Each selected package has one
+entry, even when both installation lists mention it. The check reads local
+metadata and receipts. It leaves the registry, packages and installer queue
+alone. A first report can precede the automatic installation of a server.
+
+| Report | What to do |
+| --- | --- |
+| Installed, receipt and launchers checked | The recorded links and targets exist, the launchers are executable and the requested pin matches. Test attachment with `:checkhealth vim.lsp` in the relevant file. |
+| External executable on PATH | Check the reported path. A system tool can work for clients that search PATH. Some adapters use Mason paths directly. The external command cannot satisfy a Mason version pin or an offline seed requirement. |
+| Missing | If selected intentionally, use the suggested `:MasonInstall NAME` when online. Include the displayed `@VERSION` for a pin. |
+| Incomplete or incorrect version | Inspect `:MasonLog`. Repair the named package with `:MasonInstall --force NAME`, preserving any pin. |
+| Intentionally disabled | Review `condition` or `lsp.servers.NAME = false` only if you wanted the tool. This does not remove existing packages. |
+| Install blocked | Fix the listed prerequisites or review your `install_condition`. Restart after changing PATH and check again. |
+| Installing in this editor | Wait for the live Mason job to finish. Another editor's progress cannot be inferred from a leftover directory. |
+| Unknown alias, unavailable registry or unverified receipt | Verify the spelling and registry. Run `:MasonUpdate` on a connected machine and check again. Avoid reinstalling an unidentified package. |
+
+The report checks files and known runtime prerequisites without starting
+language servers or debugger sessions. A package with no declared launcher
+gets an informational entry. For offline machines, [check the seed](../workflows/offline-install.md)
+on the build host. See [troubleshooting](../workflows/troubleshooting.md#a-selected-tool-is-missing)
+for shell checks.
 
 ## Missing tools, inspection and verification
 

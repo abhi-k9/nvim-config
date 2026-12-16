@@ -58,6 +58,11 @@ their usual tools.
    built-in names for the default servers. It does not start the LSP bridge
    to discover package names. Refresh stale metadata with `:MasonUpdate`
    on the build machine before checking a custom server.
+   An external executable reported by `:checkhealth config` stays on that
+   machine. Each enabled Mason requirement must be present in the seed
+   with a valid receipt, recorded files and any requested version.
+   `:MasonToolsInstall` handles the non-server list. For a missing server
+   use the package name and pin shown in the health report.
 3. Build the archive in a transfer directory.
 
    ```sh
