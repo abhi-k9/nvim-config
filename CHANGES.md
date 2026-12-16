@@ -6,6 +6,17 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Protect sessions with percent escapes in their names
+
+### Fixed
+
+- [AutoSession #2](https://github.com/abhi-k9/auto-session/pull/2) fixes
+  session lookup in the pinned revision `fab45b5`. Deleting or restoring a missing
+  `one%20two` or `one/20two` now leaves `one two` and its Git review intact.
+  Run `:Lazy restore auto-session` and restart Neovim to load the fix.
+- Follow [session recovery](docs/workflows/state-files.md#sessions) for
+  older layouts where a percent sign or Windows dash has multiple meanings.
+
 ## 2026-12-16 — See changes across the active file
 
 ### Changed

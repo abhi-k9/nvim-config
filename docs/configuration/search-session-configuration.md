@@ -516,6 +516,13 @@ reports failure and discards its pending updates. Extra commands and
 optional per-session ShaDa each have their own atomic rename. A later
 failure can leave a new layout with older companions.
 
+Use the saved spelling in commands, even on a case-insensitive drive.
+For example, saving `one two` creates `one%20two.vim`. Saving the literal
+name `one%20two` creates `one%2520two.vim`. AutoSession checks the exact
+name first and rejects ambiguous older spellings. Leave encoding, lookup
+and migration to the fork. The config registers the review suffix so the
+script and matching review follow the same decision.
+
 Avoid naming two layouts `Layout` and `Layoutx`. Neovim automatically sources
 `Layoutx.vim` as extra commands for `Layout.vim`. AutoSession blocks a save
 or restore when it detects a second session in that slot. See
@@ -704,6 +711,6 @@ Backend contracts were checked against the installed locked sources:
 [Neo-tree](https://github.com/nvim-neo-tree/neo-tree.nvim),
 [auto-session](https://github.com/abhi-k9/auto-session), and
 [grug-far](https://github.com/MagicDuck/grug-far.nvim).
-The pinned [session path matcher](https://github.com/abhi-k9/auto-session/blob/eb95fa83192eb81c79b981b74f8aaee8ae9afe67/lua/auto-session/lib.lua#L555) and
+The pinned [session path matcher](https://github.com/abhi-k9/auto-session/blob/fab45b5866ec97ff5f72b6db731e61c76c762a17/lua/auto-session/lib.lua#L586) and
 [native fzf syntax](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/b25b749b9db64d375d782094e2b9dce53ad53a40/README.md)
 explain the matching boundaries described above.
