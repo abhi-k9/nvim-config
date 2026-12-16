@@ -67,8 +67,10 @@ use `:WorkspaceInfo` to compare the [directories used by each feature](../config
 - **Format** — `<leader>cf` formats the whole file in Normal mode. For a range,
   select text with `v` or lines with `V` first. A Ctrl-v block stays unchanged.
 - **Diagnostics** — `]d` / `[d` visit the next / previous diagnostic. Use
-  `]e` / `[e` for errors only. Toggle the workspace list with `<leader>xx`
-  and press `q` in the panel to close it.
+  `]e` / `[e` for errors only. Use `<leader>xX` for the current buffer,
+  including an unnamed draft, or `<leader>xx` for the workspace. Both
+  mappings toggle the diagnostics panel in this tab. Press `q` to close
+  the panel before switching between the two lists.
 - **Replace text** — Save your edits first. `<leader>sf` searches the current
   saved file and `<leader>sr` opens a project search. Review the paths and
   preview before pressing `\r` (backslash, then `r`) in grug-far's Normal mode.

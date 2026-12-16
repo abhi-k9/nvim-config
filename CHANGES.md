@@ -6,6 +6,16 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Show Trouble diagnostics for unnamed buffers
+
+### Fixed
+
+- `<leader>xX` now shows diagnostics for the current draft even before it
+  has a filename. Refreshing from the panel keeps other drafts separate.
+- Trouble uses Neovim 0.13’s URI helpers for references and file reads.
+  The host tests follow `gr` to an unsaved UTF-16 location in a file whose
+  name includes Unicode, spaces, `%` and `#`.
+
 ## 2026-12-16 — Limit memory growth during explorer redraws
 
 ### Fixed
