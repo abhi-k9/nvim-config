@@ -6,8 +6,14 @@ local M = {}
 local function footer(opts, width)
   local full = opts.footer or " q / Esc: close | /: search "
   if vim.fn.strdisplaywidth(full) <= width then return full end
+  if opts.medium_footer and vim.fn.strdisplaywidth(opts.medium_footer) <= width then
+    return opts.medium_footer
+  end
   local short = opts.short_footer or " q close  / search "
   if vim.fn.strdisplaywidth(short) <= width then return short end
+  if opts.tiny_footer and vim.fn.strdisplaywidth(opts.tiny_footer) <= width then
+    return opts.tiny_footer
+  end
   return width >= 9 and " q close " or "q"
 end
 
@@ -17,6 +23,7 @@ function M.open(lines, opts)
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   vim.bo[buf].bufhidden = "wipe"
+  vim.bo[buf].modeline = false
   -- Set the filetype without starting language servers, parsers or
   -- installers when the user opens a guide.
   vim.api.nvim_buf_call(buf, function()
@@ -27,39 +34,50 @@ function M.open(lines, opts)
     }, {})
   end)
   vim.bo[buf].modifiable = false
-  local width = math.max(1, math.min(100, math.floor(vim.o.columns * 0.9)))
-  local max_height = math.max(1, math.floor((vim.o.lines - vim.o.cmdheight) * 0.8))
-  local height = math.min(#lines, max_height)
-  local function centered_row(rows)
-    return math.max(0, math.floor((vim.o.lines - rows - 2) / 2))
-  end
-  local col = math.max(0, math.floor((vim.o.columns - width - 2) / 2))
-  local win = vim.api.nvim_open_win(buf, true, {
-    relative = "editor",
-    width = width,
-    height = height,
-    row = centered_row(height),
-    col = col,
-    style = "minimal",
-    border = "rounded",
-    title = " " .. (opts.title or "Configuration") .. " ",
-    title_pos = "center",
-    footer = footer(opts, width),
-    footer_pos = "right",
-  })
-  vim.wo[win].wrap = true
-  -- Measure at the final width, with the window's actual wrapping options.
-  -- A full-height guide already uses all available rows.
-  if height < max_height then
-    local rows =
-      math.min(max_height, vim.api.nvim_win_text_height(win, { max_height = max_height }).all)
-    if rows > height then
-      vim.api.nvim_win_set_config(
-        win,
-        { relative = "editor", row = centered_row(rows), col = col, height = rows }
-      )
+  local count, win = #lines, nil
+  local function layout()
+    -- A report can be repurposed or closed while another window has focus.
+    if win and (not vim.api.nvim_win_is_valid(win) or vim.api.nvim_win_get_buf(win) ~= buf) then
+      return true
+    end
+    local width = math.max(1, math.min(100, math.floor(vim.o.columns * 0.9)))
+    local limit = math.max(1, math.floor((vim.o.lines - vim.o.cmdheight) * 0.8))
+    local height = math.min(count, limit)
+    local function geometry(rows)
+      return {
+        relative = "editor",
+        width = width,
+        height = rows,
+        row = math.max(0, math.floor((vim.o.lines - rows - 2) / 2)),
+        col = math.max(0, math.floor((vim.o.columns - width - 2) / 2)),
+        footer = footer(opts, width),
+        footer_pos = "right",
+      }
+    end
+    if win then
+      vim.api.nvim_win_set_config(win, geometry(height))
+    else
+      local config = geometry(height)
+      config.style, config.border = "minimal", "rounded"
+      config.title, config.title_pos = " " .. (opts.title or "Configuration") .. " ", "center"
+      win = vim.api.nvim_open_win(buf, true, config)
+      vim.wo[win].wrap = true
+    end
+    -- Measure wrapped rows after applying the new width.
+    if height < limit then
+      local rows = vim.api.nvim_win_text_height(win, { max_height = limit }).all
+      if rows > height then vim.api.nvim_win_set_config(win, geometry(math.min(rows, limit))) end
     end
   end
+  layout()
+  local resize = vim.api.nvim_create_autocmd("VimResized", { callback = layout })
+  vim.api.nvim_create_autocmd("BufWipeout", {
+    buffer = buf,
+    once = true,
+    callback = function()
+      pcall(vim.api.nvim_del_autocmd, resize)
+    end,
+  })
   local function close()
     if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == buf then
       vim.api.nvim_win_close(win, true)

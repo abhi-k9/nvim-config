@@ -30,6 +30,10 @@ local topics = {
   },
   { "git", "Git reviews and conflicts", "workflows/git-review.md" },
   { "keymaps", "Keymaps by mode and context" },
+  { "search", "Search guide titles and headings" },
+  { "recovery", "Recover unsaved work", "workflows/swap-files.md", "## Recover unsaved work" },
+  { "swap", "Swap files and cleanup", "workflows/swap-files.md" },
+  { "troubleshooting", "Troubleshooting and recovery", "workflows/troubleshooting.md" },
   { "help", "Help inside each feature", "getting-started/context-help.md" },
   { "tools", "Missing tools and limited systems", "getting-started/limited-environments.md" },
   { "images", "Optional local-image previews", "configuration/image-previews.md" },
@@ -97,106 +101,197 @@ function M.complete(prefix)
   return result
 end
 
--- Scratch buffers have no filename for native gf to resolve against. Restrict
--- navigation to local Markdown inside docs, even through directory symlinks.
+-- Resolve every read, including direct topics, search and history visits.
+-- Compare real paths literally (vim.fs.relpath expands environment variables).
+local docs = vim.fs.joinpath(root, "docs")
+local function read_guide(file)
+  if file:find("[:\\]") or file:sub(1, 1) == "/" or not file:match("%.md$") then return end
+  local base = vim.uv.fs_realpath(docs)
+  if not base then return end
+  local path = vim.uv.fs_realpath(vim.fs.joinpath(base, file))
+  if not path or not path:match("%.md$") then return end
+  local prefix = vim.fs.normalize(base, { plain = true }) .. "/"
+  path = vim.fs.normalize(path, { plain = true })
+  if not vim.startswith(path, prefix) then return end
+  local stat = vim.uv.fs_stat(path)
+  if not stat or stat.type ~= "file" then return end
+  local ok, lines = pcall(vim.fn.readfile, path)
+  if ok then return lines, path:sub(#prefix + 1) end
+end
+
 local function link_at_cursor(source)
   local text, col = vim.api.nvim_get_current_line(), vim.api.nvim_win_get_cursor(0)[2] + 1
   for first, target, last in text:gmatch("()%[[^%]]*%]%(([^%)]+)%)()") do
     if first <= col and col < last then
       local file, fragment = target:match("^([^#]*)#?(.*)$")
-      if file == "" then return source, fragment end
-      if file:find("[:\\]") or file:sub(1, 1) == "/" or not file:match("%.md$") then return end
-      local docs = vim.uv.fs_realpath(vim.fs.joinpath(root, "docs"))
-      if not docs then return end
-      local path = vim.uv.fs_realpath(vim.fs.joinpath(docs, vim.fs.dirname(source), file))
-      if path and path:match("%.md$") then return vim.fs.relpath(docs, path), fragment end
+      if file:find("[:\\]") or file:sub(1, 1) == "/" then return end
+      file = file == "" and source or vim.fs.dirname(source) .. "/" .. file
+      return { "linked", vim.fs.basename(file), file, fragment = fragment }
     end
   end
 end
 
--- Match ATX headings used by the guides, ignoring examples in fenced blocks.
-local function heading_line(lines, fragment)
+-- Both fragment lookup and the searchable outline skip fenced examples.
+local function headings(lines, visit)
   local fence
   for index, text in ipairs(lines) do
-    local marker = text:match("^%s*(```)") or text:match("^%s*(~~~)")
-    if marker and marker == fence then
-      fence = nil
-    elseif marker and not fence then
+    local marker = text:match("^%s*(```+)") or text:match("^%s*(~~~+)")
+    if fence then
+      if marker and vim.startswith(marker, fence) and vim.trim(text) == marker then fence = nil end
+    elseif marker then
       fence = marker
-    elseif not fence then
+    else
       local heading = text:match("^#+%s+(.+)")
-      if heading then
-        local slug = vim.fn.tolower(vim.trim(heading)):gsub("%[([^%]]+)%]%([^%)]*%)", "%1")
-        slug = slug:gsub("[^%w_ %-]", ""):gsub(" ", "-")
-        if slug == fragment then return index end
+      if heading and visit(index, heading) then return index end
+    end
+  end
+end
+
+local function heading_line(lines, fragment)
+  return headings(lines, function(_, heading)
+    local slug = vim.fn.tolower(vim.trim(heading)):gsub("%[([^%]]+)%]%([^%)]*%)", "%1")
+    return slug:gsub("[^%w_ %-]", ""):gsub(" ", "-") == fragment
+  end)
+end
+
+-- Keep destinations separate from displayed Markdown. Enter never parses
+-- a search result as a command or filename. No picker plugin is required.
+local function outline(query)
+  local lines, targets = {}, {}
+  local terms = vim.split(vim.fn.tolower(query or ""), "%s+", { trimempty = true })
+  local function add(label, target)
+    local lower = vim.fn.tolower(label)
+    for _, word in ipairs(terms) do
+      if not lower:find(word, 1, true) then return end
+    end
+    lines[#lines + 1], targets[#targets + 1] = label, target
+  end
+  for _, topic in ipairs(topics) do
+    if topic[3] then add(topic[2] .. "  ·  " .. topic[1], topic) end
+  end
+  if vim.fn.isdirectory(docs) == 1 then
+    for file, kind in vim.fs.dir(docs, { depth = 2 }) do
+      if kind == "file" and file:match("%.md$") then
+        local content = read_guide(file)
+        if content then
+          local title = vim.fs.basename(file)
+          headings(content, function(line, heading)
+            if line == 1 then title = heading end
+            local label = line == 1 and heading or title .. "  ›  " .. heading
+            add(label, { "linked", title, file, line = line })
+          end)
+        end
       end
     end
   end
+  if #lines == 0 then lines[1] = "No matching headings. Use b to choose another topic." end
+  return lines, targets
 end
 
-local function open(topic, previous, fragment)
-  local lines
-  if topic[1] == "keymaps" then
-    lines = require("config.keymap_picker").help_lines()
-  else
-    local path = vim.fs.joinpath(root, "docs", topic[3])
-    local ok, contents = pcall(vim.fn.readfile, path)
-    if not ok then
-      vim.notify(
-        "Guide unavailable: "
-          .. path
-          .. ". Restore the repository's docs folder; :help remains available.",
-        vim.log.levels.WARN
-      )
-      return
-    end
-    lines = contents
+local function page(topic)
+  if topic[1] == "keymaps" then return require("config.keymap_picker").help_lines() end
+  if topic[1] == "search" then return outline(topic.query) end
+  local lines, file = read_guide(topic[3])
+  if not lines then
+    vim.notify(
+      "Guide unavailable: " .. topic[3] .. ". Check the local docs folder.",
+      vim.log.levels.WARN
+    )
+    return
   end
-  local line = 1
+  local line = topic.line or 1
   if topic[4] then
     for index, text in ipairs(lines) do
-      if text:sub(1, #topic[4]) == topic[4] then
+      if vim.startswith(text, topic[4]) then
         line = index
         break
       end
     end
   end
-  if fragment and fragment ~= "" then
-    line = heading_line(lines, fragment)
+  if topic.fragment and topic.fragment ~= "" then
+    line = heading_line(lines, topic.fragment)
     if not line then
-      vim.notify("Guide heading unavailable: #" .. fragment, vim.log.levels.WARN)
+      vim.notify("Guide heading unavailable: #" .. topic.fragment, vim.log.levels.WARN)
       return
     end
   end
-  -- Keep the source visible on a missing file or stale anchor.
-  if previous then previous.close() end
-  local reader = require("config.readonly").open(lines, {
-    title = topic[2],
-    filetype = "markdown",
-    line = line,
-    footer = topic[3] and " q / Esc: close | b: topics | gf: guide link | /: search "
-      or " q / Esc: close | b: topics | /: search ",
-    short_footer = topic[3] and " q close  b topics  gf link " or " q close b topics / search ",
-    actions = {
-      b = {
-        desc = "Choose another guide",
-        run = function()
-          M.show()
-        end,
-      },
-    },
-  })
-  if topic[3] then
-    vim.keymap.set("n", "gf", function()
-      local file, anchor = link_at_cursor(topic[3])
-      if file then
-        open({ "linked", vim.fs.basename(file), file }, reader, anchor)
+  return lines, nil, file, line
+end
+
+-- One reader owns one trail. Keep only destinations and views, never hidden
+-- buffers. Failed visits leave both the current guide and the trail intact.
+local function open(initial)
+  local back, forward = {}, {}
+  local reader, current
+  local function visit(destination, from, to)
+    if not destination then return end
+    local topic = destination.topic
+    local lines, targets, file, line = page(topic)
+    if not lines then return end
+    if reader then
+      current.view = vim.fn.winsaveview()
+      table.insert(to or back, current)
+      if from then
+        table.remove(from)
       else
-        vim.notify("Place the cursor on a Markdown link inside docs/", vim.log.levels.INFO)
+        forward = {}
       end
-    end, { buf = reader.buf, desc = "Follow a local guide link" })
+      reader.close()
+    end
+    current = destination
+    local follow = targets and "Enter open" or file and "gf link"
+    reader = require("config.readonly").open(lines, {
+      title = topic[2],
+      filetype = "markdown",
+      line = line,
+      footer = follow
+          and (" q / Esc: close | b topics | " .. follow .. " | ^O back | ^I forward | / search ")
+        or " q / Esc: close | b: topics | /: search ",
+      medium_footer = follow and " q close b topics " .. follow .. " ^O back ^I fwd ",
+      short_footer = follow and " q b topics " .. follow .. " ^O ^I "
+        or " q close b topics / search ",
+      tiny_footer = targets and "q b Enter ^O ^I" or file and "q b gf ^O ^I" or "q b /",
+      actions = {
+        b = {
+          desc = "Choose another guide",
+          run = function()
+            M.show()
+          end,
+        },
+      },
+    })
+    if destination.view then vim.fn.winrestview(destination.view) end
+    local function bind(key, desc, fn)
+      vim.keymap.set("n", key, fn, { buf = reader.buf, desc = desc })
+    end
+    if follow then
+      bind("<C-o>", "Previous guide location", function()
+        visit(back[#back], back, forward)
+      end)
+      bind("<C-i>", "Next guide location", function()
+        visit(forward[#forward], forward, back)
+      end)
+    end
+    if targets then
+      local function choose_heading()
+        local target = targets[vim.api.nvim_win_get_cursor(0)[1]]
+        if target then visit({ topic = target }) end
+      end
+      bind("<CR>", "Open guide heading", choose_heading)
+      bind("gf", "Open guide heading", choose_heading)
+    elseif file then
+      bind("gf", "Follow a local guide link", function()
+        local target = link_at_cursor(file)
+        if target then
+          visit({ topic = target })
+        else
+          vim.notify("Place the cursor on a Markdown link inside docs/", vim.log.levels.INFO)
+        end
+      end)
+    end
+    return reader
   end
-  return reader
+  return visit({ topic = initial })
 end
 
 local pending_selection
@@ -204,6 +299,8 @@ local pending_selection
 function M.show(name)
   pending_selection = nil -- a new command supersedes any outstanding picker
   if name and name ~= "" then
+    local query = name:match("^search%s+(.+)$")
+    if query then return open({ "search", "Guide search", query = query }) end
     if help_plugins[name] then return plugin_help(name) end
     for _, topic in ipairs(topics) do
       if topic[1] == name then return open(topic) end

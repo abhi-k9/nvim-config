@@ -129,6 +129,10 @@ To disable one locally, add `{ "owner/repository", enabled = false }` under
 ## Keymap conventions
 
 `<Space>` is leader. Press it once and pause to see the available shortcuts in `which-key`.
+The popup may abbreviate descriptions. Use `<leader>fk` or `:ConfigHelp keymaps`
+in the relevant window for full names, active bindings by mode and the
+local action that overrides a global mapping. Use `:ConfigHelp search` to
+[find a guide by heading](../getting-started/context-help.md#read-a-guide-or-inspect-the-workspace).
 
 | Prefix         | Theme                                    |
 |----------------|------------------------------------------|

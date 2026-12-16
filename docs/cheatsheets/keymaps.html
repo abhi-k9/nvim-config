@@ -113,8 +113,21 @@
       <td><kbd class="lavender">&lt;leader&gt;wp</kbd></td><td>Scoper panel (<code>:ScoperShow</code>)</td>
     </tr>
     <tr>
-      <td colspan="6" class="note">Search guides with / and close with q or Esc. Try <code>:ConfigHelp dap-adapter</code> for native plugin help.</td>
+      <td colspan="6" class="note">Use <code>:ConfigHelp search [words]</code> to find guide titles and headings. Try <code>:ConfigHelp dap-adapter</code> for native plugin help.</td>
     </tr>
+  </table>
+</div>
+
+<div class="card">
+  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>ConfigHelp guides</h2></div>
+  <table>
+    <tr><td><kbd class="lavender">/</kbd></td><td>Search the current guide or outline</td></tr>
+    <tr><td><kbd class="lavender">&lt;CR&gt;</kbd></td><td>Open the selected heading in <code>:ConfigHelp search</code></td></tr>
+    <tr><td><kbd class="lavender">gf</kbd></td><td>Follow a local guide link or open an outline result</td></tr>
+    <tr><td><kbd class="lavender">&lt;C-o&gt;</kbd></td><td>Go back to the previous guide view</td></tr>
+    <tr><td><kbd class="lavender">&lt;C-i&gt;</kbd></td><td>Go forward to the next guide view</td></tr>
+    <tr><td><kbd class="lavender">b</kbd></td><td>Choose a guide from the topic menu</td></tr>
+    <tr><td><kbd class="lavender">q</kbd></td><td>Close the guide and return to editing (also Esc)</td></tr>
   </table>
 </div>
 
@@ -269,7 +282,7 @@
     <tr><td colspan="2" class="note">These three searches exclude <code>.git</code> and <code>.jj</code> by default. Configure <code>search.alternate</code> to change visibility. They leave the last primary grep and its selected row available for <kbd>&lt;leader&gt;fl</kbd>.</td></tr>
     <tr class="divider"><td colspan="2">Vim things</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fh</kbd></td><td>Help tags</td></tr>
-    <tr><td><kbd class="blue">&lt;leader&gt;fk</kbd></td><td>Search keymaps by chord, action, mode or context <span class="note">Enter can run a current Normal-mode mapping. For a guide entry or a mapping in another buffer, it displays the description.</span></td></tr>
+    <tr><td><kbd class="blue">&lt;leader&gt;fk</kbd></td><td>Search keymaps by chord, action, mode or context <span class="note">Check the active buffer or global binding. Shadowed rows name the local winner. Enter runs only a still-active Normal-mode binding in the original window and buffer.</span></td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fc</kbd></td><td>Ex commands</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fm</kbd></td><td>Marks</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fj</kbd></td><td>Search jump history <span class="note">Search the current window’s jumps. Entry #1 is the oldest. Press Enter to jump.</span></td></tr>
