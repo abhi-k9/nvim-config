@@ -36,7 +36,7 @@ return {
   {
     "mason-org/mason-lspconfig.nvim",
     -- FileType also covers scratch buffers that never read a file.
-    event = { "BufReadPre", "BufNewFile", "FileType" },
+    event = require("config.plugin_spec").lsp_events(),
     -- vim.lsp.enable() can start a client for an open buffer immediately.
     -- Load the LSP settings and completion capabilities before the bridge
     -- enables servers. Keep this dependency one-way to avoid a cycle.
