@@ -1,0 +1,86 @@
+local probes = require("config.health_probes")
+
+describe("health subprocess lifetime", function()
+  local dir, system
+  before_each(function()
+    system, dir = vim.system, vim.fn.tempname()
+    vim.fn.mkdir(dir, "p")
+  end)
+  after_each(function()
+    vim.system = system
+    vim.fn.delete(dir, "rf")
+  end)
+
+  it("closes active jobs on interruption and leaves queued work unstarted", function()
+    local pending, started, closed = {}, 0, 0
+    vim.system = function(_, opts)
+      assert.equals(1500, opts.timeout)
+      started = started + 1
+      local job = {}
+      pending[job] = true
+      function job:close()
+        closed = closed + 1
+        pending[self] = false
+      end
+      function job:wait()
+        if pending[self] then error("interrupted", 0) end
+        assert.equals(4, closed)
+        pending[self] = nil
+      end
+      return job
+    end
+    local batch = probes.new()
+    for i = 1, 9 do
+      batch.request(vim.v.progpath, "case" .. i)
+    end
+    assert.has_error(batch.run, "interrupted")
+    assert.equals(4, started)
+    assert.equals(4, closed)
+    assert.is_nil(next(pending))
+  end)
+
+  local posix_it = vim.fn.has("win32") == 1 and pending or it
+  local function program(name, lines)
+    local path = dir .. "/" .. name
+    vim.fn.writefile(vim.list_extend({ "#!/bin/sh" }, lines), path)
+    assert(vim.fn.setfperm(path, "rwx------") == 1)
+    return path
+  end
+
+  posix_it("shares real aliases per argument set and forgets them on the next run", function()
+    local path = program("python", { 'echo "$1" >> "$0.log"', 'echo "Python 3.14" >&2' })
+    local alias = dir .. "/python3"
+    assert(vim.uv.fs_symlink(path, alias))
+    local batch = probes.new()
+    local first = batch.request(path)
+    assert.is_true(rawequal(first, batch.request(alias)))
+    local imports = batch.request(path, "import venv")
+    batch.run()
+    assert.is_true(imports.ok)
+    assert.equals("Python 3.14", first.version)
+    assert.equals(2, #vim.fn.readfile(path .. ".log"))
+    program("python", { 'echo "Python 3.15"' })
+    batch = probes.new()
+    local next_run = batch.request(alias)
+    batch.run()
+    assert.equals("Python 3.15", next_run.version)
+  end)
+
+  posix_it("reaps hanging executables and keeps a fast peer's result", function()
+    local batch = probes.new()
+    local hanging = program("slow", { 'echo $$ >> "$0.pids"', "exec sleep 30" })
+    local slow = batch.request(hanging)
+    local other = batch.request(hanging, "another probe")
+    local fast = batch.request(program("fast", { "echo ready" }))
+    batch.run()
+    assert.equals("timed out", slow.failure)
+    assert.equals("timed out", other.failure)
+    assert.equals("ready", fast.version)
+    local pids = vim.fn.readfile(hanging .. ".pids")
+    assert.equals(2, #pids)
+    for _, pid in ipairs(pids) do
+      local _, _, code = vim.uv.kill(tonumber(pid), 0)
+      assert.equals("ESRCH", code)
+    end
+  end)
+end)
