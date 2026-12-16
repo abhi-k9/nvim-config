@@ -145,9 +145,9 @@ return {
 
   -- -------------------------------------------------------------------------
   -- The TODO plugin uses comment captures for jumps and highlighting.
-  -- Its project and buffer searches match raw text with ripgrep. Use
-  -- :tnext and :tprevious for tag navigation now that ]t and [t jump
-  -- between TODO markers.
+  -- Project and buffer searches match raw text with ripgrep. Keep the
+  -- default arguments so the plugin can separate filenames from locations.
+  -- Use :tnext and :tprevious for tag navigation.
   -- -------------------------------------------------------------------------
   {
     "abhi-k9/todo-comments.nvim",
