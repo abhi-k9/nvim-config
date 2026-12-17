@@ -107,8 +107,19 @@ fields can still require a rewrite.
 
 Place the cursor on a declaration before pressing `<leader>cd`. In Lua,
 `local greet = function(name) end` gets a parameter annotation and
-`local count = 1` gets a type annotation. Python docstrings describe the
-selected function and omit exceptions and yields from nested definitions.
+`local count = 1` gets a type annotation. For a multiple assignment, put
+the cursor on the name or function you want to document. Shared punctuation
+leaves the line unchanged. Split the assignment if both functions need
+their own comments.
+
+Lua functions get one `@return` for any value returned in their own scope,
+including `return nil` inside a loop or conditional. Bare exits and returns
+inside callbacks are ignored. An attached documentation block stays intact.
+Use Tab and Shift-Tab to move through the description, parameters, varargs
+and return value. Press Escape, then `u` to undo a fresh insertion.
+
+Python docstrings describe the selected function and omit exceptions and
+yields from nested definitions.
 Use `:InspectTree` to check the parser and `:Neogen class` to request a
 class annotation explicitly.
 
