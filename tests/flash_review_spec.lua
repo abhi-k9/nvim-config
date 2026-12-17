@@ -171,4 +171,30 @@ describe("Flash motion ownership", function()
     expect([[return vim.fn.getline(3)=="cd"]])
     assert.same({ "ab", "keep", "cd" }, eval("return api.nvim_buf_get_lines(0,0,-1,false)"))
   end)
+
+  it("finishes a remote Treesitter yank before returning to the origin", function()
+    split_target()
+    eval([[
+      local buf = api.nvim_win_get_buf(target)
+      api.nvim_buf_set_lines(buf,0,-1,false,{"local foo = 123"})
+      vim.bo[buf].filetype = "lua"
+      api.nvim_win_set_cursor(target,{1,6})
+      function node_label()
+        local state = require("flash.repeat")._states["treesitter-search"]
+        for _, match in ipairs(state and state.results or {}) do
+          if match.node and match.node:type()=="identifier" then return match.label end
+        end
+      end
+    ]])
+    keys('"ayRfo')
+    expect([[return node_label()]])
+    keys(eval("return node_label()"))
+    expect(
+      [[return api.nvim_get_current_win()==origin and vim.fn.getreg("a")=="foo" and vim.fn.mode(1)=="n"]]
+    )
+    keys("<C-w>w")
+    expect([[return api.nvim_get_current_win()==target]])
+    keys('"byS<CR>')
+    expect([[return vim.fn.getreg("b")=="foo"]])
+  end)
 end)
