@@ -54,6 +54,7 @@ describe("Mason cold build", function()
         plugins["mason.nvim"].dir,
       }, { text = true })
       :wait(10000)
+    assert.equals(0, result.signal, result.stderr)
     assert.equals(0, result.code, result.stderr)
     assert.matches("cold build verified", result.stdout)
   end)

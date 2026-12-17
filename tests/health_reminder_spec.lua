@@ -266,14 +266,14 @@ describe("periodic tooling health reminder", function()
     reminder.setup()
     assert.equals(2, #vim.api.nvim_get_autocmds({ group = "user_tooling_reminder" }))
     vim.api.nvim_exec_autocmds("FocusGained", { group = "user_tooling_reminder" })
-    vim.wait(100, function()
+    assert.is_true(vim.wait(100, function()
       return #messages == 1
-    end)
+    end, 1))
     now = now + 30 * DAY
     vim.api.nvim_exec_autocmds("FocusGained", { group = "user_tooling_reminder" })
-    vim.wait(100, function()
+    assert.is_true(vim.wait(100, function()
       return #messages == 2
-    end)
+    end, 1))
     assert.equals(2, #messages)
   end)
 end)

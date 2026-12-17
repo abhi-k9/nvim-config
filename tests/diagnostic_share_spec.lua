@@ -309,6 +309,7 @@ describe("local diagnostic summaries", function()
       results[i] = job:wait(10000)
     end
     for _, result in ipairs(results) do
+      assert.equals(0, result.signal, result.stderr)
       assert.equals(0, result.code, result.stderr)
     end
     assert.same({ marker }, vim.fn.readfile(prefix .. ".txt"))

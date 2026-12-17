@@ -109,6 +109,7 @@ describe("inspection of formatting decisions", function()
       ]],
       })
       :wait(5000)
+    assert.equals(0, child.signal, child.stderr)
     assert.equals(0, child.code, child.stderr)
   end)
 

@@ -1,5 +1,6 @@
 -- Run in separate editors from git_review_spec.lua. Loading Diffview in the writer must
 -- not hide a missing lazy trigger in the reader.
+local barrier = dofile("tests/fixtures/barrier.lua")
 local repo, phase = unpack(arg)
 vim.go.loadplugins = true
 dofile("tests/minimal_init.lua")
@@ -24,7 +25,7 @@ local function review_ready()
 end
 
 local function pause()
-  vim.fn.writefile({ "ready" }, ".git/ready")
+  barrier.publish(".git/ready", "ready")
   assert(vim.wait(20000, function()
     return vim.fn.filereadable(".git/go") == 1
   end))

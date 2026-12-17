@@ -75,6 +75,18 @@ describe("real POSIX shell literal cwd", function()
     vim.fn.delete(base, "rf")
   end)
 
+  -- The shell opens the destination before writing. Only consume a complete
+  -- newline-terminated record set, and assert against that same snapshot.
+  local function records(path, count)
+    local lines
+    assert.is_true(vim.wait(3000, function()
+      if vim.fn.filereadable(path) ~= 1 then return false end
+      lines = vim.fn.readfile(path, "b")
+      return #lines == count + 1 and lines[#lines] == ""
+    end))
+    return lines
+  end
+
   local function capture(local_dir)
     -- Passing the absolute path to :cd expands $NAME before Toggleterm even
     -- sees it. Establish a real literal cwd, then set the public '.' scope.
@@ -102,6 +114,7 @@ describe("real POSIX shell literal cwd", function()
       end),
       "shell did not exit"
     )
+    assert.equals(0, term.exit_code)
     local actual = vim.fn.readfile(output)[1]
     assert.equals(vim.uv.fs_realpath(literal), vim.uv.fs_realpath(actual))
   end
@@ -132,10 +145,8 @@ describe("real POSIX shell literal cwd", function()
       )
     end)
     vim.api.nvim_win_close(other, true)
-    assert.is_true(vim.wait(3000, function()
-      return vim.fn.filereadable(output) == 1 and #vim.fn.readfile(output) > 0
-    end))
-    assert.equals(vim.uv.fs_realpath(literal), vim.uv.fs_realpath(vim.fn.readfile(output)[1]))
+    local lines = records(output, 1)
+    assert.equals(vim.uv.fs_realpath(literal), vim.uv.fs_realpath(lines[1]))
     assert.equals(editor, vim.api.nvim_get_current_win())
     assert.equals(previous, vim.fn.getcwd())
   end)
@@ -162,9 +173,7 @@ describe("real POSIX shell literal cwd", function()
     end)
     -- Wait for the same shell to drain all preceding commands.
     t:write("echo done > ready")
-    assert.is_true(vim.wait(3000, function()
-      return vim.fn.filereadable(literal .. "/ready") == 1
-    end))
+    assert.equals("done", records(literal .. "/ready", 1)[1])
     assert.same({ "literal" }, vim.fn.readfile(literal .. "/actual"))
     assert.equals(0, vim.fn.filereadable(src .. "/wrong"))
     assert.equals(0, vim.fn.filereadable(literal .. "/wrong"))
@@ -224,10 +233,8 @@ describe("real POSIX shell literal cwd", function()
     assert.equals(buffer, term.bufnr)
     local output = base .. "/persisted.txt"
     term:send('printf "%s\\n" "$PWD" "$NVIM_TERM_LITERAL" > ' .. vim.fn.shellescape(output))
-    assert.is_true(vim.wait(3000, function()
-      return vim.fn.filereadable(output) == 1 and #vim.fn.readfile(output) == 2
-    end))
-    assert.equals(vim.uv.fs_realpath(literal), vim.uv.fs_realpath(vim.fn.readfile(output)[1]))
-    assert.equals("expanded", vim.fn.readfile(output)[2])
+    local lines = records(output, 2)
+    assert.equals(vim.uv.fs_realpath(literal), vim.uv.fs_realpath(lines[1]))
+    assert.equals("expanded", lines[2])
   end)
 end)

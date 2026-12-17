@@ -1,19 +1,16 @@
 -- Attach a real UI so ScrollView initializes through the shipped Lazy event.
 -- Look at rendered cells rather than its sign registry or cached hunk tables.
+local rpc = dofile("tests/fixtures/embedded.lua")
 describe("right-hand file overview", function()
   local editor, fixture, root, plain, env
   local function eval(code, ...)
-    return vim.rpcrequest(editor, "nvim_exec_lua", code, { ... })
+    return rpc.eval(editor, code, ...)
   end
   local function keys(input)
-    vim.rpcrequest(editor, "nvim_input", input)
+    rpc.keys(editor, input)
   end
   local function expect(condition)
-    local ok = vim.wait(5000, function()
-      -- RPC turns an absent mark into vim.NIL, which is truthy in Lua.
-      local value = eval("return " .. condition)
-      return value and value ~= vim.NIL
-    end, 20)
+    local ok = rpc.wait_for(editor, "return " .. condition, 5000, 20)
     if not ok then
       error(condition .. " | " .. eval([[
         return vim.inspect({error=vim.v.errmsg, add=overview("+"), change=overview("~"),
@@ -71,7 +68,7 @@ describe("right-hand file overview", function()
   end)
 
   local function start(init, before_attach)
-    editor = vim.fn.jobstart({
+    editor = rpc.start({
       vim.v.progpath,
       "--embed",
       "--headless",
@@ -80,7 +77,7 @@ describe("right-hand file overview", function()
       "NONE",
       "-u",
       init or "tests/child_init.lua",
-    }, { rpc = true, env = { NVIM_OFFLINE = "1" } })
+    }, { env = { NVIM_OFFLINE = "1" } })
     eval([[
       vim.g.tooling_reminder_days = 0
       api = vim.api
@@ -98,18 +95,15 @@ describe("right-hand file overview", function()
       end
     ]])
     if before_attach then before_attach() end
-    vim.rpcrequest(editor, "nvim_ui_attach", 92, 32, { rgb = true })
+    vim.rpcrequest(editor.id, "nvim_ui_attach", 92, 32, { rgb = true })
     if before_attach then return end
     eval("vim.cmd.edit(...)", root .. "/sample.txt")
     expect("overview() ~= nil")
   end
 
   after_each(function()
-    if editor then
-      vim.fn.jobstop(editor)
-      vim.fn.jobwait({ editor }, 5000)
-      editor = nil
-    end
+    rpc.stop(editor)
+    editor = nil
     for key, value in pairs(env) do
       vim.env[key] = value or nil
     end

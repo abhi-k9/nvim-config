@@ -1,5 +1,6 @@
 -- Let the parent inspect the actual files both before and after VimLeavePre.
 -- A second editor can publish while this one still owns the older version.
+local barrier = dofile("tests/fixtures/barrier.lua")
 local root, host, backend, mode = unpack(arg)
 vim.env.AUTOSESSION_UNIT_TESTING, vim.env.NVIM = "1", nil
 vim.opt.rtp:prepend(host)
@@ -54,10 +55,10 @@ for _, hook in ipairs({ "pre_save_cmds", "save_complete_cmds", "pre_delete_cmds"
 end
 vim.api.nvim_create_autocmd("VimLeave", {
   callback = function()
-    vim.fn.writefile(events, root .. "/events")
+    assert(vim.fn.writefile(events, root .. "/events") == 0)
   end,
 })
-vim.fn.writefile({ vim.fs.basename(active) }, root .. "/ready")
+barrier.publish(root .. "/ready", vim.fs.basename(active))
 assert(vim.wait(15000, function()
   return vim.fn.filereadable(root .. "/go") == 1
 end))

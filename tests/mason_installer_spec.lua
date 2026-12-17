@@ -244,6 +244,7 @@ describe("Mason tool installer", function()
       assert.equals(1, result.code, output)
       return vim.json.decode(result.stdout)
     end
+    assert.equals(0, result.signal, output)
     assert.equals(0, result.code, output)
     if scenario == "preflight" then return vim.json.decode(result.stdout) end
     assert.matches("installer verified", output)

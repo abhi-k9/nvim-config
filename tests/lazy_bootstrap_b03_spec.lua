@@ -21,6 +21,7 @@ describe("unusable lazy.nvim destination", function()
         ]],
       })
       :wait(10000)
+    assert.equals(0, result.signal, result.stderr)
     assert.equals(0, result.code, result.stderr)
     assert.matches("Unusable manager verified", result.stdout)
   end)

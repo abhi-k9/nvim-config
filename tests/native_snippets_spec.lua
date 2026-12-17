@@ -1,25 +1,19 @@
+local rpc = dofile("tests/fixtures/embedded.lua")
 describe("native snippets on first use", function()
   local editor
 
   local function eval(code, ...)
-    return vim.rpcrequest(editor, "nvim_exec_lua", code, { ... })
+    return rpc.eval(editor, code, ...)
   end
-
   local function keys(input)
-    vim.rpcrequest(editor, "nvim_input", input)
+    rpc.keys(editor, input)
   end
-
   local function eventually(code)
-    assert.is_true(
-      vim.wait(5000, function()
-        return eval(code)
-      end),
-      code
-    )
+    return assert(rpc.wait_for(editor, code, 5000), code)
   end
 
   before_each(function()
-    editor = vim.fn.jobstart({
+    editor = rpc.start({
       vim.v.progpath,
       "--embed",
       "--headless",
@@ -31,12 +25,12 @@ describe("native snippets on first use", function()
       "NONE",
       "-u",
       "tests/child_init.lua",
-    }, { rpc = true })
+    })
   end)
 
   after_each(function()
-    vim.fn.jobstop(editor)
-    vim.fn.jobwait({ editor }, 5000)
+    rpc.stop(editor)
+    editor = nil
   end)
 
   local function open_source(extension, line)

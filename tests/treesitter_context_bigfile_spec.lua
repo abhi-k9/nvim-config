@@ -34,13 +34,20 @@ describe("Treesitter context large-file policy", function()
     context.setup(original_options)
   end)
 
+  local function check_requests(expected)
+    vim.api.nvim_exec_autocmds("CursorMoved", { group = "treesitter_context_update" })
+    local requested, reason = vim.wait(200, function()
+      return requests > 0
+    end, 5)
+    assert.equals(expected, requested)
+    -- A negative check must observe the full debounce window.
+    if not expected then assert.equals(-1, reason) end
+  end
+
   local function update()
     local specs = dofile(vim.fn.getcwd() .. "/lua/plugins/treesitter.lua")
     context.setup(specs[3].opts)
-    vim.api.nvim_exec_autocmds("CursorMoved", { group = "treesitter_context_update" })
-    vim.wait(200, function()
-      return false
-    end)
+    check_requests(not vim.b[buf].big_file)
   end
 
   it("keeps sticky context functional for ordinary source files", function()
@@ -74,10 +81,7 @@ describe("Treesitter context large-file policy", function()
       buf = buf,
       group = "treesitter_context_update",
     })
-    vim.api.nvim_exec_autocmds("CursorMoved", { group = "treesitter_context_update" })
-    vim.wait(200, function()
-      return false
-    end)
+    check_requests(false)
     assert.equals(0, requests)
 
     vim.b[buf].big_file = nil
@@ -85,10 +89,7 @@ describe("Treesitter context large-file policy", function()
       buf = buf,
       group = "treesitter_context_update",
     })
-    vim.api.nvim_exec_autocmds("CursorMoved", { group = "treesitter_context_update" })
-    vim.wait(200, function()
-      return false
-    end)
+    check_requests(true)
     assert.is_true(requests > 0)
   end)
 end)

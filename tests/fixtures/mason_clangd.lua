@@ -18,7 +18,7 @@ local function child(...)
       ...,
     })
     :wait(15000)
-  assert(result.code == 0, result.stderr)
+  assert(result.signal == 0 and result.code == 0, result.stderr)
 end
 if arg[1] == "upgrade" then
   local previous, path, new_exe, target = arg[2], arg[3], arg[4], arg[5]

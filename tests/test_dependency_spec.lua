@@ -85,6 +85,7 @@ dofile(%q)(vim.fn.getcwd())
       },
     })
     :wait(10000)
+  assert.equals(0, result.signal, result.stderr)
   local install = vim.json.decode(vim.fn.readfile(dir .. "/install.json")[1])
   local owner = install .. "/owner"
   return {

@@ -1,3 +1,4 @@
+local drain = dofile("tests/fixtures/drain.lua")
 describe("session filetype rescue", function()
   local buffers = {}
   after_each(function()
@@ -18,7 +19,7 @@ describe("session filetype rescue", function()
     local special = buffer("plugin://special.lua", true)
     local virtual = buffer("plugin://virtual.lua", false)
     vim.api.nvim_exec_autocmds("SessionLoadPost", { group = "user_filetype_session_restore" })
-    vim.wait(20)
+    drain()
     assert.are.equal("", vim.bo[special].filetype)
     assert.are.equal("", vim.bo[virtual].filetype)
     assert.is_nil(vim.treesitter.highlighter.active[special])
@@ -28,7 +29,7 @@ describe("session filetype rescue", function()
   it("still detects a loaded ordinary file buffer", function()
     local ordinary = buffer(vim.fn.tempname() .. ".lua", false)
     vim.api.nvim_exec_autocmds("SessionLoadPost", { group = "user_filetype_session_restore" })
-    vim.wait(20)
+    drain()
     assert.are.equal("lua", vim.bo[ordinary].filetype)
   end)
 
@@ -38,14 +39,8 @@ describe("session filetype rescue", function()
     local list, scans = vim.api.nvim_list_bufs, 0
     local group = "user_filetype_session_restore"
     local function restore()
-      local drained = false
       vim.cmd("doautoall <nomodeline> " .. group .. " SessionLoadPost")
-      vim.schedule(function()
-        drained = true
-      end)
-      assert.is_true(vim.wait(1000, function()
-        return drained
-      end))
+      drain()
     end
     vim.api.nvim_list_bufs = function()
       scans = scans + 1

@@ -102,6 +102,7 @@ describe("diagnostic dump log I/O", function()
         { text = true, env = { XDG_STATE_HOME = dir } }
       )
       :wait(1000)
+    assert.are.equal(0, result.signal, result.stderr)
     assert.are.equal(0, result.code, result.stderr)
     local report = vim.fn.readfile(result.stdout)
     assert.is_true(vim.tbl_contains(report, "(not a regular file: " .. log_path .. ")"))

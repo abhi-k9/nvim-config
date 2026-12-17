@@ -72,6 +72,7 @@ describe("exclusive swap cleanup", function()
     local ok, err = remove()
     owner.exchange = exchange
     assert.is_true(ok, err)
+    assert.equals(0, result.signal, result.stderr)
     assert.equals(0, result.code, result.stderr)
     assert.is_nil(uv.fs_lstat(path))
     assert.is_nil(uv.fs_lstat(stage))

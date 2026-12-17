@@ -1,8 +1,10 @@
 -- Run writers outside the spec editor so termination really interrupts a save.
 -- Keep every path, even the session root, local to this test.
+local barrier = dofile("tests/fixtures/barrier.lua")
 describe("session replacement", function()
   local dir, child, job
   local script = [=[
+    local barrier = dofile("tests/fixtures/barrier.lua")
     local root, host, backend, operation = unpack(arg)
     vim.opt.rtp:prepend(host)
     vim.opt.rtp:prepend(backend)
@@ -140,7 +142,7 @@ describe("session replacement", function()
       return
     end
     local function pause()
-      vim.fn.writefile({"ready"}, "ready")
+      barrier.publish("ready", "ready")
       assert(vim.wait(20000, function() return vim.fn.filereadable("go") == 1 end))
     end
     if operation == "slow-delete" then
@@ -301,6 +303,7 @@ describe("session replacement", function()
 
   local function finish(process)
     local result = process:wait(15000)
+    assert.equals(0, result.signal, result.stderr)
     assert.equals(0, result.code, (result.stdout or "") .. (result.stderr or ""))
   end
 
@@ -321,19 +324,35 @@ describe("session replacement", function()
   end)
 
   after_each(function()
-    if job and not job:is_closing() then
-      job:kill(9)
+    if job then
+      if not job:is_closing() then job:kill(9) end
       job:wait(5000)
     end
     job = nil
     vim.fn.delete(dir, "rf")
   end)
 
+  local function interrupt_writer()
+    job:kill(9)
+    local result = job:wait(5000)
+    job = nil
+    -- libuv on Windows can report termination as an exit code.
+    assert.is_true(
+      result.signal == 9 or (vim.fn.has("win32") == 1 and result.code ~= 0 and result.code ~= 124),
+      vim.inspect(result)
+    )
+  end
+
   local function pause_writer(action, fixture)
     job = spawn(action or "slow", fixture)
-    assert.is_true(vim.wait(10000, function()
-      return vim.fn.filereadable(dir .. "/ready") == 1
-    end))
+    local payload = barrier.await(job, dir .. "/ready", 10000)
+    if fixture then
+      assert.equals(payload, vim.fs.basename(payload))
+      assert.equals(1, vim.fn.filereadable(dir .. "/sessions/" .. payload))
+    else
+      assert.equals("ready", payload)
+    end
+    return payload
   end
 
   for mode, description in pairs({
@@ -343,7 +362,7 @@ describe("session replacement", function()
     owned = "deletes only the unchanged owned layout and review on empty exit",
   }) do
     it(description, function()
-      pause_writer(mode, "tests/fixtures/session_exit.lua")
+      local active = pause_writer(mode, "tests/fixtures/session_exit.lua")
       if mode == "stale" then finish(spawn("replace")) end
       local function snapshot()
         local files = {}
@@ -353,7 +372,6 @@ describe("session replacement", function()
         return files
       end
       local expected = snapshot()
-      local active = vim.fn.readfile(dir .. "/ready")[1]
       local events = { mode == "stale" and "Example" or "directory" }
       if mode == "owned" then
         assert.is_table(expected[active])
@@ -361,7 +379,7 @@ describe("session replacement", function()
         expected[active], expected[active .. ".diffview.json"] = nil, nil
         events[#events + 1] = "pre_delete_cmds"
       end
-      vim.fn.writefile({ "go" }, dir .. "/go")
+      barrier.publish(dir .. "/go", "go")
       finish(job)
       job = nil
       assert.same(expected, snapshot())
@@ -372,9 +390,7 @@ describe("session replacement", function()
 
   it("restores both original tabs after killing an overwrite, then replaces them", function()
     pause_writer()
-    job:kill(9)
-    job:wait(5000)
-    job = nil
+    interrupt_writer()
     restored("A|B", "first")
     finish(spawn("replace"))
     restored("C", "replace")
@@ -383,9 +399,7 @@ describe("session replacement", function()
   for _, action in ipairs({ "command", "mapping" }) do
     it("survives an interrupted save through the " .. action, function()
       pause_writer(action)
-      job:kill(9)
-      job:wait(5000)
-      job = nil
+      interrupt_writer()
       restored("A|B", "first")
     end)
   end
@@ -400,9 +414,7 @@ describe("session replacement", function()
     local extra = dir .. "/sessions/Examplex.vim"
     local original = vim.fn.readfile(extra, "b")
     pause_writer("stop-extra")
-    job:kill(9)
-    job:wait(5000)
-    job = nil
+    interrupt_writer()
     assert.same(original, vim.fn.readfile(extra, "b"))
     -- The new layout has already been published. No lock should be held
     -- while staging the companion, so a new save can repair the pair.
@@ -421,7 +433,7 @@ describe("session replacement", function()
   it("discards staged extra commands after another editor replaces the layout", function()
     pause_writer("delay-extra")
     finish(spawn("replace"))
-    vim.fn.writefile({ "go" }, dir .. "/go")
+    barrier.publish(dir .. "/go", "go")
     finish(job)
     job = nil
     restored("C", "replace")
@@ -498,7 +510,7 @@ describe("session replacement", function()
     pause_writer()
     finish(spawn("replace"))
     restored("C", "replace")
-    vim.fn.writefile({ "go" }, dir .. "/go")
+    barrier.publish(dir .. "/go", "go")
     finish(job)
     job = nil
     restored("D", "slow")
@@ -507,7 +519,7 @@ describe("session replacement", function()
   it("cancels deletion if another editor replaced the script during pre_delete", function()
     pause_writer("slow-delete")
     finish(spawn("replace"))
-    vim.fn.writefile({ "go" }, dir .. "/go")
+    barrier.publish(dir .. "/go", "go")
     finish(job)
     job = nil
     restored("C", "replace")

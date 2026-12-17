@@ -1,24 +1,20 @@
 -- Exercise real startup, delayed Neo-tree callbacks and VimLeavePre in
 -- separate editors. No user session directory or network provisioning.
+local rpc = dofile("tests/fixtures/embedded.lua")
 describe("directory launch and resume", function()
   local root, editor
 
-  local function eval(code)
-    return vim.rpcrequest(editor, "nvim_exec_lua", code, {})
+  local function eval(code, ...)
+    return rpc.eval(editor, code, ...)
   end
-  local function keys(text)
-    vim.rpcrequest(editor, "nvim_input", text)
+  local function keys(input)
+    rpc.keys(editor, input)
   end
   local function wait_for(code)
-    assert.is_true(
-      vim.wait(5000, function()
-        return eval(code)
-      end, 15),
-      code
-    )
+    return assert(rpc.wait_for(editor, code, 5000, 15), code)
   end
   local function start(skip_restore, tabs)
-    editor = vim.fn.jobstart({
+    editor = rpc.start({
       vim.v.progpath,
       "--embed",
       "--noplugin",
@@ -28,14 +24,14 @@ describe("directory launch and resume", function()
       "-i",
       "NONE",
       "-u",
-      vim.fs.abspath("tests/minimal_init.lua"),
+      vim.fs.abspath("tests/child_init.lua"),
       "-c",
       [[lua vim.env.NVIM=nil; require("auto-session.config").root_dir = vim.fn.getcwd() .. "/sessions/"]]
         .. (skip_restore and "; require('auto-session.config').auto_restore=false" or ""),
       ".",
-    }, { rpc = true, cwd = root, env = { NVIM_OFFLINE = "1" } })
+    }, { cwd = root, env = { NVIM_OFFLINE = "1" } })
     -- A real UI loads ScrollView. Its floats are not editing splits.
-    vim.rpcrequest(editor, "nvim_ui_attach", 155, 32, { rgb = true })
+    vim.rpcrequest(editor.id, "nvim_ui_attach", 155, 32, { rgb = true })
     wait_for([[return vim.v.vim_did_enter == 1 and vim.bo.filetype ~= "neo-tree"
       and #vim.api.nvim_list_tabpages() == ]] .. (tabs or 1))
     wait_for([[for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
@@ -45,8 +41,7 @@ describe("directory launch and resume", function()
     return false]])
   end
   local function quit()
-    vim.rpcnotify(editor, "nvim_command", "qall")
-    assert.equals(0, vim.fn.jobwait({ editor }, 5000)[1])
+    rpc.quit(editor)
     editor = nil
   end
   local function current()
@@ -62,11 +57,8 @@ describe("directory launch and resume", function()
   end)
 
   after_each(function()
-    if editor then
-      vim.fn.jobstop(editor)
-      vim.fn.jobwait({ editor }, 5000)
-      editor = nil
-    end
+    rpc.stop(editor)
+    editor = nil
     vim.fn.delete(root, "rf")
   end)
 

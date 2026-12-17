@@ -1,4 +1,5 @@
 -- Real plugin, no network, no operations in the configuration repository.
+local barrier = dofile("tests/fixtures/barrier.lua")
 local api = vim.api
 local function keys(lhs)
   api.nvim_feedkeys(vim.keycode(lhs), "mx", false)
@@ -110,6 +111,7 @@ describe("Diffview+ Git reviews", function()
 
   local function child(phase)
     local result = spawn(phase):wait(15000)
+    assert.equals(0, result.signal, result.stderr)
     assert.equals(0, result.code, phase .. ": " .. result.stderr)
     if phase == "shutdown" or phase == "shutdown-ordinary" then
       assert.same({ "writer" }, vim.fn.readfile(repo .. "/.git/exit-writers"))
@@ -207,6 +209,7 @@ describe("Diffview+ Git reviews", function()
             text = true,
           })
           :wait(20000)
+        assert.equals(0, result.signal, result.stderr)
         assert.equals(0, result.code, result.stderr)
         local report = repo .. "/.git/restarted"
         assert.is_true(
@@ -228,13 +231,12 @@ describe("Diffview+ Git reviews", function()
     write("a.txt", "working copy")
     local job = spawn(older)
     local ok, err = xpcall(function()
-      wait_for(function()
-        return vim.fn.filereadable(repo .. "/.git/ready") == 1
-      end)
+      assert.equals("ready", barrier.await(job, repo .. "/.git/ready", 5000))
       child(newer)
     end, debug.traceback)
     write(".git/go", "go")
     local result = job:wait(10000)
+    assert.equals(0, result.signal, result.stderr)
     assert.equals(0, result.code, older .. ": " .. result.stderr)
     assert.is_true(ok, tostring(err))
   end

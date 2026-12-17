@@ -12,6 +12,7 @@ describe("config health in isolated editors", function()
       "tests/fixtures/" .. fixture .. ".lua",
     }
     local result = vim.system(command, { text = true }):wait(30000)
+    assert.equals(0, result.signal, result.stderr)
     assert.equals(0, result.code, result.stderr)
     assert.is_truthy(result.stdout:find(expected, 1, true))
   end

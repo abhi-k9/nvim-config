@@ -12,6 +12,7 @@ describe("first language-server initialization", function()
         scenario,
       }, { text = true })
       :wait(10000)
+    assert.are.equal(0, result.signal, result.stderr)
     assert.are.equal(0, result.code, result.stderr)
     return result.stdout
   end

@@ -57,6 +57,10 @@ describe("swap directory option decoding", function()
     local result = vim
       .system({ vim.v.progpath, "--headless", "-u", "NONE", "-i", "NONE", "-l", fixture })
       :wait(10000)
+    assert.is_true(
+      result.signal == 9 or (vim.fn.has("win32") == 1 and result.code ~= 0 and result.code ~= 124),
+      vim.inspect(result)
+    )
     assert.equals(1, vim.fn.filereadable(ready), result.stderr)
     local path = vim.fn.readfile(ready)[1]
     assert.is_not_nil(vim.uv.fs_stat(path))

@@ -94,6 +94,7 @@ vim.fn.writefile({ vim.json.encode({
       },
     })
     :wait()
+  assert.equals(0, result.signal, result.stderr)
   assert.equals(0, result.code, result.stderr)
   return vim.json.decode(table.concat(vim.fn.readfile(dir .. "/result.json"), "\n")), config
 end
@@ -140,6 +141,7 @@ describe("locked first-boot plugin manager", function()
         },
       })
       :wait(10000)
+    assert.equals(0, result.signal, result.stderr)
     assert.equals(0, result.code, result.stderr)
     local output = (result.stdout .. result.stderr):gsub("\\", "/")
     assert.is_truthy(

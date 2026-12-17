@@ -75,7 +75,10 @@ local function check_plugins()
 end
 
 local installing = check_plugins()
-dofile(vim.fn.getcwd() .. "/tests/minimal_init.lua")
+-- Embedded editors may start in a fixture directory. Pass the same init
+-- used by the parent, including when the runner itself is under test.
+vim.env.NVIM_TEST_INIT = checkout .. "/tests/minimal_init.lua"
+dofile(vim.env.NVIM_TEST_INIT)
 -- Missing plugins are expected on first boot. Check the resulting revisions
 -- before handing any specs to Plenary, including single-file invocations.
 if installing then assert(not check_plugins(), "Test plugin installation incomplete") end

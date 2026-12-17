@@ -280,6 +280,7 @@ describe("session scope ordering", function()
         require("lazy.core.config").plugins["scope.nvim"].dir,
       }, { text = true })
       :wait(5000)
+    assert.equals(0, result.signal, result.stderr)
     assert.equals(0, result.code, result.stderr)
     assert.is_truthy((result.stdout .. result.stderr):find("session scope fixture passed", 1, true))
   end)

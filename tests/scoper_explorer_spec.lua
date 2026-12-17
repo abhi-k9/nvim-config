@@ -7,6 +7,24 @@ local function scope_changed()
   )
 end
 
+-- Capture just the debounce registered by this isolated User event.
+-- Run its actual callback even if setup cancels the timer first.
+local function pending_change()
+  local defer, callback, timer = vim.defer_fn
+  vim.defer_fn = function(fn, ms)
+    callback, timer = fn, defer(fn, ms)
+    return timer
+  end
+  local ok, err = pcall(scope_changed)
+  vim.defer_fn = defer
+  assert.is_true(ok, err)
+  assert.is_function(callback)
+  return function()
+    if not timer:is_closing() then timer:close() end
+    callback()
+  end
+end
+
 describe("optional Scoper explorer decoration", function()
   local Adapter, scoper, manager, opts, enabled, captures, redraws, original, root, decorations
   local previous_adapter, previous_renderer, renderer, refreshes
@@ -137,10 +155,10 @@ describe("optional Scoper explorer decoration", function()
 
   it("does not redraw disabled markers when a pending scope update arrives", function()
     Adapter.configure(opts, true)
-    scope_changed()
+    local deliver = pending_change()
     Adapter.toggle()
     local count = redraws
-    vim.wait(150)
+    deliver()
     assert.equals(count, redraws)
   end)
 
@@ -182,8 +200,8 @@ describe("optional Scoper explorer decoration", function()
 
   it("does not load a missing explorer manager during scope changes", function()
     package.loaded["neo-tree.sources.manager"] = nil
-    scope_changed()
-    vim.wait(20)
+    local deliver = pending_change()
+    deliver()
     assert.is_nil(package.loaded["neo-tree.sources.manager"])
     assert.equals(0, redraws)
   end)
@@ -228,10 +246,10 @@ describe("optional Scoper explorer decoration", function()
   it("removes wrappers and pending redraws when disabled or reconfigured", function()
     Adapter.setup(opts, true)
     assert.equals("- name", render("file", root .. "/main.h").text)
-    scope_changed()
+    local deliver = pending_change()
     Adapter.setup(opts, false)
     assert.equals(original, opts.filesystem.components.name)
-    vim.wait(120)
+    deliver()
     assert.equals(0, redraws)
   end)
   local function items()

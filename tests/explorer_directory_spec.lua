@@ -1,3 +1,4 @@
+local drain = dofile("tests/fixtures/drain.lua")
 describe("explorer directory startup", function()
   local root, previous, buf, old_cwd, original_command, original_argv, opened
 
@@ -82,7 +83,7 @@ describe("explorer directory startup", function()
     assert.equals(buf, vim.api.nvim_get_current_buf())
     opened = nil
     vim.api.nvim_exec_autocmds("SessionLoadPost", {})
-    vim.wait(20)
+    drain()
     assert.is_nil(opened)
   end)
 
@@ -104,8 +105,9 @@ describe("explorer directory startup", function()
     view.view = { win = popup }
     startup_hook()
     vim.api.nvim_exec_autocmds("VimEnter", { group = "user_neotree_dir" })
-    vim.wait(20)
+    local ok, err = pcall(drain)
     view.view = previous_view
+    assert.is_true(ok, err)
     vim.api.nvim_win_close(popup, true)
     return directory
   end
@@ -117,7 +119,7 @@ describe("explorer directory startup", function()
     end, 1))
     vim.cmd("tabnew")
     vim.cmd("doautoall SessionLoadPost")
-    vim.wait(20)
+    drain()
     vim.cmd("tabclose!")
     assert.is_nil(opened)
   end)
@@ -142,9 +144,11 @@ describe("explorer directory startup", function()
     end
     startup_hook()
     vim.api.nvim_exec_autocmds("VimEnter", {})
-    vim.wait(20)
+    assert.is_true(vim.wait(500, function()
+      return #vim.api.nvim_get_autocmds({ group = "user_neotree_dir" }) == 0
+    end, 1))
     vim.api.nvim_exec_autocmds("SessionLoadPost", {})
-    vim.wait(20)
+    drain()
     assert.is_nil(opened)
   end)
 
@@ -168,7 +172,7 @@ describe("explorer directory startup", function()
     end
     require("plugins.explorer").init()
     vim.api.nvim_exec_autocmds("BufEnter", { buf = buf })
-    vim.wait(20)
+    drain()
     assert.is_nil(opened)
   end)
 
@@ -178,7 +182,7 @@ describe("explorer directory startup", function()
     vim.api.nvim_exec_autocmds("BufEnter", { buf = buf })
     vim.cmd("tabnew")
     local tab = vim.api.nvim_get_current_tabpage()
-    vim.wait(20)
+    drain()
     local result = opened
     vim.cmd("tabclose!")
     assert.is_false(vim.api.nvim_tabpage_is_valid(tab))
@@ -190,7 +194,7 @@ describe("explorer directory startup", function()
     require("plugins.explorer").init()
     vim.api.nvim_exec_autocmds("BufEnter", { buf = buf })
     vim.api.nvim_set_current_buf(previous)
-    vim.wait(20)
+    drain()
     assert.is_nil(opened)
   end)
 end)

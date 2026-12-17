@@ -26,6 +26,7 @@ describe("pre-init scoped option overrides", function()
         ]],
       })
       :wait(10000)
+    assert.equals(0, result.signal, result.stderr)
     assert.equals(0, result.code, result.stderr)
     assert.matches("Scoped overrides verified", result.stdout)
   end)

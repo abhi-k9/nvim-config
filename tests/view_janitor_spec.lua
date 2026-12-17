@@ -57,6 +57,7 @@ describe("view janitor ownership", function()
 
   local function completed(process)
     local result = process:wait(10000)
+    assert.equals(0, result.signal, result.stderr)
     assert.equals(0, result.code, result.stderr)
   end
 

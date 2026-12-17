@@ -280,6 +280,7 @@ describe("settings inspection commands", function()
       ]],
         })
         :wait(5000)
+      assert.equals(0, result.signal, result.stderr)
       assert.equals(0, result.code, result.stderr)
     end
   )
