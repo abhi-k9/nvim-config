@@ -364,10 +364,19 @@ reports the buffer, the file changes names or the buffer unloads.
 
 Test both `:edit missing.txt` and `:enew` followed by `:file missing.txt`.
 Only the first fires `BufNewFile`. For the second, pair `BufFilePre` with
-`BufFilePost` by buffer because `:saveas` can rename two buffers. Only a
-previously unnamed draft with an `ENOENT` result from `fs_lstat` gets an
-empty comparison here. A dangling link still has a directory entry. Check
+`BufFilePost` by buffer because `:saveas` can rename two buffers. Check
 the rendered `+` after naming an edited draft without moving the cursor.
+Both paths require `ENOENT` from `fs_lstat` for an empty comparison. A
+dangling link still has a directory entry. Repeating a name with `:file %`
+should preserve later hunks. Test a copy write from a clean renamed buffer
+too. Its `modified` flag alone cannot identify the write destination.
+
+For a late UI, run the file commands before `nvim_ui_attach`. The startup
+listener records only the source of the comparison. The UI can snapshot
+an unmodified read or save, or check a new path once. ScrollView sets its
+default limits on a timer. Keep the startup limits in sync with the pinned
+`autoload/scrollview.vim`. Shrinking an oversized startup file should never
+reveal a deletion mark from an out-of-bounds snapshot.
 
 Keep path checks out of redraws and run `vim.text.diff` only after an edit
 settles. Test undo across a write, writing a copy and switching splits with

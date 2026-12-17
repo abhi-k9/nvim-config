@@ -209,15 +209,23 @@ use file lines, so folding and wrapping can make the scale approximate.
   `:enew` and use `:file notes.txt` for a path that does not exist. You can
   type before or after naming it. The first `+` marks the start of the added
   lines, even if the parent directory is missing.
-- **Rename.** Changing an existing buffer name with `:file` drops the old
-  comparison. If you name a draft with an existing path, a dangling symlink,
-  a `file://` URI or a path Neovim cannot check, only the star tracks edits.
-  Read the file or save it successfully to start a new comparison.
+- **Rename.** Changing a named buffer's path with `:file` drops the old
+  comparison. Repeating the same name with `:file %` keeps it. Giving a
+  draft an existing path does not read the file. Read it or save it
+  successfully to start a comparison.
+- **Uncertain path.** A dangling symlink, a literal `file://` name or a path
+  Neovim cannot check gives no empty baseline, even if `:edit` reports a new
+  file. The star still tracks edits. Reading through a working symlink
+  gives the usual comparison.
 - **Save.** A successful `:saveas` starts from the text written to the new
-  name. A failed or cancelled write keeps the comparison if the name stays
-  the same. Hiding the buffer or toggling the bar keeps it too. Unloading
-  the buffer or attaching Gitsigns ends it. After detaching Gitsigns, read
-  or save the file again to start a standalone comparison.
+  name. Writing a copy never starts or resets a comparison. A failed or
+  cancelled write keeps the comparison if the name stays the same.
+- **Startup and visibility.** Hiding the buffer or toggling the bar keeps
+  the comparison. New drafts named before the UI attaches still show
+  additions. If an existing file already has unsaved edits when the UI
+  attaches, its original text is unavailable until a fresh read or save.
+  Unloading the buffer or attaching Gitsigns ends the comparison. After
+  detaching Gitsigns, read or save the file again.
 
 Each row has room for one mark. Errors take priority over warnings, then
 changes, search matches and finally the star. The bar yields to text and

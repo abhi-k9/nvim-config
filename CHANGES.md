@@ -6,6 +6,17 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-17 — Keep standalone scrollbar comparisons tied to the right file
+
+### Fixed
+
+- The [overview scrollbar](docs/configuration/editing-ui-configuration.md#overview-scrollbar)
+  keeps change marks across `:file %` and ignores writes to a copy. Opening
+  a dangling symlink no longer marks the whole buffer as added.
+- Drafts named before the UI attaches follow the same rules as drafts
+  named later. Startup snapshots respect both ScrollView size limits
+  even when the bar starts hidden.
+
 ## 2026-12-17 — Show draft additions as soon as the file has a name
 
 ### Fixed
