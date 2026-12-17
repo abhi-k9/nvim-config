@@ -90,6 +90,45 @@ local function toggle_buffers_view()
   end
 end
 
+-- A saved directory listing can hide files that AutoSession has already
+-- restored. Prefer the window's alternate, then a listed file in this tab.
+-- Do not open another file when the user restored a split layout.
+local function replace_listing(buf, directory)
+  local api = vim.api
+  if
+    api.nvim_get_current_buf() ~= buf
+    or vim.bo[buf].filetype ~= "directory"
+    or vim.bo[buf].modified
+    or not require("config.session").only_sidebar()
+    or vim.fn.fnamemodify(api.nvim_buf_get_name(buf), ":p") ~= directory
+  then
+    return
+  end
+  local alternate = vim.fn.bufnr("#")
+  local file
+  if vim.v.this_session ~= "" then
+    local util = require("config.util")
+    for _, item in ipairs(vim.fn.getbufinfo({ buflisted = 1 })) do
+      if
+        util.is_file_buffer(item.bufnr)
+        and (item.loaded == 1 or vim.fn.filereadable(item.name) == 1)
+      then
+        file = item.bufnr
+        if file == alternate then break end
+      end
+    end
+  end
+  if file then
+    api.nvim_set_current_buf(file)
+  else
+    vim.cmd("keepalt enew")
+  end
+  -- Keep a directory opened separately in another tab intact.
+  if api.nvim_buf_is_valid(buf) and #vim.fn.win_findbuf(buf) == 0 then
+    vim.bo[buf].buflisted = false
+  end
+end
+
 return {
   "nvim-neo-tree/neo-tree.nvim",
   -- The main branch provides quick jump (Ctrl-s), multi-select (Tab)
@@ -114,6 +153,11 @@ return {
   init = function()
     local group = vim.api.nvim_create_augroup("user_neotree_dir", { clear = true })
     if not require("config.settings").get("explorer.auto_open", true) then return end
+    local starting = vim.v.vim_did_enter == 0
+    local args = starting and vim.fn.argv() or {}
+    local directory = #args == 1
+      and vim.fn.isdirectory(args[1]) == 1
+      and vim.fn.fnamemodify(args[1], ":p")
     local function open_directory(ev, f)
       local name = vim.api.nvim_buf_get_name(ev.buf)
       local win, tab = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_tabpage()
@@ -136,6 +180,9 @@ return {
             position = "left",
             dir = f,
           })
+          if directory and vim.api.nvim_get_current_win() == win then
+            replace_listing(ev.buf, directory)
+          end
         end)
         if not ok then
           vim.notify(
@@ -145,12 +192,9 @@ return {
         end
       end)
     end
-    local starting = vim.v.vim_did_enter == 0
     -- A startup session replaces the directory buffer. Honor the explicit
     -- directory launch after restoration without affecting later restores.
-    local args = starting and vim.fn.argv() or {}
-    if #args == 1 and vim.fn.isdirectory(args[1]) == 1 then
-      local directory = vim.fn.fnamemodify(args[1], ":p")
+    if directory then
       local function arm_restore()
         return vim.api.nvim_create_autocmd("SessionLoadPost", {
           group = group,
@@ -303,6 +347,9 @@ return {
       },
     },
     filesystem = {
+      -- Neovim 0.13 owns directory buffers. A delayed Neo-tree takeover
+      -- can replace a file opened from the sidebar or Telescope after it.
+      hijack_netrw_behavior = "disabled",
       -- H toggles all these filters, including names from exclude_dirs.
       -- The picker and explorer can each have their own visibility settings.
       filtered_items = {

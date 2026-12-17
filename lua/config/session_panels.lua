@@ -114,10 +114,40 @@ local function restore_tree(tree, failed)
 end
 
 return function()
+  -- When the last file window closes before the sidebar, closing the
+  -- tree at exit can pick the first listed buffer. Remember the file
+  -- on that sidebar only, without changing the live editor or its jumps.
+  api.nvim_create_autocmd("QuitPre", {
+    group = require("config.util").augroup("session_last_file"),
+    callback = function(ev)
+      if not package.loaded["neo-tree.command"] then return end
+      local other = require("config.session").only_sidebar()
+      if other then
+        vim.w[other].session_last_file = require("config.util").is_file_buffer(ev.buf) and ev.buf
+          or nil
+      end
+    end,
+  })
   local trees
   local function close_explorers()
+    local win = api.nvim_get_current_win()
+    local last = vim.v.exiting ~= vim.NIL
+      and vim.fn.winnr("$") == 1
+      and vim.bo.filetype == "neo-tree"
+      and vim.w[win].session_last_file
     trees = {}
     close_trees(trees)
+    if
+      last
+      and api.nvim_get_current_win() == win
+      and vim.bo.buftype == ""
+      and not vim.bo.modified
+      and api.nvim_buf_is_loaded(last)
+      and vim.bo[last].buflisted
+      and require("config.util").is_file_buffer(last)
+    then
+      api.nvim_win_set_buf(win, last)
+    end
   end
 
   -- Only layouts that a mid-session save actually closed are reopened.

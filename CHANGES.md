@@ -6,6 +6,16 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-17 — Resume editing after a directory launch
+
+### Fixed
+
+- [`nvim .`](docs/workflows/state-files.md#sessions) opens one browser and
+  leaves the restored file in the editing window. A delayed directory
+  takeover no longer replaces files picked from Neo-tree or Telescope.
+- Quitting the editing window before the sidebar remembers the file you
+  left. Older directory-only layouts can recover files still in the tab.
+
 ## 2026-12-17 — Update Diffview+ to b30808e
 
 ### Fixed
