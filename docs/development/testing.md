@@ -257,7 +257,38 @@ configures the external [scoper-lua plugin](https://github.com/abhi-k9/scoper-lu
 For swaps, `lua/config/autocmds/swap.lua` handles collisions at open time.
 `lua/config/swap.lua` reads headers and classifies entries for both cleanup and
 diagnostics. `lua/config/swap_commands.lua` owns explicit confirmation and
-rechecks identity and ownership immediately before deletion.
+rechecks the approved header and owner. The final removal belongs to
+`lua/config/swap_ownership.lua`. Run the process regression on a disposable
+profile from the checkout root.
+
+```sh
+nvim --headless --noplugin -u NONE -i NONE -l tests/fixtures/swap_ownership.lua
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/swap_ownership_spec.lua
+```
+
+The fixture replaces an approved swap with a real writer, checkpoints later
+edits, stops that writer and recovers the new text with `nvim -r`. It runs in
+Linux and Windows CI and the manual Windows and macOS smoke jobs. The Linux
+spec also kills child cleaners after each filesystem transition on both
+the deletion and restoration paths.
+
+A final stat cannot bind a pathname unlink to the approved file. On Linux
+`renameat2(RENAME_EXCHANGE)` and on macOS `renamex_np(RENAME_SWAP)` exchange
+the current entry and an empty directory in one operation. Exclusive
+`mkdir` reserves a private workspace. An open descriptor pins the inode.
+After checking the acquired entry, cleanup either exchanges it back or
+releases the public name with `rmdir` and unlinks only the private file.
+A plain rename would let a third editor claim the name and lose its swap
+when the displaced writer exits. On Windows `CreateFileW` denies concurrent
+write and delete sharing during validation. `SetFileInformationByHandle`
+marks that handle's file for deletion.
+
+This requires LuaJIT FFI, native filesystem support and a trusted swap
+directory. It protects against concurrent editors and cleaners, assumes
+other programs leave the private directory and guard alone, and does
+not ensure power-loss durability or serialize writes through existing
+descriptors. Keep the [interrupted cleanup procedure](../workflows/swap-files.md#if-cleanup-was-interrupted)
+in sync with changes to staging.
 
 ### Integration ownership
 

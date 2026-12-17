@@ -819,7 +819,9 @@
       <td colspan="3">Review swaps in scannable <code>'directory'</code> entries: lists the leftovers it would delete (no running
         local owner and no unsaved changes, or unreadable, zero-byte swaps older than a minute) and the ones it keeps
         (running process, unknown/remote owner, unsaved changes or unreadable data). Per-file <code>.</code> entries cannot be scanned globally.
-        One confirm, default <b>Cancel</b>. Full workflow, shell
+        One confirm, default <b>Cancel</b>. Both cleanup commands keep changed entries.
+        Check any <code>.nvim-swap-…</code> folder for recovery data after an interruption.
+        Full workflow, shell
         commands per OS: <code>docs/workflows/swap-files.md</code>.</td>
     </tr>
   </table>
