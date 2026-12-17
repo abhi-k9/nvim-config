@@ -1023,5 +1023,159 @@ class VenvRelocation(Base):
         self.assertEqual(unrelated.read_bytes(), b"#!/usr/bin/python3\nprint('system script')\n")
 
 
+
+kit_spec = importlib.util.spec_from_file_location("offline_kit", ROOT / "scripts" / "offline-kit.py")
+K = importlib.util.module_from_spec(kit_spec)
+kit_spec.loader.exec_module(K)
+
+
+class KitTests(unittest.TestCase):
+    """Exercise the real transaction with tiny substitute managed files."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name) / "user profile"
+        self.kit = Path(tmp.name) / "transfer"
+        self.kit.mkdir()
+        self.version = b"original"
+        for name, effect in (("deploy", self.deploy), ("verify", None), ("validate", None)):
+            patcher = mock.patch.object(K, name, side_effect=effect)
+            setattr(self, name + "_mock", patcher.start())
+            self.addCleanup(patcher.stop)
+        self.manage("install")
+        self.version = b"updated"
+        self.user = self.root / K.DATA / "session.vim"
+        self.user.write_bytes(b"keep")
+
+    def manage(self, action):
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            K.manage(action, self.root, self.kit)
+
+    def deploy(self, kit, root, archive):
+        for name in ("app/installed.json", "kit.py", K.LAUNCHER, K.PARTS[3],
+                     K.DATA / "mason/tool", K.DATA / "site/lang", K.DATA / "lazy/plugin"):
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(self.version)
+
+    def assert_version(self, expected):
+        self.assertEqual(self.user.read_bytes(), b"keep")
+        for name in ("app/installed.json", "kit.py", K.LAUNCHER, K.PARTS[3],
+                     K.DATA / "mason/tool", K.DATA / "site/lang", K.DATA / "lazy/plugin"):
+            self.assertEqual((self.root / name).read_bytes(), expected)
+
+    def test_update_rollback_and_recoverable_uninstall(self):
+        self.manage("update")
+        self.assert_version(b"updated")
+        self.manage("rollback")
+        self.assert_version(b"original")
+        self.manage("rollback")
+        self.assert_version(b"updated")
+        self.manage("uninstall")
+        self.assertFalse(self.root.exists())
+        saved, = self.root.parent.glob("nvim-offline-removed-*")
+        self.assertEqual((saved / K.DATA / "session.vim").read_bytes(), b"keep")
+
+    def test_validation_and_post_install_failure_restore_old_version(self):
+        self.validate_mock.side_effect = SystemExit("corrupt transfer")
+        with self.assertRaisesRegex(SystemExit, "corrupt transfer"):
+            self.manage("update")
+        self.assertFalse(list(self.root.glob("backup-*")))
+        self.validate_mock.side_effect = None
+        self.verify_mock.side_effect = SystemExit("missing tool")
+        with self.assertRaisesRegex(SystemExit, "missing tool"):
+            self.manage("update")
+        self.assert_version(b"original")
+        self.assertFalse(any(K.installed(p) for p in self.root.glob("backup-*")))
+
+    def test_partial_move_failure_and_failed_rollback(self):
+        rename = Path.rename
+        def fail_at_site(src, dest):
+            if src == self.root / K.DATA / "site":
+                raise PermissionError("busy")
+            return rename(src, dest)
+        with mock.patch.object(Path, "rename", fail_at_site), self.assertRaises(PermissionError):
+            self.manage("update")
+        self.assert_version(b"original")
+        self.manage("update")
+        self.verify_mock.side_effect = RuntimeError("bad backup")
+        with self.assertRaises(RuntimeError):
+            self.manage("rollback")
+        self.assert_version(b"updated")
+        self.verify_mock.side_effect = None
+        self.manage("rollback")
+        self.assert_version(b"original")
+
+    def test_install_is_exclusive_and_retryable(self):
+        with self.assertRaisesRegex(SystemExit, "already exists"):
+            self.manage("install")
+        with K.exclusive(self.root), self.assertRaisesRegex(SystemExit, "operation"):
+            self.manage("uninstall")
+        self.assert_version(b"original")
+        self.manage("uninstall")
+        self.deploy_mock.side_effect = OSError("disk full")
+        with self.assertRaises(OSError):
+            self.manage("install")
+        self.assertFalse(self.root.exists())
+        self.deploy_mock.side_effect = self.deploy
+        self.manage("install")
+        self.assertTrue(K.installed(self.root))
+
+    @unittest.skipIf(WINDOWS, "symlinks require a privilege on Windows")
+    def test_symlinked_data_is_refused(self):
+        data = self.root / "data"
+        data.rename(self.kit / "elsewhere")
+        data.symlink_to(self.kit / "elsewhere", target_is_directory=True)
+        with self.assertRaisesRegex(SystemExit, "linked"):
+            self.manage("update")
+        self.assert_version(b"original")
+
+
+class KitPreflightTests(unittest.TestCase):
+    def test_reusable_folder_corruption_and_extra_files(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(K, "editor") as editor:
+            kit = Path(tmp)
+            (kit / "dependencies").mkdir()
+            archive = kit / "dependencies/test.zip"
+            archive.write_bytes(b"data")
+            K.write_json(kit / "manifest.json", dict(format=1, platform=K.platform_id(),
+                                                     profile="core", runtime=False, python=None))
+            checks = "".join(f"{sha}  {name}\n" for name, sha in sorted(K.inventory(kit).items()))
+            (kit / "SHA256SUMS").write_text(checks, encoding="utf-8")
+            self.assertEqual(K.validate(kit), archive)
+            (kit / ".DS_Store").touch()
+            self.assertEqual(K.validate(kit), archive)
+            extra = kit / "extra.lua"
+            extra.touch()
+            with self.assertRaisesRegex(SystemExit, "changed"):
+                K.validate(kit)
+            extra.unlink()
+            archive.write_bytes(b"oops")
+            with self.assertRaisesRegex(SystemExit, "changed"):
+                K.validate(kit)
+            self.assertEqual(editor.call_count, 2)
+
+    def test_platform_and_python_mismatch_stop_before_running_code(self):
+        with mock.patch.object(K, "editor") as editor:
+            with self.assertRaisesRegex(SystemExit, "Build one for"):
+                K.compatible(ROOT, dict(format=1, platform="wrong"))
+            with self.assertRaisesRegex(SystemExit, "Python"):
+                K.compatible(ROOT, dict(format=1, platform=K.platform_id(), python=[1, 0]))
+            editor.assert_not_called()
+
+    def test_environment_is_process_local(self):
+        with mock.patch.dict(os.environ, dict(VIMINIT="unsafe", NVIM="parent", NVIM_APPNAME="custom",
+                                              XDG_CONFIG_HOME="regular", NVIM_OFFLINE="1")):
+            env = K.environment(ROOT)
+            self.assertEqual(env["NVIM_APPNAME"], "nvim")
+            self.assertEqual(env["XDG_CONFIG_HOME"], str(ROOT / "app/config"))
+            self.assertNotIn("VIMINIT", env)
+            self.assertNotIn("NVIM", env)
+            self.assertEqual(env["NVIM_OFFLINE"], "1")
+            self.assertNotIn("NVIM_OFFLINE", K.environment(ROOT, offline=False))
+            self.assertEqual(os.environ["XDG_CONFIG_HOME"], "regular")
+
+
 if __name__ == "__main__":
     unittest.main()

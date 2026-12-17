@@ -135,6 +135,15 @@ def main():
         seed = [sys.executable, "scripts/offline-seed.py"]
         run(*seed, "build", "--out-dir", str(root / "transfer"))
         archive, = [p for p in (root / "transfer").iterdir() if p.suffix != ".sha256"]
+        # Exercise the public kit entry points too. Build while online, then
+        # use a separate home under the same network restrictions as the seed.
+        kits = root / "kits"
+        subprocess.run([sys.executable, "scripts/offline-kit.py", "build",
+                        "--profile", "core", "--lua", "--out-dir", str(kits)],
+                       cwd=REPO, check=True, timeout=150)
+        kit, = kits.glob("nvim-core-*")
+        home = root / "kit user"
+        home.mkdir()
         env["XDG_DATA_HOME"] = str(root / "destination")
         # The destination must start using only the transferred data and a fresh cache.
         env["XDG_CACHE_HOME"] = str(root / "destination-cache")
@@ -151,11 +160,29 @@ def main():
             run(*seed, "install", str(archive), "--force", prefix=prefix)
             run(*seed, "check", prefix=prefix)
             editor("offline", prefix)
+            # Path.home() uses USERPROFILE on Windows and HOME on POSIX.
+            # The native wrappers must also cope with a home containing spaces.
+            def portable(*command):
+                subprocess.run([*prefix, *command], cwd=kit, check=True, timeout=90,
+                               env=dict(env, USERPROFILE=str(home), HOME=str(home)))
+            if WINDOWS:
+                portable("pwsh", "-NoProfile", "-File", "./Install.ps1")
+                portable("cmd.exe", "/d", "/c", "python kit.py verify")
+            else:
+                portable("zsh", "-fc", "python3 kit.py install")
+                portable("bash", "-c", "python3 kit.py verify")
+            # Reusing the media must not fail because a previous preflight
+            # created a stray Neovim log inside the transfer folder.
+            portable(sys.executable, "kit.py", "update")
+            portable(sys.executable, "kit.py", "run", "--headless", "-i", "NONE",
+                     "+lua if not vim.g.nvim_offline or not package.loaded.lazy then vim.cmd('cquit 1') end",
+                     "+qa!")
+            assert (home / "nvim-offline/app/installed.json").is_file()
         previous, = dest.glob("offline-seed-backup-*/lazy/previous")
         assert previous.read_bytes() == marker and (dest / "unrelated").read_bytes() == marker[::-1]
         if WINDOWS:
             editor("reinstall")
-        print("Verified native seed, Lua/JavaScript parsing and highlighting, StyLua, and prior destination bytes.")
+        print("Verified native seed, Core kit install and update, Lua/JavaScript highlighting, StyLua and prior bytes.")
 
 
 if __name__ == "__main__":
