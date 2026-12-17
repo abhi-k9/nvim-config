@@ -276,6 +276,10 @@ machine and pass it with `--sha256` on the offline one.
       Keep the build source idle and choose an output folder outside the trees
       being packed. If a process was killed, confirm it has exited and inspect
       staging and backups before removing the empty lock directory and retrying.
+      In staging the installer redirects Mason's standard Bash and Windows
+      command wrappers to the installed package. This lets CodeLLDB, debugpy,
+      LuaLS and the Bash adapter start after the builder is gone. Check custom
+      wrappers separately for references to the old directory.
    5. Moves the manifest and each included data folder from staging into place. With
       `--force`, their previous contents are first moved to
       `offline-seed-backup-<date>-*/` in the data folder. This includes a

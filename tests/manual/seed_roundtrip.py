@@ -135,6 +135,11 @@ def main():
         seed = [sys.executable, "scripts/offline-seed.py"]
         run(*seed, "build", "--out-dir", str(root / "transfer"))
         archive, = [p for p in (root / "transfer").iterdir() if p.suffix != ".sha256"]
+        # A launcher that still points to the source would otherwise pass
+        # on the builder. Hide that disposable copy before testing relocation.
+        data_name = "nvim-data" if WINDOWS else "nvim"
+        server = Path(env["XDG_DATA_HOME"]) / data_name / "mason/packages/lua-language-server"
+        server.rename(server.with_name("builder-lua-language-server"))
         # Exercise the public kit entry points too. Build while online, then
         # use a separate home under the same network restrictions as the seed.
         kits = root / "kits"
@@ -148,7 +153,7 @@ def main():
         # The destination must start using only the transferred data and a fresh cache.
         env["XDG_CACHE_HOME"] = str(root / "destination-cache")
         env["XDG_STATE_HOME"] = str(root / "destination-state")
-        dest = Path(env["XDG_DATA_HOME"]) / ("nvim-data" if WINDOWS else "nvim")
+        dest = Path(env["XDG_DATA_HOME"]) / data_name
         (dest / "lazy").mkdir(parents=True)
         marker = bytes(range(256))
         (dest / "lazy/previous").write_bytes(marker)
@@ -160,6 +165,8 @@ def main():
             run(*seed, "install", str(archive), "--force", prefix=prefix)
             run(*seed, "check", prefix=prefix)
             editor("offline", prefix)
+            launcher = dest / "mason/bin" / ("lua-language-server.cmd" if WINDOWS else "lua-language-server")
+            run(str(launcher), "--version", prefix=prefix)
             # Path.home() uses USERPROFILE on Windows and HOME on POSIX.
             # The native wrappers must also cope with a home containing spaces.
             def portable(*command):

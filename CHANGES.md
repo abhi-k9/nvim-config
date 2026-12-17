@@ -17,6 +17,11 @@ that a later change undid is marked *(Reverted in …)* where it appears.
 - Offline mode suppresses automatic downloads while keeping installed tools
   active and missing dependencies visible. Existing manual seeds still work.
 
+### Fixed
+
+- Offline installs redirect standard Mason launchers for CodeLLDB, debugpy,
+  LuaLS and the Bash debugger to the destination computer.
+
 ## 2026-12-17 — Apply the recent plugin fixes together
 
 ### Fixed

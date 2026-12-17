@@ -151,6 +151,41 @@ class Base(unittest.TestCase):
 
 
 class RoundTrip(Base):
+    def test_mason_exec_wrappers_move_to_the_destination(self):
+        # Include live shell expansion characters and run the actual launcher.
+        dest = self.tmp / "new $USER %name% dir"
+        package = "mason/packages/example/"
+        if WINDOWS:
+            name = "example.cmd"
+            wrapper = b'@ECHO off\r\n\r\n"C:\\\\old\\\\mason\\\\packages\\\\example\\\\bin\\\\target.cmd" %*'
+            target = "bin/target.cmd"
+            script = b'@echo off\r\necho %~1\r\n'
+        else:
+            name = "example"
+            wrapper = b'#!/usr/bin/env bash\n\nexec "/old/mason/packages/example/bin/target" "$@"'
+            target = "bin/target"
+            script = b'#!/bin/sh\necho "$1"\n'
+        seed = make_zip(self.tmp / "seed.zip", {package + name: wrapper, package + target: script})
+        self.assertEqual(self.install(seed, data_dir=str(dest)), 0)
+        executable = dest / package / name
+        if not WINDOWS:
+            executable.chmod(0o755)
+            (dest / package / target).chmod(0o755)
+        result = subprocess.check_output([str(executable), "with space"], text=True)
+        self.assertEqual(result.strip(), "with space")
+
+    def test_wrapper_repairs_are_narrow(self):
+        wrapper = b'#!/usr/bin/env bash\n\nexec "/old/mason/packages/debugpy/venv/bin/python" -m debugpy.adapter "$@"'
+        repaired = S.relocated_wrapper(wrapper, "debugpy", self.data)
+        self.assertNotIn(b"/old/", repaired)
+        self.assertTrue(repaired.endswith(b'/venv/bin/python" -m debugpy.adapter "$@"'))
+        node = b'@ECHO off\n\nnode "D:/old/mason/packages/js/extension/script.js" %*'
+        self.assertEqual(S.relocated_wrapper(node, "js", self.data),
+                         b'@ECHO off\n\nnode "%~dp0extension\\script.js" %*')
+        for raw in (wrapper + b"\necho extra", wrapper.replace(b"venv/", b"../"),
+                    wrapper.replace(b"/debugpy/", b"/other/"), b"\x00" + wrapper):
+            self.assertEqual(S.relocated_wrapper(raw, "debugpy", self.data), raw)
+
     def test_bundled_parser_queries_relocate_with_the_plugin(self):
         source = self.tmp / "builder"
         plugin_query = Path("lazy/nvim-treesitter/runtime/queries/lua")
