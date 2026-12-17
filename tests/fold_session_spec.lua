@@ -19,6 +19,7 @@ describe("fold views in restored sessions", function()
             phase,
           }, { text = true })
           :wait(15000)
+        assert.equals(0, result.signal, phase .. " " .. result.stderr)
         assert.equals(0, result.code, phase .. " " .. result.stderr)
       end
     end)

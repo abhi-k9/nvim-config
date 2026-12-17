@@ -98,7 +98,9 @@ describe("headless test runner failures", function()
     vim.fn.writefile(init, dir .. "/tests/minimal_init.lua")
     local command = { vim.v.progpath, "--headless", "--noplugin", "-u", "NONE", "-l", runner }
     if target then command[#command + 1] = target end
-    return vim.system(command, { cwd = dir, text = true }):wait(15000)
+    local result = vim.system(command, { cwd = dir, text = true }):wait(15000)
+    assert.equals(0, result.signal, result.stderr)
+    return result
   end
 
   it("exits promptly when the test initialization fails", function()

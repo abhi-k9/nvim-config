@@ -45,6 +45,7 @@ describe("native selection", function()
         "qa!",
       }, { text = true })
       :wait(10000)
+    assert.equals(0, result.signal, result.stderr)
     assert.equals(0, result.code, result.stderr)
     assert.is_truthy(result.stdout:find("provider retained", 1, true), result.stderr)
   end)

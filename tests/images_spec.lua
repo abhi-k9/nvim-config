@@ -487,6 +487,7 @@ describe("optional local-image previews", function()
         "tests/fixtures/image_open.lua",
       }, { text = true })
       :wait(5000)
+    assert.equals(0, result.signal, result.stderr)
     assert.equals(0, result.code, result.stderr)
     assert.is_truthy(
       (result.stdout .. result.stderr):find("Portable image command fixture passed", 1, true)
@@ -545,6 +546,7 @@ io.stdout:write('Native image decoder and protocol fixture passed\n')
           { text = true }
         )
         :wait(25000)
+      assert.equals(0, result.signal, result.stderr)
       assert.equals(0, result.code, result.stderr)
       assert.is_truthy(
         result.stdout:find("Native image decoder and protocol fixture passed", 1, true)

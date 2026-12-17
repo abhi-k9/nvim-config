@@ -15,6 +15,7 @@ describe("restoring a pulled lockfile", function()
         "tests/fixtures/lock_upgrade.lua",
       }, { text = true })
       :wait(30000)
+    assert.equals(0, result.signal, result.stderr .. result.stdout)
     assert.equals(0, result.code, result.stderr .. result.stdout)
   end)
 end)

@@ -185,6 +185,7 @@ describe("declared tool intent", function()
           { text = true }
         )
         :wait(10000)
+      assert.equals(0, result.signal, result.stderr)
       assert.equals(0, result.code, result.stderr)
       return vim.json.decode(table.concat(vim.fn.readfile(output), "\n"))
     end

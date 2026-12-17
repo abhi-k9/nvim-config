@@ -167,6 +167,7 @@ describe("in-editor workflow references", function()
       .system({ vim.v.progpath, "--headless", "--noplugin", "-u", "NONE", "-l", path }, { text = true })
       :wait(5000)
     vim.fn.delete(path)
+    assert.equals(0, result.signal, result.stderr)
     assert.equals(0, result.code, result.stderr)
     assert.is_truthy((result.stdout .. result.stderr):find("bare references passed", 1, true))
   end)
@@ -182,6 +183,7 @@ describe("in-editor workflow references", function()
         "tests/fixtures/window_context.lua",
       }, { text = true })
       :wait(5000)
+    assert.equals(0, result.signal, result.stderr)
     assert.equals(0, result.code, result.stderr)
     assert.is_truthy(
       (result.stdout .. result.stderr):find(

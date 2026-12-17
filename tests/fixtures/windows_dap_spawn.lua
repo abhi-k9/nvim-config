@@ -89,7 +89,10 @@ local ok, err = xpcall(function()
   local result = vim
     .system({ python, "-m", "venv", "--without-pip", venv }, { text = true })
     :wait(30000)
-  assert(result.code == 0, "Cannot prepare Python venv: " .. (result.stderr or ""))
+  assert(
+    result.signal == 0 and result.code == 0,
+    "Cannot prepare Python venv: " .. (result.stderr or "")
+  )
   local module = vim.fs.joinpath(venv, "Lib", "site-packages", "debugpy")
   write(vim.fs.joinpath(module, "__init__.py"), {})
   write(vim.fs.joinpath(module, "adapter", "__main__.py"), {

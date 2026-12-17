@@ -79,7 +79,7 @@ local function compare()
             input,
           })
           :wait(60000)
-        assert(result.code == 0, result.stderr)
+        assert(result.signal == 0 and result.code == 0, result.stderr)
         if round > 0 then
           io.stdout:write(("%d,%d,%s,%s\n"):format(size, round, policy, result.stdout))
         end

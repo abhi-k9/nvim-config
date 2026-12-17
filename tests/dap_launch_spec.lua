@@ -506,6 +506,7 @@ describe("debug launch discovery", function()
       .system({ vim.v.progpath, "--headless", "--noplugin", "-u", "NONE", "-l", path }, { text = true })
       :wait(5000)
     vim.fn.delete(path)
+    assert.equals(0, result.signal, result.stderr)
     assert.equals(0, result.code, result.stderr)
   end)
 

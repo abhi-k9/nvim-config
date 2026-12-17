@@ -23,6 +23,7 @@ describe("offline startup", function()
       })
       :wait(15000)
     vim.fn.delete(path, "rf")
+    assert.equals(0, result.signal, (result.stderr or "") .. (result.stdout or ""))
     assert.equals(0, result.code, (result.stderr or "") .. (result.stdout or ""))
   end
 
