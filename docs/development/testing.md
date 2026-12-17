@@ -907,8 +907,13 @@ The last JSON line gives setup, first startup-policy check and explicit update
 in milliseconds plus Python launches. Receipt creation precedes timing. The
 check models the work deferred from VimEnter. It excludes the UI and network.
 Never run an
-uninstall test against a personal Mason directory. `tests/neogen_spec.lua`
-exercises the actual `<leader>cd` mapping with Neovim's bundled Lua parser.
+uninstall test against a personal Mason directory.
+
+For a Neogen update, run `tests/neogen_spec.lua` for snippet previews and
+the real `<leader>cd` mapping with Neovim's bundled Lua parser. Run
+`tests/native_snippets_spec.lua` for placeholder order, Tab and Shift-Tab,
+indentation and undo in an embedded editor. Run `tests/completion_spec.lua`
+to check the shared completion configuration.
 
 ### Native feature comparisons
 
