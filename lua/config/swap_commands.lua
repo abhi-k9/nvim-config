@@ -75,7 +75,7 @@ return function()
       if refuse then
         vim.notify(("SwapDelete: refusing\n  %s\n%s"):format(swap, refuse), vim.log.levels.WARN)
       elseif st then
-        stats[swap] = st
+        stats[swap] = { stat = st, header = info }
         local pid = (type(info.pid) == "number") and info.pid or 0
         local local_host = Swap.local_swap_host(info)
         local own = local_host and pid > 0 and pid == mypid
@@ -138,12 +138,14 @@ return function()
       -- Another editor may have changed this file during confirmation.
       local st, before = vim.uv.fs_lstat(swap), stats[swap]
       local ok, err = false, "changed since it was checked; not deleted"
-      if Swap.same_swap_file(before, st) then
+      if Swap.same_swap_file(before.stat, st) then
         local info = vim.fn.swapinfo(swap)
         local owner = Swap.live_owner(info)
         -- Reject changes during the probe before acquiring the entry.
         if not Swap.same_swap_file(st, vim.uv.fs_lstat(swap)) then
           err = "changed while its header was checked; not deleted"
+        elseif not vim.deep_equal(before.header, info) then
+          err = "header changed after confirmation; not deleted"
         elseif
           not info.error
           and not Swap.local_swap_host(info)
@@ -186,9 +188,12 @@ return function()
   -- there is no single source file for this scan.
   -- -------------------------------------------------------------------------
   vim.api.nvim_create_user_command("SwapClean", function()
-    local list, dirs = Swap.inventory()
+    local list, dirs, interrupted = Swap.inventory()
     local delete, keep = {}, {}
     local stats = {}
+    for _, dir in ipairs(interrupted) do
+      keep[#keep + 1] = "  Active or interrupted cleanup. Check for recovery data in " .. dir
+    end
     for _, s in ipairs(list) do
       if s.kind == "remote" then
         keep[#keep + 1] = ("  %s\n    owner on %s; liveness unknown here"):format(

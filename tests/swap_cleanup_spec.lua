@@ -189,6 +189,16 @@ describe("swap cleanup revalidates confirmed targets", function()
     end)
   end
 
+  it("does not apply an explicit bang to a new dirty header after approval", function()
+    vim.fn.confirm = function()
+      info.dirty = 1
+      return 1
+    end
+    vim.cmd("SwapDelete! " .. path)
+    assert.matches("header changed", notes[#notes])
+    assert.same({ "clean" }, vim.fn.readfile(path))
+  end)
+
   it("still allows explicit confirmed deletion of an unchanged dirty swap", function()
     info.dirty = 1
     vim.cmd("SwapDelete " .. path)

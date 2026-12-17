@@ -91,7 +91,7 @@ end
 
 -- Both recovery lookup and inventory must recognize the same filenames.
 -- The caller decides how to handle unreadable headers and relative dirs.
-local function each_swap(dirs, visit)
+local function each_swap(dirs, visit, interrupted)
   -- A missing or unreadable directory must not stop the rest of the scan.
   for _, dir in ipairs(dirs) do
     local prefix = dir:gsub("/$", "") .. "/"
@@ -99,7 +99,11 @@ local function each_swap(dirs, visit)
     while handle do
       local name, t = vim.uv.fs_scandir_next(handle)
       if not name then break end
-      if t == "file" and name:match("%.sw[a-z]$") then
+      -- A cleaner may still be running. Never descend into its workspace
+      -- or decide that an old one is safe to remove based on its age.
+      if interrupted and t == "directory" and name:match("^%.nvim%-swap%-%x+$") then
+        interrupted[#interrupted + 1] = prefix .. name
+      elseif t == "file" and name:match("%.sw[a-z]$") then
         local swap = prefix .. name
         local ok, info = pcall(vim.fn.swapinfo, swap)
         info = ok and type(info) == "table" and info or { error = "unreadable" }
@@ -119,12 +123,13 @@ function M.swaps_for(path)
   return found
 end
 
--- Return the swap records and the directories searched. Check ownership
--- before treating a file as clean or dirty. A remote or unknown host means
+-- Return swap records, directories searched and active or interrupted
+-- cleanup directories. Check ownership before treating a file as clean
+-- or dirty. A remote or unknown host means
 -- we cannot establish whether its editor is still running. For unreadable
 -- headers, only a zero-byte file over a minute old qualifies as empty.
 function M.inventory()
-  local dirs = swap_dirs()
+  local dirs, interrupted = swap_dirs(), {}
   local mypid, now, list = vim.fn.getpid(), os.time(), {}
   each_swap(dirs, function(swap, info)
     local pid = type(info.pid) == "number" and info.pid or 0
@@ -149,8 +154,8 @@ function M.inventory()
       kind = kind,
       error = info.error,
     }
-  end)
-  return list, dirs
+  end, interrupted)
+  return list, dirs, interrupted
 end
 
 return M

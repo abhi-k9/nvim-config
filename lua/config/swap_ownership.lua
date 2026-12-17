@@ -95,16 +95,14 @@ local function acquire(path, held, before, header)
     return nil, err or "cannot inspect swap guard"
   end
 
-  local public = uv.fs_lstat(path)
-  if
-    not public
-    or public.type ~= "directory"
-    or public.dev ~= gate.dev
-    or public.ino ~= gate.ino
-  then
-    return nil, "swap guard changed"
+  local function guarded()
+    local public = uv.fs_lstat(path)
+    return public
+      and public.type == "directory"
+      and public.dev == gate.dev
+      and public.ino == gate.ino
   end
-  if matches(held, before, header) then
+  if matches(held, before, header) and guarded() then
     -- rmdir cannot remove a regular swap. Once the guard is gone, only
     -- the exclusively held entry is ever unlinked, even on failure.
     ok, err = uv.fs_rmdir(path)
@@ -112,6 +110,7 @@ local function acquire(path, held, before, header)
   else
     err = "changed during cleanup; not deleted"
   end
+  if not guarded() then return nil, "swap guard changed" end
   local restored, reason = M.exchange(path, held)
   if not restored then return nil, err .. "; restore failed: " .. reason end
   uv.fs_rmdir(held)
@@ -132,7 +131,10 @@ function M.remove(path, before, header)
     return nil, "changed since confirmation; not deleted"
   end
   local name = vim.fs.basename(path)
-  local dir = vim.fs.dirname(path) .. "/.nvim-swap-" .. vim.fn.sha256(name):sub(1, 16)
+  local dir = require("config.util").join_relative(
+    vim.fs.dirname(path),
+    ".nvim-swap-" .. vim.fn.sha256(name):sub(1, 16)
+  )
   -- One cleaner per name. Never adopt another process's directory, even
   -- if it looks abandoned. Keep the suffix so nvim -r can read it directly.
   local ok
