@@ -165,7 +165,7 @@ dedicated cache and verifies the result against the same source lock.
   For language tools, repeat the [kit guide](../workflows/offline-install.md)
   with a disposable user account and open a C++ file offline. Check clangd
   hover, formatting and parser highlighting before exercising rollback.
-- [Scoper](https://github.com/abhi-k9/scoper-lua/blob/692d24e6bfc03ec92cab57ca43df8bd18e4361b5/docs/neovim.md#testing)
+- [Scoper](https://github.com/abhi-k9/scoper-lua/blob/12cdf5795b03b2690c00e326d45574335ce9c3c2/docs/neovim.md#testing)
   tests state, paths, picker backends, per-project clangd restarts,
   `:Scoper*` commands and directory changes. Windows case-insensitivity
   tests run on every OS. The launcher uses a detached checkout under
@@ -683,11 +683,19 @@ covers both panels. List setters bypass `QuickFixCmdPost`, so keep the
 ### Check Scoper with a live clangd
 
 The Windows Scoper job runs `tests/fixtures/mason_clangd.lua` with the
-locked Mason checkout. It uses a local registry and synthetic install receipts
-and captures the command immediately before spawn. The fixture checks the
-workspace decoy, default and custom argv, PATH reordering, an upgrade
-from another editor, an escaping target, removal and an explicit server PATH. The live-server test below checks the LSP
-lifecycle separately.
+locked Mason and Scoper checkouts. To reproduce on Windows, pass the path to
+the locked mason.nvim checkout as the final argument.
+
+```powershell
+nvim --headless --noplugin -u NONE -i NONE -l tests/fixtures/mason_clangd.lua C:/test/mason.nvim
+```
+
+The fixture loads the host's Scoper options, uses a local registry and
+captures argv and the server environment at the RPC launch boundary. It
+checks PATH order, workspace decoys, custom flags and overrides, receipt
+schemas 1.0, 1.1 and 2.0, missing and malformed receipts, a second editor's
+upgrade, removal and reinstallation. The live-server test below checks two
+manual reloads, filtered rows and cache reuse.
 
 `tests/scoper_checkout.lua` compares the explicit plugin spec with the
 lock before using its private detached checkout. The Windows debug job
