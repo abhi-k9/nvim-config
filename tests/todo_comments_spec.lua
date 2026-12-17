@@ -29,9 +29,11 @@ describe("TODO search and navigation", function()
 
   after_each(function()
     vim.cmd("silent! cclose")
+    vim.fn.setqflist({}, "f")
     if api.nvim_win_is_valid(win) then
       api.nvim_set_current_win(win)
       vim.cmd("silent! lclose")
+      vim.fn.setloclist(win, {}, "f")
       vim.cmd("silent! only!")
       vim.cmd.lcd({ args = { vim.fn.getcwd(-1, -1) } })
       api.nvim_set_current_buf(original)
@@ -53,6 +55,61 @@ describe("TODO search and navigation", function()
     assert.matches("10:20:30: UTC", items[1].text)
   end)
 
+  it("keeps quickfix results without opening a split in a new tab", function()
+    vim.cmd("TodoQuickFix keywords=FIXME")
+    vim.cmd.tabnew()
+    local other, layout = api.nvim_get_current_win(), api.nvim_list_wins()
+    wait_for(function()
+      return #vim.fn.getqflist() == 1
+    end)
+    local focus, windows = api.nvim_get_current_win(), api.nvim_list_wins()
+    vim.cmd("tabclose!")
+    assert.equals(other, focus)
+    assert.same(layout, windows)
+    local item = vim.fn.getqflist()[1]
+    assert.same({ buf, 2, 4, "FIXME: second" }, { item.bufnr, item.lnum, item.col, item.text })
+  end)
+
+  it("leaves newer compiler lists and their history intact", function()
+    -- Hold real matches until both competing writes are visible. Waiting
+    -- only for a Compiler title could pass before either callback ran.
+    local search = require("todo-comments.search")
+    local run, pending = search.search, {}
+    search.search = function(callback, opts)
+      return run(function(items)
+        pending[#pending + 1] = function()
+          assert.equals(2, #items)
+          callback(items)
+        end
+      end, opts)
+    end
+    local ok, err = pcall(vim.cmd, "TodoQuickFix\nTodoLocList open=false")
+    search.search = run
+    assert.is_true(ok, tostring(err))
+    wait_for(function()
+      return #pending == 2
+    end)
+    local compiler = { title = "Compiler", items = { { bufnr = buf, lnum = 1, text = "error" } } }
+    vim.fn.setqflist({}, " ", compiler)
+    vim.fn.setloclist(win, {}, " ", compiler)
+    local function state()
+      local fields = { id = 0, title = 0, items = 0, changedtick = 0 }
+      return {
+        vim.fn.getqflist(fields),
+        vim.fn.getloclist(win, fields),
+        vim.fn.getqflist({ nr = "$" }).nr,
+        vim.fn.getloclist(win, { nr = "$" }).nr,
+        api.nvim_list_wins(),
+      }
+    end
+    local before = state()
+    for _, finish in ipairs(pending) do
+      finish()
+    end
+    assert.same(before, state())
+    assert.equals(win, api.nvim_get_current_win())
+  end)
+
   it("uses the invoking window and latest unnamed buffer snapshot for a location list", function()
     vim.cmd.enew()
     local scratch = api.nvim_get_current_buf()
@@ -64,6 +121,7 @@ describe("TODO search and navigation", function()
     vim.cmd("TodoLocList current_buffer_only=true keywords=TODO")
     vim.cmd("TodoLocList current_buffer_only=true keywords=FIXME")
     api.nvim_set_current_win(other)
+    local layout = api.nvim_list_wins()
     wait_for(function()
       return #vim.fn.getloclist(win) == 1
     end)
@@ -71,6 +129,7 @@ describe("TODO search and navigation", function()
     local col = line:find("FIXME", 1, true)
     assert.same({ scratch, 1, col }, { item.bufnr, item.lnum, item.col })
     assert.equals(other, api.nvim_get_current_win())
+    assert.same(layout, api.nvim_list_wins())
     assert.equals(0, #vim.fn.getloclist(other))
     assert.is_true(vim.bo[scratch].modified)
     assert.equals(line, api.nvim_buf_get_lines(scratch, 0, 1, false)[1])
