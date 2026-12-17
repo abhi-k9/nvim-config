@@ -152,10 +152,16 @@ dedicated cache and verifies the result against the same source lock.
   files, a failed swap rolls back, and a crash, timeout or missing report
   fails the completeness check. Kit tests inject corrupt transfers, failed
   moves and failed verification, then check the original bytes and user data.
+  Separate Python processes exit mid-rename during backup, deployment,
+  rollback and recovery. Tests also cover a second installer competing for
+  the lock and two editors holding the same profile open across launch.
   [Offline startup](../../tests/offline_mode_spec.lua) checks the real plugin
   options and recovery without Lazy. The [native smoke fixture](../../tests/manual/seed_roundtrip.py)
   builds a Core kit from a clean checkout and installs it under network
   restrictions with PowerShell and cmd on Windows or zsh and Bash on macOS.
+  It interrupts a real update after moving the config, recovers from the
+  transfer folder, corrupts a plugin and checks that update repairs the
+  original bytes without changing a saved session.
   For language tools, repeat the [kit guide](../workflows/offline-install.md)
   with a disposable user account and open a C++ file offline. Check clangd
   hover, formatting and parser highlighting before exercising rollback.

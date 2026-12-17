@@ -246,6 +246,7 @@ def program_files(root):
 
 def check_programs(root, meta):
     launcher = root / LAUNCHER
+    require((root / "kit.py").is_file(), "Missing kit.py. Run update from a trusted kit.")
     require(launcher.is_file() and os.access(launcher, os.X_OK), f"Missing or unusable launcher: {launcher}")
     index = root / "app/program-files.json"
     if "program_files_sha256" not in meta:
@@ -351,6 +352,8 @@ def build(args):
             + f"Open a terminal in this folder and run {py} kit.py install\n"
             f"Check with {py} kit.py verify and start with {py} kit.py run\n"
             "Close the editor before update, rollback or uninstall.\n"
+            f"If interrupted, run {py} kit.py recover here and follow the instructions.\n"
+            "For a custom location, repeat --parent with the same folder on every operation.\n"
             "See app/config/nvim/docs/workflows/offline-install.md for details.\n", encoding="utf-8")
         write_json(kit / "manifest.json", {
             "format": 1, "platform": platform_id(), "profile": args.profile,
@@ -572,6 +575,8 @@ def recover(root):
     move_parts(backup, root)
     journal.unlink()
     print(f"Restored the previous installation in {root}. Run kit.py verify.")
+    if not previous and holding.exists():
+        print(f"Files from the failed update are in {holding}.")
 
 
 def transaction(root, action, kit, archive):
@@ -705,7 +710,8 @@ def main():
         # A command run from the transfer folder targets the default profile.
         # A damaged custom installation must never fall back to the
         # user's default profile while it is being repaired.
-        root = HERE if HERE.name == ROOT.name or installed(HERE) else ROOT
+        transfer = (HERE / "manifest.json").is_file() and (HERE / "SHA256SUMS").is_file()
+        root = HERE if not transfer and (HERE.name == ROOT.name or installed(HERE)) else ROOT
         return launch(root, sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)

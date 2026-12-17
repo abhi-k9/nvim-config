@@ -6,6 +6,17 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-17 — Recover interrupted offline kit operations
+
+### Fixed
+
+- [Recover an interrupted install, update or rollback](docs/workflows/offline-install.md#recover-after-an-interruption)
+  from the transfer folder with `kit.py recover`. The installer records
+  each phase and refuses to overwrite conflicting originals.
+- The launcher protects open editors against replacement. Verification
+  detects damaged program files even when plugin directories still exist.
+  Current kits can update and roll back to first-release installations.
+
 ## 2026-12-17 — Install a separate Neovim profile offline
 
 ### Changed

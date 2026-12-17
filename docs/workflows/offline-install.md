@@ -108,6 +108,7 @@ the same thing.
 | Check installed dependencies | `python3 kit.py verify` | `./Verify.ps1` |
 | Install a newer kit or switch profiles | `python3 kit.py update` from the **new** folder | `./Update.ps1` |
 | Restore the previous installation | `python3 kit.py rollback` | `./Rollback.ps1` |
+| Finish recovery after an interruption | `python3 kit.py recover` | `./Recover.ps1` |
 | Move the installation aside | `python3 kit.py uninstall` | `./Uninstall.ps1` |
 
 For an update, pull the new config on the connected computer, repeat step 1
@@ -118,6 +119,36 @@ files in place. Keep personal config edits separately and reapply them as
 needed. Each update saves the previous version in `backup-*`. A second
 rollback reverses the first. Uninstall renames the entire folder to
 `nvim-offline-removed-*`. Check it for personal files before deleting it.
+
+**What does verify check?** New kits record checksums for shipped plugin
+code, configuration scripts, parsers, the launcher and the bundled runtime.
+Verification checks those files before starting Neovim. It also checks the
+lockfile, native completion and sorting libraries, and Mason receipts. It
+doesn't run every tool, check your personal settings or authenticate the
+kit. Older profiles keep their original dependency checks until you update
+from a new kit.
+
+### Recover after an interruption
+
+1. Close all offline editors. The new launcher blocks replacement while
+   an editor is open. Older launchers and manually started editors lack this
+   protection. Let any installer that is still running finish.
+2. If the installer says **Interrupted operation** or **Rollback incomplete**,
+   fix any disk space or permission problems. Open the **transfer folder**
+   and run `python3 kit.py recover` or `py -3 kit.py recover` on Windows.
+   Include the original `--parent` if you used one. A second interruption
+   during recovery is safe to retry.
+3. For an interrupted first install, recovery sets the incomplete folder
+   aside. Run `install` again. For an interrupted update or rollback, recovery
+   restores the previous files. Run `verify` before trying again. If it
+   reports a damaged program file, run `update` from a trusted, intact kit.
+
+Keep the backup, any `failed-*` folder and the recovery record until your
+files are safe. If an original is missing or conflicts with another file,
+recovery stops and tells you which paths to inspect. It cannot recreate
+lost files or repair filesystem damage. The first release had no recovery
+record. For an interrupted operation from that release, preserve the whole
+folder and inspect `backup-*` before restoring files manually.
 
 ### If something goes wrong
 
@@ -131,10 +162,10 @@ rollback reverses the first. Uninstall renames the entire folder to
   installed Python with a command like `py -3.12 kit.py install`.
 - **Installation failed** — check free space and close running editors.
   An incomplete first install moves into `nvim-offline-failed-*`. A failed
-  update attempts to put the previous version back. If the process was
-  killed, inspect the backup and incomplete files before retrying. Remove
-  the empty `.nvim-offline.lock` in your home folder only after confirming
-  no installer is running.
+  update automatically attempts to put the previous version back. For a
+  hard stop, follow [the recovery steps](#recover-after-an-interruption).
+  Only the first release used an empty `.nvim-offline.lock` directory.
+  Remove that directory only after confirming no installer is running.
 - **Missing tool or parser** — build a kit that includes it online. Run
   `:ConfigHelp offline` to return to this guide.
 
