@@ -44,6 +44,25 @@ function M.is_loaded(spec)
   return not not (spec._ and spec._.loaded)
 end
 
+-- Lazy's automatic install writes *all* installed revisions to the lock,
+-- including older checkouts a subsequent :Lazy restore needs to upgrade.
+-- The pinned manager has no read-only lock option. Keep both the redirect
+-- and its in-memory cache reset here, confined to startup installs.
+function M.protect_install_lock()
+  local options = require("lazy.core.config").options
+  local source = options.lockfile
+  if vim.fn.filereadable(source) == 0 then return end
+  local lock = require("lazy.manage.lock")
+  lock.load()
+  local scratch = vim.fn.tempname()
+  options.lockfile = scratch
+  return function()
+    options.lockfile = source
+    lock._loaded = false
+    vim.fn.delete(scratch)
+  end
+end
+
 -- The offline installer needs a definitive list. Stop if Lazy cannot report
 -- its state, since an existing directory can contain a partial checkout.
 function M.missing()

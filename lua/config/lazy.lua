@@ -130,7 +130,7 @@ vim.opt.rtp:prepend(lazypath)
 -- destination before setup so the first asynchronous install is visible
 -- in this session. A read-only profile can still use the bundled parsers.
 pcall(vim.fn.mkdir, vim.fs.joinpath(vim.fn.stdpath("data"), "site"), "p")
-require("lazy").setup({
+local options = {
   lockfile = lockfile,
   -- No plugin needs LuaRocks. Avoid installing and checking a second toolchain.
   rocks = { enabled = false },
@@ -176,6 +176,21 @@ require("lazy").setup({
   ui = {
     border = "rounded", -- lazy.nvim doesn't inherit 'winborder'
   },
+}
+
+-- Only an automatic install needs a private lock. Ordinary starts do no
+-- lockfile I/O here. Explicit Lazy operations still use the checkout.
+local restore_lock
+local guard = vim.api.nvim_create_autocmd("User", {
+  pattern = "LazyInstallPre",
+  callback = function()
+    if not restore_lock then restore_lock = require("config.plugin_spec").protect_install_lock() end
+  end,
 })
+
+local ok, err = xpcall(require("lazy").setup, debug.traceback, options)
+vim.api.nvim_del_autocmd(guard)
+if restore_lock then restore_lock() end
+if not ok then error(err, 0) end
 
 vim.keymap.set("n", "<leader>L", "<cmd>Lazy<cr>", { desc = "Lazy.nvim UI" })
