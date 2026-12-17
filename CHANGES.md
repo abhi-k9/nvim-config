@@ -6,6 +6,17 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-17 — Protect unsaved work, session suppression and offline startup
+
+### Fixed
+
+- The buffer picker keeps the modified flag after a failed write, including
+  when a post-write hook edits the buffer and throws.
+- Session suppression follows POSIX symlinks before resolving `..`, including
+  rules that end in `/**`.
+- The offline kit detects pipes and dollar expressions such as `$-` that
+  can break startup. Verification now checks the installation path too.
+
 ## 2026-12-17 — Follow Windows tool changes at each clangd launch
 
 ### Fixed

@@ -347,6 +347,23 @@ describe("search and session policies", function()
     end
   )
 
+  it("suppresses the directory reached through a symlink before a parent step", function()
+    if vim.fn.has("win32") == 1 then return end
+    local matches = require("auto-session.lib").find_matching_directory
+    vim.fn.mkdir(root .. "/other/build", "p")
+    vim.fn.mkdir(root .. "/other/project/src", "p")
+    assert(vim.uv.fs_symlink(root .. "/other/build", root .. "/alias"))
+    local actual = assert(vim.uv.fs_realpath(root .. "/other/project"))
+    local unrelated = assert(vim.uv.fs_realpath(root .. "/project"))
+    for _, suffix in ipairs({ "", "/**" }) do
+      Settings.configure({ sessions = { suppressed_dirs = { "../alias/../project" .. suffix } } })
+      local dirs = dofile(previous .. "/lua/plugins/session.lua").opts.suppressed_dirs
+      local child = suffix == "" and "" or "/src"
+      assert.is_true(matches(actual .. child, dirs))
+      assert.is_false(matches(unrelated .. child, dirs))
+    end
+  end)
+
   it("supports manual sessions, empty suppression and independent save thresholds", function()
     Settings.configure({
       sessions = {

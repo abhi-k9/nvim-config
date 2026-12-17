@@ -10,18 +10,23 @@ local suppressed_dirs = {}
 do
   local configured = settings.string_list("sessions.suppressed_dirs", nil, true)
   local is_win = vim.fn.has("win32") == 1
+  local util = require("config.util")
   local function add(p)
     if not p or p == "" then return end
     -- Resolve a leading environment variable before anchoring relative
     -- patterns. Otherwise an absolute $ROOT/** ends up below the cwd.
-    if p:sub(1, 1) == "$" then p = vim.fs.normalize(p) end
-    -- Suppression patterns such as ../project/** are lexical. A glob
-    -- need not exist as a directory for AutoSession to match it.
-    p = require("config.util").anchor_path(p, vim.fn.getcwd(-1, -1))
-    p = vim.fs.normalize(p, { plain = true })
-    -- Resolve existing aliases once, including short temp paths and names
-    -- containing brackets that a glob matcher treats as a pattern.
-    p = vim.uv.fs_realpath(p) or p
+    if p:sub(1, 1) == "$" then p = p:gsub("%$([%w_]+)", vim.uv.os_getenv) end
+    p = util.anchor_path(p, vim.fn.getcwd(-1, -1))
+    -- Resolve before lexical normalization: alias/.. can be the parent of
+    -- the link target. A literal directory may itself contain brackets.
+    local real = vim.uv.fs_realpath(p)
+    if not real and not is_win then
+      -- Preserve the pattern, resolving only its existing directory prefix.
+      local prefix, suffix = p:match("^(.*/%.%./)(.*)$")
+      local parent = prefix and vim.uv.fs_realpath(prefix)
+      if parent then p = util.join_relative(parent, suffix) end
+    end
+    p = vim.fs.normalize(real or p, { plain = true })
     if not vim.tbl_contains(suppressed_dirs, p) then table.insert(suppressed_dirs, p) end
   end
   if configured ~= nil then

@@ -585,7 +585,9 @@ to replace these defaults. Use `{}` in Lua or `[]` in JSON to clear them.
 An invalid list warns and retains the defaults.
 The config anchors relative entries to the global working directory. It
 expands a leading `~` or environment variable first and resolves existing
-aliases such as short temporary paths. AutoSession normalizes separators
+aliases such as short temporary paths. On POSIX, a path like
+`alias/../project/**` follows the symlink before stepping up to its parent.
+AutoSession normalizes separators
 and matches the entire path. A single `*` stays within one component.
 Use `$PROJECT_ROOT/**` for descendants and list `$PROJECT_ROOT` separately
 to suppress the root too. The matcher does not walk the directory tree.

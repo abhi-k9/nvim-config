@@ -213,11 +213,13 @@ def check_location(path, option):
     # separated), glob searches and Lazy's Ex commands. Shell quoting
     # cannot protect those later lookups. Check the actual destination
     # before creating a staging directory, journal or backup.
-    location = str(path.resolve())
-    unsafe = re.search(r"[,#%*?]|\$[\w{]|\[[^/]*\]|\{[^/]*\}", location)
+    # A pipe can split an Ex command. Even "$-" breaks module lookup,
+    # but a trailing dollar sign (e.g. a hidden share) is literal.
+    location = path.resolve().as_posix()
+    unsafe = re.search(r"[,#%*?|]|\$[^/]|\[[^/]*\]|\{[^/]*\}", location)
     require(not unsafe and (WINDOWS or "\\" not in location),
             f"Neovim can expand parts of {path}. Use {option} to choose a folder "
-            "without commas, glob patterns, #, % or $NAME. Spaces are fine.")
+            "without commas, pipes, glob patterns, #, % or $ expressions. Spaces are fine.")
 
 
 def launcher_bytes():
@@ -672,8 +674,10 @@ def launch(root, args):
 
 
 def manage(action, root=ROOT, kit=HERE):
-    if action in ("install", "update"):
+    # Still allow recovery, rollback and removal from an old location.
+    if action in ("install", "update", "verify"):
         check_location(root, "--parent")
+    if action in ("install", "update"):
         source, dest = kit.resolve(), root.resolve()
         require(source != dest and dest not in source.parents and source not in dest.parents,
                 "Keep the transfer folder and installation separate. Choose another --parent.")
