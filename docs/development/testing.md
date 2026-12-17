@@ -683,8 +683,8 @@ covers both panels. List setters bypass `QuickFixCmdPost`, so keep the
 The Windows Scoper job runs `tests/fixtures/mason_clangd.lua` with the
 locked Mason checkout. It uses a local registry and synthetic install receipts
 and captures the command immediately before spawn. The fixture checks the
-workspace decoy, a changed package directory, an escaping target, removal
-and an explicit server PATH. The live-server test below checks the LSP
+workspace decoy, default and custom argv, PATH reordering, an upgrade
+from another editor, an escaping target, removal and an explicit server PATH. The live-server test below checks the LSP
 lifecycle separately.
 
 `tests/scoper_checkout.lua` compares the explicit plugin spec with the

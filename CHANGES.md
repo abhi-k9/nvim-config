@@ -6,6 +6,14 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-17 — Follow Windows tool changes at each clangd launch
+
+### Fixed
+
+- [Scoper](docs/scoper/scoper-integration-notes.md) sees the current PATH
+  and Mason receipt even after another editor upgrades or removes clangd.
+  A bare `clangd` with custom flags uses the same trusted lookup.
+
 ## 2026-12-17 — Check offline runtime paths before extraction
 
 ### Fixed
