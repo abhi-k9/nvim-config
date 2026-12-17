@@ -170,10 +170,11 @@ two groups:
   crash still counts as unsaved: the swap keeps that flag.
 
 It then shows both lists and asks once, with Cancel as the default.
-Targets are rechecked after confirmation and again after decoding the final
-header and checking its owner; a replaced or updated swap is kept.
-This reduces accidental cleanup races, but is not an atomic lock
-against an editor changing the path immediately before deletion.
+Both cleanup commands recheck the file and its owner after confirmation.
+They also verify the entry they acquire for deletion. If the entry has
+changed or the filesystem cannot protect the operation, they stop and
+report the affected path. Check the message before retrying. Even
+`:SwapDelete!` cannot override this safeguard.
 Swaps of the Neovim you run it from are never listed. A swap whose
 recorded process ID now belongs to an unrelated running program is kept
 as "in use"; that errs on the safe side.
@@ -196,6 +197,39 @@ Check both the swap path and the original file shown in the confirmation
 when the header is readable. On POSIX, a path containing `..` follows any
 preceding symlinks before moving up a directory. If that parent cannot be
 resolved, deletion stops even with the bang.
+
+### If cleanup was interrupted
+
+On Linux and macOS, a cleanup in progress can briefly leave a **directory**
+with the swap's name and a hidden folder named `.nvim-swap-…` next to it.
+This keeps a new editor from claiming the name while the original file is
+being checked. If a replacement won the race, cleanup switches it back.
+On Windows the commands request deletion through an open file handle.
+A sharing violation leaves the swap in place.
+
+If a cleaner stops or cannot switch a file back, `:SwapClean` reports the
+hidden folder in the directories it scans. It never purges these folders
+by age. Check file-relative swap locations separately. An ordinary
+`nvim -r` listing can miss data in a hidden folder.
+
+1. Let any running cleanup finish. Check **every** editor using this
+   location, including remote ones. A live editor can still be writing to
+   the moved file. Save its draft to a separate file before closing it.
+2. Inspect the exact hidden folder. A **regular file** inside it can hold
+   the only recovery copy. Keep it and any other swap generations. Once
+   the owners are closed, pass each regular swap's full path to
+   `nvim -r`, for example
+   `nvim -r '/data/swap/.nvim-swap-0123456789abcdef/%work%notes.txt.swp'`.
+   [Compare the text](#recover-unsaved-work) and save it separately.
+3. Only after verifying the saved text, remove reviewed leftovers and
+   any **empty** guard directories left by the stopped cleanup. Use
+   `rmdir` on the exact empty directory. Never recursively clear the swap
+   directory. Leave unfamiliar entries in place.
+
+These protections apply to `:SwapClean` and `:SwapDelete`. Neovim's own
+collision choices, exit cleanup and shell commands have separate behavior.
+On an unsupported filesystem, stop all editors sharing the folder and
+[review the exact file offline](#from-a-shell-without-the-config).
 
 ### From a shell, without the config
 

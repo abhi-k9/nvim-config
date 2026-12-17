@@ -6,6 +6,15 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-17 — Keep replacement swaps recoverable during cleanup
+
+### Fixed
+
+- `:SwapClean` and `:SwapDelete` protect a new editor's recovery file even
+  when it takes the approved name at the point of deletion. Unsupported
+  filesystems keep the swap. See [interrupted cleanup](docs/workflows/swap-files.md#if-cleanup-was-interrupted)
+  if a hidden cleanup folder remains.
+
 ## 2026-12-17 — Use Scoper's native Windows clangd lookup
 
 ### Changed
