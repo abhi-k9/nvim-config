@@ -136,9 +136,10 @@ For an open Git review, keep the matching `<session>.vim.diffview.json`
 beside the session script. Autosave keeps the `diffview://` panes in the
 layout even when the file panel is hidden. Entering a restored pane loads
 Diffview+ in time to reopen the review. The plugin reruns the comparison
-against the current repository. Save any index edits separately. If the
-reviewed file was already open, you may see an [extra file tab](../development/diffview-notes.md#shared-file-after-session-restore).
-Check its contents before closing it with `:tabclose`.
+against the current repository. Save any index edits separately. New saves
+distinguish the review panes from editing windows showing the same file.
+If an older session leaves an [extra file tab](../development/diffview-notes.md#shared-file-after-session-restore),
+check its contents before closing it with `:tabclose` and save the layout again.
 
 If an older session restores only the working file, open the intended
 review again and save with `<leader>wS`. Keep a backup of the old session

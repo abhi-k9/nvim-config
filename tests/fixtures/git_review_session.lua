@@ -207,8 +207,9 @@ elseif phase == "autosave" or phase == "autosave-hidden" or phase == "shutdown" 
   assert(session.auto_save_session(), "autosave did not publish")
   config.auto_save = false
   assert(vim.fn.filereadable(path .. ".diffview.json") == 1)
-elseif phase == "save" or phase == "hold-review" then
-  vim.cmd.edit("b.txt")
+elseif phase == "save" or phase == "save-shared" or phase == "hold-review" then
+  -- A pre-existing LOCAL is shared by the editor and the review.
+  vim.cmd.edit(phase == "save-shared" and "a.txt" or "b.txt")
   vim.cmd.DiffviewOpen()
   assert(vim.wait(4000, review_ready), "review never opened")
   assert(session.save_session("Review"))
@@ -248,7 +249,8 @@ else
   assert(vim.wait(4000, review_ready), "inert review after restore")
   assert(#vim.api.nvim_list_tabpages() == 2, "orphaned review tab")
   require("config.git_review").close()
-  assert(vim.fn.expand("%:t") == "b.txt", "lost the source file")
+  local source = phase == "restore-shared" and "a.txt" or "b.txt"
+  assert(vim.fn.expand("%:t") == source, "lost the source file")
   if phase == "fail" then
     vim.api.nvim_create_autocmd("SessionWritePre", {
       once = true,

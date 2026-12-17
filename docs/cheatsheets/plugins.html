@@ -427,7 +427,7 @@
     <tr><td><kbd class="red">dx</kbd></td><td>Delete the conflict region</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;cO</kbd> <kbd class="red">&lt;leader&gt;cT</kbd> <kbd class="red">&lt;leader&gt;cB</kbd> <kbd class="red">&lt;leader&gt;cA</kbd> · <kbd class="red">dX</kbd></td><td>Apply to every conflict in the file</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;cs</kbd></td><td>Pause for whole-file choices in a merge pane. Finish in the same pane or press Esc to cancel. Ordinary editing keeps the parameter swap.</td></tr>
-    <tr><td><kbd class="red">&lt;leader&gt;cso</kbd> <kbd class="red">&lt;leader&gt;cst</kbd> <kbd class="red">&lt;leader&gt;csb</kbd></td><td>Replace the entire result with OURS / THEIRS / BASE <span class="note">Discards unsaved and cleanly merged edits in memory. Show the source pane first. BASE requires four panes.</span></td></tr>
+    <tr><td><kbd class="red">&lt;leader&gt;cso</kbd> <kbd class="red">&lt;leader&gt;cst</kbd> <kbd class="red">&lt;leader&gt;csb</kbd></td><td>Replace the entire result with OURS / THEIRS / BASE <span class="note">Copying discards unsaved and cleanly merged edits. BASE requires four panes. Confirming a deleted side removes the file and stages deletion. The default is No.</span></td></tr>
     <tr><td colspan="2" class="note">These actions are local to merge views. Press <kbd>F1</kbd> to check the focused pane.
       If any targeted conflict lacks ancestor markers, cb and cB warn and leave the result unchanged.</td></tr>
   </table>

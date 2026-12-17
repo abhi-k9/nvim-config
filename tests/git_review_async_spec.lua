@@ -50,7 +50,7 @@ describe("Git review requests", function()
     vim.fn.delete(root, "rf")
   end)
 
-  it("leaves Diffview cold for a close, cancel, option, range, or missing Git", function()
+  it("keeps invalid comparisons and staged reviews without Git cold", function()
     vim.cmd.normal(vim.g.mapleader .. "gD")
     compare("gf", nil)
     compare("gm", "--help")
@@ -59,11 +59,9 @@ describe("Git review requests", function()
       if name == "git" then return 0 end
       return executable(name)
     end
-    for _, key in ipairs({ "gi", "gw" }) do
-      local count = #notices
-      vim.cmd.normal(vim.g.mapleader .. key)
-      assert.is_truthy(notices[count + 1]:find("not on PATH", 1, true))
-    end
+    local count = #notices
+    vim.cmd.normal(vim.g.mapleader .. "gi")
+    assert.is_truthy(notices[count + 1]:find("not on PATH", 1, true))
     assert.equals(0, #requests)
     assert.is_nil(package.loaded.diffview)
   end)

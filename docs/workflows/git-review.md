@@ -89,7 +89,9 @@ Open a file in the intended checkout, including a nested repository.
 `R` to refresh and Enter to inspect the worktree. When it has unique
 commits, Diffview can open a branch comparison. Otherwise it can show the
 working tree. Check the headers. Use `<leader>gi` for that checkout's index
-and close each nested review to return to the list.
+and close each nested review to return to the list. If the overview reports
+that `git_cmd` is unavailable, check Git on PATH or the absolute executable
+configured for Diffview+.
 
 **Literal worktree names.** Enter, `o`, `l` and double-click open the
 selected checkout literally, including names like `tree [ab]` and
@@ -130,10 +132,11 @@ worktrees, enable [per-project LazyGit](../configuration/debug-terminal-configur
    and unsaved edits in LOCAL. Use the [whole-file choices](#replace-the-whole-result)
    only if you intend that. For a modify/delete conflict, decide explicitly
    whether to keep the file.
-5. Inspect LOCAL, save it when ready and verify the diff. Stage the reviewed
-   result explicitly in LazyGit or Git. Check the staged diff before you
-   commit or continue the interrupted operation. A marker count of zero
-   alone does not mean Git considers the path resolved.
+5. If you kept the file, inspect LOCAL, save it and stage the reviewed
+   result in LazyGit or Git. A confirmed deletion is already staged.
+   Check the staged diff before you commit or continue the interrupted
+   operation. A marker count of zero alone does not mean Git considers
+   the path resolved.
 
 ### Replace the whole result
 
@@ -153,10 +156,16 @@ is ignored. Return to LOCAL, check your edits and start the shortcut again.
 | `<leader>cst` | Entire THEIRS file | Three or four panes |
 | `<leader>csb` | Entire BASE file | Four panes |
 
-Use `g<C-x>` to show the required side. The pinned plugin lists all three
-choices even when a source pane is absent. A missing side leaves LOCAL
-unchanged. Choosing an available side changes the buffer in memory. Check
-the result before saving or staging. Use `u` immediately to undo a mistake.
+Use `g<C-x>` to show the required side. A choice outside the current
+layout leaves LOCAL unchanged. Copying file contents replaces the buffer
+in memory. Check the result before saving or staging. Use `u` immediately
+to undo a mistaken copy.
+
+**If one side deleted the file**, choosing that side prompts for confirmation.
+The default is **No**. Diffview+ refuses deletion while LOCAL has unsaved
+edits. **Yes** runs `git rm -f`, removing the working file and staging the
+deletion. Check `git diff --cached`. For a regular file, Diffview+ prints
+a recovery command in `:messages`. Buffer undo cannot reverse a staged deletion.
 
 In an ordinary editing tab, including one displaying the same file,
 `<leader>cs` swaps the next parameter and `<leader>cS` swaps the previous

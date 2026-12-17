@@ -141,13 +141,16 @@ describe("Diffview+ Git reviews", function()
     child("native")
   end)
 
-  it("restores a working review in a fresh editor without a spare tab", function()
-    write("a.txt", "working copy")
-    child("save")
-    child("restore")
-    assert.same({ "working copy" }, vim.fn.readfile(repo .. "/a.txt"))
-    assert.equals("base", git("show", ":a.txt"))
-  end)
+  for _, suffix in ipairs({ "", "-shared" }) do
+    local source_kind = suffix == "" and "separate" or "shared"
+    it("restores one review and one " .. source_kind .. " editing tab in a fresh editor", function()
+      write("a.txt", "working copy")
+      child("save" .. suffix)
+      child("restore" .. suffix)
+      assert.same({ "working copy" }, vim.fn.readfile(repo .. "/a.txt"))
+      assert.equals("base", git("show", ":a.txt"))
+    end)
+  end
 
   for _, phase in ipairs({ "autosave", "autosave-hidden", "shutdown" }) do
     it("restores a live review from " .. phase .. " in a fresh editor", function()
@@ -268,6 +271,7 @@ describe("Diffview+ Git reviews", function()
     local win, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
     api.nvim_buf_set_lines(buf, 0, -1, false, { "draft" })
     vim.o.columns, vim.o.lines = 78, 25
+    local scrollopt = vim.o.scrollopt
     keys("<leader>gd")
     wait_for(function()
       return window("/:0:/a.txt$") and view().panel:is_focused()
@@ -297,6 +301,7 @@ describe("Diffview+ Git reviews", function()
     keys("q")
     assert.equals(source, api.nvim_get_current_tabpage())
     assert.equals(win, api.nvim_get_current_win())
+    assert.equals(scrollopt, vim.o.scrollopt)
     assert.equals(buf, api.nvim_get_current_buf())
     assert.same({ "draft" }, api.nvim_buf_get_lines(buf, 0, -1, false))
     assert.is_true(vim.bo[buf].modified)
@@ -329,6 +334,36 @@ describe("Diffview+ Git reviews", function()
     api.nvim_win_set_cursor(0, { 2, 0 })
     return buf, markers, index
   end
+
+  it("defaults to keeping the file when THEIRS deleted it", function()
+    git("switch", "-qc", "topic")
+    git("rm", "-q", "a.txt")
+    git("commit", "-qm", "delete")
+    git("switch", "-q", "main")
+    write("a.txt", "ours")
+    git("commit", "-qam", "modify")
+    assert.equals(1, vim.system({ "git", "-C", repo, "merge", "topic" }):wait().code)
+    local index = git("ls-files", "--stage")
+    edit("a.txt")
+    local buf = api.nvim_get_current_buf()
+    keys("<leader>gd")
+    wait_for(function()
+      return window("/:2:/a.txt$") and vim.fn.bufwinid(buf) > 0
+    end)
+    api.nvim_set_current_win(vim.fn.bufwinid(buf))
+    local confirm, choice = vim.fn.confirm, nil
+    vim.fn.confirm = function(_, buttons, default)
+      choice = vim.split(buttons, "\n")[default]
+      return default
+    end
+    local ok, err = pcall(keys, "<leader>cst")
+    vim.fn.confirm = confirm
+    assert.is_true(ok, err)
+    assert.equals("&No", choice)
+    assert.same({ "ours" }, api.nvim_buf_get_lines(buf, 0, -1, false))
+    assert.same({ "ours" }, vim.fn.readfile(repo .. "/a.txt"))
+    assert.equals(index, git("ls-files", "--stage"))
+  end)
 
   it("chooses BASE for one or all conflicts with explicit ancestor markers", function()
     local buf, markers, index = open_conflict("diff3")
@@ -495,6 +530,29 @@ describe("Diffview+ Git reviews", function()
     end)
     assert.equals(2, view().files:len())
     keys("<leader>gD")
+  end)
+
+  it("lets the overview check its configured Git even without Git on PATH", function()
+    -- Start from an empty buffer so Gitsigns has no pending Git process
+    -- to launch while PATH is intentionally empty.
+    vim.cmd.tcd(vim.fn.fnameescape(repo))
+    local config = require("diffview.config").get_config()
+    local cmd, path, git_path = config.git_cmd, vim.env.PATH, vim.fn.exepath("git")
+    local message
+    vim.notify = function(text, level)
+      if level == vim.log.levels.ERROR then message = text end
+    end
+    local ok, err = pcall(function()
+      vim.env.PATH = root .. "/missing"
+      keys("<leader>gw")
+      assert.matches("git_cmd", message or "")
+      assert.equals(source, api.nvim_get_current_tabpage())
+      config.git_cmd = { git_path, "-c", "color.ui=false" }
+      keys("<leader>gw")
+      assert.equals(repo, view().adapter.ctx.toplevel)
+    end)
+    vim.env.PATH, config.git_cmd = path, cmd
+    assert.is_true(ok, err)
   end)
 
   it("opens the selected worktree, scopes nested reviews and returns via the overview", function()
