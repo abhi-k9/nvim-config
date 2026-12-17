@@ -130,6 +130,8 @@ do
       + #vim.api.nvim_get_autocmds({ group = "ToggleTermBuffer" })
   end
   local registered = hooks()
+  checkpoint("recover a duplicate shell after the original split becomes an editor")
+  dofile(repo .. "/tests/fixtures/terminal_window.lua")(shell)
   for _ = 1, terminal_cycles do
     vim.cmd("37TermFocus")
     assert(shell:is_focused() and not vim.bo[shell.bufnr].buflisted)
