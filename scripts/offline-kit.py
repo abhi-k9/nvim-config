@@ -145,7 +145,7 @@ def pin_matcher(root):
     return sha
 
 
-def restore_help_tags(lazy):
+def restore_help_tags(lazy, env=None):
     # Lazy runs :helptags on new plugins. On Windows that can rewrite a
     # checked-in doc/tags (notably nvim-scrollview) even in an empty profile.
     # Only touch the disposable builder. Keep untracked, generated tags and
@@ -155,8 +155,11 @@ def restore_help_tags(lazy):
         if not (plugin / ".git").is_dir() or tags.is_symlink() or tags.parent.is_symlink():
             continue
         git = ["git", "-C", str(plugin)]
-        if subprocess.check_output(git + ["ls-files", "--", "doc/tags"]):
-            subprocess.run(git + ["checkout-index", "--force", "--", "doc/tags"], check=True)
+        if subprocess.check_output(git + ["ls-files", "--", "doc/tags"], env=env):
+            # Use the same line endings as the clone and refresh Git's stat
+            # data. The read-only seed audit deliberately skips index writes.
+            subprocess.run(git + ["checkout-index", "-u", "--force", "--", "doc/tags"],
+                           env=env, check=True)
 
 
 def prepare(root, profile, lua):
@@ -178,7 +181,7 @@ def prepare(root, profile, lua):
         if result.returncode:
             log.seek(max(0, log.tell() - 4000))
             raise SystemExit(log.read().decode("utf-8", errors="replace") + "\nKit preparation failed.")
-    restore_help_tags(root / DATA / "lazy")
+    restore_help_tags(root / DATA / "lazy", env)
     # Restore parser *requirements* before the strict seed check. Offline mode
     # suppresses provisioning independently of those requirements.
     prefs["globals"] = {"nvim_offline": True}
