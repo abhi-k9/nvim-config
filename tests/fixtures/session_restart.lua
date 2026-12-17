@@ -7,6 +7,7 @@ local restarted = vim.v.startreason == "restart!"
 local root = vim.fn.getcwd() .. "/.git/"
 vim.env.AUTOSESSION_UNIT_TESTING, vim.env.NVIM = "1", nil
 local tests = vim.fs.dirname(vim.fs.dirname(debug.getinfo(1, "S").source:sub(2)))
+local barrier = dofile(tests .. "/fixtures/barrier.lua")
 dofile(tests .. "/minimal_init.lua")
 local config = require("auto-session.config")
 config.root_dir, config.suppressed_dirs = root .. "sessions/", {}
@@ -94,9 +95,14 @@ end
 vim.api.nvim_create_autocmd("VimEnter", {
   once = true,
   callback = vim.schedule_wrap(function()
-    local ok, err = pcall(run)
+    local ok, err = xpcall(run, debug.traceback)
     if restarted or not ok then
-      vim.fn.writefile({ ok and "passed" or tostring(err) }, root .. "restarted")
+      local published, failure =
+        pcall(barrier.publish, root .. "restarted", ok and "passed" or tostring(err))
+      if not published then
+        io.stderr:write(tostring(failure) .. "\n")
+        vim.cmd("cquit 1")
+      end
       vim.cmd("qa!")
     end
   end),
