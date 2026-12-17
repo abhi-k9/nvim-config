@@ -26,6 +26,7 @@ local function ineligible(buf, action)
     if not stat or stat.type ~= "file" or vim.fn.filereadable(path) == 0 then
       return "no readable file"
     end
+    return nil, stat
   end
 end
 
@@ -164,9 +165,13 @@ local function perform(target, action)
   local buf = target.buf
   -- A previous save/read hook can rename, edit or remove a later target.
   -- "All" authorizes only the versions the user was asked about.
-  local reason = ineligible(buf, action)
+  local reason, version = ineligible(buf, action)
   if reason then return reason end
   if not unchanged(target) then return "changed since confirmation" end
+  -- The same buffer and name can point at a different file after confirm().
+  if action == "reload" and not util.same_file_version(target.version, version) then
+    return "file changed since confirmation"
+  end
   if action == "close" or not vim.bo[buf].modified then return end
   local update = action == "reload" and reload or write
   local ok, err = update(buf)
@@ -187,7 +192,7 @@ local function collect(entries, action)
     if buf and api.nvim_buf_is_valid(buf) then
       local name = api.nvim_buf_get_name(buf)
       local label = name ~= "" and vim.fn.strtrans(name) or ("[No Name] #%d"):format(buf)
-      local reason = ineligible(buf, action)
+      local reason, version = ineligible(buf, action)
       if reason then
         skipped[#skipped + 1] = label .. " (" .. reason .. ")"
       else
@@ -196,6 +201,7 @@ local function collect(entries, action)
           name = name,
           label = label,
           tick = api.nvim_buf_get_changedtick(buf),
+          version = version,
         }
       end
     end

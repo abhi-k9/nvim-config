@@ -492,6 +492,35 @@ describe("live picker help", function()
     assert.equals(body:rep(8192) .. "draft", bytes(buf))
   end)
 
+  it("skips files deleted or replaced during reload confirmation", function()
+    local a, b, c = unpack(buffers)
+    for _, buf in ipairs(buffers) do
+      edit(buf, "draft")
+    end
+    open("fb")
+    for _, buf in ipairs(buffers) do
+      select_row(buf, true)
+    end
+    vim.fn.confirm = function()
+      assert.equals(0, vim.fn.delete(files[1]))
+      local replacement = vim.fn.tempname()
+      vim.fn.writefile({ "replacement" }, replacement)
+      assert(vim.uv.fs_rename(replacement, files[2]))
+      return 3
+    end
+    mapping("n", "<M-r>").callback()
+    assert.equals(0, vim.fn.filereadable(files[1]))
+    assert.equals("replacement\n", bytes(b))
+    assert.equals("original\n", bytes(c))
+    assert.matches("file changed since confirmation", table.concat(messages))
+    for _, buf in ipairs({ a, b }) do
+      assert.same({ "draft" }, lines_of(buf))
+      assert.is_true(vim.bo[buf].modified)
+    end
+    assert.same({ "original" }, lines_of(c))
+    assert.is_false(vim.bo[c].modified)
+  end)
+
   it("never writes or reloads unnamed drafts or read-only files", function()
     local draft = vim.api.nvim_create_buf(true, false)
     buffers[#buffers + 1] = draft
