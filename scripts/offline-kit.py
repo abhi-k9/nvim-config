@@ -209,11 +209,15 @@ def linked(path):
 
 
 def check_location(path, option):
-    # Lazy sources plugin files through Ex, where % and # expand to other
-    # filenames. Neovim itself expands $NAME in runtime paths. A seed check
-    # alone can still pass while the affected plugins fail at first use.
-    require(not re.search(r"[#%]|\$\w", str(path.resolve())),
-            f"Neovim can expand parts of {path}. Choose a folder without #, % or $NAME using {option}.")
+    # The same directory reaches Neovim through runtimepath (comma
+    # separated), glob searches and Lazy's Ex commands. Shell quoting
+    # cannot protect those later lookups. Check the actual destination
+    # before creating a staging directory, journal or backup.
+    location = str(path.resolve())
+    unsafe = re.search(r"[,#%*?]|\$[\w{]|\[[^/]*\]|\{[^/]*\}", location)
+    require(not unsafe and (WINDOWS or "\\" not in location),
+            f"Neovim can expand parts of {path}. Use {option} to choose a folder "
+            "without commas, glob patterns, #, % or $NAME. Spaces are fine.")
 
 
 def launcher_bytes():
@@ -278,10 +282,10 @@ def build(args):
     require(not subprocess.check_output(git + ["status", "--porcelain", "--untracked-files=no"]),
             "Build from a clean Git checkout. Save tracked changes first.")
     commit = subprocess.check_output(git + ["rev-parse", "HEAD"], text=True).strip()
-    args.out_dir.mkdir(parents=True, exist_ok=True)
     name = f"nvim-{args.profile}-{platform_id()}-{commit[:8]}"
     out = args.out_dir.resolve() / name
     check_location(out, "--out-dir")
+    out.parent.mkdir(parents=True, exist_ok=True)
     require(not os.path.lexists(out), f"{out} exists. Choose another --out-dir.")
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         work = Path(tmp)

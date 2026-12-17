@@ -174,6 +174,14 @@ def main():
                                         env=dict(env, USERPROFILE=str(home), HOME=str(home)))
                 if result.returncode != expected:
                     raise RuntimeError(f"{command} returned {result.returncode}, expected {expected}")
+            # Reject ambiguous runtime roots before extraction, on the
+            # actual target filesystem and with the complete transfer kit.
+            for name in ("team,tools", "path [x]"):
+                parent = root / name
+                parent.mkdir()
+                portable(sys.executable, "kit.py", "install", "--parent", str(parent), expected=1)
+                if any(parent.iterdir()):
+                    raise RuntimeError("unsafe destination modified before preflight")
             if WINDOWS:
                 portable("pwsh", "-NoProfile", "-File", "./Install.ps1")
                 portable("cmd.exe", "/d", "/c", "python kit.py verify")

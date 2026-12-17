@@ -6,6 +6,14 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-17 — Check offline runtime paths before extraction
+
+### Fixed
+
+- The [offline kit](docs/workflows/offline-install.md) rejects build and
+  installation paths that Neovim can split or expand, including commas
+  and bracket patterns. The check runs before staging or replacing files.
+
 ## 2026-12-17 — Keep the last editor in each workspace tab
 
 ### Fixed

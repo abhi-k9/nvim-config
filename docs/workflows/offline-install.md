@@ -84,6 +84,8 @@ PowerShell users can also run `./Install.ps1`. If script execution is
 restricted, use the Python command above. No policy changes are needed.
 
 **Want a different location?** Choose an existing folder you can write to.
+Spaces and Unicode are fine. Avoid commas, bracket patterns like `[x]`,
+and other [runtime path syntax](#if-something-goes-wrong).
 For example, run `py -3 kit.py install --parent D:/Apps` on Windows or
 `python3 kit.py install --parent /opt/editors` on Linux or macOS.
 Start the `nvim.cmd` or `nvim` launcher in that folder's `nvim-offline`
@@ -154,9 +156,11 @@ folder and inspect `backup-*` before restoring files manually.
 
 - **Kit contents changed** — copy the whole folder again without editing it.
 - **Neovim can expand parts of the path** — choose a directory without
-  `#`, `%` or variables like `$user`. Use `--out-dir` for the build or
-  `--parent` for installation. These characters can change which scripts
-  Neovim and Lazy load.
+  commas, glob patterns (`[x]`, `{a,b}`, `*`, `?`), `#`, `%` or variables
+  like `$user`. Avoid literal backslashes on Linux and macOS. Use
+  `--out-dir` for the build or `--parent` for installation. Quoting helps
+  the shell, but Neovim and Lazy still parse runtime paths. The kit checks
+  before extraction or update. Project files can stay where they are.
 - **Wrong platform or Python version** — match the platform in the folder
   name and Python in `README.txt`. On Windows you can select a specific
   installed Python with a command like `py -3.12 kit.py install`.
