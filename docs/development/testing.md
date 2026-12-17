@@ -359,6 +359,12 @@ ripgrep TODO results and a Telescope picker. They keep `$FORK_TAG` and its
 expansion in separate directories, check both split mappings and verify
 the file reached through a symlink followed by `..` on POSIX.
 
+The [column fixture](../../tests/fixtures/trouble_columns.lua) runs in
+the navigation spec and the native portable smoke test. It compares
+`<leader>xq` and `<leader>xL` followed by Enter with `:cc` and `:ll`.
+After a leading tab, visual column 9 lands on the first letter. Byte
+column 9 lands seven bytes farther along.
+
 The buffer spec opens diagnostics through Lazy, renames a draft and checks
 that the focused list stays separate from another tab's workspace list.
 The [references fixture](../../tests/fixtures/trouble_references.lua) starts
