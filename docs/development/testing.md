@@ -87,6 +87,28 @@ test initializer disables automatic parser and tool installs. Installer
 specs supply their own tasks. If setup fails, read the child editor's
 traceback before investigating assertions in the spec.
 
+### Synchronize host fixtures
+
+Wait for a result the next step actually needs. Keep the timeout as a failure
+bound. Use [drain.lua](../../tests/fixtures/drain.lua) only for work already
+queued with `vim.schedule`. Timers, nested callbacks and other processes need
+their own observable condition. A test for a premature edit during a key chord
+must still exercise the full mapping timeout.
+
+- For embedded editors, [embedded.lua](../../tests/fixtures/embedded.lua)
+  waits through false, nil and the truthy RPC sentinel `vim.NIL`. Use the
+  returned value directly for a transient label. Assert a normal exit with
+  `quit`, use `crash` only for a deliberate interruption, and call `stop` in
+  teardown. Each editor owns its exit callback.
+- For a paused writer, [barrier.lua](../../tests/fixtures/barrier.lua) publishes
+  a complete payload by closing a temporary sibling and renaming it. Give each
+  signal a fresh path and a single writer. `await` returns the validated line
+  or reports an early child exit. For `vim.system` children, check both `code`
+  and `signal`. A killed child can report code zero.
+- To test a race, control the interleaving. The [publication tests](../../tests/barrier_spec.lua)
+  inspect the gap before the first byte. The [RPC tests](../../tests/embedded_spec.lua)
+  have a real child return nil, false and then a unique label on successive calls.
+
 ### Run without Make
 
 Run these commands separately in a POSIX shell, cmd.exe or PowerShell.
