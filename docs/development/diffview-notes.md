@@ -5,11 +5,12 @@ Use these checks when changing the [plugin spec](../../lua/plugins/git.lua),
 the [review commands](../../lua/config/git_review.lua) or the
 [session integration](../../lua/config/session_review.lua).
 
-The config pins [Diffview+ 0b02a40](https://github.com/dlyongemallo/diffview-plus.nvim/tree/0b02a40451c9bf78ced0cba8298338a85bf19500).
-It includes [BASE protection](https://github.com/dlyongemallo/diffview-plus.nvim/pull/401),
-[the ribbon gutter fix](https://github.com/dlyongemallo/diffview-plus.nvim/pull/402),
-[literal worktree selection and replay](https://github.com/dlyongemallo/diffview-plus.nvim/pull/403)
-and [file history cancellation](https://github.com/dlyongemallo/diffview-plus.nvim/pull/404).
+The config pins [Diffview+ b30808e](https://github.com/dlyongemallo/diffview-plus.nvim/tree/b30808e39b0669a8791ab658fde30a2211d35e55).
+This update covers [worktree Git discovery](https://github.com/dlyongemallo/diffview-plus.nvim/pull/411)
+and [error reporting](https://github.com/dlyongemallo/diffview-plus.nvim/pull/414),
+[shared LOCAL windows](https://github.com/dlyongemallo/diffview-plus.nvim/pull/412),
+[modify/delete conflicts](https://github.com/dlyongemallo/diffview-plus.nvim/pull/409)
+and [window option restoration](https://github.com/dlyongemallo/diffview-plus.nvim/pull/410).
 
 | What to check | Where to start |
 | --- | --- |
@@ -170,10 +171,11 @@ PATH=/missing "$NVIM_BIN" --headless -u NONE -i NONE \
   +'lua require("diffview").setup({})' +DiffviewWorktreeOverview +qa
 ```
 
-Without Git, the plugin's `resolve_git_overview_adapter` fallback can try
-to start a missing executable when probing for a bare repository. The
-configured `<leader>gw` shortcut checks PATH first. Keep that check until
-the native command handles the missing executable with a warning.
+Expect a `git_cmd` error and no review tab. The plugin also catches
+failures to start Git during discovery. Let `<leader>gw` use this check.
+A host check for `git` on PATH would reject a working absolute `git_cmd`.
+Keep the literal path checks and the separate Git checks for comparisons
+that use the host's Git executable.
 
 ## Shared file after session restore
 
@@ -184,12 +186,12 @@ Open the changed file in the first tab, run `:DiffviewOpen`, wait for
 both panes and save with `:mksession! Review.vim`. Quit and start a new
 editor with the same plugin setup. Run `:source Review.vim`.
 
-Two saved tabs become three, with the local file in two ordinary tabs
-plus a working review. In `lua/diffview/session.lua`, `cleanup` treats
-files the review created as temporary, but the existing file is absent
-from `created_paths`. Its window keeps the old tab alive. Diffview+ can
-address this by tracking which windows belonged to a saved view. The
-host cannot safely infer ownership from duplicate filenames alone.
+At `0b02a40`, two saved tabs became three because the editor already
+owned the LOCAL buffer. New saves record which windows belong to the
+review. Expect one editing tab and one live review. Diffview+ checks the
+saved split order and names before closing unmodified review windows.
+It leaves ambiguous layouts alone. A legacy companion can still leave an
+extra tab. Check its contents and save the corrected layout again.
 
 ## Session ownership and upgrade checks
 
@@ -210,20 +212,14 @@ tested in a disposable profile. The config uses the upstream revision.
 | Write a native session, close the review and exit without another write. The exit fallback deletes the saved review. | The unchanged script keeps its companion. |
 | Change sessions before deferred cleanup runs. The older callback can remove the newer session's virtual buffer. | The callback checks which load it belongs to. |
 
-The integration revision also records window ownership for new saves.
-A legacy companion can still leave an extra tab when the file was open
-before the review. Preserve the original files, check the layout and save
-again with a version that records ownership. Do not infer which tab to
-close from a shared filename.
-
 ### Rechecking the host adapter
 
 Run `nvim --headless --noplugin -u NONE -l tests/run.lua tests/git_review_spec.lua`
 from the config root with the chosen dependency available to the test
 profile. The fixtures use separate editors for saving and restoring. Check
 autosave with the file panel open and closed. At least one virtual pane must
-survive so Lazy loads Diffview before `SessionLoadPost`. Loading the plugin
-early by itself can leave an extra ordinary tab.
+survive so Lazy loads Diffview before `SessionLoadPost`. Test a file already
+open in the editing tab as well as a file opened by the review.
 
 The [host review integration](../../lua/config/session_review.lua) runs when
 Lazy loads Diffview+. It preserves the complete callbacks in the

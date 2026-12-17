@@ -224,8 +224,7 @@ end
 
 function M.overview()
   pending = nil
-  -- The overview's bare-repo fallback otherwise spawns a missing executable.
-  if vim.fn.executable("git") == 0 then return warn("Git is not on PATH") end
+  -- Diffview checks its own git_cmd, which may be an absolute path.
   if safe_source() then vim.cmd.DiffviewWorktreeOverview() end
 end
 

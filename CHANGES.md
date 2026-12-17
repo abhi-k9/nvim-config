@@ -6,6 +6,22 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-17 — Update Diffview+ to b30808e
+
+### Fixed
+
+- Newly saved [Git reviews](docs/workflows/state-files.md#sessions) restore
+  without an extra tab when the editing tab already shows the reviewed file.
+  Leaving a review restores scrolling and window options.
+- `<leader>gw` uses Diffview+'s configured Git executable and reports a
+  missing executable or failed discovery through the native command.
+
+### Changed
+
+- In a [modify/delete conflict](docs/workflows/git-review.md#replace-the-whole-result),
+  choosing the deleted side asks before removing the working file and
+  staging the deletion. The default is **No**. Unsaved edits block deletion.
+
 ## 2026-12-17 — Recover interrupted offline kit operations
 
 ### Fixed

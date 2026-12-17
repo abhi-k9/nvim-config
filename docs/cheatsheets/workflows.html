@@ -175,8 +175,8 @@
     <tr><td><span class="step">3</span></td><td>Open a conflicted file → OURS | THEIRS side by side, above the result you edit (cycle with <kbd>g&lt;C-x&gt;</kbd> to see BASE, then <kbd>1do</kbd> in LOCAL obtains a BASE hunk)</td></tr>
     <tr><td><span class="step">4</span></td><td>Walk conflict regions with <kbd class="red">]x</kbd>/<kbd class="red">[x</kbd></td></tr>
     <tr><td><span class="step">5</span></td><td>Resolve one region with <kbd class="red">&lt;leader&gt;co</kbd> OURS, <kbd class="red">&lt;leader&gt;ct</kbd> THEIRS, <kbd class="red">&lt;leader&gt;ca</kbd> all or <kbd class="red">dx</kbd> none. Uppercase applies to every conflict. Use <kbd class="red">&lt;leader&gt;cb</kbd> for BASE or <kbd class="red">&lt;leader&gt;cB</kbd> for all conflicts. Both require ancestor markers.</td></tr>
-    <tr><td>Whole file</td><td>Pause after <kbd>&lt;leader&gt;cs</kbd> for choices. Esc cancels. In the same pane, finish with o or t for OURS or THEIRS, or b for BASE in four panes. This replaces clean merges and unsaved edits too. Review the result.</td></tr>
-    <tr><td><span class="step">6</span></td><td>Save the file. Then either <code>git add</code> in a terminal or use lazygit (<kbd class="red">&lt;leader&gt;tg</kbd>) to mark resolved &amp; commit.</td></tr>
+    <tr><td>Whole file</td><td>Pause after <kbd>&lt;leader&gt;cs</kbd> for choices. Esc cancels. In the same pane, finish with o or t for OURS or THEIRS, or b for BASE in four panes. Copying replaces clean merges and unsaved edits. If one side deleted the file, confirming that choice removes it and stages deletion. The default is No.</td></tr>
+    <tr><td><span class="step">6</span></td><td>If you kept the file, save it. Then either <code>git add</code> in a terminal or use lazygit (<kbd class="red">&lt;leader&gt;tg</kbd>) to mark resolved &amp; commit.</td></tr>
   </table>
 </div>
 
