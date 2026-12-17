@@ -1240,7 +1240,7 @@ def install_archive(args, seed, archive, opened_seed):
     return 0
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     data_help = "Neovim data dir (default: stdpath('data') for this config)"
@@ -1278,9 +1278,9 @@ def main():
                    help=f"refuse a seed with more entries than this (default {MAX_ENTRIES})")
     i.set_defaults(func=cmd_install)
 
-    args = ap.parse_args()
-    sys.exit(args.func(args))
+    args = ap.parse_args(argv)
+    return args.func(args)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
