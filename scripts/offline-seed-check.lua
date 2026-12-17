@@ -31,7 +31,7 @@ local function check()
   end
 
   local parsers = declared.parsers
-  if intent.parser_provisioning(parsers) then
+  if intent.parsers_requested(parsers) then
     local installed = {}
     for _, lang in ipairs(require("nvim-treesitter.config").get_installed("parsers")) do
       installed[lang] = true

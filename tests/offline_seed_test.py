@@ -151,6 +151,41 @@ class Base(unittest.TestCase):
 
 
 class RoundTrip(Base):
+    def test_mason_exec_wrappers_move_to_the_destination(self):
+        # Include live shell expansion characters and run the actual launcher.
+        dest = self.tmp / "new $USER %name% dir"
+        package = "mason/packages/example/"
+        if WINDOWS:
+            name = "example.cmd"
+            wrapper = b'@ECHO off\r\n\r\n"C:\\\\old\\\\mason\\\\packages\\\\example\\\\bin\\\\target.cmd" %*'
+            target = "bin/target.cmd"
+            script = b'@echo off\r\necho %~1\r\n'
+        else:
+            name = "example"
+            wrapper = b'#!/usr/bin/env bash\n\nexec "/old/mason/packages/example/bin/target" "$@"'
+            target = "bin/target"
+            script = b'#!/bin/sh\necho "$1"\n'
+        seed = make_zip(self.tmp / "seed.zip", {package + name: wrapper, package + target: script})
+        self.assertEqual(self.install(seed, data_dir=str(dest)), 0)
+        executable = dest / package / name
+        if not WINDOWS:
+            executable.chmod(0o755)
+            (dest / package / target).chmod(0o755)
+        result = subprocess.check_output([str(executable), "with space"], text=True)
+        self.assertEqual(result.strip(), "with space")
+
+    def test_wrapper_repairs_are_narrow(self):
+        wrapper = b'#!/usr/bin/env bash\n\nexec "/old/mason/packages/debugpy/venv/bin/python" -m debugpy.adapter "$@"'
+        repaired = S.relocated_wrapper(wrapper, "debugpy", self.data)
+        self.assertNotIn(b"/old/", repaired)
+        self.assertTrue(repaired.endswith(b'/venv/bin/python" -m debugpy.adapter "$@"'))
+        node = b'@ECHO off\n\nnode "D:/old/mason/packages/js/extension/script.js" %*'
+        self.assertEqual(S.relocated_wrapper(node, "js", self.data),
+                         b'@ECHO off\n\nnode "%~dp0extension\\script.js" %*')
+        for raw in (wrapper + b"\necho extra", wrapper.replace(b"venv/", b"../"),
+                    wrapper.replace(b"/debugpy/", b"/other/"), b"\x00" + wrapper):
+            self.assertEqual(S.relocated_wrapper(raw, "debugpy", self.data), raw)
+
     def test_bundled_parser_queries_relocate_with_the_plugin(self):
         source = self.tmp / "builder"
         plugin_query = Path("lazy/nvim-treesitter/runtime/queries/lua")
@@ -590,6 +625,20 @@ class PluginRevisions(Base):
     def git(self, *args):
         return subprocess.check_output(["git", "-C", str(self.plugin), *args], text=True).strip()
 
+    def test_fresh_kit_restores_only_tracked_help_indexes(self):
+        tags = self.plugin / "doc/tags"
+        tags.parent.mkdir()
+        tags.write_bytes(b"generated")
+        K.restore_help_tags(self.plugin.parent)
+        self.assertEqual(tags.read_bytes(), b"generated")
+        self.git("add", "-f", "doc/tags")
+        tags.write_bytes(b"regenerated")
+        self.source.write_bytes(b"edited")
+        K.restore_help_tags(self.plugin.parent)
+        self.assertEqual(tags.read_bytes(), b"generated")
+        self.assertEqual(self.source.read_bytes(), b"edited")
+        self.assertIn("tracked changes", S.plugin_problem(self.plugin, self.lock["test-plugin"]["commit"]))
+
     def test_tracked_edits_at_locked_head_require_an_explicit_override(self):
         # Native builds add files without changing the plugin's tracked source.
         (self.plugin / "build.so").write_bytes(b"generated")
@@ -1021,6 +1070,181 @@ class VenvRelocation(Base):
         self.assertTrue((venv / "bin" / "linked-script").is_symlink())
         self.assertEqual(outside.read_bytes(), original)
         self.assertEqual(unrelated.read_bytes(), b"#!/usr/bin/python3\nprint('system script')\n")
+
+
+
+kit_spec = importlib.util.spec_from_file_location("offline_kit", ROOT / "scripts" / "offline-kit.py")
+K = importlib.util.module_from_spec(kit_spec)
+kit_spec.loader.exec_module(K)
+
+
+class KitTests(unittest.TestCase):
+    """Exercise the real transaction with tiny substitute managed files."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name) / "user profile"
+        self.kit = Path(tmp.name) / "transfer"
+        self.kit.mkdir()
+        self.version = b"original"
+        for name, effect in (("deploy", self.deploy), ("verify", None), ("validate", None)):
+            patcher = mock.patch.object(K, name, side_effect=effect)
+            setattr(self, name + "_mock", patcher.start())
+            self.addCleanup(patcher.stop)
+        self.manage("install")
+        self.version = b"updated"
+        self.user = self.root / K.DATA / "session.vim"
+        self.user.write_bytes(b"keep")
+
+    def manage(self, action):
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            K.manage(action, self.root, self.kit)
+
+    def deploy(self, kit, root, archive):
+        for name in ("app/installed.json", "kit.py", K.LAUNCHER, K.PARTS[3],
+                     K.DATA / "mason/tool", K.DATA / "site/lang", K.DATA / "lazy/plugin"):
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(self.version)
+
+    def assert_version(self, expected):
+        self.assertEqual(self.user.read_bytes(), b"keep")
+        for name in ("app/installed.json", "kit.py", K.LAUNCHER, K.PARTS[3],
+                     K.DATA / "mason/tool", K.DATA / "site/lang", K.DATA / "lazy/plugin"):
+            self.assertEqual((self.root / name).read_bytes(), expected)
+
+    def test_update_rollback_and_recoverable_uninstall(self):
+        self.manage("update")
+        self.assert_version(b"updated")
+        self.manage("rollback")
+        self.assert_version(b"original")
+        self.manage("rollback")
+        self.assert_version(b"updated")
+        self.manage("uninstall")
+        self.assertFalse(self.root.exists())
+        saved, = self.root.parent.glob("nvim-offline-removed-*")
+        self.assertEqual((saved / K.DATA / "session.vim").read_bytes(), b"keep")
+
+    def test_validation_and_post_install_failure_restore_old_version(self):
+        self.validate_mock.side_effect = SystemExit("corrupt transfer")
+        with self.assertRaisesRegex(SystemExit, "corrupt transfer"):
+            self.manage("update")
+        self.assertFalse(list(self.root.glob("backup-*")))
+        self.validate_mock.side_effect = None
+        self.verify_mock.side_effect = SystemExit("missing tool")
+        with self.assertRaisesRegex(SystemExit, "missing tool"):
+            self.manage("update")
+        self.assert_version(b"original")
+        self.assertFalse(any(K.installed(p) for p in self.root.glob("backup-*")))
+
+    def test_partial_move_failure_and_failed_rollback(self):
+        rename = Path.rename
+        def fail_at_site(src, dest):
+            if src == self.root / K.DATA / "site":
+                raise PermissionError("busy")
+            return rename(src, dest)
+        with mock.patch.object(Path, "rename", fail_at_site), self.assertRaises(PermissionError):
+            self.manage("update")
+        self.assert_version(b"original")
+        self.manage("update")
+        self.verify_mock.side_effect = RuntimeError("bad backup")
+        with self.assertRaises(RuntimeError):
+            self.manage("rollback")
+        self.assert_version(b"updated")
+        self.verify_mock.side_effect = None
+        self.manage("rollback")
+        self.assert_version(b"original")
+
+    def test_install_is_exclusive_and_retryable(self):
+        with self.assertRaisesRegex(SystemExit, "already exists"):
+            self.manage("install")
+        with K.exclusive(self.root), self.assertRaisesRegex(SystemExit, "operation"):
+            self.manage("uninstall")
+        self.assert_version(b"original")
+        self.manage("uninstall")
+        self.deploy_mock.side_effect = OSError("disk full")
+        with self.assertRaises(OSError):
+            self.manage("install")
+        self.assertFalse(self.root.exists())
+        self.deploy_mock.side_effect = self.deploy
+        self.manage("install")
+        self.assertTrue(K.installed(self.root))
+
+    @unittest.skipIf(WINDOWS, "symlinks require a privilege on Windows")
+    def test_symlinked_data_is_refused(self):
+        data = self.root / "data"
+        data.rename(self.kit / "elsewhere")
+        data.symlink_to(self.kit / "elsewhere", target_is_directory=True)
+        with self.assertRaisesRegex(SystemExit, "linked"):
+            self.manage("update")
+        self.assert_version(b"original")
+
+
+class KitPreflightTests(unittest.TestCase):
+    def test_custom_parent_avoids_runtime_expansion(self):
+        for path in ("$user", "with#number", "with%filename"):
+            with self.assertRaisesRegex(SystemExit, "--parent"):
+                K.manage("install", ROOT / path / "nvim-offline")
+        with tempfile.TemporaryDirectory(prefix="kit parent ") as folder:
+            args = ["kit.py", "verify", "--parent", folder]
+            with mock.patch.object(sys, "argv", args), mock.patch.object(K, "manage") as manage:
+                K.main()
+            manage.assert_called_once_with("verify", Path(folder).resolve() / "nvim-offline")
+
+    def test_reusable_folder_corruption_and_extra_files(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(K, "editor") as editor:
+            kit = Path(tmp)
+            (kit / "dependencies").mkdir()
+            archive = kit / "dependencies/test.zip"
+            archive.write_bytes(b"data")
+            K.write_json(kit / "manifest.json", dict(format=1, platform=K.platform_id(),
+                                                     profile="core", runtime=False, python=None))
+            checks = "".join(f"{sha}  {name}\n" for name, sha in sorted(K.inventory(kit).items()))
+            (kit / "SHA256SUMS").write_text(checks, encoding="utf-8")
+            self.assertEqual(K.validate(kit), archive)
+            (kit / ".DS_Store").touch()
+            self.assertEqual(K.validate(kit), archive)
+            extra = kit / "extra.lua"
+            extra.touch()
+            with self.assertRaisesRegex(SystemExit, "changed"):
+                K.validate(kit)
+            extra.unlink()
+            archive.write_bytes(b"oops")
+            with self.assertRaisesRegex(SystemExit, "changed"):
+                K.validate(kit)
+            self.assertEqual(editor.call_count, 2)
+
+    def test_platform_and_python_mismatch_stop_before_running_code(self):
+        with mock.patch.object(K, "editor") as editor:
+            with self.assertRaisesRegex(SystemExit, "Build one for"):
+                K.compatible(ROOT, dict(format=1, platform="wrong"))
+            with self.assertRaisesRegex(SystemExit, "Python"):
+                K.compatible(ROOT, dict(format=1, platform=K.platform_id(), python=[1, 0]))
+            editor.assert_not_called()
+
+    @unittest.skipIf(WINDOWS, "POSIX checkout policy")
+    def test_posix_builder_preserves_existing_git_options_and_requests_lf(self):
+        with mock.patch.dict(os.environ, dict(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="core.autocrlf",
+                                              GIT_CONFIG_VALUE_0="true")):
+            env = K.environment(ROOT, offline=False)
+            self.assertEqual(env["GIT_CONFIG_COUNT"], "2")
+            self.assertEqual(env["GIT_CONFIG_VALUE_0"], "true")
+            self.assertEqual(env["GIT_CONFIG_KEY_1"], "core.autocrlf")
+            self.assertEqual(env["GIT_CONFIG_VALUE_1"], "false")
+            self.assertEqual(K.environment(ROOT)["GIT_CONFIG_COUNT"], "1")
+
+    def test_environment_is_process_local(self):
+        with mock.patch.dict(os.environ, dict(VIMINIT="unsafe", NVIM="parent", NVIM_APPNAME="custom",
+                                              XDG_CONFIG_HOME="regular", NVIM_OFFLINE="1")):
+            env = K.environment(ROOT)
+            self.assertEqual(env["NVIM_APPNAME"], "nvim")
+            self.assertEqual(env["XDG_CONFIG_HOME"], str(ROOT / "app/config"))
+            self.assertNotIn("VIMINIT", env)
+            self.assertNotIn("NVIM", env)
+            self.assertEqual(env["NVIM_OFFLINE"], "1")
+            self.assertNotIn("NVIM_OFFLINE", K.environment(ROOT, offline=False))
+            self.assertEqual(os.environ["XDG_CONFIG_HOME"], "regular")
 
 
 if __name__ == "__main__":

@@ -5,12 +5,13 @@ local ts = require("nvim-treesitter")
 local site = vim.fn.stdpath("data") .. "/site"
 if phase == "prepare" then
   ts.install(langs):wait(120000)
-  vim.cmd("MasonInstall stylua")
+  vim.cmd("MasonInstall stylua lua-language-server")
   assert(
     vim.wait(120000, function()
-      return require("mason-registry").is_installed("stylua")
+      local registry = require("mason-registry")
+      return registry.is_installed("stylua") and registry.is_installed("lua-language-server")
     end, 100),
-    "StyLua did not install"
+    "StyLua or LuaLS did not install"
   )
 elseif phase == "reinstall" then
   ts.uninstall({ "javascript" }):wait(60000)

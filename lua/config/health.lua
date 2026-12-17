@@ -169,6 +169,11 @@ function M.check()
 
   -- ── Neovim itself ─────────────────────────────────────────────────────────
   h.start("Neovim")
+  if vim.g.nvim_offline then
+    h.info(
+      "Offline mode is active. Automatic downloads are disabled. Run :ConfigHelp offline for updates."
+    )
+  end
   local v = vim.version()
   local vstr = ("%d.%d.%d"):format(v.major, v.minor, v.patch)
   -- The floor comes from init.lua (vim.g.config_min_nvim); the literal is

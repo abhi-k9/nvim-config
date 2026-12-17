@@ -174,8 +174,13 @@ function M.validate_installation(kind, opts)
   return M.packages(requirements(LSP), current)
 end
 
-function M.parser_provisioning(parsers)
+-- Offline profiles still need their selected parsers in the archive.
+function M.parsers_requested(parsers)
   return vim.g.treesitter_auto_install ~= false and #parsers > 0
+end
+
+function M.parser_provisioning(parsers)
+  return not vim.g.nvim_offline and M.parsers_requested(parsers)
 end
 
 -- Mason considers a package directory installed even if its receipt or

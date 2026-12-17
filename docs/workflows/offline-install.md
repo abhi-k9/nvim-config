@@ -1,20 +1,160 @@
-# Offline install: plugins, Mason tools and parsers without internet
+# Install Neovim without internet access
 
-An **offline seed** is an archive of installed plugins, Mason tools and
-Tree-sitter parsers. The config travels separately. Use the same
-`lazy-lock.json` on both machines so the installed plugins match the config.
+Build one **kit** on a connected computer, copy the folder to the offline
+computer and run the installer there. It keeps everything in `nvim-offline`
+under your home folder. You can keep using your regular Neovim alongside it.
 
-1. On a connected machine, [build the seed](#1-build-the-seed-on-a-machine-with-internet)
-   from a working installation.
-2. Transfer the config zip, the seed and its checksum to the offline machine.
-3. [Install the seed](#2-install-on-the-offline-machine) before starting
-   Neovim with the new config.
+**Match the destination.** Build a Windows x64 kit on Windows x64, a Linux
+x64 kit on Linux x64 and an Apple silicon kit on macOS arm64. A matching
+VM works too. The parsers and tools contain native code. Use compatible
+system libraries, especially on Linux. You can switch shells between steps.
 
-The [seed installer](../../scripts/offline-seed.py) uses the Python 3.8+
-standard library. On Windows, replace `python3` in the examples with
-`py -3` or `python` as appropriate.
+Already have a customized installation you want to copy? Use the
+[manual seed instructions](#manual-seed-for-an-existing-profile) instead.
 
-## What the offline machine needs
+## 1. Build the kit on a connected computer
+
+Pick one profile. Each includes the config and all locked plugins.
+
+| Profile | What you get |
+| --- | --- |
+| `cpp` (default) | clangd, clang-format, CodeLLDB, cpptools and the C, C++, Doxygen, diff and Lua parsers |
+| `core` | Basic editing and the parsers shipped with Neovim. No extra parsers or Mason tools |
+| `full` | All the [configured language tools](../configuration/tooling-configuration.md) and parsers |
+
+Install **Python 3.8+**, **Git**, **curl** and **Neovim 0.13+**. For
+`cpp` and `full`, also install Python's venv and pip support, a C compiler,
+tree-sitter CLI 0.26.1+, tar and unzip. Full needs Node.js and npm.
+Use the [platform setup recipes](../getting-started/setup-reference.md#per-platform-install-recipes)
+for your OS. Allow several GB of free space. Use a short path on Windows.
+
+Open a terminal and run these commands once, or use an existing clean checkout.
+
+```sh
+git clone https://github.com/abhi-k9/nvim-config.git
+cd nvim-config
+```
+
+**Windows** in PowerShell or Command Prompt
+
+```powershell
+py -3 scripts/offline-kit.py build --profile cpp --out-dir ../kits
+```
+
+**macOS or Linux** in zsh, Bash, fish, sh, dash or PowerShell
+
+```sh
+python3 scripts/offline-kit.py build --profile cpp --out-dir ../kits
+```
+
+Use `python` if that is how you start Python 3. Change `cpp` to `core` or
+`full` as needed. The builder uses an empty profile and the committed config.
+It leaves your installed plugins, private settings and projects alone.
+
+- **Include Neovim itself** by adding `--nvim-dir "../nvim-linux-x86_64"`
+  to the build command. Substitute your extracted [Neovim release](https://github.com/neovim/neovim/releases)
+  folder containing `bin` and `share`, such as `../nvim-win64` on Windows.
+- **Skip Blink's native download** by adding `--lua`. Completion still works.
+  Telescope also has a Lua fallback when the native sorter cannot be built.
+- Wait for **Copy the entire folder**. The first build can take several minutes.
+  Copy that entire named folder from `kits` to the destination. Preserve
+  executable permissions when transferring a bundled runtime on macOS or
+  Linux. Keep the dependency archive inside the folder compressed.
+
+Use trusted storage. The installer checks the files against `SHA256SUMS` to
+catch copying errors. Anyone who can replace the kit can also replace the
+installer and the checksums. For untrusted transfers, authenticate the whole
+transfer separately before running anything.
+
+## 2. Install (on the offline machine)
+
+Open the copied folder containing `kit.py` and `README.txt` in a terminal.
+Check the Python version in `README.txt`. Use the same Python major and minor
+for packaged Python tools. Install Neovim 0.13+ on PATH if the kit omits it.
+Full also needs Node.js. Bring these installers with you if needed.
+
+| Shell | Install once | Start the offline editor from any directory |
+| --- | --- | --- |
+| Windows PowerShell | `py -3 kit.py install` | `& "$HOME\nvim-offline\nvim.cmd"` |
+| Windows Command Prompt | `py -3 kit.py install` | `"%USERPROFILE%\nvim-offline\nvim.cmd"` |
+| macOS or Linux, including zsh, Bash, fish, sh and dash | `python3 kit.py install` | `~/nvim-offline/nvim` |
+| PowerShell on macOS or Linux | `python3 kit.py install` | `& "$HOME/nvim-offline/nvim"` |
+
+PowerShell users can also run `./Install.ps1`. If script execution is
+restricted, use the Python command above. No policy changes are needed.
+
+**Want a different location?** Choose an existing folder you can write to.
+For example, run `py -3 kit.py install --parent D:/Apps` on Windows or
+`python3 kit.py install --parent /opt/editors` on Linux or macOS.
+Start the `nvim.cmd` or `nvim` launcher in that folder's `nvim-offline`
+directory. Add the same `--parent` option to the Python commands below.
+The PowerShell shortcuts and `kit.py run` in the transfer folder use the
+default location.
+
+Look for **Verified**. You can now remove the transfer drive. Add a file
+name to the start command to open it. Plain `nvim` still opens your usual
+profile. Run `:checkhealth config` inside the offline editor. Install Git
+locally for Git workflows and ripgrep for project searches. Compilers,
+SDKs and project dependencies stay separate.
+
+### Update, check or undo
+
+Close the offline editor first. Run these commands in a transfer folder.
+On Windows use `py -3` in place of `python3`. The PowerShell shortcuts do
+the same thing.
+
+| Goal | Command | PowerShell shortcut |
+| --- | --- | --- |
+| Check installed dependencies | `python3 kit.py verify` | `./Verify.ps1` |
+| Install a newer kit or switch profiles | `python3 kit.py update` from the **new** folder | `./Update.ps1` |
+| Restore the previous installation | `python3 kit.py rollback` | `./Rollback.ps1` |
+| Move the installation aside | `python3 kit.py uninstall` | `./Uninstall.ps1` |
+
+For an update, pull the new config on the connected computer, repeat step 1
+and copy the new kit. Choose another output directory if the name already
+exists. Update replaces the config (including local edits), bundled runtime,
+launcher and dependencies. It leaves sessions, breakpoints, scopes and undo
+files in place. Keep personal config edits separately and reapply them as
+needed. Each update saves the previous version in `backup-*`. A second
+rollback reverses the first. Uninstall renames the entire folder to
+`nvim-offline-removed-*`. Check it for personal files before deleting it.
+
+### If something goes wrong
+
+- **Kit contents changed** — copy the whole folder again without editing it.
+- **Neovim can expand parts of the path** — choose a directory without
+  `#`, `%` or variables like `$user`. Use `--out-dir` for the build or
+  `--parent` for installation. These characters can change which scripts
+  Neovim and Lazy load.
+- **Wrong platform or Python version** — match the platform in the folder
+  name and Python in `README.txt`. On Windows you can select a specific
+  installed Python with a command like `py -3.12 kit.py install`.
+- **Installation failed** — check free space and close running editors.
+  An incomplete first install moves into `nvim-offline-failed-*`. A failed
+  update attempts to put the previous version back. If the process was
+  killed, inspect the backup and incomplete files before retrying. Remove
+  the empty `.nvim-offline.lock` in your home folder only after confirming
+  no installer is running.
+- **Missing tool or parser** — build a kit that includes it online. Run
+  `:ConfigHelp offline` to return to this guide.
+
+### How offline mode works
+
+The launcher sets `NVIM_OFFLINE=1` for its Neovim process. The config skips
+Lazy bootstrap, automatic plugin installation and update checks, Mason
+registry refresh and provisioning, parser installs and Blink downloads.
+Installed servers still attach. Explicit download commands, external tools
+and custom plugins can still try to use the network.
+
+## Manual seed for an existing profile
+
+An **offline seed** holds plugins, Mason tools and Tree-sitter parsers.
+Use this route for custom lists or a standard Neovim layout. Transfer
+the matching config separately, including the same `lazy-lock.json`.
+The [seed installer](../../scripts/offline-seed.py) uses only Python 3.8+
+and its standard library. Substitute `py -3` for `python3` on Windows.
+
+### What the offline machine needs
 
 - Neovim 0.13.0 or newer, ideally the version recorded in the seed manifest.
 - The config zip **and** a seed built for the **same OS and CPU**. Mason's
@@ -36,7 +176,7 @@ The installer can unpack a finished seed without Git, curl, tar, the
 tree-sitter CLI or a C compiler. Features such as Git review still need
 their usual tools.
 
-## 1. Build the seed (on a machine with internet)
+### Build a manual seed online
 
 1. Follow the [first-time setup checklist](../getting-started/setup-reference.md#first-time-setup-checklist).
    Wait for plugins, Mason tools and parsers to finish installing before
@@ -107,7 +247,7 @@ someone who can swap the seed can swap that file too. If the seed passes
 through hands or storage you don't control, write the hash down on the build
 machine and pass it with `--sha256` on the offline one.
 
-## 2. Install (on the offline machine)
+### Install a manual seed offline
 
 1. [Verify and extract the config zip](install-update-uninstall.md#install-from-a-zip).
    Stop after the extraction step.
@@ -148,6 +288,10 @@ machine and pass it with `--sha256` on the offline one.
       Keep the build source idle and choose an output folder outside the trees
       being packed. If a process was killed, confirm it has exited and inspect
       staging and backups before removing the empty lock directory and retrying.
+      In staging the installer redirects Mason's standard Bash and Windows
+      command wrappers to the installed package. This lets CodeLLDB, debugpy,
+      LuaLS and the Bash adapter start after the builder is gone. Check custom
+      wrappers separately for references to the old directory.
    5. Moves the manifest and each included data folder from staging into place. With
       `--force`, their previous contents are first moved to
       `offline-seed-backup-<date>-*/` in the data folder. This includes a
@@ -181,9 +325,16 @@ machine and pass it with `--sha256` on the offline one.
    | `--allow-lock-mismatch` | Install when the config lockfile differs, is missing or cannot be read. Plugins run at the seed’s commits. Restore the matching config and lockfile to reproduce the installation. |
    | `--allow-platform-mismatch` | Install a seed built for another OS or CPU (its native tools won't run) |
    | `--max-total-mb N`, `--max-file-mb N`, `--max-entries N` | Size limits (defaults 16384, 4096, 1000000; a real seed is about 1.3 GB unpacked, about 50,000 entries) |
-3. Start `nvim`. Nothing should download: no lazy.nvim install window, no
-   "Downloading tree-sitter-…" messages. `:Lazy` and `:Mason` show
-   everything installed.
+3. Enable offline mode before starting Neovim. In a new `local.lua` in the
+   installed config folder, put the following line. If you have settings
+   already, add `nvim_offline = true` to the existing `globals` table instead.
+
+   ```lua
+   return { globals = { nvim_offline = true } }
+   ```
+
+4. Start `nvim` and run `:checkhealth config`. Check the plugin and tool lists
+   with `:Lazy` and `:Mason`.
 
 The data folder is `stdpath('data')`:
 
@@ -222,7 +373,7 @@ The seed excludes [personal scopes and build selections](state-files.md#scoper).
 On the offline machine these fail, just as they would anywhere without a
 connection: `:Lazy update` / `:Lazy sync` / `:Lazy restore` to another
 commit, `:MasonInstall`, `:MasonToolsUpdate`, `:TSInstall` / `:TSUpdate`.
-lazy.nvim's daily update check runs and fails quietly. To update, build a
+Offline mode disables the daily update check. To update, build a
 new seed online and install it with `--force`. The old `lazy/`, `mason/`
 and `site/` go to `offline-seed-backup-*/`; delete that folder once the new
 seed works.

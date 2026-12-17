@@ -86,6 +86,8 @@ nvim/
 │   ├── terminal-parity.py        opt-in terminal comparison using installed test plugins
 │   ├── audit-dependencies.py      check plugin docs and pins, fingerprint checkouts and report fork divergence
 │   ├── update-ci-actions.py       explicitly refresh immutable action pins
+│   ├── offline-kit.py            build and manage a separate offline installation
+│   ├── offline-kit.lua           prepare selected dependencies in an empty profile
 │   ├── offline-seed.py           pack / install plugins + Mason tools + parsers for an offline machine
 │   └── offline-seed-check.lua    what this install would still download (used by offline-seed.py)
 ├── CHANGES.md                changelog (recent entries, newest first)
@@ -245,6 +247,10 @@ Flash treats the default register as implicit.
 | `<leader>fj` | Search the current window's jumplist by filename or line text. Press Enter to jump. |
 
 ## Common tweaks
+
+- **Offline mode** uses `globals.nvim_offline = true` or `NVIM_OFFLINE=1` to
+  disable automatic downloads while retaining configured tool requirements.
+  The [offline kit](../workflows/offline-install.md) enables it automatically.
 
 - **Change colorscheme**: set `ui.colorscheme = "habamax"` (or another
   installed theme) in `local.lua`. Use a Catppuccin Lazy `opts` override for
