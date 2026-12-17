@@ -6,6 +6,14 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-17 — Follow visual columns in quickfix and location lists
+
+### Fixed
+
+- [Trouble](https://github.com/abhi-k9/trouble.nvim/pull/5) now jumps to the
+  same character as `:cc` and `:ll` when a tool reports a screen column after a
+  tab or a wide character. Previews use the target buffer's current text.
+
 ## 2026-12-16 — Keep buffer replacements in the right tab
 
 ### Fixed

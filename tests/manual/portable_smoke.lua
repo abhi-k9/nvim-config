@@ -154,6 +154,8 @@ end
 
 checkpoint("jump to a reference in a modified file with an escaped URI")
 dofile(repo .. "/tests/fixtures/trouble_references.lua")
+checkpoint("compare Trouble quickfix and location list columns with native jumps")
+dofile(repo .. "/tests/fixtures/trouble_columns.lua")
 checkpoint("resolve a literal debugger source and preserve a modified URI target")
 dofile(repo .. "/tests/fixtures/debug_source.lua")
 checkpoint("load editor integrations")
