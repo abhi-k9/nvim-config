@@ -1,3 +1,4 @@
+local drain = dofile("tests/fixtures/drain.lua")
 describe("parser setup ownership", function()
   local ts, install, ready, enabled, spec
   local submissions, complete, notify
@@ -91,13 +92,7 @@ describe("parser setup ownership", function()
       return notify(message, ...)
     end
     complete("old failure", false)
-    local drained = false
-    vim.schedule(function()
-      drained = true
-    end)
-    assert.is_true(vim.wait(1000, function()
-      return drained
-    end))
+    drain()
     assert.is_false(warned)
   end)
 end)

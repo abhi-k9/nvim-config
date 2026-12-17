@@ -1,3 +1,4 @@
+local drain = dofile("tests/fixtures/drain.lua")
 describe("on-demand parser installation", function()
   local original_ts, original_add, original_executable, original_notify, original_auto_install
   local attempts, notes, installed, result, task_error, fake_time, original_time
@@ -28,6 +29,7 @@ describe("on-demand parser installation", function()
       if lang == "audit_parser" then return installed end
       return original_add(lang, opts)
     end
+    local startup = false
     package.loaded["nvim-treesitter"] = {
       setup = function() end,
       get_available = function()
@@ -39,6 +41,8 @@ describe("on-demand parser installation", function()
         if vim.tbl_contains(languages, "audit_parser") then
           attempts = attempts + 1
           if on_install then return on_install() end
+        else
+          startup = true
         end
         return {
           await = function(_, callback)
@@ -49,10 +53,11 @@ describe("on-demand parser installation", function()
     }
     local spec = dofile(vim.fn.getcwd() .. "/lua/plugins/treesitter.lua")[1]
     spec.config(nil, { parsers = { "lua" } })
-    -- Drain the deferred eager install before counting on-demand attempts.
-    vim.wait(20, function()
-      return false
-    end)
+    -- Startup uses a timer. Its completion is then scheduled separately.
+    assert.is_true(vim.wait(1000, function()
+      return startup
+    end, 1))
+    drain()
     buf = vim.api.nvim_create_buf(false, true)
     vim.api.nvim_buf_call(buf, function()
       vim.cmd("noautocmd setlocal filetype=audit_parser")
@@ -72,9 +77,7 @@ describe("on-demand parser installation", function()
 
   local function filetype()
     vim.api.nvim_exec_autocmds("FileType", { buf = buf, group = "user_treesitter" })
-    vim.wait(20, function()
-      return false
-    end)
+    drain()
   end
 
   local function hold_requests()
@@ -96,7 +99,9 @@ describe("on-demand parser installation", function()
     end)
     hold_requests()
     vim.api.nvim_exec_autocmds("SessionLoadPost", { group = "user_treesitter_session" })
-    vim.wait(20)
+    assert.is_true(vim.wait(1000, function()
+      return attempts > 0
+    end, 1))
     local restored = attempts
     filetype()
     assert.equals(1, attempts)
@@ -134,7 +139,9 @@ describe("on-demand parser installation", function()
     )
     -- Settle the startup batch after a buffer has requested its parser.
     vim.api.nvim_exec_autocmds("FileType", { buf = buf, group = "user_treesitter" })
-    vim.wait(20)
+    assert.is_true(vim.wait(1000, function()
+      return table.concat(notes, "\n"):find("startup exception", 1, true) ~= nil
+    end, 1))
     assert.equals(1, attempts)
     assert.is_truthy(table.concat(notes, "\n"):find("startup exception", 1, true))
     on_install = nil
@@ -151,7 +158,7 @@ describe("on-demand parser installation", function()
     notes = {}
     callbacks[1]("first failure", false)
     callbacks[1]("duplicate failure", false)
-    vim.wait(20)
+    drain()
     assert.equals(1, #notes)
     assert.is_truthy(notes[1]:find("first failure", 1, true))
   end)
@@ -168,7 +175,7 @@ describe("on-demand parser installation", function()
     assert.same({}, notes)
     assert.equals(2, attempts)
     callbacks[2]("current failure", false)
-    vim.wait(20)
+    drain()
     assert.equals(1, #notes)
     assert.is_truthy(notes[1]:find("current failure", 1, true))
   end)
