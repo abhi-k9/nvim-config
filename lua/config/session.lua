@@ -3,17 +3,59 @@
 -- after Scope rebuilds those groups.
 local M = {}
 
--- Only treat a directory as a startup placeholder (or remember the last
--- file on quit) when the sole other window is the explorer sidebar.
-function M.only_sidebar()
+-- A popup (including ScrollView) is not an editor split. WinClosed can
+-- name a non-current window, e.g. when running :only from the sidebar.
+function M.only_sidebar(win)
   local api = vim.api
-  local wins = api.nvim_tabpage_list_wins(0)
-  if #wins ~= 2 then return end
-  local other = wins[1] == api.nvim_get_current_win() and wins[2] or wins[1]
+  win = win or api.nvim_get_current_win()
+  if api.nvim_win_get_config(win).relative ~= "" then return end
+  local layout = vim.fn.winlayout(api.nvim_tabpage_get_number(api.nvim_win_get_tabpage(win)))
+  local children = layout[2]
+  if layout[1] ~= "row" or #children ~= 2 then return end
+  local left, right = unpack(children)
+  if left[1] ~= "leaf" or right[1] ~= "leaf" then return end
+  local other = left[2] == win and right[2] or right[2] == win and left[2]
+  if not other then return end
   local buf = api.nvim_win_get_buf(other)
-  if vim.bo[buf].filetype == "neo-tree" and vim.b[buf].neo_tree_position == "left" then
+  local position = vim.b[buf].neo_tree_position
+  if vim.bo[buf].filetype == "neo-tree" and (position == "left" or position == "right") then
     return other
   end
+end
+
+-- A failed save or a background tab gets its sidebar-only layout back.
+-- Never close a split that was repurposed while the tree was reopening.
+function M.sidebar_rendered(state)
+  local api = vim.api
+  if not state.winid or not api.nvim_win_is_valid(state.winid) then return end
+  local tab = api.nvim_win_get_tabpage(state.winid)
+  local tree = vim.t[tab].session_sidebar
+  if not tree then return end
+  vim.t[tab].session_sidebar = nil
+  if
+    state.name == tree.source
+    and state.current_position == tree.position
+    and api.nvim_win_is_valid(tree.editor)
+    and api.nvim_win_get_tabpage(tree.editor) == tab
+    and api.nvim_win_get_buf(tree.editor) == tree.file
+    and api.nvim_buf_get_changedtick(tree.file) == tree.tick
+    and M.only_sidebar(tree.editor) == state.winid
+  then
+    api.nvim_win_close(tree.editor, false)
+  end
+end
+
+-- :mksession restores a directory argument with $argadd. That creates
+-- an unloaded buffer with a trailing separator even if the startup
+-- listing was unlisted. It is not a file in the saved tab's group.
+local separator = vim.fn.has("win32") == 1 and "[/\\]$" or "/$"
+local function directory_argument(name)
+  return name:match(separator) and vim.fn.isdirectory(name) == 1
+end
+
+local function session_file(buf)
+  return require("config.util").is_file_buffer(buf)
+    and not directory_argument(vim.api.nvim_buf_get_name(buf))
 end
 
 function M.suppressed(session_name)
@@ -35,7 +77,7 @@ function M.has_work_to_save()
   if min_files == false then return false end
   local files = 0
   for _, b in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.bo[b].buflisted and require("config.util").is_file_buffer(b) then
+    if vim.bo[b].buflisted and session_file(b) then
       files = files + 1
       if files >= min_files then return true end
     end
@@ -75,7 +117,7 @@ function M.save_scopes()
   local _, session = loaded_scope()
   if session then
     vim.g.ScopeState = session.serialize_state(nil, {
-      filter = require("config.util").is_file_buffer,
+      filter = session_file,
       reset_last_tab = true,
     })
   end
@@ -90,7 +132,7 @@ function M.restore_scopes()
     guard = restore_guard(scope, encoded),
     -- Older sessions can refer to terminal jobs that no longer exist.
     filter = function(name)
-      return not vim.startswith(name, "term://")
+      return not vim.startswith(name, "term://") and not directory_argument(name)
     end,
   })
   if not ok then
@@ -119,7 +161,7 @@ local function rescuable_buffer(buf)
   if vim.api.nvim_buf_get_name(buf) == "" then
     return vim.bo[buf].buftype == "" and vim.bo[buf].modified
   end
-  return require("config.util").is_file_buffer(buf)
+  return session_file(buf)
 end
 
 -- Scope assigns visible and hidden buffers to tabs. The filter above
@@ -132,6 +174,16 @@ end
 -- AutoSession continues to the next hook after a failure. Keep dependent
 -- steps in one hook so a failed Scope restore stops Bufferline as well.
 function M.restore_buffers()
+  -- Leave the argument list and any explicitly opened directory alone.
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if
+      not vim.api.nvim_buf_is_loaded(buf)
+      and vim.bo[buf].buflisted
+      and directory_argument(vim.api.nvim_buf_get_name(buf))
+    then
+      vim.bo[buf].buflisted = false
+    end
+  end
   if M.restore_scopes() == false or M.reconcile_scopes() == false then return end
 
   -- Scope can recreate hidden buffers after SessionLoadPost. Resolve pins

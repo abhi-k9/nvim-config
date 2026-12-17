@@ -119,9 +119,13 @@ file/tab thresholds. Manual names and local policy can change these rules;
 see [session policy](../configuration/search-session-configuration.md#sessions-and-global-buffers).
 
 **Returning to a project.** Run `nvim .` from the same directory. By default
-Neo-tree opens alongside the saved layout. If you quit the file window and
-then the sidebar, the session keeps the file you just left while it remains
-listed. If a previous save kept only the directory and no file names, open a
+Neo-tree opens alongside the saved layout. Closing the last editing window
+with `:q`, `:close`, `Ctrl-w c` or `<leader>wc` leaves the sidebar open.
+The next save keeps that file in its original tab while it still belongs
+there. This also works after `:only` from the sidebar. The directory stays
+in `:args` without adding a file to `H`, `L` or `<leader>fb`.
+
+If a previous save kept only the directory and no file names, open a
 file and quit normally to establish the layout for the next visit.
 
 **Closing the last file.** Quitting with only blank, unnamed, unmodified

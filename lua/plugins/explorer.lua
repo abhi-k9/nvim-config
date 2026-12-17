@@ -281,6 +281,7 @@ return {
     close_if_last_window = false,
     event_handlers = {
       { event = "after_render", handler = discard_render_history },
+      { event = "after_render", handler = require("config.session").sidebar_rendered },
     },
     enable_diagnostics = true, -- show LSP errors/warnings on file rows
     enable_git_status = true,
