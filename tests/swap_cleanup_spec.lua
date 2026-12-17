@@ -20,7 +20,8 @@ describe("swap cleanup revalidates confirmed targets", function()
     original_guard, original_choice = vim.g.swap_guard, vim.v.swapchoice
     vim.o.directory = dir .. "//"
     vim.fn.swapinfo = function(name)
-      if name == path then return vim.deepcopy(info) end
+      -- The same synthetic header follows its file into private staging.
+      if vim.fs.basename(name) == "leftover.swp" then return vim.deepcopy(info) end
       return original_swapinfo(name)
     end
     vim.fn.confirm = function()

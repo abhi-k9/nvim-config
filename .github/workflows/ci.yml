@@ -221,12 +221,13 @@ jobs:
 
       # Also exercise the real recovery process in the manual macOS job.
       - &large-file-recovery
-        name: Recover a large file after a competing editor and forced exit
+        name: Check swap ownership and recover edits after forced exit
         timeout-minutes: 1
         shell: bash
         run: |
           py=$(command -v python3 || command -v python)
           "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -i NONE -l tests/fixtures/large_file_recovery.lua
+          "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -i NONE -l tests/fixtures/swap_ownership.lua
 
       - name: Native Windows clangd, DAP, image, window-context and session fixtures
         if: runner.os == 'Windows'

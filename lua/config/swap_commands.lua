@@ -141,8 +141,7 @@ return function()
       if Swap.same_swap_file(before, st) then
         local info = vim.fn.swapinfo(swap)
         local owner = Swap.live_owner(info)
-        -- Probing the owner takes time. Check the file once more before
-        -- removing it and inspect fs_unlink's return value for errors.
+        -- Reject changes during the probe before acquiring the entry.
         if not Swap.same_swap_file(st, vim.uv.fs_lstat(swap)) then
           err = "changed while its header was checked; not deleted"
         elseif
@@ -154,7 +153,7 @@ return function()
         elseif owner and owner ~= mypid then
           err = "now in use by another running Neovim; not deleted"
         else
-          ok, err = vim.uv.fs_unlink(swap)
+          ok, err = require("config.swap_ownership").remove(swap, st, info)
         end
       end
       if ok then
@@ -177,7 +176,7 @@ return function()
     bang = true,
     -- File completion would expand % and # before this callback runs.
     -- Paths from a swap directory ending in // use literal % separators.
-    desc = "Delete the swap file(s) for the current buffer (or a given swap path; ! for an unreadable one), with confirmation",
+    desc = "Confirm swap removal for this buffer or path (! allows remote or unreadable paths, never bypasses ownership)",
   })
 
   -- -------------------------------------------------------------------------
@@ -262,12 +261,12 @@ return function()
         local empty = info.error and st.size == 0 and os.time() - st.mtime.sec > 60
         local eligible = not Swap.live_owner(info)
           and (empty or (not info.error and Swap.local_swap_host(info) and info.dirty == 0))
-        -- Header decoding and owner probes can race an in-place rewrite or
-        -- replacement too. Recheck after them, immediately before unlink.
+        -- This check avoids disturbing an already changed file. The
+        -- ownership module verifies the file it actually acquired.
         if not Swap.same_swap_file(st, vim.uv.fs_lstat(path)) then
           err = "changed while its header was checked; not deleted"
         elseif eligible then
-          ok, err = vim.uv.fs_unlink(path)
+          ok, err = require("config.swap_ownership").remove(path, st, info)
         else
           err = "now active, dirty or unreadable; not deleted"
         end
@@ -286,5 +285,5 @@ return function()
       ),
       #failed > 0 and vim.log.levels.WARN or vim.log.levels.INFO
     )
-  end, { desc = "Review all swap files and delete the leftovers that hold no unsaved work" })
+  end, { desc = "Review clean local and old empty swaps, keeping changed or unclaimable entries" })
 end
