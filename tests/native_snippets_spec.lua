@@ -145,6 +145,52 @@ describe("native snippets on first use", function()
     assert.equals("local varName = value", eval("return vim.fn.getline(1)"))
   end)
 
+  it("navigates and undoes one indented Lua annotation through the real mapping", function()
+    open_source(".lua", "do")
+    local source = {
+      "do",
+      "  local choose = function(",
+      "    value, ...",
+      "  )",
+      "    if value then return value else return nil end",
+      "  end",
+      "end",
+    }
+    eval(
+      [[
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, ...)
+      vim.api.nvim_win_set_cursor(0, { 3, 4 })
+    ]],
+      source
+    )
+    keys("<Space>cd")
+    local function selected(row)
+      eventually(
+        ("return vim.snippet.active() and vim.fn.mode() == 's' and vim.fn.line('.') == %d"):format(
+          row
+        )
+      )
+    end
+    selected(2)
+    assert.same({
+      "  --- [TODO:description]",
+      "  ---@param value [TODO:parameter]",
+      "  ---@vararg [TODO:varargs]",
+      "  ---@return [TODO:return]",
+    }, eval("return vim.api.nvim_buf_get_lines(0, 1, 5, false)"))
+    for _, row in ipairs({ 3, 4, 5 }) do
+      keys("<Tab>")
+      selected(row)
+    end
+    keys("<S-Tab>")
+    selected(4)
+    keys("<Esc>")
+    eventually([[return vim.fn.mode() == "n" and not vim.snippet.active()]])
+    keys("u")
+    eventually([[return vim.fn.line("$") == 7]])
+    assert.same(source, eval("return vim.api.nvim_buf_get_lines(0, 0, -1, false)"))
+  end)
+
   it("can generate Doxygen and jump through placeholders before the first insertion", function()
     -- Neovim ships the C parser, so this exercises the real generator offline.
     open_source(".c", "int twice(int number) { return number * 2; }")
