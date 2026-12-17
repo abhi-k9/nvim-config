@@ -6,6 +6,32 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-17 — Follow Windows tool changes at each clangd launch
+
+### Fixed
+
+- [Scoper](docs/scoper/scoper-integration-notes.md) sees the current PATH
+  and Mason receipt even after another editor upgrades or removes clangd.
+  A bare `clangd` with custom flags uses the same trusted lookup.
+
+## 2026-12-17 — Check offline runtime paths before extraction
+
+### Fixed
+
+- The [offline kit](docs/workflows/offline-install.md) rejects build and
+  installation paths that Neovim can split or expand, including commas
+  and bracket patterns. The check runs before staging or replacing files.
+
+## 2026-12-17 — Keep the last editor in each workspace tab
+
+### Fixed
+
+- [Session restore](docs/workflows/state-files.md#sessions) keeps the
+  selected file after a window close, even with floating scrollbars.
+  Removing a sidebar for the save no longer drops its tab or merges groups.
+- The directory argument from `nvim .` no longer appears as a phantom file
+  in buffer navigation or keeps an otherwise empty session alive.
+
 ## 2026-12-17 — Find Mason's native clangd on Windows
 
 ### Fixed

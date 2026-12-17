@@ -102,13 +102,15 @@ The default clangd launcher resolves a bare `clangd` outside the workspace
 using absolute PATH entries. On Windows, Mason puts a `clangd.cmd` wrapper
 on PATH. For the managed launcher, the config reads Mason's installation
 receipt and makes the native `clangd.exe` available to this server at Mason's
-position in the search order. It follows package updates without a versioned
-path in your settings. Neovim's own PATH stays unchanged.
+position in the search order. Each launch uses the current PATH and receipt,
+including after another editor updates Mason. A bare `clangd` with extra
+flags follows the same rules. This lookup leaves the editor environment
+unchanged. An already running client keeps its executable until restart.
 
 If you see **no trusted clangd on PATH**, check `:Mason` and
 `:checkhealth config` for a missing package, receipt or executable. A
 workspace copy is never a fallback for the managed launcher. An explicit
-server command or server PATH takes precedence. Keep `query_drivers` empty
+absolute command or server PATH takes precedence. Keep `query_drivers` empty
 unless you intend to authorize compiler queries separately.
 
 ## Choose the source database

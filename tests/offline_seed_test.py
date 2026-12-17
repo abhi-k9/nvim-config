@@ -1382,6 +1382,30 @@ class KitPreflightTests(unittest.TestCase):
                 K.main()
             manage.assert_called_once_with("verify", Path(folder).resolve() / "nvim-offline")
 
+    def test_runtime_path_syntax_is_rejected_before_writes(self):
+        names = ["team,tools", "path [x]", "path {x}", "${USER}"]
+        if not WINDOWS:
+            names.extend(["path?", "kit*", r"kit\tools"])
+        with tempfile.TemporaryDirectory() as directory:
+            for name in names:
+                with self.subTest(name=name):
+                    parent = Path(directory) / name
+                    parent.mkdir()
+                    profile = parent / "nvim-offline"
+                    with self.assertRaisesRegex(SystemExit, "--out-dir"):
+                        K.check_location(parent, "--out-dir")
+                    with self.assertRaisesRegex(SystemExit, "--parent"):
+                        K.manage("install", profile)
+                    self.assertEqual(list(parent.iterdir()), [])
+                    profile.mkdir()
+                    sentinel = profile / "keep"
+                    sentinel.write_bytes(b"previous")
+                    with self.assertRaisesRegex(SystemExit, "--parent"):
+                        K.manage("update", profile)
+                    self.assertEqual(list(profile.iterdir()), [sentinel])
+                    self.assertEqual(sentinel.read_bytes(), b"previous")
+        K.check_location(ROOT / "Tools 東京", "--parent")
+
     def test_reusable_folder_corruption_and_extra_files(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(K, "editor") as editor:
             kit = Path(tmp)

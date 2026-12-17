@@ -52,45 +52,38 @@ local function server_path(path)
   end
 end
 
-local owned
-local function refresh()
-  local env = (vim.lsp.config.clangd or {}).cmd_env or {}
-  -- Never replace an explicit server PATH, even on a later package update.
-  for key, value in pairs(env) do
-    if key:lower() == "path" and value ~= owned then return end
-  end
-  local path = vim.env.PATH or ""
-  local ok, updated = pcall(server_path, path)
-  -- A missing, damaged or removed package leaves native LLVM discovery intact.
-  local next_path = ok and updated or (owned and path)
-  if next_path and next_path ~= owned then
-    vim.lsp.config("clangd", { cmd_env = { PATH = next_path } })
-    owned = next_path
-  end
-end
-
-local function changed(pkg)
-  if pkg.name == "clangd" then refresh() end
+-- Scoper reads cmd_env.PATH when constructing each managed command.
+-- Provide a lookup, not a value copied into the child process environment:
+-- another editor can replace the package without emitting a local event.
+-- Normal table iteration still forwards only the user's environment keys.
+local function lookup(_, key)
+  if key ~= "PATH" then return end
+  local ok, updated = pcall(server_path, vim.env.PATH or "")
+  -- Nil falls through to Scoper's ordinary trusted PATH search.
+  if ok then return updated end
 end
 
 function M.setup()
   local config = require("config.settings")
   local server = config.get("lsp.servers.clangd", {})
-  if server == false or server.cmd then return end
+  if server == false then return end
   local lsp = config.get("scoper.lsp", {})
-  if
-    lsp.cmd
-    or lsp.mode == "native"
-    or lsp.mode == "disabled"
-    or (not lsp.mode and lsp.clangd == false)
-  then
+  if lsp.mode == "native" or lsp.mode == "disabled" or (not lsp.mode and lsp.clangd == false) then
     return
   end
-  for _, event in ipairs({ "package:install:success", "package:uninstall:success" }) do
-    registry:off(event, changed)
-    registry:on(event, changed)
+  -- Bare argv with extra flags still uses Scoper's managed lookup.
+  local cmd = lsp.cmd or server.cmd
+  if type(cmd) == "table" then cmd = cmd[1] end
+  if cmd and cmd ~= "clangd" then return end
+  local env = (vim.lsp.config.clangd or {}).cmd_env or {}
+  if getmetatable(env) then return end
+  for key in pairs(env) do
+    if key:lower() == "path" then return end
   end
-  refresh()
+  -- Merge a fresh per-server environment after user settings. Do not
+  -- decorate an inherited table that could be shared with another server.
+  vim.lsp.config("clangd", { cmd_env = {} })
+  setmetatable(vim.lsp.config.clangd.cmd_env, { __index = lookup })
 end
 
 return M

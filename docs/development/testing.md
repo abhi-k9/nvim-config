@@ -363,6 +363,7 @@ spec pins alongside the lockfile using the
 | Saved breakpoints | The fork validates prompt targets and owns the store. Exercise the host mappings during a real workspace restore, with a hidden sidebar and after debugger termination. Check the installed fork and DAP revisions against the lockfile. | `tests/breakpoint_workspace_spec.lua`, `tests/breakpoint_lifecycle_spec.lua`, `tests/debug_first_launch_spec.lua` |
 | Trouble paths, diagnostics and references | The fork preserves literal paths, matches buffer IDs and converts URIs. The host maps `<leader>xX` to the current buffer, focuses the panel and keeps a single `gr` result open. | `tests/trouble_paths_spec.lua`, `tests/trouble_buffers_spec.lua`, `tests/trouble_navigation_spec.lua`, `tests/trouble_lifecycle_spec.lua`, `tests/trouble_fallback_spec.lua` |
 | Which-key mode triggers | The fork schedules input after `ModeChanged`. The host supplies popup labels, local help and guarded Git review actions. | `tests/which_key_layout_spec.lua`, `tests/keymap_picker_spec.lua`, `tests/context_help_spec.lua`, `tests/git_review_keys_spec.lua` |
+| Directory launches | Restart attached editors after closing the last split beside Neo-tree. Check the active file, both Scope groups, a failed save, scrolling floats, the real buffer picker and empty-session cleanup. | `tests/directory_launch_spec.lua` |
 | Scope tab membership | The fork handles session groups and repair. The host selects file buffers, drafts and Git exclusions. Exercise real auto-session and background reads after updating the Scope lock entry. | `tests/session_scope_spec.lua`, `tests/session_nested_restore_b09_spec.lua`, `tests/session_draft_b09_spec.lua` |
 | Bufferline diagnostic cache | The host enables the fork’s cache. Check a silent diagnostic change on a reused buffer, then fire `SessionLoadPost` and check the count again. | `tests/bufferline_diagnostics_spec.lua` |
 | Closing shared buffers | Check window contents and the Scope snapshot before changing tabs. Then check listing and Bufferline entries in each tab and repeat after a session restore. The native smoke runs `<leader>bd` in the real UI. | `tests/scoped_buffer_close_spec.lua`, `tests/buffer_lifecycle_spec.lua`, `tests/picker_help_spec.lua`, `tests/manual/portable_smoke.lua` |
@@ -682,8 +683,8 @@ covers both panels. List setters bypass `QuickFixCmdPost`, so keep the
 The Windows Scoper job runs `tests/fixtures/mason_clangd.lua` with the
 locked Mason checkout. It uses a local registry and synthetic install receipts
 and captures the command immediately before spawn. The fixture checks the
-workspace decoy, a changed package directory, an escaping target, removal
-and an explicit server PATH. The live-server test below checks the LSP
+workspace decoy, default and custom argv, PATH reordering, an upgrade
+from another editor, an escaping target, removal and an explicit server PATH. The live-server test below checks the LSP
 lifecycle separately.
 
 `tests/scoper_checkout.lua` compares the explicit plugin spec with the

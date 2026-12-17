@@ -27,6 +27,35 @@ local function preserve_window(_, buf)
     or vim.startswith(api.nvim_buf_get_name(buf), "diffview://")
 end
 
+-- Closing the last split would destroy this tab before Scope can save
+-- its files. Check membership before nvim_win_call changes the active tab.
+local function keep_editor(tree)
+  if tree.position ~= "left" and tree.position ~= "right" then return end
+  local layout = vim.fn.winlayout(api.nvim_tabpage_get_number(tree.tab))
+  if layout[1] ~= "leaf" or layout[2] ~= tree.win then return end
+  local last = vim.w[tree.win].session_last_file
+  -- Without a recorded editor there is no selection to override. Only
+  -- fall back to a tab member if closing the tree could remove a tab.
+  if not last and #api.nvim_list_tabpages() == 1 then return end
+  local scope = package.loaded.scope
+  local group = scope and scope.buffers and scope.buffers(tree.tab)
+  local function usable(buf)
+    return buf and api.nvim_buf_is_loaded(buf) and require("config.util").is_file_buffer(buf)
+  end
+  if group then
+    if not usable(last) or not vim.tbl_contains(group, last) then
+      last = vim.iter(group):find(usable)
+    end
+  elseif not usable(last) or not vim.bo[last].buflisted then
+    return
+  end
+  if not last then return end
+  tree.file = last
+  tree.tick = api.nvim_buf_get_changedtick(last)
+  tree.editor =
+    api.nvim_open_win(last, false, { split = "right", win = tree.win, noautocmd = true })
+end
+
 -- Neo-tree's close command acts on one tab at a time. Run it in each tab
 -- with an open tree so :mksession cannot save empty explorer windows.
 local function close_trees(trees)
@@ -34,6 +63,7 @@ local function close_trees(trees)
   if not command then return end
   local active = api.nvim_get_current_tabpage()
   for _, tab in ipairs(api.nvim_list_tabpages()) do
+    vim.t[tab].session_sidebar = nil
     local first = #trees + 1
     local selected = api.nvim_tabpage_get_win(tab)
     for _, win in ipairs(api.nvim_tabpage_list_wins(tab)) do
@@ -51,6 +81,9 @@ local function close_trees(trees)
       end
     end
     if #trees >= first then
+      for i = first, #trees do
+        keep_editor(trees[i])
+      end
       local ok, err = pcall(api.nvim_win_call, selected, function()
         command.execute({ action = "close" })
       end)
@@ -111,43 +144,32 @@ local function restore_tree(tree, failed)
   else
     api.nvim_win_call(win, show)
   end
+  -- Neo-tree can defer opening the sidebar while an earlier navigation
+  -- completes. Hand the split back only when the tree has actually rendered.
+  if tree.editor then vim.t[tree.tab].session_sidebar = tree end
 end
 
 return function()
   -- When the last file window closes before the sidebar, closing the
   -- tree at exit can pick the first listed buffer. Remember the file
   -- on that sidebar only, without changing the live editor or its jumps.
-  api.nvim_create_autocmd("QuitPre", {
+  api.nvim_create_autocmd("WinClosed", {
     group = require("config.util").augroup("session_last_file"),
     callback = function(ev)
       if not package.loaded["neo-tree.command"] then return end
-      local other = require("config.session").only_sidebar()
+      local win = tonumber(ev.match)
+      if not win or not api.nvim_win_is_valid(win) then return end
+      local other = require("config.session").only_sidebar(win)
       if other then
-        vim.w[other].session_last_file = require("config.util").is_file_buffer(ev.buf) and ev.buf
-          or nil
+        local buf = api.nvim_win_get_buf(win)
+        vim.w[other].session_last_file = require("config.util").is_file_buffer(buf) and buf or nil
       end
     end,
   })
   local trees
   local function close_explorers()
-    local win = api.nvim_get_current_win()
-    local last = vim.v.exiting ~= vim.NIL
-      and vim.fn.winnr("$") == 1
-      and vim.bo.filetype == "neo-tree"
-      and vim.w[win].session_last_file
     trees = {}
     close_trees(trees)
-    if
-      last
-      and api.nvim_get_current_win() == win
-      and vim.bo.buftype == ""
-      and not vim.bo.modified
-      and api.nvim_buf_is_loaded(last)
-      and vim.bo[last].buflisted
-      and require("config.util").is_file_buffer(last)
-    then
-      api.nvim_win_set_buf(win, last)
-    end
   end
 
   -- Only layouts that a mid-session save actually closed are reopened.

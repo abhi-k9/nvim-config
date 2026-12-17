@@ -17,12 +17,13 @@ describe("directory launch and resume", function()
       code
     )
   end
-  local function start(skip_restore)
+  local function start(skip_restore, tabs)
     editor = vim.fn.jobstart({
       vim.v.progpath,
       "--embed",
-      "--headless",
       "--noplugin",
+      "--cmd",
+      "let g:tooling_reminder_days = 0",
       "-n",
       "-i",
       "NONE",
@@ -33,11 +34,10 @@ describe("directory launch and resume", function()
         .. (skip_restore and "; require('auto-session.config').auto_restore=false" or ""),
       ".",
     }, { rpc = true, cwd = root, env = { NVIM_OFFLINE = "1" } })
-    wait_for(
-      [[return vim.v.vim_did_enter == 1 and #vim.fn.win_findbuf(vim.api.nvim_get_current_buf()) == 1
-      and vim.bo.filetype ~= "neo-tree" and #vim.fn.getwininfo() == 2]]
-    )
-    -- Wait for the actual tree render, including its scheduled focus changes.
+    -- A real UI loads ScrollView. Its floats are not editing splits.
+    vim.rpcrequest(editor, "nvim_ui_attach", 155, 32, { rgb = true })
+    wait_for([[return vim.v.vim_did_enter == 1 and vim.bo.filetype ~= "neo-tree"
+      and #vim.api.nvim_list_tabpages() == ]] .. (tabs or 1))
     wait_for([[for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
       local b=vim.api.nvim_win_get_buf(win)
       if vim.bo[b].filetype=="neo-tree" and vim.fn.match(vim.api.nvim_buf_get_lines(b,0,-1,false),"two.txt")>=0 then return true end
@@ -94,6 +94,115 @@ describe("directory launch and resume", function()
       assert.equals(file, current())
     end)
   end
+
+  for _, case in ipairs({
+    { "<Space>q", "quit" },
+    { "<Space>wc", "close window" },
+    { "<C-w>c", "Ctrl-W c" },
+    { "<C-h><Space>wo", "only the sidebar" },
+  }) do
+    it("remembers the last editor behind a scrollbar on " .. case[2], function()
+      vim.fn.writefile(vim.fn.map(vim.fn.range(1, 250), "string(v:val)"), root .. "/two.txt")
+      start()
+      eval([[vim.cmd("edit one.txt"); vim.cmd("edit two.txt")]])
+      wait_for([[for _,w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+        if vim.bo[vim.api.nvim_win_get_buf(w)].filetype=="scrollview" then return true end
+      end
+      return false]])
+      keys(case[1])
+      wait_for([[return vim.bo.filetype == "neo-tree" and vim.fn.winlayout()[1]=="leaf"]])
+      quit()
+      start()
+      assert.equals("two.txt", current())
+      assert.equals("1", eval("return vim.api.nvim_get_current_line()"))
+    end)
+  end
+
+  for _, active in ipairs({ 1, 2 }) do
+    it(
+      "preserves both tab groups after closing the first editor and exiting from tab " .. active,
+      function()
+        vim.fn.writefile({ "third" }, root .. "/three.txt")
+        start()
+        eval(
+          [[vim.cmd("edit one.txt"); vim.cmd("edit two.txt"); vim.cmd("tabedit three.txt"); vim.cmd("tabprevious"); vim.cmd.quit()]]
+        )
+        assert.equals("neo-tree", eval("return vim.bo.filetype"))
+        if active == 2 then eval([[vim.cmd.tabnext()]]) end
+        quit()
+        start(false, 2)
+        assert.equals(active, eval("return vim.fn.tabpagenr()"))
+        assert.same(
+          { { "one.txt", "two.txt" }, { "three.txt" } },
+          eval([[
+        return vim.tbl_map(function(tab)
+          local files=vim.tbl_map(function(buf) return vim.fn.fnamemodify(vim.api.nvim_buf_get_name(buf),":t") end, require("scope").buffers(tab))
+          table.sort(files)
+          return files
+        end, vim.api.nvim_list_tabpages())
+      ]])
+        )
+        if active == 2 then eval([[vim.cmd.tabprevious()]]) end
+        assert.equals("two.txt", current())
+        eval([[vim.cmd.tabnext()]])
+        assert.equals("three.txt", current())
+      end
+    )
+  end
+
+  it("preserves the last editor across a failed save and retry", function()
+    start()
+    eval([[vim.cmd("edit one.txt"); vim.cmd("edit two.txt"); vim.cmd.close()]])
+    wait_for([[return vim.bo.filetype == "neo-tree" and vim.fn.winlayout()[1]=="leaf"]])
+    assert.is_false(eval([[
+      local config = require("auto-session.config")
+      local hooks = config.pre_save_cmds
+      config.pre_save_cmds = vim.list_extend(vim.list_slice(hooks), { function() error("abort before publication") end })
+      local saved = require("auto-session").save_session()
+      config.pre_save_cmds = hooks
+      return saved
+    ]]))
+    wait_for([[return vim.bo.filetype == "neo-tree" and vim.fn.winlayout()[1]=="leaf"]])
+    quit()
+    start()
+    assert.equals("two.txt", current())
+  end)
+
+  it("keeps the directory argument out of buffer cycling and the picker after restore", function()
+    start()
+    eval([[vim.cmd("edit one.txt"); vim.cmd("edit two.txt")]])
+    quit()
+    start()
+    assert.equals("two.txt", current())
+    keys("L")
+    wait_for([[return vim.fn.expand("%:t")=="one.txt"]])
+    keys("<Space>fb")
+    wait_for([[if vim.bo.filetype~="TelescopePrompt" then return false end
+      local p=require("telescope.actions.state").get_current_picker(vim.api.nvim_get_current_buf())
+      return p.manager and p.manager:num_results()>=2]])
+    assert.equals(
+      2,
+      eval(
+        [[return require("telescope.actions.state").get_current_picker(vim.api.nvim_get_current_buf()).manager:num_results()]]
+      )
+    )
+    keys("<Esc><Esc>")
+    wait_for([[return vim.bo.filetype=="text"]])
+    assert.equals(1, eval("return vim.fn.argc()"))
+    eval([[vim.cmd("edit .")]])
+    assert.equals("directory", eval("return vim.bo.filetype"))
+  end)
+
+  it("can clear the last restored file without keeping a directory-only session", function()
+    start()
+    eval([[vim.cmd("edit two.txt")]])
+    quit()
+    start()
+    keys("<Space>bd")
+    wait_for([[return vim.api.nvim_buf_get_name(0)==""]])
+    quit()
+    assert.same({}, vim.fn.glob(root .. "/sessions/*.vim", false, true))
+  end)
 
   it("does not replace a saved session when only browsing the directory", function()
     start()
