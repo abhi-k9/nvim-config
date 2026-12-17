@@ -360,9 +360,18 @@ closing the last help window and preserving edits and native handlers.
 temporary repository and a standalone file. ScrollView owns the viewport,
 search, diagnostics and latest change mark. `lua/plugins/scrollbar.lua`
 keeps a decoded snapshot for eligible files and drops it when Gitsigns
-reports the buffer, the file changes names or the buffer unloads. Compare
-with `vim.text.diff` only after an edit settles. Test undo across a write,
-writing a copy and switching splits with unsaved changes in both buffers.
+reports the buffer, the file changes names or the buffer unloads.
+
+Test both `:edit missing.txt` and `:enew` followed by `:file missing.txt`.
+Only the first fires `BufNewFile`. For the second, pair `BufFilePre` with
+`BufFilePost` by buffer because `:saveas` can rename two buffers. Only a
+previously unnamed draft with an `ENOENT` result from `fs_lstat` gets an
+empty comparison here. A dangling link still has a directory entry. Check
+the rendered `+` after naming an edited draft without moving the cursor.
+
+Keep path checks out of redraws and run `vim.text.diff` only after an edit
+settles. Test undo across a write, writing a copy and switching splits with
+unsaved changes in both buffers.
 Keep the equal-count move case when changing this integration. A hunk can
 move without a new status summary. Check the idle refresh as well as the
 Git event, and avoid building patches during ordinary scrolling.

@@ -60,7 +60,7 @@ local function track_saved(view, group, util)
 
   -- Capture Neovim's decoded lines. Rereading the path on an edit would
   -- include external writes and could compare different encodings.
-  local function remember(buf, new)
+  local function remember(buf, event)
     forget(buf)
     if
       vim.b[buf].gitsigns_status_dict
@@ -74,7 +74,19 @@ local function track_saved(view, group, util)
     local lines, bytes = vim.g.scrollview_line_limit, vim.g.scrollview_byte_limit
     if lines and lines >= 0 and count > lines then return end
     if bytes and bytes >= 0 and api.nvim_buf_get_offset(buf, count) > bytes then return end
-    saved[buf] = { text = new and "" or buffer_text(buf) }
+    local naming = event == "BufFilePost"
+    if naming then
+      -- Only ENOENT establishes an empty file. lstat sees even a dangling
+      -- symlink. Never probe the filesystem from a redraw callback.
+      local path = api.nvim_buf_get_name(buf)
+      -- :file keeps a file URI verbatim. It is not a native path for lstat.
+      if path:match("^file://") then return end
+      local _, _, code = vim.uv.fs_lstat(path)
+      if code ~= "ENOENT" then return end
+    end
+    saved[buf] = { text = (naming or event == "BufNewFile") and "" or buffer_text(buf) }
+    -- :file can follow the edit, with no TextChanged event left to redraw it.
+    if naming and vim.bo[buf].modified and buf == api.nvim_get_current_buf() then view.refresh() end
   end
 
   api.nvim_create_autocmd({ "BufReadPost", "BufNewFile", "BufWritePost" }, {
@@ -82,13 +94,28 @@ local function track_saved(view, group, util)
     callback = function(ev)
       -- :write {copy} leaves the original file's edits outstanding.
       if ev.event == "BufWritePost" and vim.bo[ev.buf].modified then return end
-      remember(ev.buf, ev.event == "BufNewFile")
+      remember(ev.buf, ev.event)
+    end,
+  })
+  -- :enew followed by :file skips BufNewFile. Pair the events per buffer
+  -- because :saveas also changes the name of the alternate buffer.
+  local unnamed = {}
+  api.nvim_create_autocmd("BufFilePre", {
+    group = group,
+    callback = function(ev)
+      unnamed[ev.buf] = ev.match == "" or nil
     end,
   })
   api.nvim_create_autocmd({ "BufUnload", "BufFilePost" }, {
     group = group,
     callback = function(ev)
-      forget(ev.buf)
+      local first_name = unnamed[ev.buf]
+      unnamed[ev.buf] = nil
+      if ev.event == "BufFilePost" and first_name then
+        remember(ev.buf, ev.event)
+      else
+        forget(ev.buf)
+      end
     end,
   })
   -- UIEnter can follow startup reads (including other splits). Never

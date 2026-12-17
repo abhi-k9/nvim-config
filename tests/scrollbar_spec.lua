@@ -16,7 +16,8 @@ describe("right-hand file overview", function()
     end, 20)
     if not ok then
       error(condition .. " | " .. eval([[
-        return vim.inspect({error=vim.v.errmsg, change=overview("~"), status=vim.b.gitsigns_status_dict,
+        return vim.inspect({error=vim.v.errmsg, add=overview("+"), change=overview("~"),
+          latest=overview("*"), status=vim.b.gitsigns_status_dict,
           filetype=vim.bo.filetype, modified=vim.bo.modified})
       ]]))
     end
@@ -269,6 +270,120 @@ describe("right-hand file overview", function()
     expect([[not overview("~") and overview("*") and overview("*") > 20]])
     eval("vim.cmd.wincmd('p')")
     expect([[overview("~") and overview("~") < 10 and vim.bo.modified]])
+  end)
+
+  local function fill_draft()
+    eval([[api.nvim_buf_set_lines(0,0,-1,false,vim.tbl_map(tostring,vim.fn.range(1,300)))]])
+  end
+
+  it("tracks an empty draft named before typing through hiding, toggles and saveas", function()
+    local path = plain .. ".new"
+    eval("vim.cmd.enew(); vim.cmd.file(...)", path)
+    fill_draft()
+    expect([[overview("+") and not overview("~")]])
+    eval("vim.cmd.write(...)", plain .. ".copy")
+    eval("vim.cmd.edit(...)", plain)
+    expect([[overview() and not overview("+") and not vim.bo.modified]])
+    eval("vim.cmd.tabedit(...)", path)
+    expect([[vim.bo.modified and overview("+")]])
+    for _ = 1, 2 do
+      keys(" wb")
+      expect("not overview()")
+      keys(" wb")
+      expect([[overview("+")]])
+    end
+    -- Decline a real overwrite prompt before allowing a different saveas.
+    eval(
+      [[
+      api.nvim_buf_set_lines(0,119,120,false,{"unsaved"})
+      vim.o.confirm = true
+      api.nvim_feedkeys("n","n",false)
+      vim.cmd.saveas(...)
+    ]],
+      plain .. ".copy"
+    )
+    expect([[vim.bo.modified and overview("+") and overview("*")]])
+    assert.equals("120", vim.fn.readfile(plain .. ".copy")[120])
+    eval("vim.cmd.saveas(...)", plain .. ".saved")
+    expect([[not vim.bo.modified and not overview("+") and overview("*")]])
+    eval([[api.nvim_buf_set_lines(0,89,90,false,{"draft"})]])
+    expect([[overview("~") and not overview("+")]])
+    assert.is_nil(vim.uv.fs_lstat(path))
+    assert.equals("90", vim.fn.readfile(plain .. ".saved")[90])
+    assert.equals("unsaved", vim.fn.readfile(plain .. ".saved")[120])
+  end)
+
+  it("shows already typed lines as additions on naming, even with a missing parent", function()
+    eval("vim.cmd.enew()")
+    fill_draft()
+    expect([[overview("*") and not overview("+")]])
+    eval("vim.cmd.file(...)", plain .. ".missing/new.txt")
+    -- No subsequent edit or cursor motion should be necessary.
+    expect([[overview("+") and not overview("~")]])
+    eval([[api.nvim_buf_set_lines(0,199,200,false,{"later"})]])
+    expect([[overview("+") and overview("*") and overview("*") > 15]])
+  end)
+
+  it("drops the old comparison on rename and waits for a read or successful write", function()
+    eval("vim.cmd.edit(...)", plain)
+    eval([[api.nvim_buf_set_lines(0,59,60,false,{"draft"})]])
+    expect([[overview("~")]])
+    eval("vim.cmd.file(...)", plain .. ".moved")
+    expect([[vim.bo.modified and overview("*") and not overview("~") and not overview("+")]])
+    eval("vim.cmd.write()")
+    eval([[api.nvim_buf_set_lines(0,189,190,false,{"later"})]])
+    expect([[overview("~") and overview("~") > 15 and not overview("+")]])
+    eval("vim.cmd.file(...)", plain)
+    expect([[vim.bo.modified and overview("*") and not overview("~") and not overview("+")]])
+    assert.equals("60", vim.fn.readfile(plain)[60])
+    eval("vim.cmd('edit!')")
+    eval([[api.nvim_buf_set_lines(0,59,60,false,{"changed"})]])
+    expect([[overview("~") and overview("~") < 10]])
+  end)
+
+  it("does not assume an existing or inaccessible name is empty", function()
+    local function check(path)
+      eval("vim.cmd.enew(); vim.cmd.file(...)", path)
+      fill_draft()
+      expect([[overview("*") and not overview("+") and not overview("~")]])
+      eval("vim.cmd('bwipeout!')")
+    end
+    check(plain)
+    check(vim.uri_from_fname(plain))
+    local link = plain .. ".link"
+    -- Windows runners may lack symlink privileges.
+    local linked, err = vim.uv.fs_symlink(plain .. ".missing", link)
+    if linked then
+      check(link)
+    else
+      assert.equals(1, vim.fn.has("win32"), err)
+    end
+    eval([[
+      local lstat = vim.uv.fs_lstat
+      vim.uv.fs_lstat = function(path, ...)
+        if path:match("%.denied$") then return nil, "permission denied", "EACCES" end
+        return lstat(path, ...)
+      end
+    ]])
+    check(plain .. ".denied")
+  end)
+
+  it("hands a newly named draft over to Git when the path exists only in the index", function()
+    expect_initial_diff()
+    eval("vim.cmd.bwipeout()")
+    local path = root .. "/sample.txt"
+    assert(vim.uv.fs_unlink(path))
+    eval("vim.cmd.enew(); vim.cmd.file(...)", path)
+    fill_draft()
+    eval([[api.nvim_buf_set_lines(0,239,240,false,{"changed"})]])
+    expect(
+      [[(vim.b.gitsigns_status_dict or {}).changed == 1 and overview("~") and not overview("+")]]
+    )
+    eval([[vim.cmd("Gitsigns detach")]])
+    expect(
+      [[not vim.b.gitsigns_status_dict and overview("*") and not overview("~") and not overview("+")]]
+    )
+    assert.equals("changed", eval("return vim.fn.getline(240)"))
   end)
 
   it("excludes panels and large files even when the same window and filetype are reused", function()
