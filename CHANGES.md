@@ -6,6 +6,15 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-17 — Preserve draft bytes after a failed picker reload
+
+### Fixed
+
+- [Alt-r in either buffer picker](docs/configuration/search-session-configuration.md#context-help-and-buffer-actions)
+  restores the draft's write options when a read fails. Newer edits from
+  read hooks stay modified. Files changed during confirmation are skipped.
+  Reloading marked rows keeps the query, marks and highlighted row.
+
 ## 2026-12-17 — Use Scoper's native Windows clangd lookup
 
 ### Changed
