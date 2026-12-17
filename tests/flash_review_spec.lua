@@ -96,4 +96,105 @@ describe("Flash motion ownership", function()
     keys("iw")
     expect([[return vim.fn.getreg("z")=="omega" and vim.fn.line(".")==1]])
   end)
+
+  local function split_target()
+    vim.rpcrequest(editor, "nvim_ui_attach", 102, 32, { rgb = true })
+    eval([[
+      api.nvim_buf_set_lines(0,0,-1,false,{"foo bar"})
+      target = api.nvim_get_current_win()
+      vim.cmd("new")
+      origin = api.nvim_get_current_win()
+      function label()
+        local pos = vim.fn.screenpos(target, 1, 3)
+        return pos.row > 0 and vim.fn.screenstring(pos.row, pos.col):match("^[a-zA-Z]$") or false
+      end
+    ]])
+  end
+
+  local function remote(operator)
+    keys(operator .. "rfo")
+    expect([[return require("flash").prompt():sub(-2)=="fo" and label() and label()~="o"]])
+    keys(eval("return label()"))
+    expect([[return api.nvim_get_current_win()==target and vim.fn.mode(1)=="no"]])
+  end
+
+  it("keeps implicit and explicit clipboard yanks distinct across splits", function()
+    split_target()
+    eval([[
+      local clips = {}
+      local provider = { name = "test", copy = {}, paste = {} }
+      for _, reg in ipairs({ "+", "*" }) do
+        provider.copy[reg] = function(lines, kind) clips[reg] = { lines, kind } end
+        provider.paste[reg] = function() return clips[reg] or { { "" }, "v" } end
+      end
+      vim.g.clipboard = provider
+      vim.g.loaded_clipboard_provider = nil
+      vim.cmd("runtime autoload/provider/clipboard.vim")
+      vim.o.clipboard = "unnamedplus"
+      function seed()
+        vim.fn.setreg("0", "sentinel")
+        vim.fn.setreg("+", "before")
+      end
+    ]])
+    for _, prefix in ipairs({ "", '"+' }) do
+      eval("seed()")
+      keys("<C-w>w" .. prefix .. "yiw")
+      expect([[return api.nvim_get_current_win()==target and vim.fn.getreg("+")=="foo"]])
+      local native = eval([[return vim.fn.getreg("0")]])
+      assert.equals(prefix == "" and "foo" or "sentinel", native)
+      keys("<C-w>w")
+      expect([[return api.nvim_get_current_win()==origin]])
+      eval("seed()")
+      remote(prefix .. "y")
+      keys("iw")
+      expect([[return api.nvim_get_current_win()==origin and vim.fn.getreg("+")=="foo"]])
+      assert.equals(native, eval([[return vim.fn.getreg("0")]]))
+    end
+  end)
+
+  it("cancels a remote delete and keeps native character searches in macros", function()
+    split_target()
+    eval([[api.nvim_buf_set_lines(0,0,-1,false,{"a:b","keep","c:d"})]])
+    remote("d")
+    keys("<C-c>")
+    expect([[return api.nvim_get_current_win()==origin and vim.fn.mode(1)=="n"]])
+    assert.equals(
+      "foo bar",
+      eval("return api.nvim_buf_get_lines(api.nvim_win_get_buf(target),0,1,false)[1]")
+    )
+    keys("qaf:xq")
+    expect([[return vim.fn.reg_recording()=="" and vim.fn.getline(1)=="ab"]])
+    -- Failed f: stops the macro before x, even with a colon on the next line.
+    keys("j0@a")
+    expect([[return vim.fn.line(".")==2 and vim.fn.reg_executing()==""]])
+    keys("j0@a")
+    expect([[return vim.fn.getline(3)=="cd"]])
+    assert.same({ "ab", "keep", "cd" }, eval("return api.nvim_buf_get_lines(0,0,-1,false)"))
+  end)
+
+  it("finishes a remote Treesitter yank before returning to the origin", function()
+    split_target()
+    eval([[
+      local buf = api.nvim_win_get_buf(target)
+      api.nvim_buf_set_lines(buf,0,-1,false,{"local foo = 123"})
+      vim.bo[buf].filetype = "lua"
+      api.nvim_win_set_cursor(target,{1,6})
+      function node_label()
+        local state = require("flash.repeat")._states["treesitter-search"]
+        for _, match in ipairs(state and state.results or {}) do
+          if match.node and match.node:type()=="identifier" then return match.label end
+        end
+      end
+    ]])
+    keys('"ayRfo')
+    expect([[return node_label()]])
+    keys(eval("return node_label()"))
+    expect(
+      [[return api.nvim_get_current_win()==origin and vim.fn.getreg("a")=="foo" and vim.fn.mode(1)=="n"]]
+    )
+    keys("<C-w>w")
+    expect([[return api.nvim_get_current_win()==target]])
+    keys('"byS<CR>')
+    expect([[return vim.fn.getreg("b")=="foo"]])
+  end)
 end)

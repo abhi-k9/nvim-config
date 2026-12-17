@@ -24,6 +24,18 @@ that a later change undid is marked *(Reverted in …)* where it appears.
   return paths. Bare exits and nested callbacks no longer add return tags.
   Run `:Lazy restore neogen` and restart Neovim to use the new pin.
 
+## 2026-12-17 — Preserve registers in remote Flash operations
+
+### Fixed
+
+- [Flash](https://github.com/abhi-k9/flash.nvim/pull/11) now preserves
+  counts and register choices when replaying an operator in another split.
+  With `clipboard=unnamedplus`, a [remote yank](docs/configuration/config-reference.md#jump-labels-and-editing-keys)
+  updates register `0` as well as the clipboard.
+- [Remote Tree-sitter yanks](https://github.com/abhi-k9/flash.nvim/pull/12)
+  finish in the target split even when the scrollbar refreshes the selection.
+  Run `:Lazy restore flash.nvim` and restart Neovim to use the new pin.
+
 ## 2026-12-16 — Keep buffer replacements in the right tab
 
 ### Fixed
