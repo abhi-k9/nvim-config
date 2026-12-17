@@ -1,23 +1,19 @@
 -- Drive Flash's input loop across operator boundaries. A remote motion must
 -- arrive after the pending operator has been re-established at its target.
+local rpc = dofile("tests/fixtures/embedded.lua")
 describe("Flash motion ownership", function()
   local editor
-  local function eval(code)
-    return vim.rpcrequest(editor, "nvim_exec_lua", code, {})
+  local function eval(code, ...)
+    return rpc.eval(editor, code, ...)
   end
   local function keys(input)
-    vim.rpcrequest(editor, "nvim_input", input)
+    rpc.keys(editor, input)
   end
   local function expect(code)
-    assert.is_true(
-      vim.wait(4000, function()
-        return eval(code)
-      end, 15),
-      code
-    )
+    return assert(rpc.wait_for(editor, code, 4000, 15), code)
   end
   before_each(function()
-    editor = vim.fn.jobstart({
+    editor = rpc.start({
       vim.v.progpath,
       "--embed",
       "--headless",
@@ -26,7 +22,7 @@ describe("Flash motion ownership", function()
       "NONE",
       "-u",
       "tests/child_init.lua",
-    }, { rpc = true })
+    })
     eval([[
       api = vim.api
       function reset()
@@ -39,8 +35,8 @@ describe("Flash motion ownership", function()
   end)
 
   after_each(function()
-    vim.fn.jobstop(editor)
-    vim.fn.jobwait({ editor }, 5000)
+    rpc.stop(editor)
+    editor = nil
   end)
 
   it("repeats the confirmed delete without a second prompt or a backward wrap", function()
@@ -55,7 +51,7 @@ describe("Flash motion ownership", function()
   end)
 
   it("selects the visible label after a pasted search scrolls the window", function()
-    vim.rpcrequest(editor, "nvim_ui_attach", 102, 32, { rgb = true })
+    vim.rpcrequest(editor.id, "nvim_ui_attach", 102, 32, { rgb = true })
     eval([[
       local lines = {}
       for i=1,120 do lines[i] = (i==90 or i==94 or i==96) and "needle row" or "foo" end
@@ -68,9 +64,8 @@ describe("Flash motion ownership", function()
     ]])
     keys("/<C-s>")
     expect([[return vim.fn.getcmdtype()=="/"]])
-    vim.rpcrequest(editor, "nvim_paste", "needle", false, -1)
-    expect([[return vim.fn.getcmdline()=="needle" and label()]])
-    keys(eval("return label()"))
+    assert.is_true(vim.rpcrequest(editor.id, "nvim_paste", "needle", false, -1))
+    keys(expect([[return vim.fn.getcmdline()=="needle" and label()]]))
     expect([[return vim.fn.mode(1)=="n" and vim.fn.line(".")==94 and vim.fn.col(".")==1]])
   end)
 
@@ -80,8 +75,11 @@ describe("Flash motion ownership", function()
     keys("2som<CR>")
     expect([[return vim.fn.line(".")==5]])
     local tick = eval("return vim.b.changedtick")
+    -- The cursor and mode already match the final state before nvim_input.
+    eval([[api.nvim_create_autocmd("ModeChanged", {pattern="n:no", once=true,
+      callback=function() deleting = vim.v.operator == "d" end})]])
     keys("dsfoo<Esc>")
-    expect([[return vim.fn.mode(1)=="n" and vim.fn.line(".")==5]])
+    expect([[return deleting and vim.fn.mode(1)=="n" and vim.fn.line(".")==5]])
     assert.equals(tick, eval("return vim.b.changedtick"))
     assert.equals("", eval([[return vim.fn.maparg("f","n")]]))
     assert.is_true(eval([[return vim.fn.maparg("gza","n")~=""]]))
@@ -98,7 +96,7 @@ describe("Flash motion ownership", function()
   end)
 
   local function split_target()
-    vim.rpcrequest(editor, "nvim_ui_attach", 102, 32, { rgb = true })
+    vim.rpcrequest(editor.id, "nvim_ui_attach", 102, 32, { rgb = true })
     eval([[
       api.nvim_buf_set_lines(0,0,-1,false,{"foo bar"})
       target = api.nvim_get_current_win()
@@ -113,8 +111,10 @@ describe("Flash motion ownership", function()
 
   local function remote(operator)
     keys(operator .. "rfo")
-    expect([[return require("flash").prompt():sub(-2)=="fo" and label() and label()~="o"]])
-    keys(eval("return label()"))
+    keys(expect([[
+      local key = label()
+      return require("flash").prompt():sub(-2)=="fo" and key~="o" and key
+    ]]))
     expect([[return api.nvim_get_current_win()==target and vim.fn.mode(1)=="no"]])
   end
 
@@ -187,8 +187,7 @@ describe("Flash motion ownership", function()
       end
     ]])
     keys('"ayRfo')
-    expect([[return node_label()]])
-    keys(eval("return node_label()"))
+    keys(expect([[return node_label()]]))
     expect(
       [[return api.nvim_get_current_win()==origin and vim.fn.getreg("a")=="foo" and vim.fn.mode(1)=="n"]]
     )

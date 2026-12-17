@@ -1,18 +1,16 @@
+local drain = dofile("tests/fixtures/drain.lua")
 -- Change the owner inside the actual SwapExists prompt. Both editors use the
 -- same disposable file and swap directory, with genuine Neovim headers.
+local rpc = dofile("tests/fixtures/embedded.lua")
 describe("SwapExists recovery ownership", function()
   local dir, file, editor, swap, confirm, directory
 
   local previous, buffers
 
   local function start_writer(line)
-    editor = vim.fn.jobstart(
-      { vim.v.progpath, "--embed", "--headless", "-u", "NONE", "-i", "NONE" },
-      { rpc = true }
-    )
-    return vim.rpcrequest(
+    editor = rpc.start({ vim.v.progpath, "--embed", "--headless", "-u", "NONE", "-i", "NONE" })
+    return rpc.eval(
       editor,
-      "nvim_exec_lua",
       [[
       local dir, file, line = ...
       vim.o.directory = dir .. "//"
@@ -21,7 +19,9 @@ describe("SwapExists recovery ownership", function()
       vim.cmd.preserve()
       return vim.fn.swapname("%")
     ]],
-      { dir, file, line }
+      dir,
+      file,
+      line
     )
   end
 
@@ -35,17 +35,14 @@ describe("SwapExists recovery ownership", function()
     directory, confirm = vim.o.directory, vim.fn.confirm
     vim.o.directory = dir .. "//"
     swap = start_writer("crashed draft")
-    assert(vim.uv.kill(vim.fn.jobpid(editor), 9))
-    vim.fn.jobwait({ editor }, 5000)
+    rpc.crash(editor)
     editor = nil
   end)
 
   after_each(function()
     vim.o.directory, vim.fn.confirm = directory, confirm
-    if editor then
-      vim.fn.jobstop(editor)
-      vim.fn.jobwait({ editor }, 5000)
-    end
+    rpc.stop(editor)
+    editor = nil
     vim.api.nvim_set_current_buf(previous)
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
       if not vim.tbl_contains(buffers, buf) then vim.api.nvim_buf_delete(buf, { force = true }) end
@@ -62,7 +59,7 @@ describe("SwapExists recovery ownership", function()
     end
     vim.cmd.edit({ args = { file } })
     assert.equals(swap, replacement)
-    assert.equals(vim.fn.jobpid(editor), vim.fn.swapinfo(swap).pid)
+    assert.equals(vim.fn.jobpid(editor.id), vim.fn.swapinfo(swap).pid)
     assert.is_true(vim.bo.readonly)
     assert.same({ "on disk" }, vim.api.nvim_buf_get_lines(0, 0, -1, false))
     assert.same({ "on disk" }, vim.fn.readfile(file))
@@ -97,7 +94,7 @@ describe("SwapExists recovery ownership", function()
     vim.cmd.edit({ args = { file } })
     assert.is_true(vim.bo.readonly)
     vim.cmd.file({ args = { dir .. "/other.txt" } })
-    vim.wait(20)
+    drain()
     vim.fn.confirm = function()
       return 1
     end
@@ -118,7 +115,7 @@ describe("SwapExists recovery ownership", function()
   it("keeps replacement bytes at a remembered unreadable swap path", function()
     vim.fn.writefile({ "original recovery bytes" }, swap)
     vim.cmd.edit({ args = { file } })
-    vim.wait(20)
+    drain()
     vim.fn.writefile({ "different recovery bytes" }, swap)
     vim.fn.confirm = function()
       return 1

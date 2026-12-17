@@ -8,6 +8,7 @@ local file = root .. "/draft # [x].txt"
 assert(vim.fn.writefile({ "on disk" }, file) == 0)
 vim.o.directory = root .. "//"
 require("config.swap_commands")()
+local rpc = dofile("tests/fixtures/embedded.lua")
 local jobs = {}
 local notice
 vim.notify = function(msg)
@@ -15,21 +16,15 @@ vim.notify = function(msg)
 end
 
 local function stop(job)
-  assert(uv.kill(vim.fn.jobpid(job), 9))
-  assert(vim.fn.jobwait({ job }, 5000)[1] ~= -1)
+  rpc.crash(job)
   jobs[job] = nil
 end
 
 local function start(line)
-  local job = vim.fn.jobstart(
-    { vim.v.progpath, "--headless", "--embed", "-u", "NONE", "-i", "NONE" },
-    { rpc = true }
-  )
-  assert(job > 0)
+  local job = rpc.start({ vim.v.progpath, "--headless", "--embed", "-u", "NONE", "-i", "NONE" })
   jobs[job] = true
-  local swap = vim.rpcrequest(
+  local swap = rpc.eval(
     job,
-    "nvim_exec_lua",
     [[
     local root, file, line = ...
     vim.o.directory = root .. "//"
@@ -39,7 +34,9 @@ local function start(line)
     vim.cmd.preserve()
     return vim.fn.swapname("%")
   ]],
-    { root, file, line }
+    root,
+    file,
+    line
   )
   return job, vim.fs.normalize(swap, { plain = true })
 end
@@ -60,7 +57,7 @@ local function recover(swap, expected)
       "+qa!",
     }, { env = { SWAP_RESULT = root .. "/recovered" } })
     :wait(10000)
-  assert(result.code == 0, result.stderr)
+  assert(result.signal == 0 and result.code == 0, result.stderr)
   assert(
     vim.fn.readfile(root .. "/recovered")[1] == (expected or "later checkpoint"),
     result.stderr
@@ -86,7 +83,7 @@ local function exercise(command, fault)
     writer, replacement = start("live draft")
     assert(replacement == path)
     local header = vim.fn.swapinfo(path)
-    assert(header.pid == vim.fn.jobpid(writer) and header.dirty == 1)
+    assert(header.pid == vim.fn.jobpid(writer.id) and header.dirty == 1)
   end
 
   -- Pause immediately before acquiring the directory entry or Windows handle.
@@ -128,21 +125,19 @@ local function exercise(command, fault)
     assert(notice:find(vim.fs.dirname(held), 1, true), notice)
     -- Even Edit Anyway cannot reuse the displaced writer's public name.
     peer, alternate = start("third editor")
-    assert(alternate ~= path and vim.fn.swapinfo(alternate).pid == vim.fn.jobpid(peer))
+    assert(alternate ~= path and vim.fn.swapinfo(alternate).pid == vim.fn.jobpid(peer.id))
   end
   local info = vim.fn.swapinfo(held or path)
   assert(
-    info.pid == vim.fn.jobpid(writer) and info.dirty == 1,
+    info.pid == vim.fn.jobpid(writer.id) and info.dirty == 1,
     command .. " removed the live replacement"
   )
-  vim.rpcrequest(
+  rpc.eval(
     writer,
-    "nvim_exec_lua",
     [[
     vim.api.nvim_buf_set_lines(0, 0, -1, false, { "later checkpoint" })
     vim.cmd.preserve()
-  ]],
-    {}
+  ]]
   )
   stop(writer)
   recover(held or path)
@@ -178,6 +173,7 @@ local function interrupted_handle(path)
     ]],
     })
     :wait(10000)
+  assert(result.signal == 9 or (result.code ~= 0 and result.code ~= 124), vim.inspect(result))
   assert(vim.fn.filereadable(finish) == 1, result.stderr)
   assert(vim.fn.swapinfo(path).dirty == 0, "interrupted handle removed the swap")
 end
@@ -202,8 +198,7 @@ local ok, err = xpcall(function()
   assert(not uv.fs_lstat(path), notice)
 end, debug.traceback)
 for job in pairs(jobs) do
-  vim.fn.jobstop(job)
-  vim.fn.jobwait({ job }, 5000)
+  rpc.stop(job)
 end
 vim.fn.delete(root, "rf")
 assert(ok, err)

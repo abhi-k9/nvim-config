@@ -1,5 +1,6 @@
 -- :normal and feedkeys(..., "x") flush typeahead immediately. A child editor
 -- lets Neovim's actual input loop resolve ambiguous mappings on its own clock.
+local rpc = dofile("tests/fixtures/embedded.lua")
 describe("Git review keyboard input", function()
   local editor, repo, file, disk, index, env
   local function git(...)
@@ -9,18 +10,13 @@ describe("Git review keyboard input", function()
   end
 
   local function eval(code, ...)
-    return vim.rpcrequest(editor, "nvim_exec_lua", code, { ... })
+    return rpc.eval(editor, code, ...)
   end
   local function keys(input)
-    vim.rpcrequest(editor, "nvim_input", input)
+    rpc.keys(editor, input)
   end
   local function eventually(code)
-    assert.is_true(
-      vim.wait(6000, function()
-        return eval(code)
-      end, 20),
-      code
-    )
+    return assert(rpc.wait_for(editor, code, 6000, 20), code)
   end
   local function unchanged()
     assert.equals(disk, vim.fn.readfile(file, "B"))
@@ -57,7 +53,7 @@ describe("Git review keyboard input", function()
     assert.equals(1, merge.code, merge.stderr)
     index, disk = git("ls-files", "--stage"), vim.fn.readfile(file, "B")
     assert.equals(3, #vim.split(vim.trim(index), "\n"))
-    editor = vim.fn.jobstart({
+    editor = rpc.start({
       vim.v.progpath,
       "--embed",
       "--headless",
@@ -66,7 +62,7 @@ describe("Git review keyboard input", function()
       "NONE",
       "-u",
       "tests/child_init.lua",
-    }, { rpc = true })
+    })
     eval(
       [[
       vim.o.lines, vim.o.columns = 48, 145
@@ -99,11 +95,9 @@ describe("Git review keyboard input", function()
   end)
 
   after_each(function()
-    if editor then
-      vim.fn.jobstop(editor)
-      vim.fn.jobwait({ editor }, 5000)
-      editor = nil
-    end
+    rpc.stop(editor)
+    editor = nil
+    vim.fn.delete(repo, "rf")
     for name, value in pairs(env) do
       vim.env[name] = value or nil
     end

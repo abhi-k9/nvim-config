@@ -5,16 +5,11 @@ vim.fn.mkdir(dir, "p")
 local file = dir .. "/large log.txt"
 local editors = {}
 
-local function run(editor, code, ...)
-  return vim.rpcrequest(editor, "nvim_exec_lua", code, { ... })
-end
+local rpc = dofile("tests/fixtures/embedded.lua")
+local run = rpc.eval
 
 local function open()
-  local editor = vim.fn.jobstart(
-    { vim.v.progpath, "--headless", "--embed", "-u", "NONE", "-i", "NONE" },
-    { rpc = true }
-  )
-  assert(editor > 0)
+  local editor = rpc.start({ vim.v.progpath, "--headless", "--embed", "-u", "NONE", "-i", "NONE" })
   editors[editor] = true
   run(
     editor,
@@ -66,14 +61,12 @@ local function exercise()
   ]]
   )
   local peer = open()
-  assert(vim.rpcrequest(owner, "nvim_input", "iZ") == 2)
+  rpc.keys(owner, "iZ")
   assert(
-    vim.wait(3000, function()
-      return run(owner, 'return vim.fn.swapname("%") ~= ""')
-    end, 10),
+    rpc.wait_for(owner, 'return vim.fn.swapname("%") ~= ""', 3000, 10),
     "First insert after automatic reload did not create a swap"
   )
-  assert(run(owner, 'return vim.fn.mode() == "i" and vim.fn.getline(1):sub(1,1) == "Z"'))
+  assert(run(owner, 'return vim.fn.mode() == "i" and vim.fn.getline(1):sub(1,1) == "Z"') == true)
   local swap = run(owner, 'return vim.fn.swapname("%")')
   assert(vim.fn.swapinfo(swap).dirty == 1)
   -- Both readers opened before the first writer took ownership.
@@ -86,12 +79,11 @@ local function exercise()
     assert(vim.fn.swapname("%") == "")
   ]]
   )
-  assert(vim.fn.swapinfo(swap).pid == vim.fn.jobpid(owner))
-  assert(run(open(), "return vim.bo.readonly"))
-  assert(vim.uv.kill(vim.fn.jobpid(owner), 9))
-  assert(vim.fn.jobwait({ owner }, 5000)[1] ~= -1)
+  assert(vim.fn.swapinfo(swap).pid == vim.fn.jobpid(owner.id))
+  assert(run(open(), "return vim.bo.readonly") == true)
+  rpc.crash(owner)
   editors[owner] = nil
-  assert(run(open(), "return vim.bo.readonly"))
+  assert(run(open(), "return vim.bo.readonly") == true)
   assert(vim.fn.swapinfo(swap).dirty == 1)
   local recovered = dir .. "/recovered.txt"
   local result = vim
@@ -110,7 +102,7 @@ local function exercise()
       "+qa!",
     }, { env = { TEST_SWAP_DIR = dir, TEST_RECOVERED = recovered } })
     :wait(15000)
-  assert(result.code == 0, result.stderr)
+  assert(result.signal == 0 and result.code == 0, result.stderr)
   local function bytes(path)
     return table.concat(vim.fn.readfile(path, "b"), "\n")
   end
@@ -122,8 +114,7 @@ end
 
 local ok, err = xpcall(exercise, debug.traceback)
 for editor in pairs(editors) do
-  vim.fn.jobstop(editor)
-  vim.fn.jobwait({ editor }, 5000)
+  rpc.stop(editor)
 end
 vim.fn.delete(dir, "rf")
 assert(ok, err)
