@@ -6,6 +6,16 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-16 — Preserve registers in remote Flash operations
+
+### Fixed
+
+- [Flash](https://github.com/abhi-k9/flash.nvim/pull/11) now preserves
+  counts and register choices when replaying an operator in another split.
+  With `clipboard=unnamedplus`, a [remote yank](docs/configuration/config-reference.md#jump-labels-and-editing-keys)
+  updates register `0` as well as the clipboard. Run `:Lazy restore flash.nvim`
+  and restart Neovim to use the new pin.
+
 ## 2026-12-16 — Keep buffer replacements in the right tab
 
 ### Fixed

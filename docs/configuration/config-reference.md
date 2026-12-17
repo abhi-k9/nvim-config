@@ -212,6 +212,14 @@ and press `.` to repeat. The repeat uses the confirmed pattern and count
 from the new cursor. It stops if it would have to wrap or reverse direction.
 Remote operations and other labeled targets can still require a choice.
 
+To yank a word from another split, type `yr`, search for the word, choose
+its label and type `iw`. Flash returns to your starting window. With
+`clipboard=unnamedplus`, the word goes to the clipboard and register `0`.
+Start with `"+yr` to keep the previous yank in `0`, or `"ayr` to use
+register `a`. Keep `'showcmd'` enabled so Flash can distinguish an explicit
+clipboard prefix from Neovim's default. If the prefix is hidden or truncated,
+Flash treats the default register as implicit.
+
 | Keys | Action |
 | --- | --- |
 | `s` / `S` | Type a character and choose a Flash label, or select a Tree-sitter node. |
