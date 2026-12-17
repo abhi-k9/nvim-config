@@ -189,6 +189,11 @@ where you ran it. These searches include strings and long lines. Each
 matching line contributes one result. Use `keywords=FIX,FIXME` to include
 both spellings or `keywords=FIXME` to target a later marker on a line.
 
+An open Trouble quickfix or location panel follows the corresponding
+results when the native list opens. Wait for the new rows before using
+`[q` or `]q`. If a search finishes in the background without opening the
+list, press `r` in Trouble to refresh. `R` toggles automatic refresh.
+
 Quickfix, location lists, Trouble and Telescope keep filenames intact even
 when they contain `:12:34:` or a literal newline on POSIX. Telescope escapes
 control characters for display. Selecting the match opens the original path.
@@ -262,7 +267,8 @@ Flash treats the default register as implicit.
   A failed build is retried after 5 minutes at the earliest.
   `vim.g.treesitter_auto_install = false` turns that off.
 - **Plugin versions**: the committed `lazy-lock.json` records the tested plugin
-  revisions. `:Lazy update` moves them forward and rewrites that file.
+  revisions. Automatic installation of missing plugins preserves that file.
+  `:Lazy update` moves revisions forward and rewrites it.
   `:Lazy restore` uses the lockfile currently on disk; it does not recover an
   older lockfile from Git. To undo an update, restore your desired lockfile from
   Git or a backup first, then run `:Lazy restore`. See the

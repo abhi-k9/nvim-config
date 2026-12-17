@@ -246,7 +246,9 @@ local function detach_set_from_windows(excluded)
   end
 end
 
-local function delete_hidden_buffer(buf, force)
+local function delete_hidden_buffer(buf, force, name)
+  -- A replacement hook can rename a target without marking it modified.
+  if vim.api.nvim_buf_get_name(buf) ~= name then return false end
   -- An autocmd can reopen the target in any tab after the detach snapshot.
   -- Wiping it now would also close the newly opened window.
   if #vim.fn.win_findbuf(buf) > 0 then return false end
@@ -265,9 +267,10 @@ function M.delete_buffer_keep_windows(bufnr, force)
   force = force or vim.bo[bufnr].buftype == "terminal"
   if not force and vim.bo[bufnr].modified then return "skipped" end
   -- A wipe closes every window still showing this buffer.
+  local name = vim.api.nvim_buf_get_name(bufnr)
   detach_set_from_windows({ [bufnr] = true })
   if not vim.api.nvim_buf_is_valid(bufnr) then return "deleted" end
-  local ok = delete_hidden_buffer(bufnr, force)
+  local ok = delete_hidden_buffer(bufnr, force, name)
   return ok and "deleted" or "failed"
 end
 
@@ -291,17 +294,17 @@ function M.delete_buffers_keep_windows(bufs)
   local res = { deleted = 0, skipped = {}, failed = {} }
   local doomed, names = {}, {}
   local function shortname(b)
-    local n = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(b), ":t")
+    local n = vim.fn.fnamemodify(names[b], ":t")
     return n ~= "" and n or ("[buf %d]"):format(b)
   end
   for _, target in ipairs(bufs) do
     local b = target == 0 and vim.api.nvim_get_current_buf() or target
     if b and vim.api.nvim_buf_is_valid(b) then
+      names[b] = vim.api.nvim_buf_get_name(b)
       if vim.bo[b].modified then
         table.insert(res.skipped, shortname(b))
       else
         doomed[b] = true
-        names[b] = shortname(b)
       end
     end
   end
@@ -314,10 +317,10 @@ function M.delete_buffers_keep_windows(bufs)
       -- Terminals need force to end the running job; modified targets have
       -- already been excluded above.
       local force = vim.bo[b].buftype == "terminal"
-      if delete_hidden_buffer(b, force) then
+      if delete_hidden_buffer(b, force, names[b]) then
         res.deleted = res.deleted + 1
       else
-        table.insert(res.failed, names[b])
+        table.insert(res.failed, shortname(b))
       end
     end
   end

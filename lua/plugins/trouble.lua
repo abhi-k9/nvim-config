@@ -39,7 +39,18 @@ return {
   -- Diagnostic signs come from lua/plugins/lsp.lua.
   opts = {
     -- Keep a single reference visible for inspection.
-    modes = { lsp_references = { auto_jump = false } },
+    modes = {
+      lsp_references = { auto_jump = false },
+      -- setqflist() bypasses QuickFixCmdPost. Keep the built-in
+      -- triggers and follow :copen. Location lists already follow BufEnter.
+      qflist = {
+        events = {
+          "QuickFixCmdPost",
+          { event = "TextChanged", main = true },
+          "BufReadPost quickfix",
+        },
+      },
+    },
     auto_close = true, -- close the panel when its list becomes empty
     focus = true, -- jump cursor into the panel when it opens
     -- F1 and g? open the same help as Trouble's native ? key.

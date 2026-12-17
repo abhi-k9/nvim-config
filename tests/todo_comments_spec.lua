@@ -136,6 +136,43 @@ describe("TODO search and navigation", function()
     api.nvim_buf_delete(scratch, { force = true })
   end)
 
+  for _, list in ipairs({
+    { mode = "qflist", key = "xq", command = "TodoQuickFix" },
+    { mode = "loclist", key = "xL", command = "TodoLocList" },
+  }) do
+    it("refreshes an existing Trouble " .. list.mode .. " when TODO results open", function()
+      local old = { { bufnr = buf, lnum = 1, col = 1, text = "previous build" } }
+      if list.mode == "qflist" then
+        vim.fn.setqflist(old)
+      else
+        vim.fn.setloclist(win, old)
+      end
+      vim.cmd.normal(vim.g.mapleader .. list.key)
+      local trouble = require("trouble")
+      wait_for(function()
+        return vim.bo.filetype == "trouble" and #trouble.get_items(list.mode) == 1
+      end)
+      local panel = api.nvim_get_current_buf()
+      api.nvim_set_current_win(win)
+      vim.cmd(list.command .. " current_buffer_only=true")
+      wait_for(function()
+        -- Navigation follows rendered rows, which update after the item list.
+        local rows = api.nvim_buf_get_lines(panel, 0, -1, false)
+        return vim.bo.buftype == "quickfix"
+          and table.concat(rows):find("FIXME: second", 1, true) ~= nil
+      end)
+      api.nvim_set_current_win(win)
+      vim.cmd.normal("]q")
+      wait_for(function()
+        return vim.fn.col(".") == 4
+      end)
+      assert.equals(win, api.nvim_get_current_win())
+      assert.equals(buf, api.nvim_get_current_buf())
+      assert.matches("FIXME: second", api.nvim_get_current_line())
+      trouble.close(list.mode)
+    end)
+  end
+
   it("jumps to comments and skips a Lua string containing a keyword", function()
     api.nvim_buf_set_lines(
       buf,

@@ -366,6 +366,34 @@ describe("live picker help", function()
     assert.equals(prompt, vim.api.nvim_get_current_buf())
   end)
 
+  it("keeps a saved buffer renamed by a later write in the batch", function()
+    local a, b = unpack(buffers)
+    local renamed = vim.fn.tempname() .. "-renamed.txt"
+    files[#files + 1] = renamed
+    edit(a, "first")
+    edit(b, "second")
+    open("fB")
+    select_row(a, true)
+    select_row(b, true)
+    vim.api.nvim_create_autocmd("BufWritePost", {
+      buf = b,
+      once = true,
+      callback = function()
+        vim.api.nvim_buf_set_name(a, renamed)
+      end,
+    })
+    answers = { 3 }
+    mapping("n", "<M-x>").callback()
+    assert.same({ "first" }, vim.fn.readfile(files[1]))
+    assert.same({ "second" }, vim.fn.readfile(files[2]))
+    assert.equals(0, vim.fn.filereadable(renamed))
+    assert.is_false(vim.api.nvim_buf_is_valid(b))
+    assert.is_true(vim.api.nvim_buf_is_valid(a))
+    assert.same({ "first" }, lines_of(a))
+    assert.matches("changed since confirmation", table.concat(messages))
+    assert.equals(prompt, vim.api.nvim_get_current_buf())
+  end)
+
   it("honors Cancel and then Yes for one highlighted buffer on either close key", function()
     local buf = buffers[1]
     open("fb")

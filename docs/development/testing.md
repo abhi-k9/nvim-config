@@ -294,7 +294,10 @@ and tab membership separately. In particular, a failed read can empty the
 buffer and a write hook can edit it again before the write command returns.
 For a manual check, mark two disposable edits with Tab, press Alt-r, answer
 Yes then Cancel, and verify both edits remain. Repeat with All remaining to
-verify the reload. F1 lists the mappings.
+verify the reload. F1 lists the mappings. For Alt-x, let the second write
+rename the first buffer. Both files should be saved under their approved
+names and the renamed buffer should stay open. `tests/buffer_lifecycle_spec.lua`
+also checks renames during window replacement.
 
 `tests/help_navigation_spec.lua` checks local link boundaries, outline
 search, view history and resizing. `tests/transient_close_spec.lua` covers
@@ -654,6 +657,12 @@ leave focus alone. Start two searches for different keywords in that
 window and check that the latest wins. For the fork's controlled callback
 tests, run `scripts/test` from its checkout.
 
+With a previous build open in Trouble, run `:TodoQuickFix` or
+`:TodoLocList` from its source window. Wait for the rendered rows to
+change before checking the destination of `]q`. `tests/todo_comments_spec.lua`
+covers both panels. List setters bypass `QuickFixCmdPost`, so keep the
+`BufReadPost quickfix` trigger when reviewing Trouble defaults.
+
 ### Check Scoper with a live clangd
 
 `tests/scoper_checkout.lua` compares the explicit plugin spec with the
@@ -958,8 +967,13 @@ Keep identical sources, viewport and tool settings on both sides.
 - **Plugin management.** `config.plugin_spec` uses Lazy's public plugin
   list for help, image availability, diagnostic dumps and option lookups.
   Keep private installation and load flags and the merged option resolver
-  inside this module. Run
-  `tests/plugin_spec_spec.lua` after manager updates. Build hooks need
+  inside this module. Run `tests/plugin_spec_spec.lua` and
+  `tests/lock_upgrade_spec.lua` after manager updates. The latter and native
+  smoke use the real manager with local Git remotes. During automatic
+  installation, Lazy records even stale installed revisions. The adapter
+  redirects that write and invalidates Lazy's cached lock when setup ends.
+  Check that a restore in the same process reads the pulled pins and an
+  explicit update still writes the real lockfile. Build hooks need
   inherited and function-valued options before setup. Seed preflight must
   fail when it cannot inspect installed plugins. Tool declarations still
   come from `config.tool_intent.resolved()`. It takes a fresh list per

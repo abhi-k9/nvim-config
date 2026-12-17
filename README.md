@@ -132,7 +132,11 @@ different layouts. See [session recovery](docs/workflows/state-files.md#sessions
 
 ## Upgrading an older checkout
 
-- **Bundled Scoper** — [Update the config](docs/workflows/install-update-uninstall.md#update-an-installed-git-checkout),
-  run `:Lazy restore` and restart. Lazy installs [scoper-lua](https://github.com/abhi-k9/scoper-lua).
+[Update the config](docs/workflows/install-update-uninstall.md#update-an-installed-git-checkout),
+start Neovim without opening a file, run `:Lazy restore` once for all plugins
+and restart. Startup installs missing plugins while preserving the pulled
+lockfile. Check for local edits before restoring.
+
+- **Bundled Scoper** — Lazy installs [scoper-lua](https://github.com/abhi-k9/scoper-lua).
   Your saved scopes and build selection carry over in the same profile and project.
-- **[TODO search](docs/workflows/install-update-uninstall.md#upgrading-todo-search)** — Save any local plugin changes, run `:Lazy restore todo-comments.nvim`, then restart.
+- **[TODO search](docs/workflows/install-update-uninstall.md#upgrading-todo-search)** — If results still use the old plugin, check its origin and loaded module.
