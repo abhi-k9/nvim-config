@@ -138,6 +138,14 @@ the wrong revision. Wait for Lazy to finish and restart. Offline, use a
 If multiple copies appear, check personal plugin specs and manual
 `runtimepath` additions for an older checkout. Keep a single installation.
 
+**Windows reports no trusted clangd on PATH.** Check `:Mason` for clangd,
+`:echo $PATH` for Mason's bin directory and `:lua =vim.lsp.config.clangd.cmd_env`
+for a server PATH override. In selected and filtered modes Scoper uses the
+first trusted native provider. A `clangd.cmd` entry is normal for Mason.
+If the package or its receipt is damaged, reinstall clangd through Mason
+and run `:ScoperLspReload`. An offline installation needs the matching
+plugin and tool data in its seed. See [clangd discovery](../scoper/scoper-integration-notes.md).
+
 **A saved scope looks empty.** Check **Project** under **Scoper** in
 `:WorkspaceInfo`. Return to the original project with `:cd /path/to/project` if needed.
 Run `:ScoperScopes` to list saved names. Press `q`, then use `:ScoperUse` to pick one.

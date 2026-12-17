@@ -1,13 +1,14 @@
 -- Scoper owns project scopes and the clangd compilation database integration.
 -- Set scoper.lsp.mode in local settings to choose disabled, native, selected
--- or filtered behavior. Keep trusted compiler paths in lsp.query_drivers.
+-- or filtered behavior. Scoper resolves bare clangd at each managed launch,
+-- including Windows Mason packages. Compiler trust belongs in lsp.query_drivers.
 -- For the optional Neo-tree display, see config.scoper_explorer.
 
 return {
   {
     "abhi-k9/scoper-lua",
     main = "scoper",
-    commit = "692d24e6bfc03ec92cab57ca43df8bd18e4361b5",
+    commit = "12cdf5795b03b2690c00e326d45574335ce9c3c2",
     -- Register :Scoper* commands at startup. Scoper defers heavier modules
     -- until it needs them.
     lazy = false,

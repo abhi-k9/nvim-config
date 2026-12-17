@@ -19,7 +19,7 @@ Lazy loads [scoper-lua](https://github.com/abhi-k9/scoper-lua) at startup.
 This configuration enables automatic filtering and sets `scoper.executable = false`
 by default. A headless Neovim process prepares the database. No CLI is needed.
 This setting also skips automatic executable discovery through
-`SCOPER_EXECUTABLE` and `PATH`. To opt into a [companion worker](https://github.com/abhi-k9/scoper-lua/blob/692d24e6bfc03ec92cab57ca43df8bd18e4361b5/docs/neovim.md#standalone-companion-and-shared-state),
+`SCOPER_EXECUTABLE` and `PATH`. To opt into a [companion worker](https://github.com/abhi-k9/scoper-lua/blob/12cdf5795b03b2690c00e326d45574335ce9c3c2/docs/neovim.md#standalone-companion-and-shared-state),
 set `scoper.executable` to the absolute path of a trusted, compatible Scoper
 CLI in your personal settings. If the executable is missing or incompatible,
 Scoper falls back to Neovim. Remove the setting and restart to return to the
@@ -98,20 +98,23 @@ compiler to discover system headers. Prefer exact paths to trusted
 executables. If you need globs, use one per list entry. Scoper rejects a
 comma inside an entry because clangd would treat it as a separate permission.
 
-The default clangd launcher resolves a bare `clangd` outside the workspace
-using absolute PATH entries. On Windows, Mason puts a `clangd.cmd` wrapper
-on PATH. For the managed launcher, the config reads Mason's installation
-receipt and makes the native `clangd.exe` available to this server at Mason's
-position in the search order. Each launch uses the current PATH and receipt,
-including after another editor updates Mason. A bare `clangd` with extra
-flags follows the same rules. This lookup leaves the editor environment
-unchanged. An already running client keeps its executable until restart.
+In selected and filtered modes, Scoper resolves a bare `clangd` with any
+extra flags at each launch. An explicit absolute command wins. Otherwise
+Scoper searches absolute entries in the server's `cmd_env.PATH` or the
+editor's current PATH, in order. It skips workspace executables and links
+into the workspace.
 
-If you see **no trusted clangd on PATH**, check `:Mason` and
-`:checkhealth config` for a missing package, receipt or executable. A
-workspace copy is never a fallback for the managed launcher. An explicit
-absolute command or server PATH takes precedence. Keep `query_drivers` empty
-unless you intend to authorize compiler queries separately.
+On Windows, Scoper recognizes a loaded Mason installation at its configured
+bin directory. It prefers a native `clangd.exe` there, then uses the current
+installation receipt to find the package's native executable behind
+`clangd.cmd`. Scoper leaves the wrapper and both environments alone.
+A missing or invalid receipt leaves later PATH entries eligible. A running
+client keeps its executable until restart. Use `:ScoperLspReload` after a
+package change, including an upgrade from another editor.
+
+For **no trusted clangd on PATH**, [check the plugin revision and server
+PATH](../workflows/troubleshooting.md#scoper-after-an-update). Keep
+`query_drivers` empty unless you intend to authorize compiler queries separately.
 
 ## Choose the source database
 
@@ -264,7 +267,7 @@ Switching builds during preparation supersedes obsolete work. Closing the
 editor cancels outstanding workers. Delayed clangd launches stay with the
 project that prepared their command.
 
-The [worker benchmarks](https://github.com/abhi-k9/scoper-lua/blob/692d24e6bfc03ec92cab57ca43df8bd18e4361b5/docs/cdb-performance.md)
+The [worker benchmarks](https://github.com/abhi-k9/scoper-lua/blob/12cdf5795b03b2690c00e326d45574335ce9c3c2/docs/cdb-performance.md)
 separate cold preparation, cache hits, worker memory and time to the first
 database-dependent diagnostic for both worker types.
 
@@ -274,7 +277,7 @@ If a generator temporarily writes partial JSON, automatic preparation keeps
 the active client attached. Finish the build and retry with `:ScoperLspReload`.
 A stale status can also indicate that a cached object was removed.
 An unchanged automatic refresh keeps the warm client.
-See the [paired benchmarks](https://github.com/abhi-k9/scoper-lua/blob/692d24e6bfc03ec92cab57ca43df8bd18e4361b5/docs/scale.md)
+See the [paired benchmarks](https://github.com/abhi-k9/scoper-lua/blob/12cdf5795b03b2690c00e326d45574335ce9c3c2/docs/scale.md)
 for mixed project and external generated sources.
 
 ### Slow clangd shutdown and restart recovery
@@ -290,7 +293,7 @@ the old client exits.
 
 Configure `scoper.lsp.shutdown_timeout_ms` and `scoper.lsp.exit_timeout_ms` in
 personal host settings, or `settings.lsp` in `.scoper.json` (integer milliseconds,
-1–600000 each). See [Scoper startup and refresh](https://github.com/abhi-k9/scoper-lua/blob/692d24e6bfc03ec92cab57ca43df8bd18e4361b5/docs/neovim.md#startup-and-refresh) for details.
+1–600000 each). See [Scoper startup and refresh](https://github.com/abhi-k9/scoper-lua/blob/12cdf5795b03b2690c00e326d45574335ce9c3c2/docs/neovim.md#startup-and-refresh) for details.
 A Windows forced-stop exit notification alone is not proof of a clangd crash.
 Neovim also logs clangd stderr at ERROR even when the embedded clangd message is
 informational (`I[...]`); investigate actual `E[...]` messages separately.

@@ -6,6 +6,16 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-17 — Use Scoper's native Windows clangd lookup
+
+### Changed
+
+- [Scoper 12cdf57](https://github.com/abhi-k9/scoper-lua/pull/17) resolves
+  Mason's current native clangd at launch. The config no longer inserts
+  package directories into the server PATH lookup. Existing installations
+  can run `:Lazy restore scoper-lua` and restart. Offline users can install
+  a [matching seed](docs/workflows/offline-install.md#keeping-a-seed-current).
+
 ## 2026-12-17 — Protect unsaved work, session suppression and offline startup
 
 ### Fixed
