@@ -156,11 +156,13 @@ folder and inspect `backup-*` before restoring files manually.
 
 - **Kit contents changed** — copy the whole folder again without editing it.
 - **Neovim can expand parts of the path** — choose a directory without
-  commas, glob patterns (`[x]`, `{a,b}`, `*`, `?`), `#`, `%` or variables
-  like `$user`. Avoid literal backslashes on Linux and macOS. Use
+  commas, pipes (`|`), glob patterns (`[x]`, `{a,b}`, `*`, `?`), `#`, `%` or
+  dollar expressions like `$user` and `$-`. A trailing `$` in a share name
+  is fine. Avoid literal backslashes on Linux and macOS. Use
   `--out-dir` for the build or `--parent` for installation. Quoting helps
   the shell, but Neovim and Lazy still parse runtime paths. The kit checks
-  before extraction or update. Project files can stay where they are.
+  before extraction, update or verification. Recovery, rollback and
+  uninstall remain available. Project files can stay where they are.
 - **Wrong platform or Python version** — match the platform in the folder
   name and Python in `README.txt`. On Windows you can select a specific
   installed Python with a command like `py -3.12 kit.py install`.

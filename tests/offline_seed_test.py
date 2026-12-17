@@ -1383,9 +1383,9 @@ class KitPreflightTests(unittest.TestCase):
             manage.assert_called_once_with("verify", Path(folder).resolve() / "nvim-offline")
 
     def test_runtime_path_syntax_is_rejected_before_writes(self):
-        names = ["team,tools", "path [x]", "path {x}", "${USER}"]
+        names = ["team,tools", "path [x]", "path {x}", "${USER}", "a$-b"]
         if not WINDOWS:
-            names.extend(["path?", "kit*", r"kit\tools"])
+            names.extend(["path?", "kit*", "pipe|test", r"kit\tools"])
         with tempfile.TemporaryDirectory() as directory:
             for name in names:
                 with self.subTest(name=name):
@@ -1402,9 +1402,11 @@ class KitPreflightTests(unittest.TestCase):
                     sentinel.write_bytes(b"previous")
                     with self.assertRaisesRegex(SystemExit, "--parent"):
                         K.manage("update", profile)
+                    with self.assertRaisesRegex(SystemExit, "--parent"):
+                        K.manage("verify", profile)
                     self.assertEqual(list(profile.iterdir()), [sentinel])
                     self.assertEqual(sentinel.read_bytes(), b"previous")
-        K.check_location(ROOT / "Tools 東京", "--parent")
+        K.check_location(ROOT / "Tools 東京" / "test$" / "user's files (C++)", "--parent")
 
     def test_reusable_folder_corruption_and_extra_files(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(K, "editor") as editor:
