@@ -12,7 +12,8 @@ that a later change undid is marked *(Reverted in …)* where it appears.
 
 - Newly saved [Git reviews](docs/workflows/state-files.md#sessions) restore
   without an extra tab when the editing tab already shows the reviewed file.
-  Leaving a review restores scrolling and window options.
+  Closing a review now preserves the default `scrollopt=ver,jump`.
+  [Custom values can still change](docs/development/diffview-notes.md#scrolling-after-a-review).
 - `<leader>gw` uses Diffview+'s configured Git executable and reports a
   missing executable or failed discovery through the native command.
 

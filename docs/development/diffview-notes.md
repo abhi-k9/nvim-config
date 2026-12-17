@@ -193,6 +193,21 @@ saved split order and names before closing unmodified review windows.
 It leaves ambiguous layouts alone. A legacy companion can still leave an
 extra tab. Check its contents and save the corrected layout again.
 
+## Scrolling after a review
+
+With the same changed file, run `:set scrollopt=ver`, open a review,
+wait for both panes, then run `:DiffviewClose` and `:set scrollopt?`.
+Repeat with the Neovim default `ver,jump`. On Neovim 0.13.0 with the
+plugin alone, `0b02a40` left the option empty in both cases. At `b30808e`
+both end at `ver,jump`, which preserves the default but loses the custom
+setting. Use `:set scrollopt=ver` again if needed.
+
+Recheck with a real layout when updating the pin. The view saves and
+restores the option, but opening the files runs `:diffoff!`, which can
+remove `hor` from the value the view just applied. Diffview+ preserves
+mid-review changes. A host reset on tab leave could overwrite intentional
+user changes too.
+
 ## Session ownership and upgrade checks
 
 Neovim saves the window layout in a Vim script. Diffview+ saves review
