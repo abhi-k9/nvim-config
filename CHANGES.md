@@ -6,6 +6,15 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-17 — Show draft additions as soon as the file has a name
+
+### Fixed
+
+- Outside Git, the [overview scrollbar](docs/configuration/editing-ui-configuration.md#overview-scrollbar)
+  shows `+` before the first save when `:file` gives an unnamed draft a
+  missing path. This works before or after typing. Renaming an existing
+  buffer still clears the old comparison.
+
 ## 2026-12-17 — Keep replacement swaps recoverable during cleanup
 
 ### Fixed

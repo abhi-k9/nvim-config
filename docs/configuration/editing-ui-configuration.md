@@ -198,10 +198,26 @@ use file lines, so folding and wrapping can make the scale approximate.
   save of that file. Try changing a line, pressing `u`, then Ctrl-r. The
   mark disappears and returns. Saving clears the change marks. Writing a
   copy keeps them. During typing they update on idle or leaving Insert mode.
-  A new named file starts empty. These marks appear only on the right.
-  Use `:ScrollViewNext saved` and `:ScrollViewPrev saved` to visit them.
+  Use `:ScrollViewNext saved` and `:ScrollViewPrev saved` to visit these
+  right-edge marks.
 - **The star** follows Neovim's last change mark in either case. It can
   remain after undo or save. For the full undo tree, use `<leader>u`.
+
+**When does a standalone comparison start?**
+
+- **New file.** Open a missing file with `:edit notes.txt`, or start with
+  `:enew` and use `:file notes.txt` for a path that does not exist. You can
+  type before or after naming it. The first `+` marks the start of the added
+  lines, even if the parent directory is missing.
+- **Rename.** Changing an existing buffer name with `:file` drops the old
+  comparison. If you name a draft with an existing path, a dangling symlink,
+  a `file://` URI or a path Neovim cannot check, only the star tracks edits.
+  Read the file or save it successfully to start a new comparison.
+- **Save.** A successful `:saveas` starts from the text written to the new
+  name. A failed or cancelled write keeps the comparison if the name stays
+  the same. Hiding the buffer or toggling the bar keeps it too. Unloading
+  the buffer or attaching Gitsigns ends it. After detaching Gitsigns, read
+  or save the file again to start a standalone comparison.
 
 Each row has room for one mark. Errors take priority over warnings, then
 changes, search matches and finally the star. The bar yields to text and
