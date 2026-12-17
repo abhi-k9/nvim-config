@@ -343,6 +343,14 @@ Save and reload actions skip unnamed drafts, read-only files, unloaded
 buffers and special buffers. Reload also requires a readable file on disk.
 Use `:write path` in an unnamed draft to give it a filename first.
 
+**If Alt-r fails**, the picker keeps your query, highlighted row and marks.
+A file deleted, replaced or changed while you confirm is skipped. If a read
+hook interrupts the reload, the buffer keeps your draft and its encoding,
+BOM and line endings. Newer edits made by a hook take precedence. Check
+the modified rows and `:messages` before retrying. A failed read can leave
+the buffer read-only. Save to a new path with `:write path` if you need
+a separate copy.
+
 `<leader>fB` explicitly shares these actions and hints with Scope's all-tabs
 picker while retaining its cross-tab Enter behavior and Ctrl-w action. This
 extension is a separate picker and does not automatically inherit ordinary

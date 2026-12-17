@@ -339,6 +339,13 @@ and tab membership separately. In particular, a failed read can empty the
 buffer and a write hook can edit it again before the write command returns.
 A throwing post-write hook can prevent later observers from running. Check
 that a second close still protects the newer text after such a failure.
+For Alt-r, compare raw bytes before the read and after writing the recovered
+draft. Reading lines alone hides a lost BOM, CRLF, missing final newline or
+DOS Ctrl-Z. Test both `BufReadPre` and `BufReadPost` errors. A post-read hook
+can leave newer text marked clean. Check that it survives, stays modified
+and keeps its own write options. Include a hidden buffer in another tab and
+check the highlighted row after the results have redrawn.
+
 For a manual check, mark two disposable edits with Tab, press Alt-r, answer
 Yes then Cancel, and verify both edits remain. Repeat with All remaining to
 verify the reload. F1 lists the mappings. For Alt-x, let the second write

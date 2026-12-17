@@ -26,6 +26,7 @@ local function ineligible(buf, action)
     if not stat or stat.type ~= "file" or vim.fn.filereadable(path) == 0 then
       return "no readable file"
     end
+    return nil, stat
   end
 end
 
@@ -80,26 +81,74 @@ local function write(buf)
   return ok, err
 end
 
+-- These options affect bytes on disk independently of the lines. Restore
+-- binary first since changing it also adjusts other buffer-local options.
+local write_options = {
+  "binary",
+  "fileencoding",
+  "fileformat",
+  "bomb",
+  "endofline",
+  "endoffile",
+  "fixendofline",
+}
+
+local function restore_draft(buf, draft, options)
+  local bo = vim.bo[buf]
+  -- A failed read can make the buffer read-only. Keep those protections
+  -- even if restoring the draft encounters another error.
+  local readonly, modifiable = bo.readonly, bo.modifiable
+  -- Internal toggles must not run user OptionSet hooks on the empty buffer.
+  vim.cmd("noautocmd setlocal noreadonly modifiable")
+  local ok, err = pcall(function()
+    api.nvim_buf_set_lines(buf, 0, -1, false, draft)
+    for _, key in ipairs(write_options) do
+      if bo[key] ~= options[key] then bo[key] = options[key] end
+    end
+    bo.modified = true
+  end)
+  if readonly then vim.cmd("noautocmd setlocal readonly") end
+  if not modifiable then vim.cmd("noautocmd setlocal nomodifiable") end
+  if not ok then error(err) end
+end
+
 local function reload(buf)
-  -- :edit! clears the text before BufReadPre can veto the read. Keep one
-  -- draft at a time so an error doesn't leave an empty, clean buffer.
+  -- :edit! clears the text before BufReadPre can veto the read. Snapshot
+  -- just the current approved buffer, never the entire marked batch.
   local draft = api.nvim_buf_get_lines(buf, 0, -1, false)
-  local listed, tab = vim.bo[buf].buflisted, api.nvim_get_current_tabpage()
+  local bo, options = vim.bo[buf], {}
+  for _, key in ipairs(write_options) do
+    options[key] = bo[key]
+  end
+  local listed, tab = bo.buflisted, api.nvim_get_current_tabpage()
+  -- A failed BufReadPost can leave callback edits marked clean. The native
+  -- read itself doesn't advance changedtick between these two read events.
+  local read_tick
+  local watch = api.nvim_create_autocmd("BufReadPre", {
+    buf = buf,
+    once = true,
+    callback = function()
+      read_tick = api.nvim_buf_get_changedtick(buf)
+    end,
+  })
   local ok, err = pcall(api.nvim_buf_call, buf, function()
+    -- The lines API represents both an empty buffer and a blank line as
+    -- { "" }. Only the former should write zero bytes.
+    if #draft == 1 and draft[1] == "" and vim.fn.wordcount().bytes == 0 then draft[1] = nil end
     vim.cmd("silent keepalt keepjumps edit!")
   end)
+  if not read_tick then pcall(api.nvim_del_autocmd, watch) end
   if api.nvim_buf_is_loaded(buf) then
     -- :edit! also lists hidden files owned by other Scope tabs.
-    if not listed and api.nvim_get_current_tabpage() == tab then vim.bo[buf].buflisted = false end
-    if not ok and not vim.bo[buf].modified then
-      -- Failed reads can set 'readonly'. Keep that protection on the
-      -- recovered draft without raising W10 while putting its text back.
-      local bo = vim.bo[buf]
-      local readonly, modifiable = bo.readonly, bo.modifiable
-      bo.readonly, bo.modifiable = false, true
-      api.nvim_buf_set_lines(buf, 0, -1, false, draft)
-      bo.readonly, bo.modifiable = readonly, modifiable
-      vim.bo[buf].modified = true
+    if not listed and api.nvim_get_current_tabpage() == tab then bo.buflisted = false end
+    if not ok and not bo.modified then
+      if read_tick and api.nvim_buf_get_changedtick(buf) ~= read_tick then
+        bo.modified = true
+      else
+        api.nvim_buf_call(buf, function()
+          restore_draft(buf, draft, options)
+        end)
+      end
     end
   end
   return ok, err
@@ -116,9 +165,13 @@ local function perform(target, action)
   local buf = target.buf
   -- A previous save/read hook can rename, edit or remove a later target.
   -- "All" authorizes only the versions the user was asked about.
-  local reason = ineligible(buf, action)
+  local reason, version = ineligible(buf, action)
   if reason then return reason end
   if not unchanged(target) then return "changed since confirmation" end
+  -- The same buffer and name can point at a different file after confirm().
+  if action == "reload" and not util.same_file_version(target.version, version) then
+    return "file changed since confirmation"
+  end
   if action == "close" or not vim.bo[buf].modified then return end
   local update = action == "reload" and reload or write
   local ok, err = update(buf)
@@ -139,7 +192,7 @@ local function collect(entries, action)
     if buf and api.nvim_buf_is_valid(buf) then
       local name = api.nvim_buf_get_name(buf)
       local label = name ~= "" and vim.fn.strtrans(name) or ("[No Name] #%d"):format(buf)
-      local reason = ineligible(buf, action)
+      local reason, version = ineligible(buf, action)
       if reason then
         skipped[#skipped + 1] = label .. " (" .. reason .. ")"
       else
@@ -148,6 +201,7 @@ local function collect(entries, action)
           name = name,
           label = label,
           tick = api.nvim_buf_get_changedtick(buf),
+          version = version,
         }
       end
     end
@@ -192,14 +246,30 @@ local function apply(prompt, picker, action)
     )
   end
   -- Write and delete hooks may have closed the picker. Both pickers cache
-  -- the modified flag in the last column of Telescope's buffer indicator.
+  -- the read-only and modified flags in the last two indicator columns.
   if #approved == 0 or not api.nvim_buf_is_valid(prompt) then return end
+  local changed = action == "reload" and {} or nil
   for _, entry in ipairs(entries) do
     if entry.indicator and api.nvim_buf_is_valid(entry.bufnr) then
-      entry.indicator = entry.indicator:sub(1, -2) .. (vim.bo[entry.bufnr].modified and "+" or " ")
+      local bo = vim.bo[entry.bufnr]
+      local flags = (bo.readonly and "=" or " ") .. (bo.modified and "+" or " ")
+      if entry.indicator:sub(-2) ~= flags then
+        entry.indicator = entry.indicator:sub(1, -3) .. flags
+        if changed then changed[entry] = true end
+      end
     end
   end
-  if #close > 0 then
+  if changed then
+    -- A full refresh resets the highlighted row asynchronously. Reload
+    -- never removes entries, so redraw just the visible changed rows.
+    if not next(changed) or not picker.manager then return end
+    local index = 0
+    for entry in picker.manager:iter() do
+      index = index + 1
+      if index > picker.max_results then break end
+      if changed[entry] then picker:entry_adder(index, entry) end
+    end
+  elseif #close > 0 then
     picker:delete_selection(function(entry)
       return not api.nvim_buf_is_valid(entry.bufnr)
     end)
