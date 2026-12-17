@@ -614,6 +614,54 @@ def transaction(root, action, kit, archive):
         print(f"Previous version saved under {backup}")
 
 
+EDITORS = ".offline-editors"
+
+
+def require_idle(root):
+    # A running Neovim may still write into its data directory. Don't swap
+    # the files underneath it. All launches take exclusive() briefly, so a
+    # new reader cannot race this check and the subsequent transaction.
+    marker = root / EDITORS
+    if not marker.exists():
+        return
+    require(not linked(marker) and marker.is_file() and marker.stat().st_size == 0,
+            f"Unexpected editor marker {marker}.")
+    try:
+        if not WINDOWS:
+            import fcntl
+            with marker.open("rb") as f:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        # Windows refuses unlink while the launcher holds a read handle.
+        marker.unlink()
+    except (BlockingIOError, PermissionError):
+        raise SystemExit(f"Close the offline editors using {root} before making changes.") from None
+
+
+def launch(root, args):
+    with exclusive(root):
+        require(not os.path.lexists(root / JOURNAL), "Installation incomplete. Use kit.py recover.")
+        require(installed(root), f"No installation in {root}. Run kit.py install first.")
+        env = environment(root)
+        if read_json(root / "app/installed.json")["runtime"]:
+            require((root / NVIM).is_file(), "Bundled Neovim is missing. Reinstall with kit.py update.")
+        exe = executable(root, env)
+        marker = root / EDITORS
+        require(not linked(marker), f"Refusing linked marker {marker}.")
+        fd = os.open(marker, os.O_RDONLY | os.O_CREAT, 0o600)
+        if not WINDOWS:
+            # execve preserves the editor PID and terminal signals. Only the
+            # shared read lock survives exec, never the installer lock.
+            import fcntl
+            fcntl.flock(fd, fcntl.LOCK_SH)
+            os.set_inheritable(fd, True)
+    try:
+        if WINDOWS:
+            return subprocess.call([exe, *args], env=env)
+        os.execve(exe, [exe, *args], env)
+    finally:
+        os.close(fd)
+
+
 def manage(action, root=ROOT, kit=HERE):
     if action in ("install", "update"):
         check_location(root, "--parent")
@@ -633,6 +681,8 @@ def manage(action, root=ROOT, kit=HERE):
         if action == "verify":
             verify(root)
             return
+        if action != "install":
+            require_idle(root)
         if action == "uninstall":
             saved = root.with_name(f"nvim-offline-removed-{time.time_ns()}")
             require(not os.path.lexists(saved), f"Refusing to overwrite {saved}.")
@@ -653,16 +703,10 @@ def main():
     if sys.argv[1:2] == ["run"]:
         # Launchers run the installed copy, including in a custom parent.
         # A command run from the transfer folder targets the default profile.
-        root = ROOT if (HERE / "manifest.json").is_file() and (HERE / "SHA256SUMS").is_file() else HERE
-        require(not os.path.lexists(root / JOURNAL), "Installation incomplete. Use the transfer kit to recover.")
-        require(installed(root), f"No installation in {root}. Run kit.py install first.")
-        env = environment(root)
-        if read_json(root / "app/installed.json")["runtime"]:
-            require((root / NVIM).is_file(), "Bundled Neovim is missing. Reinstall with kit.py update.")
-        exe = executable(root, env)
-        if WINDOWS:
-            return subprocess.call([exe, *sys.argv[2:]], env=env)
-        os.execve(exe, [exe, *sys.argv[2:]], env)
+        # A damaged custom installation must never fall back to the
+        # user's default profile while it is being repaired.
+        root = HERE if HERE.name == ROOT.name or installed(HERE) else ROOT
+        return launch(root, sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
     builder = actions.add_parser("build", help="prepare a new kit online from a clean Git checkout")

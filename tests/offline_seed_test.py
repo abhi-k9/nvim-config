@@ -1108,7 +1108,7 @@ class KitTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(self.version)
         K.write_json(root / "app/installed.json", dict(format=1, platform=K.platform_id(),
-                                                      profile="core", commit="a" * 40))
+                                                      profile="core", runtime=False, commit="a" * 40))
 
     def assert_version(self, expected):
         self.assertEqual(self.user.read_bytes(), b"keep")
@@ -1228,6 +1228,48 @@ k["manage"](action, root, Path(kit))
         self.assertFalse(self.root.exists())
         self.manage("install")
 
+    def test_multiple_editors_block_changes_until_the_last_one_exits(self):
+        # Substitute a stdin-driven process for Neovim. On Unix execve must
+        # carry the read lock across the process image change.
+        script = r"""
+import pathlib, runpy, sys
+k = runpy.run_path(sys.argv[1])
+k['launch'].__globals__['executable'] = lambda *args: sys.executable
+sys.exit(k['launch'](pathlib.Path(sys.argv[2]), ['-c', 'print("ready",flush=True);input()']))
+"""
+        readers = []
+        try:
+            for _ in range(2):
+                p = subprocess.Popen([sys.executable, "-c", script, K.__file__, str(self.root)],
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+                readers.append(p)
+                self.assertEqual(p.stdout.readline().strip(), "ready")
+            for p in readers:
+                for action in ("update", "rollback", "uninstall"):
+                    with self.assertRaisesRegex(SystemExit, "Close the offline editors"):
+                        self.manage(action)
+                self.assert_version(b"original")
+                p.communicate("\n", timeout=10)
+                self.assertEqual(p.returncode, 0)
+            self.manage("update")
+            self.assert_version(b"updated")
+        finally:
+            for p in readers:
+                if p.poll() is None:
+                    p.communicate("\n", timeout=10)
+
+    def test_same_filenames_do_not_make_an_unrelated_folder_managed(self):
+        (self.root / "app/installed.json").write_text("{}")
+        for action in ("uninstall", "update"):
+            with self.assertRaisesRegex(SystemExit, "No managed installation"):
+                self.manage(action)
+        self.assert_version(b"original")
+
+    def test_update_can_repair_a_missing_manager(self):
+        (self.root / "kit.py").unlink()
+        self.manage("update")
+        self.assert_version(b"updated")
+
     def test_update_rollback_and_recoverable_uninstall(self):
         self.manage("update")
         self.assert_version(b"updated")
@@ -1296,6 +1338,40 @@ k["manage"](action, root, Path(kit))
 
 
 class KitPreflightTests(unittest.TestCase):
+    def test_verify_launchers_and_runtime_code_before_execution(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(K, "editor") as editor:
+            root = Path(tmp)
+            files = [K.CONFIG / "init.lua", K.CONFIG / "scripts/offline-kit.py",
+                     K.DATA / "lazy/plug/lua/plug.lua", K.DATA / "site/parser/test.so",
+                     K.NVIM, Path("kit.py")]
+            for name in files:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"shipped")
+            launcher = root / K.LAUNCHER
+            launcher.write_bytes(K.launcher_bytes())
+            launcher.chmod(0o755)
+            index = root / "app/program-files.json"
+            K.write_json(index, K.program_files(root))
+            meta = {"program_files_sha256": K.digest(index)}
+            K.write_json(root / "app/installed.json", meta)
+            (root / K.CONFIG / "local.lua").write_bytes(b"personal")
+            K.check_programs(root, meta)
+            for name in files:
+                with self.subTest(name=name):
+                    path = root / name
+                    path.write_bytes(b"changed")
+                    with self.assertRaisesRegex(SystemExit, "Missing or damaged"):
+                        K.verify(root)
+                    path.write_bytes(b"shipped")
+            index.write_bytes(b"{}")
+            with self.assertRaisesRegex(SystemExit, "index"):
+                K.verify(root)
+            launcher.unlink()
+            with self.assertRaisesRegex(SystemExit, "launcher"):
+                K.verify(root)
+            editor.assert_not_called()
+
     def test_custom_parent_avoids_runtime_expansion(self):
         for path in ("$user", "with#number", "with%filename"):
             with self.assertRaisesRegex(SystemExit, "--parent"):
