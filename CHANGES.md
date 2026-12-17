@@ -6,7 +6,17 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
-## 2026-12-16 — Preserve registers in remote Flash operations
+## 2026-12-17 — Document the selected Lua function
+
+### Fixed
+
+- Updated [Neogen to `ad05bc5`](https://github.com/abhi-k9/neogen/pull/8).
+  [Generate a comment](docs/configuration/editing-ui-configuration.md#comments-and-snippets)
+  with `<leader>cd` on a Lua binding to document its own parameters and
+  return paths. Bare exits and nested callbacks no longer add return tags.
+  Run `:Lazy restore neogen` and restart Neovim to use the new pin.
+
+## 2026-12-17 — Preserve registers in remote Flash operations
 
 ### Fixed
 
