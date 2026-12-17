@@ -140,6 +140,13 @@ def pin_matcher(root):
 def prepare(root, profile, lua):
     config = root / CONFIG
     env = environment(root, offline=False)
+    # Keep Git's checkout bytes consistent with Neovim's LF help tags.
+    # With autocrlf=true, regenerating tracked doc/tags in nvim-scrollview
+    # dirties the checkout. Scope this to our disposable clones only.
+    index = int(env.get("GIT_CONFIG_COUNT", "0"))
+    env[f"GIT_CONFIG_KEY_{index}"] = "core.autocrlf"
+    env[f"GIT_CONFIG_VALUE_{index}"] = "false"
+    env["GIT_CONFIG_COUNT"] = str(index + 1)
     if lua:
         env["NVIM_KIT_LUA"] = "1"
     # The preparation script explicitly waits for the parser builds. There
