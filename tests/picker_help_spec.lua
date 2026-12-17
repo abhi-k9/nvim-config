@@ -442,10 +442,6 @@ describe("live picker help", function()
       return text:find("h=+", 1, true) and text:find("h   ", 1, true) ~= nil
     end, 10))
     assert.equals(query, vim.api.nvim_get_current_line())
-    vim.fn.writefile(
-      vim.api.nvim_buf_get_lines(picker.results_bufnr, 0, -1, false),
-      vim.env.R .. "/ui-rows"
-    )
     assert.equals(selected, picker:get_selection().bufnr)
     assert.same(
       { c, a, b },
