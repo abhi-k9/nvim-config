@@ -73,7 +73,10 @@ local function write(buf)
     vim.cmd("silent write")
   end)
   pcall(api.nvim_del_autocmd, watch)
-  if edited and api.nvim_buf_is_loaded(buf) then vim.bo[buf].modified = true end
+  -- An earlier post-write hook can edit the buffer and then throw before
+  -- our observer runs. All writes here started dirty. On failure keep the
+  -- buffer protected even if Neovim reset the flag while unwinding.
+  if (edited or not ok) and api.nvim_buf_is_loaded(buf) then vim.bo[buf].modified = true end
   return ok, err
 end
 

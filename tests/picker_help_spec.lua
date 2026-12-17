@@ -366,6 +366,30 @@ describe("live picker help", function()
     assert.equals(prompt, vim.api.nvim_get_current_buf())
   end)
 
+  it("keeps edits dirty if a post-write hook throws before the picker can observe them", function()
+    local buf = buffers[1]
+    edit(buf, "saved")
+    open("fb")
+    select_row(buf)
+    vim.api.nvim_create_autocmd("BufWritePost", {
+      buf = buf,
+      once = true,
+      callback = function()
+        edit(buf, "newer unsaved work")
+        error("post-write failure")
+      end,
+    })
+    answers = { 1 }
+    mapping("i", "<M-x>").callback()
+    assert.same({ "saved" }, disk(buf))
+    assert.same({ "newer unsaved work" }, lines_of(buf))
+    assert.is_true(vim.bo[buf].modified)
+    -- A normal close must still skip the new edit without asking.
+    mapping("i", "<C-d>").callback()
+    assert.same({ "newer unsaved work" }, lines_of(buf))
+    assert.equals(1, #questions)
+  end)
+
   it("keeps a saved buffer renamed by a later write in the batch", function()
     local a, b = unpack(buffers)
     local renamed = vim.fn.tempname() .. "-renamed.txt"
