@@ -32,7 +32,7 @@
   "nvim-treesitter": { "branch": "main", "commit": "a7250f678e38943f12cd72c6d962ad564626c0aa" },
   "nvim-treesitter-context": { "branch": "master", "commit": "67f432e59ebddc2a65535b81750cb68e73d11e01" },
   "nvim-treesitter-textobjects": { "branch": "main", "commit": "5c7b0263797dfd1bd6202f2b219f3b53a80b2187" },
-  "nvim-ufo": { "branch": "main", "commit": "0619729072bbd370f28465cb9f72eeeee2e52cb1" },
+  "nvim-ufo": { "branch": "main", "commit": "700b8ae407cba4c5dbe0d54044d8ecae079e0513" },
   "nvim-web-devicons": { "branch": "master", "commit": "ff24e6b2dca4468aceb55418aa6938273dadb8eb" },
   "persistent-breakpoints.nvim": { "branch": "main", "commit": "c44398f883a271968e36ada40c0dc4ab693d023e" },
   "plenary.nvim": { "branch": "master", "commit": "e3f7cfa43090cd18b1f693919150806451706e7b" },
