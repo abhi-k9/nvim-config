@@ -6,6 +6,24 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-17 — Apply the recent plugin fixes together
+
+### Fixed
+
+- [Upgrading an existing profile](docs/workflows/install-update-uninstall.md#update-an-installed-git-checkout)
+  keeps the pulled lockfile intact while installing missing plugins. Run
+  `:Lazy restore` once and restart to pick up all the new pins.
+- [Alt-x in the buffer pickers](docs/configuration/search-session-configuration.md#context-help-and-buffer-actions)
+  keeps a saved buffer open if a later write changes it. Renaming a buffer
+  during window replacement also prevents its deletion.
+- Open [Trouble panels](docs/configuration/config-reference.md#todo-markers)
+  refresh when a TODO search opens a new quickfix or location list.
+  Delayed searches preserve newer compiler results and focus.
+- The recent Plenary and UFO updates keep Telescope previews on the
+  intended file through symlinks and preserve manual folds on large files.
+  DAP UI rejects stale breakpoint edits. Toggleterm reuses a surviving
+  terminal split when the original window now contains an editor.
+
 ## 2026-12-17 — Follow visual columns in quickfix and location lists
 
 ### Fixed

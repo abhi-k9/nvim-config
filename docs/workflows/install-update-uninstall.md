@@ -228,9 +228,18 @@ from a compatible [offline seed](offline-install.md).
 2. With a clean checkout on the branch you normally follow, run
    `git pull --ff-only`. If Git reports a lockfile conflict, follow the
    [lockfile recovery steps](#pull-blocked-by-local-lockfile-changes).
-3. Start Neovim and run `:Lazy restore` to install the revisions in the new
-   lockfile. Wait for it to finish, then restart Neovim. Use `:Lazy update`
-   only when you intend to [change the shared versions](#update-and-share-plugin-versions-git-checkout).
+3. Start Neovim without opening a file. Let any missing plugins install.
+   Run `:Lazy restore` once for the entire lockfile, wait for completion and
+   restart. The targeted restore commands below are for individual repairs.
+   Use `:Lazy update` only when you intend to
+   [change the shared versions](#update-and-share-plugin-versions-git-checkout).
+
+Automatic installs preserve an existing lockfile, even if some checkouts
+still have older versions. An earlier install may already have recorded
+those old commits. If the expected updates are missing, close Neovim and
+review `git diff HEAD -- lazy-lock.json`. Back up any local changes before
+[recovering the committed pins](#pull-blocked-by-local-lockfile-changes).
+Then start Neovim, run `:Lazy restore` and restart.
 
 After restarting, try `<leader>bs` to choose a buffer, `:ScopeList!` to
 inspect tab membership in tab-local mode and `:TermManage` to manage
