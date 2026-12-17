@@ -10,11 +10,15 @@ return {
     -- drive-letter paths and Mason's archive flags.
     config = function(_, opts)
       require("config.util").windows_tar_shim()
+      -- Even a fully populated installation normally refreshes its registry.
+      if vim.g.nvim_offline then
+        opts = vim.tbl_deep_extend("force", {}, opts, { registry_cache = { refresh = false } })
+      end
       require("mason").setup(opts)
     end,
     keys = { { "<leader>cm", "<cmd>Mason<cr>", desc = "Mason" } },
     build = function(plugin)
-      if not require("config.tooling").mason_download_ready() then return end
+      if vim.g.nvim_offline or not require("config.tooling").mason_download_ready() then return end
       -- Lazy runs function builds before loading the plugin on a fresh install.
       -- Use its configured setup (including the Windows tar shim) to register :MasonUpdate.
       require("lazy").load({ plugins = { plugin.name } })
@@ -65,7 +69,11 @@ return {
     },
     config = function(_, opts)
       require("config.tool_intent").validate_installation("servers", opts)
-      require("mason-lspconfig").setup(require("config.tooling").configure_servers(opts))
+      -- Suppress installation only in the bridge's runtime copy. Existing
+      -- servers still attach and health/seed checks still see the full list.
+      local runtime = require("config.tooling").configure_servers(opts)
+      if vim.g.nvim_offline then runtime.ensure_installed = {} end
+      require("mason-lspconfig").setup(runtime)
     end,
   },
 
@@ -136,7 +144,9 @@ return {
         entries[i] = entry
       end
       opts = vim.tbl_extend("force", opts, { ensure_installed = entries })
-      if #entries == 0 or not tools.mason_download_ready() then opts.run_on_start = false end
+      if vim.g.nvim_offline or #entries == 0 or not tools.mason_download_ready() then
+        opts.run_on_start = false
+      end
       -- The installer's clean command can remove unlisted packages. Keep
       -- server packages on its list with a false condition, so only
       -- mason-lspconfig installs them. Older installer versions expect a function.

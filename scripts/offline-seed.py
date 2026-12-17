@@ -158,6 +158,8 @@ def run_check(data_dir):
         raise CheckFailed(f"the data dir must be named '{data_dir_name()}' for Neovim to use it")
     fd, out = tempfile.mkstemp(prefix="nvim-seed-check-", suffix=".json")
     os.close(fd)
+    # Inspection must not bootstrap or repair the installation being inspected.
+    env["NVIM_OFFLINE"] = "1"
     env["OFFLINE_SEED_CHECK_SCRIPT"] = str(CHECK_LUA)
     env["OFFLINE_SEED_CHECK_OUT"] = out
     try:
@@ -200,8 +202,22 @@ def cmd_check(args):
         print("\n".join(gaps))
         print("Install missing components online (:Lazy install, :MasonToolsInstall, :TSInstall <lang>).")
         return 1
-    print(f"complete: nothing left to download for {data_dir}")
+    print(f"complete: requested plugins, Mason tools and parsers found in {data_dir}")
+    native_advice(data_dir)
     return 0
+
+
+def native_advice(data_dir):
+    # Both plugins have Lua implementations. A missing optional library is
+    # actionable, but must not make portable profiles fail preflight.
+    lazy = data_dir / "lazy"
+    blink = lazy / "blink.cmp"
+    suffix = "dll" if WINDOWS else "dylib" if sys.platform == "darwin" else "so"
+    if blink.is_dir() and not (blink / "target/release" / ("libblink_cmp_fuzzy." + suffix)).is_file():
+        warn("Blink native matcher absent. Enter Insert mode online before building, or use Lua offline.")
+    fzf = lazy / "telescope-fzf-native.nvim"
+    if fzf.is_dir() and not any((fzf / "build").glob("libfzf.*")):
+        warn("Telescope native sorter absent. Lua sorting is available.")
 
 
 def plugin_problem(path, expected):
@@ -363,6 +379,8 @@ def cmd_build(args):
 
     lock, lock_hash = read_lock()
     paths, summary, mason_pkgs, parsers = collect(data_dir, parts, lock, args.allow_mismatch)
+    if "lazy" in parts:
+        native_advice(data_dir)
     plat = this_platform()
     nvim_version = ""
     nvim = shutil.which("nvim")

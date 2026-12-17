@@ -112,6 +112,13 @@ if not manager_installed() then
       bootstrap_failed("Cannot inspect lazy.nvim checkout: " .. tostring(err))
       return
     end
+    if vim.g.nvim_offline then
+      bootstrap_failed(
+        "Offline mode requires a prepared lazy.nvim checkout.",
+        "Run :ConfigHelp offline to install the matching seed."
+      )
+      return
+    end
     if not clone_manager() then return end
   end
   -- A concurrent start may have published a complete manager since our first
@@ -147,12 +154,13 @@ local options = {
     version = false, -- follow branch commits unless a spec selects a release or commit
   },
   install = {
+    missing = not vim.g.nvim_offline,
     -- During installation, try Catppuccin and fall back to the built-in Habamax.
     colorscheme = { "catppuccin", "habamax" },
   },
   checker = {
     -- stylua: ignore start
-    enabled = true, -- periodically check for plugin updates
+    enabled = not vim.g.nvim_offline, -- periodically check for plugin updates
     notify  = false, -- ...but don't pop up about them
     -- stylua: ignore end
     frequency = 86400, -- once a day

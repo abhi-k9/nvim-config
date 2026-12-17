@@ -23,6 +23,14 @@ if vim.opt.rtp:get()[1] ~= config_root then vim.opt.rtp:prepend(config_root) end
 -- must be final by the time the first mapping is registered.
 local settings = require("config.settings")
 settings.bootstrap(config_root)
+-- Resolve this once, before Lazy can bootstrap. The portable launcher sets
+-- the environment only for its own process. A regular profile can opt in
+-- through globals.nvim_offline in local.lua or local.json.
+if vim.env.NVIM_OFFLINE == "1" then vim.g.nvim_offline = true end
+if vim.g.nvim_offline then
+  -- A partial clone can otherwise fetch objects even during a local Git read.
+  vim.env.GIT_NO_LAZY_FETCH = "1"
+end
 require("config.options")
 settings.apply_options()
 -- Keep basic editing, events and help available if Lazy cannot install.

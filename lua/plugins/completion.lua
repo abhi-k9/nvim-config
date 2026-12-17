@@ -107,7 +107,25 @@ end
 return {
   {
     "saghen/blink.cmp",
-    config = function(_, opts)
+    config = function(plugin, opts)
+      if vim.g.nvim_offline then
+        -- Blink checks for a manual build before honoring download=false.
+        -- The kit verifies and stages that build. Older seeds without one
+        -- can always complete using the bundled Lua matcher.
+        local fuzzy = vim.deepcopy(opts.fuzzy or {})
+        fuzzy.prebuilt_binaries = { download = false }
+        local marker = vim.fs.joinpath(plugin.dir, "target", "release", "version")
+        if
+          vim.fn.executable("git") == 0
+          or vim.fn.filereadable(marker) == 0
+          or #(vim.fn.readfile(marker, "", 1)[1] or "") ~= 40
+        then
+          fuzzy.implementation = "lua"
+        elseif fuzzy.implementation ~= "lua" then
+          fuzzy.implementation = "prefer_rust"
+        end
+        opts = vim.tbl_extend("force", opts, { fuzzy = fuzzy })
+      end
       if opts.snippets and opts.snippets.preset == "default" and opts.snippets.expand == nil then
         opts.snippets.expand = expand_native
       end
@@ -185,7 +203,10 @@ return {
 
       -- Use Lua when download or checksum tools are missing. Otherwise
       -- Blink tries its native matcher and reports any download failures.
-      fuzzy = { implementation = require("config.tooling").blink_implementation() },
+      fuzzy = {
+        implementation = vim.g.nvim_offline and "prefer_rust"
+          or require("config.tooling").blink_implementation(),
+      },
     },
     -- Let local specs append sources without replacing the defaults.
     opts_extend = { "sources.default" },
