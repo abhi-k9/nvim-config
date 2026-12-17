@@ -83,6 +83,14 @@ Full also needs Node.js. Bring these installers with you if needed.
 PowerShell users can also run `./Install.ps1`. If script execution is
 restricted, use the Python command above. No policy changes are needed.
 
+**Want a different location?** Choose an existing folder you can write to.
+For example, run `py -3 kit.py install --parent D:/Apps` on Windows or
+`python3 kit.py install --parent /opt/editors` on Linux or macOS.
+Start the `nvim.cmd` or `nvim` launcher in that folder's `nvim-offline`
+directory. Add the same `--parent` option to the Python commands below.
+The PowerShell shortcuts and `kit.py run` in the transfer folder use the
+default location.
+
 Look for **Verified**. You can now remove the transfer drive. Add a file
 name to the start command to open it. Plain `nvim` still opens your usual
 profile. Run `:checkhealth config` inside the offline editor. Install Git
@@ -114,6 +122,10 @@ rollback reverses the first. Uninstall renames the entire folder to
 ### If something goes wrong
 
 - **Kit contents changed** — copy the whole folder again without editing it.
+- **Neovim can expand parts of the path** — choose a directory without
+  `#`, `%` or variables like `$user`. Use `--out-dir` for the build or
+  `--parent` for installation. These characters can change which scripts
+  Neovim and Lazy load.
 - **Wrong platform or Python version** — match the platform in the folder
   name and Python in `README.txt`. On Windows you can select a specific
   installed Python with a command like `py -3.12 kit.py install`.

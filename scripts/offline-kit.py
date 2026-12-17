@@ -76,6 +76,14 @@ def environment(root, offline=True):
                XDG_STATE_HOME=str(root / "state"))
     if offline:
         env["NVIM_OFFLINE"] = "1"
+    elif not WINDOWS:
+        # A Git config shared with Windows may request CRLF even on POSIX.
+        # Neovim can then misread Vimscript plugins. Override only our child
+        # Git processes, preserving any other inherited command settings.
+        index = int(env.get("GIT_CONFIG_COUNT", "0"))
+        env[f"GIT_CONFIG_KEY_{index}"] = "core.autocrlf"
+        env[f"GIT_CONFIG_VALUE_{index}"] = "false"
+        env["GIT_CONFIG_COUNT"] = str(index + 1)
     if (root / NVIM).is_file():
         env["PATH"] = str((root / NVIM).parent) + os.pathsep + env.get("PATH", "")
     return env
@@ -196,6 +204,14 @@ def linked(path):
                                 and getattr(path.lstat(), "st_file_attributes", 0) & 0x400)
 
 
+def check_location(path, option):
+    # Lazy sources plugin files through Ex, where % and # expand to other
+    # filenames. Neovim itself expands $NAME in runtime paths. A seed check
+    # alone can still pass while the affected plugins fail at first use.
+    require(not re.search(r"[#%]|\$\w", str(path.resolve())),
+            f"Neovim can expand parts of {path}. Choose a folder without #, % or $NAME using {option}.")
+
+
 def build(args):
     repo = HERE.parent
     require(shutil.which("git"), "Run build from a Git checkout with Git on PATH.")
@@ -209,6 +225,7 @@ def build(args):
     args.out_dir.mkdir(parents=True, exist_ok=True)
     name = f"nvim-{args.profile}-{platform_id()}-{commit[:8]}"
     out = args.out_dir.resolve() / name
+    check_location(out, "--out-dir")
     require(not os.path.lexists(out), f"{out} exists. Choose another --out-dir.")
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         work = Path(tmp)
@@ -241,7 +258,10 @@ def build(args):
             for subdir in ("lib/nvim", "share/nvim"):
                 if (runtime / subdir).is_dir():
                     shutil.copytree(runtime / subdir, dest / subdir)
+        lock = digest(work / CONFIG / "lazy-lock.json")
         matcher = prepare(work, args.profile, args.lua)
+        require(digest(work / CONFIG / "lazy-lock.json") == lock,
+                "Plugin installation changed the committed lockfile. Check the pinned revisions.")
         # Mason may find a different Python first on PATH. Record a usable
         # interpreter requirement, not a guess based on the shell command.
         venvs = list((work / DATA).glob("mason/packages/*/venv/pyvenv.cfg"))
@@ -279,7 +299,7 @@ def build(args):
         write_json(kit / "manifest.json", {
             "format": 1, "platform": platform_id(), "profile": args.profile,
             "commit": commit, "blink": matcher, "runtime": bool(args.nvim_dir),
-            "sorter": native, "lock_sha256": digest(kit / CONFIG / "lazy-lock.json"),
+            "sorter": native, "lock_sha256": lock,
             "python": list(sys.version_info[:2]) if venvs else None,
         })
         sums = kit / "SHA256SUMS"
@@ -420,6 +440,8 @@ def transaction(root, action, kit, archive):
 
 
 def manage(action, root=ROOT, kit=HERE):
+    if action in ("install", "update"):
+        check_location(root, "--parent")
     with exclusive(root):
         for path in (root, root / "data", root / DATA, root / "app", root / "app/config",
                      root / CONFIG, root / "kit.py", root / "cache", root / "state"):
@@ -448,11 +470,14 @@ def manage(action, root=ROOT, kit=HERE):
 def main():
     # Preserve every argument after 'run', including Neovim options and --.
     if sys.argv[1:2] == ["run"]:
-        require(installed(ROOT), f"No installation in {ROOT}. Run kit.py install first.")
-        env = environment(ROOT)
-        if read_json(ROOT / "app/installed.json")["runtime"]:
-            require((ROOT / NVIM).is_file(), "Bundled Neovim is missing. Reinstall with kit.py update.")
-        exe = executable(ROOT, env)
+        # Launchers run the installed copy, including in a custom parent.
+        # A command run from the transfer folder targets the default profile.
+        root = HERE if installed(HERE) else ROOT
+        require(installed(root), f"No installation in {root}. Run kit.py install first.")
+        env = environment(root)
+        if read_json(root / "app/installed.json")["runtime"]:
+            require((root / NVIM).is_file(), "Bundled Neovim is missing. Reinstall with kit.py update.")
+        exe = executable(root, env)
         if WINDOWS:
             return subprocess.call([exe, *sys.argv[2:]], env=env)
         os.execve(exe, [exe, *sys.argv[2:]], env)
@@ -463,13 +488,17 @@ def main():
     builder.add_argument("--out-dir", type=Path, default=Path.cwd())
     builder.add_argument("--nvim-dir", type=Path, help="include an extracted portable Neovim directory")
     builder.add_argument("--lua", action="store_true", help="use Blink's portable Lua matcher")
-    for action in ("install", "verify", "update", "rollback", "uninstall", "run"):
-        actions.add_parser(action)
+    actions.add_parser("run", help="launch the default profile, forwarding Neovim arguments")
+    for action in ("install", "verify", "update", "rollback", "uninstall"):
+        command = actions.add_parser(action)
+        command.add_argument("--parent", type=Path, default=ROOT.parent,
+                             help="existing directory for nvim-offline (default: your home)")
     args = parser.parse_args()
     if args.action == "build":
         build(args)
     else:
-        manage(args.action)
+        require(args.parent.is_dir(), f"Choose an existing parent folder: {args.parent}")
+        manage(args.action, args.parent.resolve() / ROOT.name)
 
 
 if __name__ == "__main__":

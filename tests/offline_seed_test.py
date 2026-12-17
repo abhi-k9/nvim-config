@@ -1182,6 +1182,16 @@ class KitTests(unittest.TestCase):
 
 
 class KitPreflightTests(unittest.TestCase):
+    def test_custom_parent_avoids_runtime_expansion(self):
+        for path in ("$user", "with#number", "with%filename"):
+            with self.assertRaisesRegex(SystemExit, "--parent"):
+                K.manage("install", ROOT / path / "nvim-offline")
+        with tempfile.TemporaryDirectory(prefix="kit parent ") as folder:
+            args = ["kit.py", "verify", "--parent", folder]
+            with mock.patch.object(sys, "argv", args), mock.patch.object(K, "manage") as manage:
+                K.main()
+            manage.assert_called_once_with("verify", Path(folder).resolve() / "nvim-offline")
+
     def test_reusable_folder_corruption_and_extra_files(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(K, "editor") as editor:
             kit = Path(tmp)
@@ -1212,6 +1222,17 @@ class KitPreflightTests(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "Python"):
                 K.compatible(ROOT, dict(format=1, platform=K.platform_id(), python=[1, 0]))
             editor.assert_not_called()
+
+    @unittest.skipIf(WINDOWS, "POSIX checkout policy")
+    def test_posix_builder_preserves_existing_git_options_and_requests_lf(self):
+        with mock.patch.dict(os.environ, dict(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="core.autocrlf",
+                                              GIT_CONFIG_VALUE_0="true")):
+            env = K.environment(ROOT, offline=False)
+            self.assertEqual(env["GIT_CONFIG_COUNT"], "2")
+            self.assertEqual(env["GIT_CONFIG_VALUE_0"], "true")
+            self.assertEqual(env["GIT_CONFIG_KEY_1"], "core.autocrlf")
+            self.assertEqual(env["GIT_CONFIG_VALUE_1"], "false")
+            self.assertEqual(K.environment(ROOT)["GIT_CONFIG_COUNT"], "1")
 
     def test_environment_is_process_local(self):
         with mock.patch.dict(os.environ, dict(VIMINIT="unsafe", NVIM="parent", NVIM_APPNAME="custom",
