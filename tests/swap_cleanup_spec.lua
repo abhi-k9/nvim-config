@@ -20,7 +20,8 @@ describe("swap cleanup revalidates confirmed targets", function()
     original_guard, original_choice = vim.g.swap_guard, vim.v.swapchoice
     vim.o.directory = dir .. "//"
     vim.fn.swapinfo = function(name)
-      if name == path then return vim.deepcopy(info) end
+      -- The same synthetic header follows its file into private staging.
+      if vim.fs.basename(name) == "leftover.swp" then return vim.deepcopy(info) end
       return original_swapinfo(name)
     end
     vim.fn.confirm = function()
@@ -187,6 +188,16 @@ describe("swap cleanup revalidates confirmed targets", function()
       assert.same({ "new recovery data written during header read" }, vim.fn.readfile(path))
     end)
   end
+
+  it("does not apply an explicit bang to a new dirty header after approval", function()
+    vim.fn.confirm = function()
+      info.dirty = 1
+      return 1
+    end
+    vim.cmd("SwapDelete! " .. path)
+    assert.matches("header changed", notes[#notes])
+    assert.same({ "clean" }, vim.fn.readfile(path))
+  end)
 
   it("still allows explicit confirmed deletion of an unchanged dirty swap", function()
     info.dirty = 1

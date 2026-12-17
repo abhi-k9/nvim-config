@@ -75,7 +75,7 @@ return function()
       if refuse then
         vim.notify(("SwapDelete: refusing\n  %s\n%s"):format(swap, refuse), vim.log.levels.WARN)
       elseif st then
-        stats[swap] = st
+        stats[swap] = { stat = st, header = info }
         local pid = (type(info.pid) == "number") and info.pid or 0
         local local_host = Swap.local_swap_host(info)
         local own = local_host and pid > 0 and pid == mypid
@@ -138,13 +138,14 @@ return function()
       -- Another editor may have changed this file during confirmation.
       local st, before = vim.uv.fs_lstat(swap), stats[swap]
       local ok, err = false, "changed since it was checked; not deleted"
-      if Swap.same_swap_file(before, st) then
+      if Swap.same_swap_file(before.stat, st) then
         local info = vim.fn.swapinfo(swap)
         local owner = Swap.live_owner(info)
-        -- Probing the owner takes time. Check the file once more before
-        -- removing it and inspect fs_unlink's return value for errors.
+        -- Reject changes during the probe before acquiring the entry.
         if not Swap.same_swap_file(st, vim.uv.fs_lstat(swap)) then
           err = "changed while its header was checked; not deleted"
+        elseif not vim.deep_equal(before.header, info) then
+          err = "header changed after confirmation; not deleted"
         elseif
           not info.error
           and not Swap.local_swap_host(info)
@@ -154,7 +155,7 @@ return function()
         elseif owner and owner ~= mypid then
           err = "now in use by another running Neovim; not deleted"
         else
-          ok, err = vim.uv.fs_unlink(swap)
+          ok, err = require("config.swap_ownership").remove(swap, st, info)
         end
       end
       if ok then
@@ -177,7 +178,7 @@ return function()
     bang = true,
     -- File completion would expand % and # before this callback runs.
     -- Paths from a swap directory ending in // use literal % separators.
-    desc = "Delete the swap file(s) for the current buffer (or a given swap path; ! for an unreadable one), with confirmation",
+    desc = "Confirm swap removal for this buffer or path (! allows remote or unreadable paths, never bypasses ownership)",
   })
 
   -- -------------------------------------------------------------------------
@@ -187,9 +188,12 @@ return function()
   -- there is no single source file for this scan.
   -- -------------------------------------------------------------------------
   vim.api.nvim_create_user_command("SwapClean", function()
-    local list, dirs = Swap.inventory()
+    local list, dirs, interrupted = Swap.inventory()
     local delete, keep = {}, {}
     local stats = {}
+    for _, dir in ipairs(interrupted) do
+      keep[#keep + 1] = "  Active or interrupted cleanup. Check for recovery data in " .. dir
+    end
     for _, s in ipairs(list) do
       if s.kind == "remote" then
         keep[#keep + 1] = ("  %s\n    owner on %s; liveness unknown here"):format(
@@ -262,12 +266,12 @@ return function()
         local empty = info.error and st.size == 0 and os.time() - st.mtime.sec > 60
         local eligible = not Swap.live_owner(info)
           and (empty or (not info.error and Swap.local_swap_host(info) and info.dirty == 0))
-        -- Header decoding and owner probes can race an in-place rewrite or
-        -- replacement too. Recheck after them, immediately before unlink.
+        -- This check avoids disturbing an already changed file. The
+        -- ownership module verifies the file it actually acquired.
         if not Swap.same_swap_file(st, vim.uv.fs_lstat(path)) then
           err = "changed while its header was checked; not deleted"
         elseif eligible then
-          ok, err = vim.uv.fs_unlink(path)
+          ok, err = require("config.swap_ownership").remove(path, st, info)
         else
           err = "now active, dirty or unreadable; not deleted"
         end
@@ -286,5 +290,5 @@ return function()
       ),
       #failed > 0 and vim.log.levels.WARN or vim.log.levels.INFO
     )
-  end, { desc = "Review all swap files and delete the leftovers that hold no unsaved work" })
+  end, { desc = "Review clean local and old empty swaps, keeping changed or unclaimable entries" })
 end

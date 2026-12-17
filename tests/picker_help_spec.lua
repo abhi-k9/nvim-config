@@ -3,10 +3,12 @@ describe("live picker help", function()
 
   local confirm, questions, answers, files
 
-  local function make_file(suffix)
+  local function make_file(suffix, contents)
     local path = vim.fn.tempname() .. " [picker] help-" .. suffix .. ".txt"
     files[#files + 1] = path
-    vim.fn.writefile({ "original" }, path)
+    local file = assert(io.open(path, "wb"))
+    assert(file:write(contents or "original\n"))
+    assert(file:close())
     local buf = vim.fn.bufadd(path)
     vim.fn.bufload(buf)
     vim.bo[buf].buflisted = true
@@ -32,6 +34,13 @@ describe("live picker help", function()
 
   local function lines_of(buf)
     return vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+  end
+
+  local function bytes(buf)
+    local file = assert(io.open(vim.api.nvim_buf_get_name(buf), "rb"))
+    local contents = file:read("*a")
+    file:close()
+    return contents
   end
 
   local function disk(buf)
@@ -305,6 +314,207 @@ describe("live picker help", function()
     assert.same({ "irreplaceable" }, lines_of(buf))
     assert.is_true(vim.bo[buf].modified)
     assert.equals(prompt, vim.api.nvim_get_current_buf())
+  end)
+
+  local bom = "\239\187\191"
+  local function abort_read(buf, event, callback)
+    vim.api.nvim_create_autocmd(event, {
+      buf = buf,
+      once = true,
+      callback = function()
+        if callback then callback() end
+        error("read interrupted")
+      end,
+    })
+  end
+
+  -- Description, original bytes, expected bytes and optional replacement lines.
+  for _, case in ipairs({
+    { "UTF-8 BOM and CRLF without a final newline", bom .. "one\r\nkeep", bom .. "draft\r\nkeep" },
+    { "DOS end-of-file marker", "one\r\nkeep\r\n\026", "draft\r\nkeep\r\n\026" },
+    { "Latin-1", "caf\233\nkeep", "d\233j\224\nkeep", { "déjà" } },
+    { "UTF-16LE", "\255\254a\0\n\0", "\255\254b\0\n\0", { "b" } },
+    { "LF", "one\nkeep\n", "draft\nkeep\n" },
+    { "deleted last line", "one\n", "", {} },
+    { "one blank line", "", "\n", { "" } },
+  }) do
+    it("recovers exact write bytes after BufReadPre fails with " .. case[1], function()
+      local buf = make_file("bytes", case[2])
+      vim.bo[buf].fixendofline = false
+      vim.api.nvim_buf_set_lines(buf, 0, 1, false, case[4] or { "draft" })
+      local draft = lines_of(buf)
+      open("fb")
+      select_row(buf)
+      abort_read(buf, "BufReadPre")
+      answers = { 1 }
+      mapping("n", "<M-r>").callback()
+      assert.equals(case[2], bytes(buf))
+      assert.same(draft, lines_of(buf))
+      assert.is_true(vim.bo[buf].modified)
+      assert.is_true(vim.bo[buf].readonly)
+      -- Deliberately override the read failure's protection only on this fixture.
+      vim.api.nvim_buf_call(buf, function()
+        vim.cmd("silent write!")
+      end)
+      assert.equals(case[3], bytes(buf))
+    end)
+  end
+
+  it("recovers the draft's chosen output format and keeps read-hook protections", function()
+    local buf = buffers[1]
+    local bo = vim.bo[buf]
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "été", "keep" })
+    bo.fileencoding, bo.fileformat = "latin1", "dos"
+    bo.fixendofline, bo.endofline = false, false
+    open("fb")
+    select_row(buf)
+    abort_read(buf, "BufReadPost", function()
+      bo.binary, bo.fixendofline = true, true
+      bo.readonly, bo.modifiable = true, false
+    end)
+    answers = { 1 }
+    mapping("i", "<M-r>").callback()
+    assert.equals("original\n", bytes(buf))
+    assert.same({ "été", "keep" }, lines_of(buf))
+    assert.is_true(bo.modified)
+    assert.is_true(bo.readonly)
+    assert.is_false(bo.modifiable)
+    assert.is_false(bo.binary)
+    assert.is_false(bo.fixendofline)
+    assert.equals("latin1", bo.fileencoding)
+    vim.api.nvim_buf_call(buf, function()
+      vim.cmd("silent write!")
+    end)
+    assert.equals("\233t\233\r\nkeep", bytes(buf))
+  end)
+
+  it("keeps newer edits and their options if read callbacks fail in a mixed batch", function()
+    local a, b, c = unpack(buffers)
+    for _, buf in ipairs(buffers) do
+      edit(buf, "draft")
+      vim.bo[buf].fileformat = "dos"
+      vim.bo[buf].bomb = true
+    end
+    open("fb")
+    local ready = false
+    picker:register_completion_callback(function()
+      ready = true
+    end)
+    picker:set_prompt("help-")
+    assert.is_true(vim.wait(2000, function()
+      return ready and picker.manager:num_results() == 3 and picker:get_selection() ~= nil
+    end, 10))
+    for _, buf in ipairs({ c, a, b }) do
+      select_row(buf, true)
+    end
+    local selected = picker.manager:get_entry(2).bufnr
+    select_row(selected)
+    local query = vim.api.nvim_get_current_line()
+    for _, buf in ipairs({ a, b }) do
+      abort_read(buf, buf == a and "BufReadPre" or "BufReadPost", function()
+        edit(buf, "newer " .. buf)
+        vim.bo[buf].fileformat = "unix"
+        vim.bo[buf].endofline = false
+        vim.bo[buf].fixendofline = false
+      end)
+    end
+    answers = { 3 }
+    mapping("i", "<M-r>").callback()
+    for _, buf in ipairs(buffers) do
+      assert.equals("original\n", bytes(buf))
+    end
+    for _, buf in ipairs({ a, b }) do
+      assert.same({ "newer " .. buf }, lines_of(buf))
+      assert.is_true(vim.bo[buf].modified)
+      assert.equals("unix", vim.bo[buf].fileformat)
+      assert.is_false(vim.bo[buf].endofline)
+    end
+    assert.same({ "original" }, lines_of(c))
+    assert.is_false(vim.bo[c].modified)
+    assert.equals("unix", vim.bo[c].fileformat)
+    assert.is_false(vim.bo[c].bomb)
+    assert.equals(prompt, vim.api.nvim_get_current_buf())
+    -- Wait for the displayed protection and saved-state flags. Checking
+    -- immediately can miss a deferred refresh moving selection to row one.
+    assert.is_true(vim.wait(2000, function()
+      local rows = vim.api.nvim_buf_get_lines(picker.results_bufnr, 0, -1, false)
+      local text = table.concat(rows, "\n")
+      return text:find("h=+", 1, true) and text:find("h   ", 1, true) ~= nil
+    end, 10))
+    assert.equals(query, vim.api.nvim_get_current_line())
+    assert.equals(selected, picker:get_selection().bufnr)
+    assert.same(
+      { c, a, b },
+      vim.tbl_map(function(entry)
+        return entry.bufnr
+      end, picker:get_multi_selection())
+    )
+  end)
+
+  it("keeps a hidden large draft in its own Scope tab when a post-read hook fails", function()
+    local tab = vim.api.nvim_get_current_tabpage()
+    vim.cmd.tabnew()
+    local owner = vim.api.nvim_get_current_tabpage()
+    local body = ("0123456789abcdef"):rep(8) .. "\r\n"
+    local original = body:rep(8192) .. "original"
+    local buf = make_file("large", original)
+    vim.api.nvim_win_set_buf(0, buf)
+    vim.bo[buf].fixendofline = false
+    vim.api.nvim_buf_set_lines(buf, -2, -1, false, { "draft" })
+    vim.api.nvim_win_set_buf(0, make_file("visible"))
+    vim.api.nvim_set_current_tabpage(tab)
+    open("fB")
+    select_row(buf, true)
+    local scope = require("scope")
+    assert.is_true(vim.tbl_contains(scope.buffers(owner), buf))
+    assert.same({}, vim.fn.win_findbuf(buf))
+    abort_read(buf, "BufReadPost", function()
+      vim.bo[buf].fileformat = "unix"
+      vim.bo[buf].endofline = true
+    end)
+    answers = { 1 }
+    mapping("i", "<M-r>").callback()
+    assert.equals(tab, vim.api.nvim_get_current_tabpage())
+    assert.equals(prompt, vim.api.nvim_get_current_buf())
+    assert.is_true(vim.tbl_contains(scope.buffers(owner), buf))
+    assert.is_false(vim.tbl_contains(scope.buffers(tab), buf))
+    assert.is_false(vim.bo[buf].buflisted)
+    assert.same({}, vim.fn.win_findbuf(buf))
+    assert.is_true(vim.bo[buf].modified)
+    assert.equals(original, bytes(buf))
+    vim.api.nvim_buf_call(buf, function()
+      vim.cmd("silent write!")
+    end)
+    assert.equals(body:rep(8192) .. "draft", bytes(buf))
+  end)
+
+  it("skips files deleted or replaced during reload confirmation", function()
+    local a, b, c = unpack(buffers)
+    for _, buf in ipairs(buffers) do
+      edit(buf, "draft")
+    end
+    open("fb")
+    for _, buf in ipairs(buffers) do
+      select_row(buf, true)
+    end
+    vim.fn.confirm = function()
+      assert.equals(0, vim.fn.delete(files[1]))
+      local replacement = vim.fn.tempname()
+      vim.fn.writefile({ "replacement" }, replacement)
+      assert(vim.uv.fs_rename(replacement, files[2]))
+      return 3
+    end
+    mapping("n", "<M-r>").callback()
+    assert.equals(0, vim.fn.filereadable(files[1]))
+    assert.equals("replacement\n", bytes(b))
+    assert.equals("original\n", bytes(c))
+    assert.matches("file changed since confirmation", table.concat(messages))
+    for _, buf in ipairs({ a, b }) do
+      assert.same({ "draft" }, lines_of(buf))
+      assert.is_true(vim.bo[buf].modified)
+    end
+    assert.same({ "original" }, lines_of(c))
+    assert.is_false(vim.bo[c].modified)
   end)
 
   it("never writes or reloads unnamed drafts or read-only files", function()

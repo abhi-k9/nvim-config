@@ -257,7 +257,38 @@ configures the external [scoper-lua plugin](https://github.com/abhi-k9/scoper-lu
 For swaps, `lua/config/autocmds/swap.lua` handles collisions at open time.
 `lua/config/swap.lua` reads headers and classifies entries for both cleanup and
 diagnostics. `lua/config/swap_commands.lua` owns explicit confirmation and
-rechecks identity and ownership immediately before deletion.
+rechecks the approved header and owner. The final removal belongs to
+`lua/config/swap_ownership.lua`. Run the process regression on a disposable
+profile from the checkout root.
+
+```sh
+nvim --headless --noplugin -u NONE -i NONE -l tests/fixtures/swap_ownership.lua
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/swap_ownership_spec.lua
+```
+
+The fixture replaces an approved swap with a real writer, checkpoints later
+edits, stops that writer and recovers the new text with `nvim -r`. It runs in
+Linux and Windows CI and the manual Windows and macOS smoke jobs. The Linux
+spec also kills child cleaners after each filesystem transition on both
+the deletion and restoration paths.
+
+A final stat cannot bind a pathname unlink to the approved file. On Linux
+`renameat2(RENAME_EXCHANGE)` and on macOS `renamex_np(RENAME_SWAP)` exchange
+the current entry and an empty directory in one operation. Exclusive
+`mkdir` reserves a private workspace. An open descriptor pins the inode.
+After checking the acquired entry, cleanup either exchanges it back or
+releases the public name with `rmdir` and unlinks only the private file.
+A plain rename would let a third editor claim the name and lose its swap
+when the displaced writer exits. On Windows `CreateFileW` denies concurrent
+write and delete sharing during validation. `SetFileInformationByHandle`
+marks that handle's file for deletion.
+
+This requires LuaJIT FFI, native filesystem support and a trusted swap
+directory. It protects against concurrent editors and cleaners, assumes
+other programs leave the private directory and guard alone, and does
+not ensure power-loss durability or serialize writes through existing
+descriptors. Keep the [interrupted cleanup procedure](../workflows/swap-files.md#if-cleanup-was-interrupted)
+in sync with changes to staging.
 
 ### Integration ownership
 
@@ -308,6 +339,13 @@ and tab membership separately. In particular, a failed read can empty the
 buffer and a write hook can edit it again before the write command returns.
 A throwing post-write hook can prevent later observers from running. Check
 that a second close still protects the newer text after such a failure.
+For Alt-r, compare raw bytes before the read and after writing the recovered
+draft. Reading lines alone hides a lost BOM, CRLF, missing final newline or
+DOS Ctrl-Z. Test both `BufReadPre` and `BufReadPost` errors. A post-read hook
+can leave newer text marked clean. Check that it survives, stays modified
+and keeps its own write options. Include a hidden buffer in another tab and
+check the highlighted row after the results have redrawn.
+
 For a manual check, mark two disposable edits with Tab, press Alt-r, answer
 Yes then Cancel, and verify both edits remain. Repeat with All remaining to
 verify the reload. F1 lists the mappings. For Alt-x, let the second write
@@ -322,9 +360,18 @@ closing the last help window and preserving edits and native handlers.
 temporary repository and a standalone file. ScrollView owns the viewport,
 search, diagnostics and latest change mark. `lua/plugins/scrollbar.lua`
 keeps a decoded snapshot for eligible files and drops it when Gitsigns
-reports the buffer, the file changes names or the buffer unloads. Compare
-with `vim.text.diff` only after an edit settles. Test undo across a write,
-writing a copy and switching splits with unsaved changes in both buffers.
+reports the buffer, the file changes names or the buffer unloads.
+
+Test both `:edit missing.txt` and `:enew` followed by `:file missing.txt`.
+Only the first fires `BufNewFile`. For the second, pair `BufFilePre` with
+`BufFilePost` by buffer because `:saveas` can rename two buffers. Only a
+previously unnamed draft with an `ENOENT` result from `fs_lstat` gets an
+empty comparison here. A dangling link still has a directory entry. Check
+the rendered `+` after naming an edited draft without moving the cursor.
+
+Keep path checks out of redraws and run `vim.text.diff` only after an edit
+settles. Test undo across a write, writing a copy and switching splits with
+unsaved changes in both buffers.
 Keep the equal-count move case when changing this integration. A hunk can
 move without a new status summary. Check the idle refresh as well as the
 Git event, and avoid building patches during ordinary scrolling.
