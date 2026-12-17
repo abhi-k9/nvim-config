@@ -220,7 +220,7 @@ This checks the documented plugin sources against the same inventory used
 for the lock. Run both targets in one Make invocation to share the check.
 
 Use `--resolve NAME` with a lockfile key to print the GitHub repository
-and full commit for one plugin. The native Diffview+ and Scope fixtures
+and full commit for one plugin. The native Diffview+, Mason and Scope fixtures
 use this lookup so a fork change also changes their checkout source.
 An unknown name or any inventory error stops the fetch.
 
@@ -678,6 +678,13 @@ covers both panels. List setters bypass `QuickFixCmdPost`, so keep the
 `BufReadPost quickfix` trigger when reviewing Trouble defaults.
 
 ### Check Scoper with a live clangd
+
+The Windows Scoper job runs `tests/fixtures/mason_clangd.lua` with the
+locked Mason checkout. It uses a local registry and synthetic install receipts
+and captures the command immediately before spawn. The fixture checks the
+workspace decoy, a changed package directory, an escaping target, removal
+and an explicit server PATH. The live-server test below checks the LSP
+lifecycle separately.
 
 `tests/scoper_checkout.lua` compares the explicit plugin spec with the
 lock before using its private detached checkout. The Windows debug job

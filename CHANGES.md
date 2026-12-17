@@ -6,6 +6,15 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-17 — Find Mason's native clangd on Windows
+
+### Fixed
+
+- [Scoper](docs/scoper/scoper-integration-notes.md) can use Mason's native
+  clangd even when its only launcher on PATH is a batch file. The server
+  follows Mason's installation receipt across upgrades. The editor's PATH,
+  explicit server settings and workspace executable checks stay intact.
+
 ## 2026-12-17 — Resume editing after a directory launch
 
 ### Fixed
