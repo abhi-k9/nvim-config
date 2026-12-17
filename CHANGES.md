@@ -6,6 +6,17 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-17 — Install a separate Neovim profile offline
+
+### Changed
+
+- Build a [Core, C++ or Full kit](docs/workflows/offline-install.md) on a
+  matching Windows, Linux or macOS machine. Transfer the config, dependencies
+  and optional Neovim runtime together. Verify, update, roll back or remove
+  the installation with Python or PowerShell.
+- Offline mode suppresses automatic downloads while keeping installed tools
+  active and missing dependencies visible. Existing manual seeds still work.
+
 ## 2026-12-17 — Apply the recent plugin fixes together
 
 ### Fixed
