@@ -59,6 +59,11 @@ split or Ctrl-v to open it in a vertical split. Filenames such as
 `$PROJECT/[test].lua` are literal. The preview uses unsaved edits when the
 file is already open.
 
+In quickfix (`<leader>xq`) and location lists (`<leader>xL`), Enter follows the
+same column rules as `:cc` and `:ll`. For results marked with `vcol=1`,
+Neovim 0.13 counts screen cells with eight-column tab stops, even if the
+file uses a different tab width. With `vcol=0`, columns count bytes.
+
 To switch projects, use `:cd /path/to/project` (Windows example
 `:cd C:/work/OtherProject`). If a search finds files from the wrong project,
 use `:WorkspaceInfo` to compare the [directories used by each feature](../configuration/search-session-configuration.md#changing-directories-after-startup).
