@@ -1102,15 +1102,17 @@ class KitTests(unittest.TestCase):
             K.manage(action, self.root, self.kit)
 
     def deploy(self, kit, root, archive):
-        for name in ("app/installed.json", "kit.py", K.LAUNCHER, K.PARTS[3],
+        for name in ("app/version", "kit.py", K.LAUNCHER, K.PARTS[3],
                      K.DATA / "mason/tool", K.DATA / "site/lang", K.DATA / "lazy/plugin"):
             path = root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(self.version)
+        K.write_json(root / "app/installed.json", dict(format=1, platform=K.platform_id(),
+                                                      profile="core", commit="a" * 40))
 
     def assert_version(self, expected):
         self.assertEqual(self.user.read_bytes(), b"keep")
-        for name in ("app/installed.json", "kit.py", K.LAUNCHER, K.PARTS[3],
+        for name in ("app/version", "kit.py", K.LAUNCHER, K.PARTS[3],
                      K.DATA / "mason/tool", K.DATA / "site/lang", K.DATA / "lazy/plugin"):
             self.assertEqual((self.root / name).read_bytes(), expected)
 

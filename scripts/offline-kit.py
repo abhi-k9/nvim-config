@@ -216,6 +216,57 @@ def check_location(path, option):
             f"Neovim can expand parts of {path}. Choose a folder without #, % or $NAME using {option}.")
 
 
+def launcher_bytes():
+    if WINDOWS:
+        return (b'@echo off\r\nwhere py >nul 2>&1\r\n'
+                b'if errorlevel 1 goto python\r\npy -3 "%~dp0kit.py" run %*\r\n'
+                b'exit /b %errorlevel%\r\n:python\r\npython "%~dp0kit.py" run %*\r\n')
+    return b'#!/bin/sh\nexec python3 "$(dirname "$0")/kit.py" run "$@"\n'
+
+
+def program_files(root):
+    # Record shipped code, not whole profiles. Git metadata, personal settings,
+    # generated help tags and Mason's relocated wrappers change on purpose.
+    files = {LAUNCHER: hashlib.sha256(launcher_bytes()).hexdigest(),
+             "kit.py": digest(root / CONFIG / "scripts/offline-kit.py")}
+    for folder in (CONFIG / "lua", CONFIG / "scripts", "app/runtime",
+                   DATA / "lazy", DATA / "site/parser"):
+        for parent, dirs, names in os.walk(root / folder):
+            dirs[:] = [d for d in dirs if d != ".git"]
+            for name in names:
+                path = Path(parent) / name
+                if folder != "app/runtime" and path.suffix not in (
+                        ".lua", ".vim", ".py", ".scm", ".so", ".dll", ".dylib", ".wasm"):
+                    continue
+                if path.is_file() and not linked(path):
+                    files[path.relative_to(root).as_posix()] = digest(path)
+    files[(CONFIG / "init.lua").as_posix()] = digest(root / CONFIG / "init.lua")
+    return files
+
+
+def check_programs(root, meta):
+    launcher = root / LAUNCHER
+    require(launcher.is_file() and os.access(launcher, os.X_OK), f"Missing or unusable launcher: {launcher}")
+    index = root / "app/program-files.json"
+    if "program_files_sha256" not in meta:
+        # Version-one kits predate this optional field. Rollback to them
+        # must still work, but don't silently promise the stronger check.
+        require(not index.exists(), "Missing program checksum in installed.json.")
+        print("Legacy kit. Only dependency and launcher checks are available.")
+        return
+    require(index.is_file() and digest(index) == meta["program_files_sha256"],
+            "Damaged program file index. Run update from a trusted kit.")
+    files = read_json(index)
+    require(isinstance(files, dict) and LAUNCHER in files and "kit.py" in files,
+            "Invalid program file index.")
+    for name, sha in files.items():
+        rel = Path(name)
+        require(not rel.anchor and ".." not in rel.parts, "Invalid program file path.")
+        path = root / rel
+        require(not linked(path) and path.is_file() and digest(path) == sha,
+                f"Missing or damaged {name}. Run update from a trusted kit.")
+
+
 def build(args):
     repo = HERE.parent
     require(shutil.which("git"), "Run build from a Git checkout with Git on PATH.")
@@ -278,6 +329,7 @@ def build(args):
         # The installer can check packaged native sorters after relocation.
         sorter = work / DATA / "lazy/telescope-fzf-native.nvim/build"
         native = {p.name: digest(p) for p in sorter.glob("libfzf.*") if p.is_file()}
+        write_json(work / "app/program-files.json", program_files(work))
         (work / "app").rename(kit / "app")
         shutil.copyfile(kit / CONFIG / "scripts/offline-kit.py", kit / "kit.py")
         # PowerShell shortcuts are convenience wrappers. Direct Python works
@@ -303,6 +355,7 @@ def build(args):
         write_json(kit / "manifest.json", {
             "format": 1, "platform": platform_id(), "profile": args.profile,
             "commit": commit, "blink": matcher, "runtime": bool(args.nvim_dir),
+            "program_files_sha256": digest(kit / "app/program-files.json"),
             "sorter": native, "lock_sha256": lock,
             "python": list(sys.version_info[:2]) if venvs else None,
         })
@@ -315,10 +368,16 @@ def build(args):
 
 
 def compatible(root, meta):
-    require(meta["format"] == 1 and meta["platform"] == platform_id(),
+    require(isinstance(meta, dict) and meta.get("format") == 1 and "platform" in meta,
+            "Missing or unsupported kit format.")
+    require(meta["platform"] == platform_id(),
             f"This kit needs {meta['platform']}. Build one for {platform_id()}.")
+    require("python" in meta and (meta["python"] is None or isinstance(meta["python"], list)),
+            "Invalid kit Python requirement.")
     require(not meta["python"] or meta["python"] == list(sys.version_info[:2]),
             f"Use Python {'.'.join(map(str, meta['python'] or []))} for the packaged Python tools.")
+    require(isinstance(meta.get("profile"), str) and meta["profile"] in PROFILES
+            and isinstance(meta.get("runtime"), bool), "Unknown profile or runtime setting.")
     check_prerequisites(meta["profile"])
     require(not meta["runtime"] or (root / NVIM).is_file(), "Bundled Neovim is missing.")
     editor(root)
@@ -336,11 +395,25 @@ def validate(kit):
 
 
 def installed(root):
-    return (root / "app/installed.json").is_file() and (root / "kit.py").is_file()
+    # Distinguish our profile from an unrelated nvim-offline folder. A
+    # missing kit.py can be repaired using the original seed receipt.
+    marker = root / "app/installed.json"
+    if not marker.is_file() or linked(marker):
+        return False
+    try:
+        meta = read_json(marker)
+    except (OSError, ValueError):
+        return False
+    return (isinstance(meta, dict) and meta.get("format") == 1
+            and meta.get("platform") == platform_id() and str(meta.get("profile")) in PROFILES
+            and bool(re.fullmatch("[0-9a-f]{40}", str(meta.get("commit"))))
+            and ((root / "kit.py").is_file() or (root / DATA / "offline-seed-manifest.json").is_file()))
 
 
 def verify(root):
     meta = read_json(root / "app/installed.json")
+    # Check code before asking the bundled editor and seed probe to run.
+    check_programs(root, meta)
     env = environment(root)
     compatible(root, meta)
     require(digest(root / CONFIG / "lazy-lock.json") == meta["lock_sha256"], "Lockfile changed.")
@@ -371,12 +444,8 @@ def deploy(kit, root, archive):
     require(installer["main"](["install", str(archive), "--data-dir", str(root / DATA)]) == 0,
             "Seed installation failed.")
     launcher = root / LAUNCHER
-    if WINDOWS:
-        launcher.write_text('@echo off\nwhere py >nul 2>&1\n'
-                            'if errorlevel 1 goto python\npy -3 "%~dp0kit.py" run %*\n'
-                            'exit /b %errorlevel%\n:python\npython "%~dp0kit.py" run %*\n', encoding="ascii")
-    else:
-        launcher.write_text('#!/bin/sh\nexec python3 "$(dirname "$0")/kit.py" run "$@"\n', encoding="ascii")
+    launcher.write_bytes(launcher_bytes())
+    if not WINDOWS:
         launcher.chmod(0o755)
 
 
@@ -479,7 +548,7 @@ def recover(root):
     # ones existed so a missing backup cannot silently become a successful
     # recovery, and never take a path to move from the record itself.
     originals = pending.get("parts")
-    require(isinstance(originals, list) and "app" in originals and "kit.py" in originals,
+    require(isinstance(originals, list) and "app" in originals,
             "Invalid recovery inventory.")
     for name in PARTS:
         saved = os.path.lexists(backup / name)
@@ -617,5 +686,5 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (OSError, ValueError, subprocess.SubprocessError) as error:
+    except (KeyError, TypeError, OSError, ValueError, subprocess.SubprocessError) as error:
         sys.exit(f"offline-kit: {error}")
