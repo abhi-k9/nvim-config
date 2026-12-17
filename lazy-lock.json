@@ -24,7 +24,7 @@
   "nui.nvim": { "branch": "main", "commit": "10fc361835c856ba4233ef5ea135b919bf3dce97" },
   "nvim-autopairs": { "branch": "master", "commit": "3172f40c16563db871a58f20d205c710ad782311" },
   "nvim-dap": { "branch": "master", "commit": "844fb68fb8716fb85e68e133668f4f195ac7aa5f" },
-  "nvim-dap-ui": { "branch": "master", "commit": "79da4877bfcfc14e4a32164a6fb2d2b8498157ff" },
+  "nvim-dap-ui": { "branch": "master", "commit": "214b2e987537bc967cab1a5d5617a9e1658c7c87" },
   "nvim-dap-virtual-text": { "branch": "master", "commit": "cca9ee93018f4a6e6ab29cbcd789d0b5385d130c" },
   "nvim-lspconfig": { "branch": "master", "commit": "679e0746bcc04d523235fe5c3af5a11bd5edf75d" },
   "nvim-nio": { "branch": "master", "commit": "edcc181a875301dd21840189aa2f2f9ad69fc172" },
