@@ -169,18 +169,48 @@ def main():
             run(str(launcher), "--version", prefix=prefix)
             # Path.home() uses USERPROFILE on Windows and HOME on POSIX.
             # The native wrappers must also cope with a home containing spaces.
-            def portable(*command):
-                subprocess.run([*prefix, *command], cwd=kit, check=True, timeout=90,
-                               env=dict(env, USERPROFILE=str(home), HOME=str(home)))
+            def portable(*command, expected=0):
+                result = subprocess.run([*prefix, *command], cwd=kit, timeout=90,
+                                        env=dict(env, USERPROFILE=str(home), HOME=str(home)))
+                if result.returncode != expected:
+                    raise RuntimeError(f"{command} returned {result.returncode}, expected {expected}")
             if WINDOWS:
                 portable("pwsh", "-NoProfile", "-File", "./Install.ps1")
                 portable("cmd.exe", "/d", "/c", "python kit.py verify")
             else:
                 portable("zsh", "-fc", "python3 kit.py install")
                 portable("bash", "-c", "python3 kit.py verify")
+            # Stop the real installer just after moving the config, with
+            # the old seed still in place. Recovery must work from the media.
+            root_dir = home / "nvim-offline"
+            session = root_dir / "data" / data_name / "example-session.vim"
+            session.write_bytes(marker)
+            portable(sys.executable, "-c", """
+import os, runpy, sys
+from pathlib import Path
+rename = Path.rename
+def stop(src, dst):
+    result = rename(src, dst)
+    if src == Path.home().resolve() / "nvim-offline/app":
+        os._exit(72)
+    return result
+Path.rename = stop
+sys.argv = ["kit.py", "update"]
+runpy.run_path("kit.py", run_name="__main__")
+""", expected=72)
+            portable(sys.executable, "kit.py", "recover")
+            portable(sys.executable, "kit.py", "verify")
+            assert session.read_bytes() == marker
+            # Verify must catch a damaged plugin even when its directory
+            # and lockfile still exist. A fresh update should repair it.
+            source = session.parent / "lazy/flash.nvim/lua/flash/init.lua"
+            original = source.read_bytes()
+            source.write_bytes(b"damaged")
+            portable(sys.executable, "kit.py", "verify", expected=1)
             # Reusing the media must not fail because a previous preflight
             # created a stray Neovim log inside the transfer folder.
             portable(sys.executable, "kit.py", "update")
+            assert source.read_bytes() == original and session.read_bytes() == marker
             portable(sys.executable, "kit.py", "run", "--headless", "-i", "NONE",
                      "+lua if not vim.g.nvim_offline or not package.loaded.lazy then vim.cmd('cquit 1') end",
                      "+qa!")
@@ -189,7 +219,7 @@ def main():
         assert previous.read_bytes() == marker and (dest / "unrelated").read_bytes() == marker[::-1]
         if WINDOWS:
             editor("reinstall")
-        print("Verified native seed, Core kit install and update, Lua/JavaScript highlighting, StyLua and prior bytes.")
+        print("Verified native seed, Core kit crash recovery, plugin repair, Lua/JavaScript highlighting and StyLua.")
 
 
 if __name__ == "__main__":

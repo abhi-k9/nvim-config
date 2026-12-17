@@ -1102,17 +1102,173 @@ class KitTests(unittest.TestCase):
             K.manage(action, self.root, self.kit)
 
     def deploy(self, kit, root, archive):
-        for name in ("app/installed.json", "kit.py", K.LAUNCHER, K.PARTS[3],
+        for name in ("app/version", "kit.py", K.LAUNCHER, K.PARTS[3],
                      K.DATA / "mason/tool", K.DATA / "site/lang", K.DATA / "lazy/plugin"):
             path = root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(self.version)
+        K.write_json(root / "app/installed.json", dict(format=1, platform=K.platform_id(),
+                                                      profile="core", runtime=False, commit="a" * 40))
 
     def assert_version(self, expected):
         self.assertEqual(self.user.read_bytes(), b"keep")
-        for name in ("app/installed.json", "kit.py", K.LAUNCHER, K.PARTS[3],
+        for name in ("app/version", "kit.py", K.LAUNCHER, K.PARTS[3],
                      K.DATA / "mason/tool", K.DATA / "site/lang", K.DATA / "lazy/plugin"):
             self.assertEqual((self.root / name).read_bytes(), expected)
+
+    def crash(self, action, point):
+        # Run the actual transaction in a second process. os._exit bypasses
+        # finally blocks just like a killed installer on Windows and POSIX.
+        script = r"""
+import os, runpy, sys
+from pathlib import Path
+source, root, kit, action, point = sys.argv[1:]
+root = Path(root)
+k = runpy.run_path(source)
+mod = k["manage"].__globals__
+rename = Path.rename
+def stop(src, dst):
+    result = rename(src, dst)
+    if ((point == "backup" and src == root / "app") or
+        (point == "restore" and dst == root / "app") or
+        (point == "unwind" and src == root / "app" and dst.parent.name.startswith("failed-"))):
+        os._exit(72)
+    return result
+
+def deploy(kit, root, archive):
+    (root / "app").mkdir()
+    (root / "app/installed.json").write_bytes(b"incomplete")
+    (root / "kit.py").write_bytes(b"incomplete")
+    (root / k["DATA"] / ".offline-seed-lock").mkdir(parents=True)
+    (root / k["DATA"] / ".offline-seed-staging-test").mkdir()
+    os._exit(72)
+
+Path.rename = stop
+mod.update(validate=lambda kit: None, deploy=deploy)
+k["manage"](action, root, Path(kit))
+"""
+        result = subprocess.run([sys.executable, "-c", script, K.__file__, str(self.root),
+                                 str(self.kit), action, point], capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 72, result.stderr)
+
+    def test_hard_stop_during_backup_and_recovery(self):
+        self.crash("update", "backup")
+        for action in ("uninstall", "install", "update", "verify", "rollback"):
+            with self.assertRaisesRegex(SystemExit, "recover"):
+                self.manage(action)
+        self.crash("recover", "restore")
+        self.manage("recover")
+        self.assert_version(b"original")
+        with self.assertRaisesRegex(SystemExit, "No interrupted"):
+            self.manage("recover")
+
+    def test_recover_partial_seed_and_retry(self):
+        self.crash("update", "deploy")
+        self.crash("recover", "unwind")
+        self.manage("recover")
+        self.assert_version(b"original")
+        self.assertFalse((self.root / K.DATA / ".offline-seed-lock").exists())
+        self.manage("update")
+        self.assert_version(b"updated")
+
+    def test_recover_interrupted_first_install(self):
+        self.manage("uninstall")
+        self.crash("install", "deploy")
+        self.manage("recover")
+        self.assertFalse(self.root.exists())
+        saved, = self.root.parent.glob("nvim-offline-failed-*")
+        self.assertEqual((saved / "kit.py").read_bytes(), b"incomplete")
+        self.manage("install")
+
+    def test_recover_interrupted_rollback_keeps_both_versions(self):
+        self.manage("update")
+        self.crash("rollback", "restore")
+        self.manage("recover")
+        self.assert_version(b"updated")
+        self.manage("rollback")
+        self.assert_version(b"original")
+
+    def test_recovery_refuses_collisions_and_missing_originals(self):
+        self.crash("update", "backup")
+        conflict = self.root / "app"
+        conflict.mkdir()
+        with self.assertRaisesRegex(SystemExit, "conflicting"):
+            self.manage("recover")
+        self.assertTrue(conflict.is_dir())
+        conflict.rmdir()
+        backup, = self.root.glob("backup-*")
+        (backup / "app").rename(backup / "elsewhere")
+        with self.assertRaisesRegex(SystemExit, "Missing"):
+            self.manage("recover")
+        (backup / "elsewhere").rename(backup / "app")
+        self.manage("recover")
+        self.assert_version(b"original")
+
+    def test_live_installer_blocks_recovery_across_processes(self):
+        script = ('import runpy,sys,pathlib; k=runpy.run_path(sys.argv[1]); '
+                  'k["manage"]("recover", pathlib.Path(sys.argv[2]))')
+        with K.exclusive(self.root):
+            result = subprocess.run([sys.executable, "-c", script, K.__file__, str(self.root)],
+                                    capture_output=True, text=True, timeout=15)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("operation may be running", result.stderr)
+        self.assert_version(b"original")
+
+    def test_no_recursive_install_or_update(self):
+        for root, kit in ((self.root, self.root), (self.root, self.root / "inside"),
+                          (self.kit / "app" / "nvim-offline", self.kit)):
+            with self.assertRaisesRegex(SystemExit, "separate"):
+                K.manage("update", root, kit)
+        self.assert_version(b"original")
+
+    def test_failed_journal_write_does_not_strand_an_empty_installation(self):
+        self.manage("uninstall")
+        with mock.patch.object(K.os, "fsync", side_effect=OSError("no space")), self.assertRaises(OSError):
+            self.manage("install")
+        self.assertFalse(self.root.exists())
+        self.manage("install")
+
+    def test_multiple_editors_block_changes_until_the_last_one_exits(self):
+        # Substitute a stdin-driven process for Neovim. On Unix execve must
+        # carry the read lock across the process image change.
+        script = r"""
+import pathlib, runpy, sys
+k = runpy.run_path(sys.argv[1])
+k['launch'].__globals__['executable'] = lambda *args: sys.executable
+sys.exit(k['launch'](pathlib.Path(sys.argv[2]), ['-c', 'print("ready",flush=True);input()']))
+"""
+        readers = []
+        try:
+            for _ in range(2):
+                p = subprocess.Popen([sys.executable, "-c", script, K.__file__, str(self.root)],
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+                readers.append(p)
+                self.assertEqual(p.stdout.readline().strip(), "ready")
+            for p in readers:
+                for action in ("update", "rollback", "uninstall"):
+                    with self.assertRaisesRegex(SystemExit, "Close the offline editors"):
+                        self.manage(action)
+                self.assert_version(b"original")
+                p.communicate("\n", timeout=10)
+                self.assertEqual(p.returncode, 0)
+            self.manage("update")
+            self.assert_version(b"updated")
+        finally:
+            for p in readers:
+                if p.poll() is None:
+                    p.communicate("\n", timeout=10)
+
+    def test_same_filenames_do_not_make_an_unrelated_folder_managed(self):
+        (self.root / "app/installed.json").write_text("{}")
+        for action in ("uninstall", "update"):
+            with self.assertRaisesRegex(SystemExit, "No managed installation"):
+                self.manage(action)
+        self.assert_version(b"original")
+
+    def test_update_can_repair_a_missing_manager(self):
+        (self.root / "kit.py").unlink()
+        self.manage("update")
+        self.assert_version(b"updated")
 
     def test_update_rollback_and_recoverable_uninstall(self):
         self.manage("update")
@@ -1182,6 +1338,40 @@ class KitTests(unittest.TestCase):
 
 
 class KitPreflightTests(unittest.TestCase):
+    def test_verify_launchers_and_runtime_code_before_execution(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(K, "editor") as editor:
+            root = Path(tmp)
+            files = [K.CONFIG / "init.lua", K.CONFIG / "scripts/offline-kit.py",
+                     K.DATA / "lazy/plug/lua/plug.lua", K.DATA / "site/parser/test.so",
+                     K.NVIM, Path("kit.py")]
+            for name in files:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"shipped")
+            launcher = root / K.LAUNCHER
+            launcher.write_bytes(K.launcher_bytes())
+            launcher.chmod(0o755)
+            index = root / "app/program-files.json"
+            K.write_json(index, K.program_files(root))
+            meta = {"program_files_sha256": K.digest(index)}
+            K.write_json(root / "app/installed.json", meta)
+            (root / K.CONFIG / "local.lua").write_bytes(b"personal")
+            K.check_programs(root, meta)
+            for name in files:
+                with self.subTest(name=name):
+                    path = root / name
+                    path.write_bytes(b"changed")
+                    with self.assertRaisesRegex(SystemExit, "Missing or damaged"):
+                        K.verify(root)
+                    path.write_bytes(b"shipped")
+            index.write_bytes(b"{}")
+            with self.assertRaisesRegex(SystemExit, "index"):
+                K.verify(root)
+            launcher.unlink()
+            with self.assertRaisesRegex(SystemExit, "launcher"):
+                K.verify(root)
+            editor.assert_not_called()
+
     def test_custom_parent_avoids_runtime_expansion(self):
         for path in ("$user", "with#number", "with%filename"):
             with self.assertRaisesRegex(SystemExit, "--parent"):

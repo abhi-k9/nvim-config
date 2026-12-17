@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -215,6 +216,58 @@ def check_location(path, option):
             f"Neovim can expand parts of {path}. Choose a folder without #, % or $NAME using {option}.")
 
 
+def launcher_bytes():
+    if WINDOWS:
+        return (b'@echo off\r\nwhere py >nul 2>&1\r\n'
+                b'if errorlevel 1 goto python\r\npy -3 "%~dp0kit.py" run %*\r\n'
+                b'exit /b %errorlevel%\r\n:python\r\npython "%~dp0kit.py" run %*\r\n')
+    return b'#!/bin/sh\nexec python3 "$(dirname "$0")/kit.py" run "$@"\n'
+
+
+def program_files(root):
+    # Record shipped code, not whole profiles. Git metadata, personal settings,
+    # generated help tags and Mason's relocated wrappers change on purpose.
+    files = {LAUNCHER: hashlib.sha256(launcher_bytes()).hexdigest(),
+             "kit.py": digest(root / CONFIG / "scripts/offline-kit.py")}
+    for folder in (CONFIG / "lua", CONFIG / "scripts", "app/runtime",
+                   DATA / "lazy", DATA / "site/parser"):
+        for parent, dirs, names in os.walk(root / folder):
+            dirs[:] = [d for d in dirs if d != ".git"]
+            for name in names:
+                path = Path(parent) / name
+                if folder != "app/runtime" and path.suffix not in (
+                        ".lua", ".vim", ".py", ".scm", ".so", ".dll", ".dylib", ".wasm"):
+                    continue
+                if path.is_file() and not linked(path):
+                    files[path.relative_to(root).as_posix()] = digest(path)
+    files[(CONFIG / "init.lua").as_posix()] = digest(root / CONFIG / "init.lua")
+    return files
+
+
+def check_programs(root, meta):
+    launcher = root / LAUNCHER
+    require((root / "kit.py").is_file(), "Missing kit.py. Run update from a trusted kit.")
+    require(launcher.is_file() and os.access(launcher, os.X_OK), f"Missing or unusable launcher: {launcher}")
+    index = root / "app/program-files.json"
+    if "program_files_sha256" not in meta:
+        # Version-one kits predate this optional field. Rollback to them
+        # must still work, but don't silently promise the stronger check.
+        require(not index.exists(), "Missing program checksum in installed.json.")
+        print("Legacy kit. Only dependency and launcher checks are available.")
+        return
+    require(index.is_file() and digest(index) == meta["program_files_sha256"],
+            "Damaged program file index. Run update from a trusted kit.")
+    files = read_json(index)
+    require(isinstance(files, dict) and LAUNCHER in files and "kit.py" in files,
+            "Invalid program file index.")
+    for name, sha in files.items():
+        rel = Path(name)
+        require(not rel.anchor and ".." not in rel.parts, "Invalid program file path.")
+        path = root / rel
+        require(not linked(path) and path.is_file() and digest(path) == sha,
+                f"Missing or damaged {name}. Run update from a trusted kit.")
+
+
 def build(args):
     repo = HERE.parent
     require(shutil.which("git"), "Run build from a Git checkout with Git on PATH.")
@@ -277,11 +330,12 @@ def build(args):
         # The installer can check packaged native sorters after relocation.
         sorter = work / DATA / "lazy/telescope-fzf-native.nvim/build"
         native = {p.name: digest(p) for p in sorter.glob("libfzf.*") if p.is_file()}
+        write_json(work / "app/program-files.json", program_files(work))
         (work / "app").rename(kit / "app")
         shutil.copyfile(kit / CONFIG / "scripts/offline-kit.py", kit / "kit.py")
         # PowerShell shortcuts are convenience wrappers. Direct Python works
         # even where execution policy prohibits running unsigned .ps1 files.
-        for action in ("Install", "Verify", "Update", "Rollback", "Uninstall"):
+        for action in ("Install", "Verify", "Update", "Rollback", "Recover", "Uninstall"):
             (kit / (action + ".ps1")).write_text(
                 '$kit = Join-Path $PSScriptRoot "kit.py"\n'
                 f'if (Get-Command py -ErrorAction SilentlyContinue) {{ py -3 $kit {action.lower()} }}\n'
@@ -298,10 +352,13 @@ def build(args):
             + f"Open a terminal in this folder and run {py} kit.py install\n"
             f"Check with {py} kit.py verify and start with {py} kit.py run\n"
             "Close the editor before update, rollback or uninstall.\n"
+            f"If interrupted, run {py} kit.py recover here and follow the instructions.\n"
+            "For a custom location, repeat --parent with the same folder on every operation.\n"
             "See app/config/nvim/docs/workflows/offline-install.md for details.\n", encoding="utf-8")
         write_json(kit / "manifest.json", {
             "format": 1, "platform": platform_id(), "profile": args.profile,
             "commit": commit, "blink": matcher, "runtime": bool(args.nvim_dir),
+            "program_files_sha256": digest(kit / "app/program-files.json"),
             "sorter": native, "lock_sha256": lock,
             "python": list(sys.version_info[:2]) if venvs else None,
         })
@@ -314,10 +371,16 @@ def build(args):
 
 
 def compatible(root, meta):
-    require(meta["format"] == 1 and meta["platform"] == platform_id(),
+    require(isinstance(meta, dict) and meta.get("format") == 1 and "platform" in meta,
+            "Missing or unsupported kit format.")
+    require(meta["platform"] == platform_id(),
             f"This kit needs {meta['platform']}. Build one for {platform_id()}.")
+    require("python" in meta and (meta["python"] is None or isinstance(meta["python"], list)),
+            "Invalid kit Python requirement.")
     require(not meta["python"] or meta["python"] == list(sys.version_info[:2]),
             f"Use Python {'.'.join(map(str, meta['python'] or []))} for the packaged Python tools.")
+    require(isinstance(meta.get("profile"), str) and meta["profile"] in PROFILES
+            and isinstance(meta.get("runtime"), bool), "Unknown profile or runtime setting.")
     check_prerequisites(meta["profile"])
     require(not meta["runtime"] or (root / NVIM).is_file(), "Bundled Neovim is missing.")
     editor(root)
@@ -335,11 +398,25 @@ def validate(kit):
 
 
 def installed(root):
-    return (root / "app/installed.json").is_file() and (root / "kit.py").is_file()
+    # Distinguish our profile from an unrelated nvim-offline folder. A
+    # missing kit.py can be repaired using the original seed receipt.
+    marker = root / "app/installed.json"
+    if not marker.is_file() or linked(marker):
+        return False
+    try:
+        meta = read_json(marker)
+    except (OSError, ValueError):
+        return False
+    return (isinstance(meta, dict) and meta.get("format") == 1
+            and meta.get("platform") == platform_id() and str(meta.get("profile")) in PROFILES
+            and bool(re.fullmatch("[0-9a-f]{40}", str(meta.get("commit"))))
+            and ((root / "kit.py").is_file() or (root / DATA / "offline-seed-manifest.json").is_file()))
 
 
 def verify(root):
     meta = read_json(root / "app/installed.json")
+    # Check code before asking the bundled editor and seed probe to run.
+    check_programs(root, meta)
     env = environment(root)
     compatible(root, meta)
     require(digest(root / CONFIG / "lazy-lock.json") == meta["lock_sha256"], "Lockfile changed.")
@@ -364,91 +441,244 @@ def deploy(kit, root, archive):
     shutil.copytree(kit / "app", root / "app")
     shutil.copyfile(kit / "manifest.json", root / "app/installed.json")
     shutil.copyfile(kit / "kit.py", root / "kit.py")
-    seed(root, environment(root), "install", str(archive))
+    # Keep the writer under the same process lock. Killing the installer
+    # must not leave a separate extractor writing into a recovered profile.
+    installer = runpy.run_path(str(root / CONFIG / "scripts/offline-seed.py"))
+    require(installer["main"](["install", str(archive), "--data-dir", str(root / DATA)]) == 0,
+            "Seed installation failed.")
     launcher = root / LAUNCHER
-    if WINDOWS:
-        launcher.write_text('@echo off\nwhere py >nul 2>&1\n'
-                            'if errorlevel 1 goto python\npy -3 "%~dp0kit.py" run %*\n'
-                            'exit /b %errorlevel%\n:python\npython "%~dp0kit.py" run %*\n', encoding="ascii")
-    else:
-        launcher.write_text('#!/bin/sh\nexec python3 "$(dirname "$0")/kit.py" run "$@"\n', encoding="ascii")
+    launcher.write_bytes(launcher_bytes())
+    if not WINDOWS:
         launcher.chmod(0o755)
+
+
+JOURNAL = ".offline-kit-pending.json"
 
 
 @contextmanager
 def exclusive(root):
-    # Keep the lock outside the installation so uninstall can rename it too.
+    # Keep the lock outside the profile so uninstall can rename it. A mkdir
+    # lock survives a crash forever. Use kernel ownership instead. Windows
+    # deletes the exclusive file when the process closes its last handle.
     lock = root.with_name("." + root.name + ".lock")
+    busy = f"Another operation may be running. Check {lock} before retrying."
+    require(not linked(lock) and not lock.is_dir(), busy)
+    flags = os.O_CREAT | os.O_RDWR
+    if WINDOWS:
+        flags |= os.O_EXCL | os.O_TEMPORARY
+    else:
+        import fcntl
+        flags |= os.O_NOFOLLOW
     try:
-        lock.mkdir()
-    except FileExistsError:
-        raise SystemExit(f"Another operation may be running. Check {lock} before retrying.") from None
+        fd = os.open(lock, flags, 0o600)
+    except (FileExistsError, PermissionError):
+        raise SystemExit(busy) from None
     try:
-        yield
+        if not WINDOWS:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise SystemExit(busy) from None
+            # We may have opened the previous holder's file just before it
+            # unlinked it. Never proceed while another inode owns this name.
+            info = os.fstat(fd)
+            require(info.st_size == 0 and info.st_nlink == 1 and
+                    lock.is_file() and os.path.samestat(info, lock.lstat()), busy)
+        try:
+            yield
+        finally:
+            if not WINDOWS and lock.exists() and os.path.samestat(info, lock.lstat()):
+                lock.unlink()
     finally:
-        lock.rmdir()
+        os.close(fd)
 
 
-def move_parts(src, dest, moves):
-    for name in PARTS:
-        item = src / name
-        require(not linked(item), f"Refusing to move linked path {item}")
+def check_paths(root):
+    # Check both ends of a move, including the intermediate data directories.
+    for name in (".", "data", DATA, *PARTS, "app/config", CONFIG, "app/installed.json",
+                 "cache", "state", JOURNAL):
+        require(not linked(root / name), f"Refusing to manage a linked path: {root / name}")
+
+
+def move_parts(src, dest, names=PARTS):
+    for name in names:
+        item, target = src / name, dest / name
         if os.path.lexists(item):
-            target = dest / name
+            require(not linked(item), f"Refusing to move linked path {item}")
             require(not os.path.lexists(target), f"Refusing to overwrite {target}.")
             target.parent.mkdir(parents=True, exist_ok=True)
             item.rename(target)
-            moves.append((item, target))
+
+
+def record(root, pending):
+    # Publish the next phase before its first rename. A partial JSON write
+    # must never replace the last usable recovery instructions.
+    f = tempfile.NamedTemporaryFile(dir=root, mode="w", encoding="utf-8", delete=False)
+    try:
+        with f:
+            json.dump(pending, f)
+            f.flush()
+            os.fsync(f.fileno())
+        Path(f.name).replace(root / JOURNAL)
+    finally:
+        Path(f.name).unlink(missing_ok=True)
+
+
+def recover(root):
+    journal = root / JOURNAL
+    require(journal.is_file(), f"No interrupted installation in {root}.")
+    pending = read_json(journal)
+    require(isinstance(pending, dict) and pending.get("format") == 1, "Invalid recovery record.")
+    phase = pending.get("phase")
+    stamp = pending.get("stamp")
+    require(isinstance(stamp, int) and stamp > 0, "Invalid recovery timestamp.")
+    if phase == "install":
+        saved = root.with_name(f"nvim-offline-failed-{stamp}")
+        require(not os.path.lexists(saved), f"Refusing to overwrite {saved}.")
+        root.rename(saved)
+        print(f"Incomplete install saved in {saved}. Retry install when ready.", file=sys.stderr)
+        return
+    require(phase in ("backup", "deploy"), "Unknown recovery phase.")
+    backup = root / f"backup-{stamp}"
+    previous = pending.get("previous")
+    require(previous is None or (isinstance(previous, str) and re.fullmatch(r"backup-[0-9]+", previous)),
+            "Invalid rollback location.")
+    holding = root / (previous or f"failed-{stamp}")
+    require(holding != backup and backup.is_dir(), f"Cannot locate the original backup {backup}.")
+    check_paths(backup)
+    check_paths(holding)
+    # Optional components differ between profiles. Remember exactly which
+    # ones existed so a missing backup cannot silently become a successful
+    # recovery, and never take a path to move from the record itself.
+    originals = pending.get("parts")
+    require(isinstance(originals, list) and "app" in originals,
+            "Invalid recovery inventory.")
+    for name in PARTS:
+        saved = os.path.lexists(backup / name)
+        active = phase == "backup" and os.path.lexists(root / name)
+        require(saved + active == (Path(name).as_posix() in originals),
+                f"Missing or conflicting original {name}. Inspect {backup} before retrying.")
+    # An interrupted rename leaves each part on one side or the other.
+    # Never restore a partial backup over the files of a new generation.
+    if phase == "deploy":
+        if previous:
+            require(holding.is_dir(), f"Missing rollback source {holding}.")
+        else:
+            # Seed installation runs in this process. A hard stop during
+            # extraction may leave its staging directory and mkdir lock.
+            leftovers = [p.relative_to(root) for p in (root / DATA).glob(".offline-seed-staging-*")]
+            move_parts(root, holding, [DATA / ".offline-seed-lock", *leftovers])
+        move_parts(root, holding)
+        # Mark the shift in direction before putting any originals back.
+        # A second interruption can now resume without mixing generations.
+        record(root, dict(pending, phase="backup"))
+    move_parts(backup, root)
+    journal.unlink()
+    print(f"Restored the previous installation in {root}. Run kit.py verify.")
+    if not previous and holding.exists():
+        print(f"Files from the failed update are in {holding}.")
 
 
 def transaction(root, action, kit, archive):
-    # A rollback is also an update. Keep the displaced version so a second
-    # rollback can undo the first. Never delete a user's backup on failure.
     previous = None
     if action == "rollback":
-        backups = [p for p in root.glob("backup-*") if not linked(p) and installed(p)]
+        backups = [p for p in root.glob("backup-*") if re.fullmatch(r"backup-[0-9]+", p.name)
+                   and not linked(p) and installed(p)]
         require(backups, "No previous version found.")
-        previous = max(backups, key=lambda p: p.name)
-        for path in (previous / "data", previous / DATA):
-            require(not linked(path), f"Refusing linked backup path {path}")
-    backup = root / f"backup-{time.time_ns()}"
-    moves = []
-    deploying = False
+        previous = max(backups, key=lambda p: int(p.name.split("-")[1]))
+        check_paths(previous)
+    stamp = time.time_ns()
+    backup = root / f"backup-{stamp}"
+    pending = {"format": 1, "phase": "install" if action == "install" else "backup",
+               "stamp": stamp, "previous": previous.name if previous else None,
+               "parts": [Path(n).as_posix() for n in PARTS if os.path.lexists(root / n)]}
+    initial = root if action == "install" else backup
+    initial.mkdir()
     try:
+        record(root, pending)
         if action != "install":
-            backup.mkdir()
-            move_parts(root, backup, moves)
+            move_parts(root, backup)
+            record(root, dict(pending, phase="deploy"))
         if previous:
-            move_parts(previous, root, moves)
+            move_parts(previous, root)
         else:
-            deploying = True
             deploy(kit, root, archive)
         verify(root)
+        (root / JOURNAL).unlink()  # The commit point. Keep the previous version for rollback.
     except BaseException:
-        # Move aside the failed installation instead of deleting files that
-        # could have appeared while Neovim or a native tool was running.
-        if action == "install":
-            saved = root.with_name(f"nvim-offline-failed-{time.time_ns()}")
-            root.rename(saved)
-            print(f"Incomplete install saved in {saved}. Fix the error and retry.", file=sys.stderr)
-        elif deploying:
-            failed = root / f"failed-{time.time_ns()}"
-            move_parts(root, failed, [])
-            print(f"Failed installation saved under {failed}", file=sys.stderr)
-        for src, dst in reversed(moves):
-            dst.rename(src)
+        if (root / JOURNAL).is_file():
+            try:
+                recover(root)
+            except BaseException as error:
+                raise SystemExit(f"Rollback incomplete ({error}). Fix the problem and run kit.py recover. "
+                                 f"Recovery record: {root / JOURNAL}") from error
+        elif initial.is_dir() and not any(initial.iterdir()):
+            initial.rmdir()  # No journal could be written, e.g. disk full.
         raise
-    if moves:
+    if action != "install":
         print(f"Previous version saved under {backup}")
+
+
+EDITORS = ".offline-editors"
+
+
+def require_idle(root):
+    # A running Neovim may still write into its data directory. Don't swap
+    # the files underneath it. All launches take exclusive() briefly, so a
+    # new reader cannot race this check and the subsequent transaction.
+    marker = root / EDITORS
+    if not marker.exists():
+        return
+    require(not linked(marker) and marker.is_file() and marker.stat().st_size == 0,
+            f"Unexpected editor marker {marker}.")
+    try:
+        if not WINDOWS:
+            import fcntl
+            with marker.open("rb") as f:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        # Windows refuses unlink while the launcher holds a read handle.
+        marker.unlink()
+    except (BlockingIOError, PermissionError):
+        raise SystemExit(f"Close the offline editors using {root} before making changes.") from None
+
+
+def launch(root, args):
+    with exclusive(root):
+        require(not os.path.lexists(root / JOURNAL), "Installation incomplete. Use kit.py recover.")
+        require(installed(root), f"No installation in {root}. Run kit.py install first.")
+        env = environment(root)
+        if read_json(root / "app/installed.json")["runtime"]:
+            require((root / NVIM).is_file(), "Bundled Neovim is missing. Reinstall with kit.py update.")
+        exe = executable(root, env)
+        marker = root / EDITORS
+        require(not linked(marker), f"Refusing linked marker {marker}.")
+        fd = os.open(marker, os.O_RDONLY | os.O_CREAT, 0o600)
+        if not WINDOWS:
+            # execve preserves the editor PID and terminal signals. Only the
+            # shared read lock survives exec, never the installer lock.
+            import fcntl
+            fcntl.flock(fd, fcntl.LOCK_SH)
+            os.set_inheritable(fd, True)
+    try:
+        if WINDOWS:
+            return subprocess.call([exe, *args], env=env)
+        os.execve(exe, [exe, *args], env)
+    finally:
+        os.close(fd)
 
 
 def manage(action, root=ROOT, kit=HERE):
     if action in ("install", "update"):
         check_location(root, "--parent")
+        source, dest = kit.resolve(), root.resolve()
+        require(source != dest and dest not in source.parents and source not in dest.parents,
+                "Keep the transfer folder and installation separate. Choose another --parent.")
     with exclusive(root):
-        for path in (root, root / "data", root / DATA, root / "app", root / "app/config",
-                     root / CONFIG, root / "kit.py", root / "cache", root / "state"):
-            require(not linked(path), f"Refusing to manage a linked path: {path}")
+        check_paths(root)
+        if action == "recover":
+            recover(root)
+            return
+        require(not os.path.lexists(root / JOURNAL), "Interrupted operation. Run kit.py recover first.")
         if action == "install":
             require(not root.exists(), f"{root} already exists. Use update for a managed installation.")
         else:
@@ -456,17 +686,20 @@ def manage(action, root=ROOT, kit=HERE):
         if action == "verify":
             verify(root)
             return
+        if action != "install":
+            require_idle(root)
         if action == "uninstall":
             saved = root.with_name(f"nvim-offline-removed-{time.time_ns()}")
+            require(not os.path.lexists(saved), f"Refusing to overwrite {saved}.")
             root.rename(saved)
             print(f"Uninstalled. Your files are safe in {saved}.")
             return
-        archive = None
-        if action in ("install", "update"):
-            require(root.resolve() not in kit.resolve().parents, "Keep the transfer folder outside the installation.")
-            archive = validate(kit)
-        if action == "install":
-            root.mkdir()
+        if action == "update":
+            data = root / DATA
+            require(not os.path.lexists(data / ".offline-seed-lock") and
+                    not any(data.glob(".offline-seed-staging-*")),
+                    f"Existing seed operation in {data}. Inspect it before updating.")
+        archive = validate(kit) if action in ("install", "update") else None
         transaction(root, action, kit, archive)
 
 
@@ -475,15 +708,11 @@ def main():
     if sys.argv[1:2] == ["run"]:
         # Launchers run the installed copy, including in a custom parent.
         # A command run from the transfer folder targets the default profile.
-        root = HERE if installed(HERE) else ROOT
-        require(installed(root), f"No installation in {root}. Run kit.py install first.")
-        env = environment(root)
-        if read_json(root / "app/installed.json")["runtime"]:
-            require((root / NVIM).is_file(), "Bundled Neovim is missing. Reinstall with kit.py update.")
-        exe = executable(root, env)
-        if WINDOWS:
-            return subprocess.call([exe, *sys.argv[2:]], env=env)
-        os.execve(exe, [exe, *sys.argv[2:]], env)
+        # A damaged custom installation must never fall back to the
+        # user's default profile while it is being repaired.
+        transfer = (HERE / "manifest.json").is_file() and (HERE / "SHA256SUMS").is_file()
+        root = HERE if not transfer and (HERE.name == ROOT.name or installed(HERE)) else ROOT
+        return launch(root, sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
     builder = actions.add_parser("build", help="prepare a new kit online from a clean Git checkout")
@@ -492,7 +721,7 @@ def main():
     builder.add_argument("--nvim-dir", type=Path, help="include an extracted portable Neovim directory")
     builder.add_argument("--lua", action="store_true", help="use Blink's portable Lua matcher")
     actions.add_parser("run", help="launch the default profile, forwarding Neovim arguments")
-    for action in ("install", "verify", "update", "rollback", "uninstall"):
+    for action in ("install", "verify", "update", "rollback", "recover", "uninstall"):
         command = actions.add_parser(action)
         command.add_argument("--parent", type=Path, default=ROOT.parent,
                              help="existing directory for nvim-offline (default: your home)")
@@ -507,5 +736,5 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (OSError, ValueError, subprocess.SubprocessError) as error:
+    except (KeyError, TypeError, OSError, ValueError, subprocess.SubprocessError) as error:
         sys.exit(f"offline-kit: {error}")
