@@ -44,6 +44,48 @@ local function buffer_text(buf)
   return table.concat(lines, "\n") .. "\n"
 end
 
+local function wrote_buffer(ev)
+  -- :write {copy} can leave 'modified' false when the buffer was clean.
+  -- Compare the actual write destination without resolving symlink aliases.
+  if vim.bo[ev.buf].modified then return false end
+  local name = api.nvim_buf_get_name(ev.buf)
+  if ev.match == name then return true end
+  return vim.fn.has("win32") == 1
+    and name:gsub("\\", "/"):lower() == ev.match:gsub("\\", "/"):lower()
+end
+
+-- During startup keep only the comparison source per buffer. UIEnter
+-- replaces this listener with the same policy and a live snapshot handler.
+local startup = {}
+local function observe_files(group, update)
+  local previous_name = {}
+  api.nvim_create_autocmd(
+    { "BufReadPost", "BufNewFile", "BufWritePost", "BufFilePre", "BufFilePost", "BufUnload" },
+    {
+      group = group,
+      callback = function(ev)
+        local buf, event = ev.buf, ev.event
+        if event == "BufFilePre" then
+          -- :saveas can rename two buffers. Pair each with its own old name.
+          previous_name[buf] = ev.match
+        elseif event == "BufFilePost" then
+          local previous = previous_name[buf]
+          previous_name[buf] = nil
+          -- :file % emits both events without changing the comparison.
+          if previous ~= ev.match then update(buf, previous == "" and "empty" or nil) end
+        elseif event == "BufUnload" then
+          previous_name[buf] = nil
+          update(buf, nil)
+        elseif event == "BufNewFile" then
+          update(buf, "empty")
+        elseif event == "BufReadPost" or wrote_buffer(ev) then
+          update(buf, "text")
+        end
+      end,
+    }
+  )
+end
+
 local function track_saved(view, group, util)
   local publish = change_signs(view, "saved")
   local saved = {}
@@ -60,69 +102,49 @@ local function track_saved(view, group, util)
 
   -- Capture Neovim's decoded lines. Rereading the path on an edit would
   -- include external writes and could compare different encodings.
-  local function remember(buf, event)
+  local function remember(buf, source)
     forget(buf)
     if
-      vim.b[buf].gitsigns_status_dict
+      not source
+      or vim.b[buf].gitsigns_status_dict
       or vim.bo[buf].binary
       or not util.is_file_buffer(buf)
       or vim.b[buf].big_file
     then
       return
     end
+    -- ScrollView sets its defaults on a zero-delay timer, after the
+    -- UIEnter scan below. Bound those first snapshots too.
+    local lines = vim.g.scrollview_line_limit or 20000
+    local bytes = vim.g.scrollview_byte_limit or 1000000
     local count = api.nvim_buf_line_count(buf)
-    local lines, bytes = vim.g.scrollview_line_limit, vim.g.scrollview_byte_limit
-    if lines and lines >= 0 and count > lines then return end
-    if bytes and bytes >= 0 and api.nvim_buf_get_offset(buf, count) > bytes then return end
-    local naming = event == "BufFilePost"
-    if naming then
-      -- Only ENOENT establishes an empty file. lstat sees even a dangling
-      -- symlink. Never probe the filesystem from a redraw callback.
+    if lines >= 0 and count > lines then return end
+    if bytes >= 0 and api.nvim_buf_get_offset(buf, count) > bytes then return end
+    if source == "empty" then
+      -- :edit on a dangling symlink also fires BufNewFile. Both naming
+      -- paths need a missing directory entry, checked once outside redraw.
       local path = api.nvim_buf_get_name(buf)
       -- :file keeps a file URI verbatim. It is not a native path for lstat.
       if path:match("^file://") then return end
       local _, _, code = vim.uv.fs_lstat(path)
       if code ~= "ENOENT" then return end
     end
-    saved[buf] = { text = (naming or event == "BufNewFile") and "" or buffer_text(buf) }
+    saved[buf] = { text = source == "empty" and "" or buffer_text(buf) }
     -- :file can follow the edit, with no TextChanged event left to redraw it.
-    if naming and vim.bo[buf].modified and buf == api.nvim_get_current_buf() then view.refresh() end
+    if source == "empty" and vim.bo[buf].modified and buf == api.nvim_get_current_buf() then
+      view.refresh()
+    end
   end
 
-  api.nvim_create_autocmd({ "BufReadPost", "BufNewFile", "BufWritePost" }, {
-    group = group,
-    callback = function(ev)
-      -- :write {copy} leaves the original file's edits outstanding.
-      if ev.event == "BufWritePost" and vim.bo[ev.buf].modified then return end
-      remember(ev.buf, ev.event)
-    end,
-  })
-  -- :enew followed by :file skips BufNewFile. Pair the events per buffer
-  -- because :saveas also changes the name of the alternate buffer.
-  local unnamed = {}
-  api.nvim_create_autocmd("BufFilePre", {
-    group = group,
-    callback = function(ev)
-      unnamed[ev.buf] = ev.match == "" or nil
-    end,
-  })
-  api.nvim_create_autocmd({ "BufUnload", "BufFilePost" }, {
-    group = group,
-    callback = function(ev)
-      local first_name = unnamed[ev.buf]
-      unnamed[ev.buf] = nil
-      if ev.event == "BufFilePost" and first_name then
-        remember(ev.buf, ev.event)
-      else
-        forget(ev.buf)
-      end
-    end,
-  })
-  -- UIEnter can follow startup reads (including other splits). Never
-  -- mistake a draft that predates the UI for saved text.
-  for _, buf in ipairs(api.nvim_list_bufs()) do
-    if api.nvim_buf_is_loaded(buf) and not vim.bo[buf].modified then remember(buf) end
+  -- The UI can attach after a read or rename. A new file still has a
+  -- known empty baseline, but a pre-existing edit is not a disk snapshot.
+  observe_files(group, remember)
+  for buf, source in pairs(startup) do
+    if api.nvim_buf_is_loaded(buf) and (source == "empty" or not vim.bo[buf].modified) then
+      remember(buf, source)
+    end
   end
+  startup = {}
 
   -- ScrollView refreshes on every keystroke to avoid covering text. Diff
   -- only once the user pauses or leaves Insert/Replace mode.
@@ -250,6 +272,9 @@ return {
   event = "UIEnter",
   keys = { { "<leader>wb", toggle, desc = "Toggle overview scrollbar" } },
   init = function()
+    observe_files(require("config.util").augroup("overview_scrollbar"), function(buf, source)
+      startup[buf] = source
+    end)
     -- Supply the theme link before ScrollView installs its default.
     api.nvim_set_hl(0, "ScrollViewLatestChange", { link = "DiagnosticInfo", default = true })
   end,
