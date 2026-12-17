@@ -137,16 +137,23 @@ def pin_matcher(root):
     return sha
 
 
+def restore_help_tags(lazy):
+    # Lazy runs :helptags on new plugins. On Windows that can rewrite a
+    # checked-in doc/tags (notably nvim-scrollview) even in an empty profile.
+    # Only touch the disposable builder. Keep untracked, generated tags and
+    # let the seed reject changes to any tracked source as usual.
+    for tags in lazy.glob("*/doc/tags"):
+        plugin = tags.parent.parent
+        if not (plugin / ".git").is_dir() or tags.is_symlink() or tags.parent.is_symlink():
+            continue
+        git = ["git", "-C", str(plugin)]
+        if subprocess.check_output(git + ["ls-files", "--", "doc/tags"]):
+            subprocess.run(git + ["checkout-index", "--force", "--", "doc/tags"], check=True)
+
+
 def prepare(root, profile, lua):
     config = root / CONFIG
     env = environment(root, offline=False)
-    # Keep Git's checkout bytes consistent with Neovim's LF help tags.
-    # With autocrlf=true, regenerating tracked doc/tags in nvim-scrollview
-    # dirties the checkout. Scope this to our disposable clones only.
-    index = int(env.get("GIT_CONFIG_COUNT", "0"))
-    env[f"GIT_CONFIG_KEY_{index}"] = "core.autocrlf"
-    env[f"GIT_CONFIG_VALUE_{index}"] = "false"
-    env["GIT_CONFIG_COUNT"] = str(index + 1)
     if lua:
         env["NVIM_KIT_LUA"] = "1"
     # The preparation script explicitly waits for the parser builds. There
@@ -163,6 +170,7 @@ def prepare(root, profile, lua):
         if result.returncode:
             log.seek(max(0, log.tell() - 4000))
             raise SystemExit(log.read().decode("utf-8", errors="replace") + "\nKit preparation failed.")
+    restore_help_tags(root / DATA / "lazy")
     # Restore parser *requirements* before the strict seed check. Offline mode
     # suppresses provisioning independently of those requirements.
     prefs["globals"] = {"nvim_offline": True}

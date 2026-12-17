@@ -625,6 +625,20 @@ class PluginRevisions(Base):
     def git(self, *args):
         return subprocess.check_output(["git", "-C", str(self.plugin), *args], text=True).strip()
 
+    def test_fresh_kit_restores_only_tracked_help_indexes(self):
+        tags = self.plugin / "doc/tags"
+        tags.parent.mkdir()
+        tags.write_bytes(b"generated")
+        K.restore_help_tags(self.plugin.parent)
+        self.assertEqual(tags.read_bytes(), b"generated")
+        self.git("add", "-f", "doc/tags")
+        tags.write_bytes(b"regenerated")
+        self.source.write_bytes(b"edited")
+        K.restore_help_tags(self.plugin.parent)
+        self.assertEqual(tags.read_bytes(), b"generated")
+        self.assertEqual(self.source.read_bytes(), b"edited")
+        self.assertIn("tracked changes", S.plugin_problem(self.plugin, self.lock["test-plugin"]["commit"]))
+
     def test_tracked_edits_at_locked_head_require_an_explicit_override(self):
         # Native builds add files without changing the plugin's tracked source.
         (self.plugin / "build.so").write_bytes(b"generated")
