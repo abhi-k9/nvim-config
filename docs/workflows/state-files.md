@@ -118,6 +118,12 @@ launches skip automatic restore and save only after reaching the configured
 file/tab thresholds. Manual names and local policy can change these rules;
 see [session policy](../configuration/search-session-configuration.md#sessions-and-global-buffers).
 
+**Returning to a project.** Run `nvim .` from the same directory. By default
+Neo-tree opens alongside the saved layout. If you quit the file window and
+then the sidebar, the session keeps the file you just left while it remains
+listed. If a previous save kept only the directory and no file names, open a
+file and quit normally to establish the layout for the next visit.
+
 **Closing the last file.** Quitting with only blank, unnamed, unmodified
 listed buffers can delete the saved layout and its unchanged companions.
 This applies only when automatic saving is allowed and the active script

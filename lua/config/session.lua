@@ -3,6 +3,19 @@
 -- after Scope rebuilds those groups.
 local M = {}
 
+-- Only treat a directory as a startup placeholder (or remember the last
+-- file on quit) when the sole other window is the explorer sidebar.
+function M.only_sidebar()
+  local api = vim.api
+  local wins = api.nvim_tabpage_list_wins(0)
+  if #wins ~= 2 then return end
+  local other = wins[1] == api.nvim_get_current_win() and wins[2] or wins[1]
+  local buf = api.nvim_win_get_buf(other)
+  if vim.bo[buf].filetype == "neo-tree" and vim.b[buf].neo_tree_position == "left" then
+    return other
+  end
+end
+
 function M.suppressed(session_name)
   -- Automatic saves usually pass nil. Restores pass a display name.
   -- The user's predicate sees the active window's working directory.
