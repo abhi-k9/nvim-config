@@ -112,6 +112,32 @@ describe("buffer deletion under window autocmds", function()
     assert.are.equal(survivor, vim.api.nvim_get_current_buf())
   end)
 
+  for _, bulk in ipairs({ false, true }) do
+    it(
+      "keeps a target renamed during " .. (bulk and "bulk" or "single") .. " replacement",
+      function()
+        local victim = vim.api.nvim_get_current_buf()
+        local survivor = vim.api.nvim_create_buf(true, false)
+        local renamed = vim.fn.tempname()
+        vim.api.nvim_create_autocmd("BufWinEnter", {
+          group = group,
+          buf = survivor,
+          once = true,
+          callback = function()
+            vim.api.nvim_buf_set_name(victim, renamed)
+          end,
+        })
+        if bulk then
+          assert.equals(1, #util.delete_buffers_keep_windows({ victim }).failed)
+        else
+          assert.equals("failed", util.delete_buffer_keep_windows(victim))
+        end
+        assert.equals(renamed, vim.api.nvim_buf_get_name(victim))
+        assert.equals(survivor, vim.api.nvim_get_current_buf())
+      end
+    )
+  end
+
   it("detaches a current-buffer target in both tabs without moving focus", function()
     local victim = vim.api.nvim_get_current_buf()
     local first = vim.api.nvim_get_current_win()

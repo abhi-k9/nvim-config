@@ -102,17 +102,20 @@ local function reload(buf)
   return ok, err
 end
 
+local function unchanged(target)
+  local buf = target.buf
+  return api.nvim_buf_is_valid(buf)
+    and api.nvim_buf_get_name(buf) == target.name
+    and api.nvim_buf_get_changedtick(buf) == target.tick
+end
+
 local function perform(target, action)
   local buf = target.buf
   -- A previous save/read hook can rename, edit or remove a later target.
   -- "All" authorizes only the versions the user was asked about.
   local reason = ineligible(buf, action)
   if reason then return reason end
-  if
-    api.nvim_buf_get_name(buf) ~= target.name or api.nvim_buf_get_changedtick(buf) ~= target.tick
-  then
-    return "changed since confirmation"
-  end
+  if not unchanged(target) then return "changed since confirmation" end
   if action == "close" or not vim.bo[buf].modified then return end
   local update = action == "reload" and reload or write
   local ok, err = update(buf)
@@ -156,17 +159,28 @@ local function apply(prompt, picker, action)
   local targets, skipped = collect(entries, action)
   local approved = approve(targets, action)
   if not approved then return end
-  local close = {}
+  local pending = {}
   for _, target in ipairs(approved) do
     if not api.nvim_buf_is_valid(prompt) then break end
     local reason = perform(target, action)
     if reason then
       skipped[#skipped + 1] = target.label .. " (" .. reason .. ")"
     elseif action == "close" or action == "save_close" then
-      close[#close + 1] = target.buf
+      -- A successful write can include formatting. Remember the saved version.
+      target.tick = api.nvim_buf_get_changedtick(target.buf)
+      pending[#pending + 1] = target
     end
   end
 
+  -- Later write hooks can also change an earlier, already saved target.
+  local close = {}
+  for _, target in ipairs(pending) do
+    if unchanged(target) then
+      close[#close + 1] = target.buf
+    else
+      skipped[#skipped + 1] = target.label .. " (changed since confirmation)"
+    end
+  end
   if #close > 0 and api.nvim_buf_is_valid(prompt) then util.delete_buffers_from_picker(close) end
   if #skipped > 0 then
     vim.notify(

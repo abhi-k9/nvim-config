@@ -329,6 +329,8 @@ With several eligible marks, **Skip** leaves one alone and **All remaining**
 includes the current row and the remaining eligible marks in marking order.
 **Cancel** (the default) or Esc abandons the whole request, including earlier
 Yes answers. Processing starts only after confirmation finishes.
+If a later save renames or changes a file already saved by Alt-x, that
+buffer stays open. Check its current name and contents before closing it.
 
 Marks survive changes to the query. **All remaining includes hidden marks.**
 Clear the query first to review them or press Alt-u with an empty query to
