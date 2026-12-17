@@ -73,6 +73,8 @@ return {
       -- servers still attach and health/seed checks still see the full list.
       local runtime = require("config.tooling").configure_servers(opts)
       if vim.g.nvim_offline then runtime.ensure_installed = {} end
+      -- Install the Windows native lookup before Mason enables the first C buffer.
+      if vim.fn.has("win32") == 1 then require("config.mason_clangd").setup() end
       require("mason-lspconfig").setup(runtime)
     end,
   },

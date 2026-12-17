@@ -99,10 +99,17 @@ executables. If you need globs, use one per list entry. Scoper rejects a
 comma inside an entry because clangd would treat it as a separate permission.
 
 The default clangd launcher resolves a bare `clangd` outside the workspace
-using absolute PATH entries. For a reviewed toolchain, set an absolute
-server argv such as `scoper.lsp.cmd = { "C:/LLVM/bin/clangd.exe" }`.
-This does not authorize querying the compiler. Keep `query_drivers` empty
-unless you intend to grant that separate permission.
+using absolute PATH entries. On Windows, Mason puts a `clangd.cmd` wrapper
+on PATH. For the managed launcher, the config reads Mason's installation
+receipt and makes the native `clangd.exe` available to this server at Mason's
+position in the search order. It follows package updates without a versioned
+path in your settings. Neovim's own PATH stays unchanged.
+
+If you see **no trusted clangd on PATH**, check `:Mason` and
+`:checkhealth config` for a missing package, receipt or executable. A
+workspace copy is never a fallback for the managed launcher. An explicit
+server command or server PATH takes precedence. Keep `query_drivers` empty
+unless you intend to authorize compiler queries separately.
 
 ## Choose the source database
 
