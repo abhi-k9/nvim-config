@@ -6,6 +6,17 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-18 — Check Node.js requirements by tool release
+
+### Fixed
+
+- A working `node` command could still be too old for an npm install.
+  The tool installer skips pending packages with verified incompatible
+  engines. Current packages need no version probe.
+- `:checkhealth config` compares the installed and target requirements
+  with the Node.js version on PATH. Server version checks are advisory.
+  [Choose a runtime and retry](docs/configuration/tooling-configuration.md#nodejs-requirements).
+
 ## 2026-12-18 — Refresh eight plugin pins
 
 ### Changed

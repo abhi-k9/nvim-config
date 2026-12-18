@@ -243,6 +243,7 @@ function M.snapshot(win, source_buf, inspect)
     if client.name == "clangd" then data.clangd = true end
     local package_name = intent.server_packages[client.name]
     if package_name and type(tools) == "table" and tools.runtime_missing then
+      if tools.uses_node and tools.uses_node(package_name) then data.node = true end
       local missing = tools.runtime_missing(package_name)
       if #missing > 0 then
         supported = (supported or "") .. " • missing on PATH: " .. table.concat(missing, ", ")
@@ -395,6 +396,10 @@ function M.lines(data)
   for _, client in ipairs(data.clients) do
     lines[#lines + 1] = "  " .. text(client.name) .. " — " .. text(client.root)
     lines[#lines + 1] = "    " .. client.methods
+  end
+  if data.node then
+    lines[#lines + 1] =
+      "  Node version unchecked here. See :checkhealth config for Mason requirements."
   end
   vim.list_extend(lines, { "", "Formatting • :FormatInfo" })
   if data.format then

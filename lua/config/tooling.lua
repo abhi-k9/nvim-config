@@ -193,8 +193,12 @@ local npm = {
   ["css-lsp"] = true,
   prettierd = true,
 }
+function M.uses_npm(package)
+  return npm[package] == true
+end
+
 function M.uses_node(package)
-  return npm[package] == true or package == "bash-debug-adapter"
+  return M.uses_npm(package) or package == "bash-debug-adapter"
 end
 
 -- This directory may contain either App Installer shortcuts or working Python
@@ -249,10 +253,12 @@ local function python(probe)
   return false
 end
 
-function M.runtime_missing(package, probe)
+function M.runtime_missing(package, probe, npm_source)
   probe = probe or have
   local missing = {}
-  if M.uses_node(package) and not probe("node") then missing[#missing + 1] = "node" end
+  if (npm_source or M.uses_node(package)) and not probe("node") then
+    missing[#missing + 1] = "node"
+  end
   if package == "rust-analyzer" then
     for _, bin in ipairs({ "cargo", "rustc" }) do
       if not probe(bin) then missing[#missing + 1] = bin end
@@ -275,14 +281,14 @@ end
 
 -- A health run supplies its own bounded Python probe and consumes the reasons
 -- directly. Only the installer should update the history of skipped work.
-function M.install_missing(package, probe, inspect_python)
+function M.install_missing(package, probe, inspect_python, npm_source)
   probe = probe or have
-  local missing = M.runtime_missing(package, probe)
+  local missing = M.runtime_missing(package, probe, npm_source)
   local windows = vim.fn.has("win32") == 1
   if not M.mason_download_ready(probe) then
     missing[#missing + 1] = table.concat(M.mason_downloaders(), "/")
   end
-  if npm[package] and not probe("npm") then missing[#missing + 1] = "npm" end
+  if (npm_source or M.uses_npm(package)) and not probe("npm") then missing[#missing + 1] = "npm" end
   if M.uses_python(package) and not (inspect_python or python)(probe) then
     missing[#missing + 1] = "Python 3 with venv/ensurepip"
   end
@@ -314,8 +320,28 @@ function M.install_missing(package, probe, inspect_python)
   return missing
 end
 
-function M.install_supported(package, probe)
-  return M.record("Mason install: " .. package, M.install_missing(package, probe))
+function M.install_supported(name, probe, entry, node_cache)
+  -- Only the tool installer calls this after registry refresh and its own
+  -- version decision. The LSP bridge runs before refresh on FileType and
+  -- cannot distinguish pending work here. Its engine checks stay in health.
+  local source, node
+  local registry = package.loaded["mason-registry"]
+  if entry and registry and registry.get_package then
+    local ok, pkg = pcall(registry.get_package, name)
+    if ok then
+      node = require("config.node")
+      source = node.source(pkg)
+    end
+  end
+  local missing = M.install_missing(name, probe, nil, source)
+  if source and #missing == 0 then
+    local minimum = node.minimum(source, entry.version, entry.version_range)
+    local current = minimum and node.current(node_cache)
+    if current and vim.version.lt(current, minimum) then
+      missing[1] = "Node.js >= " .. minimum .. " (found " .. current .. ")"
+    end
+  end
+  return M.record("Mason install: " .. name, missing)
 end
 
 function M.configure_servers(opts)

@@ -17,6 +17,11 @@ Check [where those folders are](#where-things-live) before replacing a setup.
 Use PowerShell on Windows and Bash or Zsh on Linux and macOS. In Fish,
 run `bash` first for examples containing variable assignments.
 
+For the complete default language toolchain, check `node --version` and
+`npm --version` in your launch shell. We recommend Node.js 24 LTS.
+After an upgrade, compare installed and target requirements in
+`:checkhealth config` before requesting tool updates.
+
 ## Where things live
 
 | What | Windows | Linux and macOS |

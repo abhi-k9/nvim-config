@@ -26,7 +26,8 @@ follow their own installer requirements.
 | Missing prerequisite | Behavior |
 | --- | --- |
 | Node | Skip npm-based servers/formatters and the Bash debug adapter. Installed Node-based language servers are also excluded from automatic activation. |
-| npm | Skip npm-based installation; an already-installed server can still run with Node. |
+| Compatible Node version | `:checkhealth config` lists affected tools. The package installer skips a verified incompatible release. Server version warnings leave automatic activation alone. |
+| npm | Skip npm installations and updates. Installed commands can still run with a compatible Node. |
 | Cargo or rustc | Skip rust-analyzer installation and automatic activation. Lua completion does not require Rust. |
 | Python 3 with `venv` and `ensurepip` | Skip automatic installation of clang-format and debugpy. Uninstalled Windows Store shortcuts and partial Python installs fail the probe; working Store installations remain supported. Debian/Ubuntu may need `python3-venv`. |
 | curl/wget, or Windows PowerShell | Skip Mason installs that cannot download packages. |

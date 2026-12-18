@@ -24,7 +24,7 @@ Pick one profile. Each includes the config and all locked plugins.
 
 Install **Python 3.8+**, **Git**, **curl** and **Neovim 0.13+**. For
 `cpp` and `full`, also install Python's venv and pip support, a C compiler,
-tree-sitter CLI 0.26.1+, tar and unzip. Full needs Node.js and npm.
+tree-sitter CLI 0.26.1+, tar and unzip. For `full` use Node.js 24 LTS and npm.
 Use the [platform setup recipes](../getting-started/setup-reference.md#per-platform-install-recipes)
 for your OS. Allow several GB of free space. Use a short path on Windows.
 
@@ -71,7 +71,11 @@ transfer separately before running anything.
 Open the copied folder containing `kit.py` and `README.txt` in a terminal.
 Check the Python version in `README.txt`. Use the same Python major and minor
 for packaged Python tools. Install Neovim 0.13+ on PATH if the kit omits it.
-Full also needs Node.js. Bring these installers with you if needed.
+For `full` bring a compatible Node runtime too. We recommend Node.js 24
+LTS. Copied launchers use the destination PATH. Running them does not need
+npm. Seed checks validate receipts, pins and links independently of runtime
+support. Run `:checkhealth config` on the destination to compare Node with
+the installed manifests. Missing metadata stays unknown without a download.
 
 | Shell | Install once | Start the offline editor from any directory |
 | --- | --- | --- |

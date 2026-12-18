@@ -73,12 +73,16 @@ point inside `node_modules`.
 | `ripgrep`   | `<leader>fg` (live grep), grug-far, scoper                              |
 | A Nerd Font | Icons in bufferline / lualine / telescope / neo-tree. Get one from <https://www.nerdfonts.com> and set it as your terminal font. |
 | `fd` / `fdfind` | Alternative file-listing backend when ripgrep is unavailable. The configured file finders prefer `rg --files`. |
-| `node` + `npm` | Many LSP servers (`ts_ls`, `pyright`, `bashls`, `jsonls`, `yamlls`, `html`/`cssls`) and `prettierd` are JS-based. Automatic installs need both; existing servers only need Node. |
+| `node` + `npm` | Many LSP servers (`ts_ls`, `pyright`, `bashls`, `jsonls`, `yamlls`, `html`/`cssls`) and `prettierd` are JS-based. Use Node.js 24 LTS with npm for these installations. Existing servers only need a compatible Node runtime. The Bash adapter runs on Node and ships as an archive. |
 | `python` / `python3` with `venv`/`ensurepip` | Mason installs `clang-format` and `debugpy` from PyPI. On Debian/Ubuntu, also install `python3-venv`. Windows Store aliases must resolve to a working Python 3 installation. |
 | `cargo` / `rustup`   | Rust toolchain itself — `rust_analyzer` ships via Mason, but `rustfmt` and `cargo` come from rustup. Blink can use a prebuilt fuzzy matcher or its Lua fallback without Cargo. |
 | `lazygit`   | `<leader>tg` floating lazygit terminal                                  |
 | `make` or `cmake` | Builds `telescope-fzf-native` with a C toolchain. The Makefile uses `cc` on Unix, **`gcc`** on Windows (MinGW); CMake also supports MSVC. With no suitable build chain the build is skipped and Telescope uses its Lua sorter. `make` also runs the test suite. |
 | `gdb` or an appropriate LLDB/MI debugger | Needed for the corresponding cppdbg workflow. The separately installed CodeLLDB adapter bundles LLDB, so it does not require a system `gdb`/`lldb`. |
+
+A distribution package can supply an older Node. Check `node --version`
+and `npm --version` in the shell that starts Neovim. Compare the version
+with [the tools you selected](../configuration/tooling-configuration.md#nodejs-requirements).
 
 #### Per-language quick guide
 

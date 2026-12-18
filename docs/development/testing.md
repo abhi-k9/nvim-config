@@ -1022,11 +1022,33 @@ and local registry. Time `:checkhealth config` through the final report
 filetype. Record subprocess counts, keep setup outside the timer and compare
 installed, empty PATH, slow, hung and aliased executable cases separately.
 
+### Verify Node requirements
+
+Run `nvim --headless --noplugin -u NONE -l tests/run.lua tests/node_runtime_spec.lua`
+and repeat with `tests/mason_installer_spec.lua`. Keep the version probe
+behind the installer's pending-work check. Count launches with an executable
+shim on PATH. Expect zero at startup and on current installs, one per short
+burst of known pending releases and one fresh check per selected health run.
+
+For a registry change, inspect `source.id` and `extra_packages` for the
+selected release. Check `npm view @fsouza/prettierd@0.29.0 engines --json`
+or the equivalent exact package, then verify its published `package.json`.
+Update only verified simple minimums in [node.lua](../../lua/config/node.lua)
+and the [release table](../configuration/tooling-configuration.md#nodejs-requirements).
+Test just below and at the boundary. Exercise real startup or formatting
+as well. A successful launch alone cannot establish declared support.
+
+Mason receipts identify installed versions but omit npm engines. Health
+reads the installed distribution under the package root. Missing or complex
+constraints stay unknown. The installer never fetches engine data. The LSP
+bridge has no pending-only hook after registry refresh, so avoid probing
+from its FileType setup.
+
 ### Measure Mason provisioning
 
 `tests/mason_installer_spec.lua` uses isolated child editors with a local
 Lua registry and disposable receipts. It tests a release published between
-checks, all 22 default packages, the 13 server protections, Python launch
+checks, all 22 default packages, the 13 server protections, Node and Python launch
 counts and cleanup of an unrelated tool. Its offline preflight cases use
 real receipts and local aliases without the LSP bridge and reject unreadable
 metadata. For a local provisioning sample,
