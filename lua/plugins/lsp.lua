@@ -105,6 +105,19 @@ return {
       -- configs inside a larger repository.
       vim.lsp.config("tombi", {
         root_markers = { require("config.tool_intent").tombi_markers, ".git" },
+        root_dir = function(buf, on_dir)
+          -- vim.fs.root returns the marker's immediate parent. A project
+          -- with .config/tombi.toml owns files outside .config as well.
+          local root = vim.fs.root(buf, vim.lsp.config.tombi.root_markers)
+          if
+            root
+            and vim.fs.basename(root) == ".config"
+            and vim.uv.fs_stat(root .. "/tombi.toml")
+          then
+            root = vim.fs.dirname(root)
+          end
+          on_dir(root)
+        end,
         -- Tombi 1.12 can miss early didChange events during a cold catalog
         -- download in didOpen, then format stale text. Use its local cache.
         cmd_env = { TOMBI_OFFLINE = "true" },

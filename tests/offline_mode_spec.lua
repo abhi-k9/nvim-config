@@ -66,10 +66,23 @@ describe("offline startup", function()
       local root = vim.fs.normalize(vim.fn.tempname())
       vim.fn.mkdir(root .. "/nested/src", "p")
       vim.fn.writefile({}, root .. "/tombi.toml")
-      vim.fn.writefile({}, root .. "/nested/.tombi.toml")
+      vim.fn.mkdir(root .. "/nested/.config", "p")
       local path = root .. "/nested/src/example.toml"
       vim.fn.writefile({}, path)
-      assert(vim.fs.root(path, vim.lsp.config.tombi.root_markers) == root .. "/nested")
+      local buf = vim.fn.bufadd(path)
+      local server = vim.lsp.config.tombi
+      for _, marker in ipairs({ ".tombi.toml", ".config/tombi.toml" }) do
+        local file = root .. "/nested/" .. marker
+        vim.fn.writefile({}, file)
+        local project
+        if server.root_dir then
+          server.root_dir(buf, function(dir) project = dir end)
+        else
+          project = vim.fs.root(buf, server.root_markers)
+        end
+        assert(project == root .. "/nested", marker .. " resolved to " .. tostring(project))
+        vim.fn.delete(file)
+      end
       vim.fn.delete(root, "rf")
       local fuzzy = require("blink.cmp.config").fuzzy
       assert(fuzzy.implementation == "lua" or fuzzy.prebuilt_binaries.download == false)
