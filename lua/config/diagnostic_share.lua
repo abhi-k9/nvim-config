@@ -37,7 +37,7 @@ local servers = {
   "pyright",
   "ruff",
   "rust_analyzer",
-  "taplo",
+  "tombi",
   "ts_ls",
   "yamlls",
 }

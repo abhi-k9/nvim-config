@@ -17,6 +17,7 @@ local commands = {
   goimports = "goimports",
   rustfmt = "rustfmt",
   shfmt = "shfmt",
+  tombi = "tombi",
   taplo = "taplo",
   trim_whitespace = false,
 }
@@ -60,7 +61,7 @@ local function can_probe(data, overrides)
     -- shipped definitions or static commands, never a user condition.
     if
       not plain(override)
-      or override.cwd
+      or (override.cwd and override.cwd ~= policy.tombi_cwd)
       or override.inherit
       or override.format
       or (override.condition and override.condition ~= policy.has_node)
@@ -226,6 +227,7 @@ local markers = {
     "package.json",
   },
   rustfmt = { "rustfmt.toml", ".rustfmt.toml" },
+  tombi = require("config.tool_intent").tombi_markers,
   taplo = { "taplo.toml", ".taplo.toml" },
 }
 

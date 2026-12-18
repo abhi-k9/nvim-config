@@ -124,7 +124,7 @@
     <tr><td><kbd class="peach">&lt;C-f&gt;</kbd></td><td>Filter by language <span class="note">plain <kbd>/</kbd> is Vim's buffer search</span></td></tr>
     <tr><td><kbd class="peach">g?</kbd></td><td>Help</td></tr>
     <tr class="divider"><td colspan="2">Companions</td></tr>
-    <tr><td colspan="2" class="note">mason-lspconfig (<code>mason.lua</code>) installs selected LSP servers when their prerequisites are available. Ruff and taplo also serve Conform, so they have one installer owner.</td></tr>
+    <tr><td colspan="2" class="note">mason-lspconfig (<code>mason.lua</code>) installs selected LSP servers when their prerequisites are available. Ruff and Tombi also serve Conform, so they have one installer owner.</td></tr>
     <tr><td colspan="2" class="note">mason-tool-installer (<code>mason.lua</code>) queues selected formatters, linters and debug adapters when supported. Missing prerequisites suppress repeated install attempts; <code>:checkhealth config</code> and the configurable monthly reminder still report gaps. Existing tools on PATH can work without installation. See <a href="../configuration/tooling-configuration.md">tool selection</a> and <a href="../getting-started/limited-environments.md">limited environments</a>.</td></tr>
   </table>
 </div>
@@ -141,7 +141,7 @@
     <tr><td><code>:log lsp</code></td><td>Open the LSP log once it exists</td></tr>
     <tr class="divider"><td colspan="2">Default requested servers <span class="note">installation depends on platform and prerequisites</span></td></tr>
     <tr><td colspan="2" class="note">lua_ls · bashls · clangd · pyright · ruff · ts_ls · rust_analyzer ·<br>
-      jsonls · yamlls · html · cssls · marksman · taplo<br>
+      jsonls · yamlls · html · cssls · marksman · tombi<br>
       <span style="opacity:0.75">For Go, install the Go toolchain and add <code>gopls</code> through the server policy in <code>local.lua</code>; see the tooling guide.</span></td></tr>
     <tr><td colspan="2" class="note">With both default Python servers enabled, <b>Pyright</b> handles types, completion and hover.
       <b>Ruff</b> reports lint issues and organizes imports. Changing the selected servers can change which one handles hover and imports.
@@ -275,7 +275,7 @@
     <tr><td>go</td><td>goimports → gofmt</td></tr>
     <tr><td>rust</td><td>rustfmt (LSP fallback)</td></tr>
     <tr><td>sh / bash</td><td>shfmt <span class="note">follows the project's <code>.editorconfig</code> when there is one, else <code>-i &lt;shiftwidth&gt; -ci</code>; diagnostics: bashls + shellcheck</span></td></tr>
-    <tr><td>toml</td><td>taplo</td></tr>
+    <tr><td>toml</td><td>tombi (local and cached schemas)</td></tr>
     <tr><td>(other)</td><td>LSP formatting when a server offers it (e.g. cssls for scss/less), else trim_whitespace</td></tr>
     <tr><td colspan="2" class="note">A filetype whose formatter isn't installed falls back to LSP formatting too.</td></tr>
     <tr class="divider"><td colspan="2">Format-on-save</td></tr>

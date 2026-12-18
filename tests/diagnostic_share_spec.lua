@@ -109,6 +109,7 @@ describe("local diagnostic summaries", function()
           attached_buffers = { [buf] = true },
         },
         { id = 2, name = "private_server_812", config = { cmd = shared.args } },
+        { id = 3, name = "tombi", config = {} },
       }
     end
     api.nvim_echo({ { marker .. "_MESSAGE" } }, true, {})
@@ -145,6 +146,7 @@ describe("local diagnostic summaries", function()
     assert.matches("Neovim: %d+%.%d+%.%d+", text)
     assert.matches("lua=1", text)
     assert.matches("clangd=1", text)
+    assert.matches("tombi=1", text)
     assert.matches("other=1", text)
     assert.matches("errors=1", text)
     assert.matches("git=yes", text)

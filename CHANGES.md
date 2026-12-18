@@ -6,6 +6,18 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-18 — Use Tombi for TOML
+
+### Changed
+
+- Tombi replaces Taplo as the default TOML language server and formatter.
+  Existing Taplo installations stay on disk. The default profile avoids
+  running both servers. [Review the upgrade steps](docs/configuration/tooling-configuration.md#toml-with-tombi)
+  for project settings, custom tool lists and offline kits.
+- TOML formatting respects nested project settings. Both the server and
+  formatter use local and cached schemas to avoid missed early edits and
+  save delays during schema downloads.
+
 ## 2026-12-18 — Update folding, Bufferline and Plenary
 
 ### Changed

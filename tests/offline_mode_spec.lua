@@ -51,6 +51,9 @@ describe("offline startup", function()
       assert(intent.parsers_requested(declared.parsers))
       assert(not intent.parser_provisioning(declared.parsers))
       assert(vim.tbl_contains(declared.servers, "clangd"))
+      assert(vim.tbl_contains(declared.servers, "tombi"))
+      assert(not vim.tbl_contains(declared.servers, "taplo"))
+      assert(not vim.tbl_contains(declared.packages, "tombi"))
       assert(vim.tbl_contains(declared.packages, "stylua"))
       local registry = require("mason-registry")
       registry.update = function() error("registry update in offline mode") end
@@ -58,6 +61,29 @@ describe("offline startup", function()
       local bridge = require("mason-lspconfig.settings").current
       assert(#bridge.ensure_installed == 0 and bridge.automatic_enable ~= false)
       assert(vim.deep_equal(declared, intent.resolved()))
+      assert(vim.tbl_contains(bridge.automatic_enable.exclude, "taplo"))
+      assert(vim.lsp.config.tombi.cmd_env.TOMBI_OFFLINE == "true")
+      local root = vim.fs.normalize(vim.fn.tempname())
+      vim.fn.mkdir(root .. "/nested/src", "p")
+      vim.fn.writefile({}, root .. "/tombi.toml")
+      vim.fn.mkdir(root .. "/nested/.config", "p")
+      local path = root .. "/nested/src/example.toml"
+      vim.fn.writefile({}, path)
+      local buf = vim.fn.bufadd(path)
+      local server = vim.lsp.config.tombi
+      for _, marker in ipairs({ ".tombi.toml", ".config/tombi.toml" }) do
+        local file = root .. "/nested/" .. marker
+        vim.fn.writefile({}, file)
+        local project
+        if server.root_dir then
+          server.root_dir(buf, function(dir) project = dir end)
+        else
+          project = vim.fs.root(buf, server.root_markers)
+        end
+        assert(project == root .. "/nested", marker .. " resolved to " .. tostring(project))
+        vim.fn.delete(file)
+      end
+      vim.fn.delete(root, "rf")
       local fuzzy = require("blink.cmp.config").fuzzy
       assert(fuzzy.implementation == "lua" or fuzzy.prebuilt_binaries.download == false)
     ]])

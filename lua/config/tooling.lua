@@ -298,6 +298,7 @@ function M.install_missing(package, probe, inspect_python)
     ruff = windows and "zip" or "tar",
     shellcheck = "tar",
     ["rust-analyzer"] = windows and "zip" or "gzip",
+    tombi = windows and "zip" or "tar",
     taplo = windows and "zip" or "gzip",
   }
   local archive = archives[package]
@@ -360,6 +361,13 @@ function M.configure_servers(opts)
     elseif not vim.tbl_contains(automatic.exclude, name) then
       automatic.exclude[#automatic.exclude + 1] = name
     end
+  end
+  -- Mason enables installed servers even after an upgrade changes the list.
+  -- Prefer the requested TOML server unless the user explicitly selected both
+  -- or supplied an activation allowlist.
+  if not allowed then
+    if selected.tombi ~= nil and selected.taplo == nil then exclude("taplo") end
+    if selected.taplo ~= nil and selected.tombi == nil then exclude("tombi") end
   end
   for server, package in pairs(servers) do
     local missing = M.runtime_missing(package, probe)

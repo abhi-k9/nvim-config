@@ -123,6 +123,35 @@ binary; the shipped defaults install `ruff` only through the server list to
 avoid concurrent installers. If disabling its server but retaining formatting,
 request `ruff` in `tools.packages` instead.
 
+## TOML with Tombi
+
+Mason installs `tombi` once through `tools.servers`. The same executable
+provides TOML diagnostics, completion and formatting. Open a TOML file and
+check `:WorkspaceInfo` for the server and `:FormatInfo` for the formatter.
+Use `<leader>cf` to format. Formatting on save stays opt-in.
+
+Tombi looks for `.tombi.toml`, `tombi.toml`, `.config/tombi.toml` or
+`[tool.tombi]` in `pyproject.toml`, starting in the file's directory.
+Both the server and Conform use local and cached schemas. This keeps
+downloads out of the save path and avoids a Tombi 1.12 issue where the
+server can miss edits during its initial catalog download. For a project
+schema, use a local directive such as `#:schema ./schema.json` at the top of
+the TOML file. To cache a trusted remote schema, run `tombi lint file.toml`
+once while online, then reopen Neovim. With Mason's executable on Neovim's
+PATH, `:!tombi lint %:p:S` does this for the current file on disk.
+
+**Upgrading from Taplo.** The default profile requests Tombi automatically.
+If needed, run `:MasonInstall tombi` online and restart Neovim. Refresh
+full offline kits before deploying the change. Review the first format diff
+and port any Taplo-specific rules to [Tombi's configuration](https://tombi-toml.github.io/tombi/docs/configuration/).
+Tombi does not read `.taplo.toml` or `taplo.toml`.
+
+The upgrade leaves Taplo and its files in place. When the server list
+selects just one TOML server, Mason skips automatic activation of the
+other installed server. An explicit activation allowlist still wins.
+To keep Taplo, use `"taplo"` in place of `"tombi"` in your full
+`tools.servers` list and set `tools.formatters.toml = { "taplo" }`.
+
 ## Python provider coordination
 
 `lsp.python.ruff_hover` defaults to `false` when Pyright is selected and `true`

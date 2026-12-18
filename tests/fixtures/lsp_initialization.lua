@@ -32,6 +32,7 @@ package.loaded["mason-lspconfig"] = {
       capabilities = vim.deepcopy((vim.lsp.config["*"] or {}).capabilities or {}),
       clangd = require("scoper.lsp").status(),
       environment = vim.deepcopy(vim.lsp.config.clangd.cmd_env),
+      tombi_env = vim.lsp.config.tombi.cmd_env or {},
       revision = require("scoper").snapshot().revision,
     }
   end,
@@ -88,6 +89,7 @@ assert(observed.clangd.effective[1] == vim.v.progpath, "Scoper lost the final cl
 assert(vim.tbl_contains(observed.clangd.effective, "--log=error"), "Scoper lost final clangd flags")
 assert(type(vim.lsp.config.clangd.cmd) == "function", "Final server opts removed Scoper's provider")
 assert(observed.environment.FINAL_POLICY == "kept", "Scoper lost final clangd environment")
+assert(observed.tombi_env.TOMBI_OFFLINE == "true", "Tombi could block didOpen on schema downloads")
 assert(revision == observed.revision, "Final LSP options reloaded scope state")
 require("scoper.lsp").dispose()
 vim.fn.delete(root, "rf")
