@@ -228,7 +228,9 @@ you normally build from. On Windows that may be a Visual Studio developer shell.
 6. **Check parsers.** With automatic installation enabled and build tools
    available, parsers install in the background. Wait for installs to finish
    before quitting. Use `:TSInstall <lang>` to retry a failed build or
-   `:TSUpdate` to update installed parsers.
+   `:TSUpdate` to update installed parsers. Plain `:TSInstall` skips installed
+   parsers. Use `:TSInstall! <lang>` to force a rebuild, then restart Neovim
+   to load the new parser.
 
 7. **Check language tools.** Open `:Mason` to inspect servers, formatters and
    debug adapters. Resolve missing prerequisites before retrying a package

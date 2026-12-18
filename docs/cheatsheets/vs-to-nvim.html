@@ -823,8 +823,8 @@
     </tr>
     <tr>
       <td><kbd class="peach">vif</kbd> · <kbd class="peach">daf</kbd></td>
-      <td>Select / delete a whole function</td>
-      <td>Treesitter-driven, language-aware. Works in any language with an installed parser (the list in <code>treesitter.lua</code>) that nvim-treesitter-textobjects has queries for — most do; indentation doesn't matter.</td>
+      <td>Select a function body / delete a whole function</td>
+      <td><kbd>vif</kbd> selects the body. <kbd>daf</kbd> deletes the whole function. Both can look ahead to the next function and require a Tree-sitter parser with matching text-object queries.</td>
     </tr>
     <tr>
       <td><kbd class="peach">qa</kbd> ... <kbd class="peach">q</kbd></td>

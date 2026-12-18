@@ -68,7 +68,6 @@ return {
     -- The plugin's setup() receives its own defaults below.
     opts = { parsers = require("config.tool_intent").option("parsers", PARSERS) },
     config = function(_, opts)
-      -- setup() exposes the install function used by the background tasks.
       local ts = require("nvim-treesitter")
       ts.setup()
 
@@ -259,8 +258,8 @@ return {
   },
 
   -- -------------------------------------------------------------------------
-  -- Load text objects eagerly alongside the parser manager. Requiring
-  -- the module halfway through parser setup can return a partial table.
+  -- Register text objects before the first buffer opens. Queries use the
+  -- parser attached to the current buffer when a mapping runs.
   -- -------------------------------------------------------------------------
   {
     "nvim-treesitter/nvim-treesitter-textobjects",
@@ -274,20 +273,11 @@ return {
       vim.g.no_plugin_maps = true
     end,
     config = function()
-      -- When the plugin has no setup function, its helper modules still
-      -- provide the mappings below with their default behavior.
-      local ok, mod = pcall(require, "nvim-treesitter-textobjects")
-      if ok and type(mod.setup) == "function" then
-        mod.setup({
-          select = {
-            lookahead = true, -- jump forward to nearest match
-            include_surrounding_whitespace = false,
-          },
-          move = {
-            set_jumps = true, -- add to <C-o>/<C-i> jumplist
-          },
-        })
-      end
+      -- Without lookahead, yai before an if block silently selects nothing.
+      require("nvim-treesitter-textobjects").setup({
+        select = { lookahead = true, include_surrounding_whitespace = false },
+        move = { set_jumps = true },
+      })
 
       -- ---- Select textobjects (af / if / ac / ic / aa / ia / al / il / ai / ii) ----
       local select = require("nvim-treesitter-textobjects.select")

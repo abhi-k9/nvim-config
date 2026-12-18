@@ -6,15 +6,16 @@ local settings = require("config.settings")
 
 return {
   -- -------------------------------------------------------------------------
-  -- Autopairs checks the syntax node before inserting a closing character.
+  -- With highlighting active, autopairs can skip the nodes listed below.
+  -- Ordinary pairing rules still work without a parser.
   -- -------------------------------------------------------------------------
   {
     "windwp/nvim-autopairs",
     event = "InsertEnter",
     opts = {
-      check_ts = true, -- ask treesitter before pairing
+      check_ts = true,
       ts_config = {
-        lua = { "string" }, -- don't pair inside Lua strings
+        lua = { "string" },
         javascript = { "template_string" },
       },
       fast_wrap = { -- alt-e to wrap surrounding text in a pair

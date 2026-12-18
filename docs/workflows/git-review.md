@@ -49,6 +49,8 @@ first. A partially staged file appears in both sections. Use `]f` and
 Diffview+ temporarily hides LSP code lenses so the lines in the two
 panes line up. This also affects other windows showing the same buffer.
 When the review releases it, previously enabled lenses can appear again.
+If a language server attaches during the review, Diffview+ keeps diff
+folding in the comparison panes.
 
 ## Move through the review
 
