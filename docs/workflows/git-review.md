@@ -40,6 +40,16 @@ For a small edit in an attached file, use Gitsigns `]h` / `[h` and
 `<leader>gp` to preview it. `<leader>gs` explicitly stages or unstages a
 hunk. `<leader>gr` discards a hunk.
 
+To scroll through several files in one read-only patch, run
+`:Gitsigns diff --patch` from an attached file. Unstaged changes come
+first. A partially staged file appears in both sections. Use `]f` and
+`[f` for files, `]c` and `[c` for hunks and `q` to return. Add
+`--diff=split` for two columns. The review shortcuts below open Diffview+.
+
+Diffview+ temporarily hides LSP code lenses so the lines in the two
+panes line up. This also affects other windows showing the same buffer.
+When the review releases it, previously enabled lenses can appear again.
+
 ## Move through the review
 
 - `j` / `k` move in the panel. Enter opens the highlighted entry.
