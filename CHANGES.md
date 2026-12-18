@@ -6,6 +6,17 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-18 — Update Diffview+ session handling
+
+### Changed
+
+- [Diffview+ `1b6da47`](https://github.com/dlyongemallo/diffview-plus.nvim/compare/beaf323...1b6da47)
+  stages reviews privately, skips mismatched companions and cancels stale
+  restore callbacks. An old temporary file no longer blocks a save.
+  AutoSession still checks ownership and publication for managed sessions.
+- After pulling, run `:Lazy restore diffview-plus.nvim` and restart Neovim
+  before saving reviews with the updated config.
+
 ## 2026-12-18 — Detect preview languages from the file being previewed
 
 ### Fixed

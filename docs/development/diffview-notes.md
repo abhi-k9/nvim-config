@@ -5,8 +5,11 @@ Use these checks when changing the [plugin spec](../../lua/plugins/git.lua),
 the [review commands](../../lua/config/git_review.lua) or the
 [session integration](../../lua/config/session_review.lua).
 
-The config pins [Diffview+ beaf323](https://github.com/dlyongemallo/diffview-plus.nvim/tree/beaf3236a6425cc3127494344677f7c75d071df3).
+The config pins [Diffview+ 1b6da47](https://github.com/dlyongemallo/diffview-plus.nvim/tree/1b6da475fb7dc37f3182b2f9491de0d2c49dcfc1).
 Keep the commit in `lua/plugins/git.lua` and `lazy-lock.json` together.
+See [session ownership](#session-ownership-and-upgrade-checks) before
+changing how the host handles saves and exits.
+
 Diffview+ [preserves diff folds](https://github.com/dlyongemallo/diffview-plus.nvim/pull/422)
 when an `LspAttach` handler changes fold settings in a review pane.
 The earlier `76972ae` update [suspends code lenses](https://github.com/dlyongemallo/diffview-plus.nvim/pull/415)
@@ -213,9 +216,9 @@ extra tab. Check its contents and save the corrected layout again.
 With the same changed file, run `:set scrollopt=ver`, open a review,
 wait for both panes, then run `:DiffviewClose` and `:set scrollopt?`.
 Repeat with the Neovim default `ver,jump`. On Neovim 0.13.0 with the
-plugin alone, `0b02a40` left the option empty in both cases. At `b30808e`
-and `beaf323` both end at `ver,jump`, which preserves the default but loses
-the custom setting. Use `:set scrollopt=ver` again if needed.
+plugin alone, `0b02a40` left the option empty in both cases. At `1b6da47`
+the custom value still changes to `ver,jump`. Use `:set scrollopt=ver`
+again if needed.
 
 Recheck with a real layout when updating the pin. The view saves and
 restores the option, but opening the files runs `:diffoff!`, which can
@@ -231,16 +234,12 @@ details in a separate file beside it, called a sidecar. For example,
 AutoSession serializes writes for the sessions it manages. Other tools
 can still call `:mksession` directly.
 
-The table compares the pinned upstream plugin with
-[an experimental fork revision](https://github.com/abhi-k9/diffview-plus.nvim/commit/eec98792798bb788e13413b56d055e49039ed66d)
-tested in a disposable profile. The config uses the upstream revision.
-
-| Reproduction on the pin | Observation with the integration revision |
+| Upstream behavior | Integration boundary |
 | --- | --- |
-| Overlap two native sidecar writes before rename. Both use the same temporary path. | Each writer has a private temporary file. |
-| Replace the script without updating its companion, then source it with Diffview loaded. The old review reopens. | A digest mismatch prevents replay of a newly written companion. |
-| Write a native session, close the review and exit without another write. The exit fallback deletes the saved review. | The unchanged script keeps its companion. |
-| Change sessions before deferred cleanup runs. The older callback can remove the newer session's virtual buffer. | The callback checks which load it belongs to. |
+| [Exit tracking](https://github.com/dlyongemallo/diffview-plus.nvim/pull/418) keeps a native save intact if the review closes and the script stays unchanged. | A changed script can belong to another editor. Suppress the exit fallback for managed sessions. |
+| [Private staging](https://github.com/dlyongemallo/diffview-plus.nvim/pull/419) gives each writer an exclusive temporary file in the destination directory. | An occupied legacy `.tmp` is irrelevant. The last rename still wins, so keep the AutoSession lock and ownership check. |
+| [Script matching](https://github.com/dlyongemallo/diffview-plus.nvim/pull/420) checks `session_sha256` before using the companion for cleanup or replay. | Older v1 files without the field remain readable. A digest cannot distinguish two saves of identical script bytes. |
+| [Deferred restoration](https://github.com/dlyongemallo/diffview-plus.nvim/pull/421) ties cleanup and replay to one load and one snapshot. [Supersession checks](https://github.com/dlyongemallo/diffview-plus.nvim/pull/430) also cover adapter errors and views opened during replay. | Keep the original callbacks so Diffview+ can advance its generation. These checks run inside one editor. |
 
 ### Rechecking the host adapter
 
@@ -262,13 +261,18 @@ The `redirect` fixture changes `v:this_session` with a native write before
 the managed listener runs. The layout is already on disk. Expect one
 completion with `published = true` and `success = false`, and no review
 written to either destination by that listener.
-Managed saves request nested events, so the host skips the duplicate
-`VimLeave` callback for scripts in the session directory.
+
+Managed saves request nested events so `SessionWritePost` also runs on exit.
+The exit regression pauses a review editor in `VimLeavePre`, after Diffview+
+has observed the script. A second editor saves an ordinary layout. Without
+the host's `VimLeave` guard the first editor writes its stale review against
+the **new** script, so even the new digest matches. Check the companion's
+absence and the visible tabs in a fresh editor.
 
 The pinned Diffview+ returns no status for a failed metadata rename.
 While holding the lock, the host checks the pinned plugin's
 `_session_record` on live views and verifies that a review was published
-or cleared. It also refuses to reuse an occupied `.diffview.json.tmp`.
+or cleared. A legacy staging file must survive a successful save untouched.
 An error reaches AutoSession completion even when the layout was already
 published. The regression fails the first rename and a later replacement,
 then checks a successful retry. Revisit this check if Diffview+ reports
