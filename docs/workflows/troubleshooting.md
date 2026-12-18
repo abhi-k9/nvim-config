@@ -29,7 +29,8 @@ in `:Mason`. For a failed job, inspect `:MasonLog`.
   and **Language runtimes** in `:checkhealth config` with `node --version`
   and `npm --version` in the project shell. Restart from the intended
   version manager environment. [Check the specific release](../configuration/tooling-configuration.md#nodejs-requirements)
-  before retrying. A project-local launcher can use different dependencies.
+  before retrying. If only the update requires a newer Node, keep the
+  installed release until you can switch runtimes. A project-local launcher can use different dependencies.
 - Fix any missing prerequisites first. On Windows, check the tar path and
   verify that `python --version` or `python3 --version` reports Python 3.
   A Store shortcut can exist without a working interpreter.

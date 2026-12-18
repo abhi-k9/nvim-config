@@ -6,6 +6,15 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-18 — Align Mason health advice with Node requirements
+
+### Fixed
+
+- `:checkhealth config` now asks you to select a compatible Node runtime
+  before installing an incompatible release. It distinguishes an update
+  requirement from a problem with the installed release. Offline reports
+  point to the seed guide instead of recommending online installation.
+
 ## 2026-12-18 — Check Node.js requirements by tool release
 
 ### Fixed
