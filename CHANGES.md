@@ -6,6 +6,17 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-18 — Refresh Diffview+, Tree-sitter and autopairs
+
+### Changed
+
+- Diffview+ `beaf323` keeps environment-like directory names literal during
+  buffer lookup and preserves diff folds when a language server attaches.
+- nvim-treesitter `56b6383` updates parser sources and regenerates older
+  ABI 13 parsers during installation.
+- nvim-autopairs `d8f648e` handles mixed quotes when pairing brackets and
+  preserves user mappings when pairing is disabled for a buffer.
+
 ## 2026-12-18 — Audit Mason-selected Node requirements
 
 ### Changed

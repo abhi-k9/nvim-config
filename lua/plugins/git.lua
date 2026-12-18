@@ -156,7 +156,7 @@ return {
     "dlyongemallo/diffview-plus.nvim",
     -- Keep :Lazy update on the revision tested with our merge mappings,
     -- worktree row guards and session callbacks. Update the lock in tandem.
-    commit = "76972ae7d095a7566839fc86261a619890c42521",
+    commit = "beaf3236a6425cc3127494344677f7c75d071df3",
     -- A restored virtual pane has a name but no contents. Load the native
     -- sidecar handler before SessionLoadPost, only for a Diffview buffer.
     event = "BufEnter diffview://*",
