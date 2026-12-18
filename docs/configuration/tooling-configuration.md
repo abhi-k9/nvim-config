@@ -336,11 +336,12 @@ required. No third-party discovery implementation is patched.
 
 Use **Node.js 24 LTS** with npm for the default selection. Each release
 sets its own support policy. These are the minimums declared in the
-published npm packages for the reviewed Mason releases.
+published npm packages for the reviewed Mason releases. A different
+release needs [fresh evidence](../development/testing.md#verify-node-requirements).
 
 | Mason package | npm release | Node.js minimum |
 | --- | --- | --- |
-| `pyright` | `pyright@1.1.414` | 14.0.0 |
+| `pyright` | `pyright@1.1.414` | 14 |
 | `bash-language-server` | `bash-language-server@5.8.1` | 20 |
 | `prettierd` | `@fsouza/prettierd@0.29.0` | 22 |
 | `yaml-language-server` | `yaml-language-server@2.0.0` | 22.13.0 |
