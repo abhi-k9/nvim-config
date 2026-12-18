@@ -18,7 +18,6 @@ local commands = {
   rustfmt = "rustfmt",
   shfmt = "shfmt",
   tombi = "tombi",
-  taplo = "taplo",
   trim_whitespace = false,
 }
 
@@ -228,7 +227,6 @@ local markers = {
   },
   rustfmt = { "rustfmt.toml", ".rustfmt.toml" },
   tombi = require("config.tool_intent").tombi_markers,
-  taplo = { "taplo.toml", ".taplo.toml" },
 }
 
 local function project_files(lines, data)

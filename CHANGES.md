@@ -6,6 +6,20 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-18 — Retire Taplo compatibility
+
+### Fixed
+
+- An older Taplo installation could still attach alongside Tombi when a
+  custom server list omitted both tools. Mason now excludes Taplo from
+  automatic activation by default.
+
+### Changed
+
+- Removed Taplo-specific installation checks and formatter inspection.
+  Follow the [upgrade guide](docs/configuration/tooling-configuration.md#upgrading-from-taplo)
+  to clean up old installations and local overrides.
+
 ## 2026-12-18 — Use Tombi for TOML
 
 ### Changed
