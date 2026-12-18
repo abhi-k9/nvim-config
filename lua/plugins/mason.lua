@@ -46,9 +46,13 @@ return {
     -- enables servers. Keep this dependency one-way to avoid a cycle.
     dependencies = { "mason-org/mason.nvim", "neovim/nvim-lspconfig" },
     opts = {
-      -- StyLua belongs to Conform. Enabling its server as well would
-      -- bypass the formatter's per-file checks.
-      automatic_enable = { exclude = { "stylua" } },
+      -- Mason can activate any installed server, even with an empty install list.
+      automatic_enable = {
+        exclude = {
+          "stylua", -- Conform owns formatting and its per-file checks.
+          "taplo", -- An old installation would attach alongside Tombi.
+        },
+      },
       -- tools.servers controls automatic installation. To prevent activation
       -- of an already installed server, set its lsp.servers entry to false.
       ensure_installed = require("config.tool_intent").option("servers", {

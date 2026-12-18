@@ -141,19 +141,18 @@ describe("optional tool prerequisites", function()
     assert.is_nil(next(tools.skipped()))
   end)
 
-  it("keeps an installed TOML alternate from attaching alongside the selected server", function()
-    available = { curl = true, tar = true, gzip = true }
-    local function bridge(servers, enable)
-      return tools.configure_servers({ ensure_installed = servers, automatic_enable = enable })
+  it("keeps retired TOML tooling inactive even when a profile omits server installs", function()
+    available = { curl = true, tar = true }
+    for _, servers in ipairs({ {}, { "lua_ls" }, { "tombi@1.12.0" } }) do
+      require("config.settings").configure({ tools = { servers = servers } })
+      local spec = dofile("tests/fixtures/mason_specs.lua").servers
+      local bridge = tools.configure_servers(spec.opts)
+      assert.same(servers, bridge.ensure_installed)
+      local excluded = bridge.automatic_enable.exclude
+      assert.is_true(vim.tbl_contains(excluded, "taplo"))
+      assert.is_false(vim.tbl_contains(excluded, "tombi"))
+      assert.is_false(vim.tbl_contains(excluded, "lua_ls"))
     end
-    local current = bridge({ "tombi@1.12.0" })
-    assert.same({ "tombi@1.12.0" }, current.ensure_installed)
-    assert.is_true(vim.tbl_contains(current.automatic_enable.exclude, "taplo"))
-    assert.is_true(vim.tbl_contains(bridge({ "taplo" }).automatic_enable.exclude, "tombi"))
-    local both = bridge({ "taplo", "tombi" }).automatic_enable.exclude
-    assert.is_false(vim.tbl_contains(both, "taplo"))
-    assert.is_false(vim.tbl_contains(both, "tombi"))
-    assert.same({ "taplo" }, bridge({ "tombi" }, { "taplo" }).automatic_enable)
   end)
 
   it("checks the platform extractor for Tombi", function()

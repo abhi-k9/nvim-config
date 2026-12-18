@@ -54,6 +54,7 @@ describe("offline startup", function()
       assert(vim.tbl_contains(declared.servers, "tombi"))
       assert(not vim.tbl_contains(declared.servers, "taplo"))
       assert(not vim.tbl_contains(declared.packages, "tombi"))
+      assert(not vim.tbl_contains(declared.packages, "taplo"))
       assert(vim.tbl_contains(declared.packages, "stylua"))
       local registry = require("mason-registry")
       registry.update = function() error("registry update in offline mode") end

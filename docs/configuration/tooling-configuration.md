@@ -140,17 +140,22 @@ the TOML file. To cache a trusted remote schema, run `tombi lint file.toml`
 once while online, then reopen Neovim. With Mason's executable on Neovim's
 PATH, `:!tombi lint %:p:S` does this for the current file on disk.
 
-**Upgrading from Taplo.** The default profile requests Tombi automatically.
-If needed, run `:MasonInstall tombi` online and restart Neovim. Refresh
-full offline kits before deploying the change. Review the first format diff
-and port any Taplo-specific rules to [Tombi's configuration](https://tombi-toml.github.io/tombi/docs/configuration/).
-Tombi does not read `.taplo.toml` or `taplo.toml`.
+### Upgrading from Taplo
 
-The upgrade leaves Taplo and its files in place. When the server list
-selects just one TOML server, Mason skips automatic activation of the
-other installed server. An explicit activation allowlist still wins.
-To keep Taplo, use `"taplo"` in place of `"tombi"` in your full
-`tools.servers` list and set `tools.formatters.toml = { "taplo" }`.
+1. The default profile requests Tombi automatically. If you maintain a custom
+   `tools.servers` list, replace `"taplo"` with `"tombi"`. Remove old Taplo
+   entries from `tools.packages`, `tools.formatters.toml` and `lsp.servers`.
+2. Tombi ignores `.taplo.toml` and `taplo.toml`. Port any project rules to
+   [Tombi's configuration](https://tombi-toml.github.io/tombi/docs/configuration/)
+   and review the first format diff.
+3. If needed, run `:MasonInstall tombi` online and restart Neovim. Verify
+   Tombi in `:WorkspaceInfo` and `:FormatInfo` with a TOML file open.
+4. Run `:MasonUninstall taplo` to remove an old Mason installation if
+   nothing else uses it. Refresh full offline kits after cleanup.
+
+The default Mason configuration blocks automatic activation of leftover
+Taplo installations, even if you request no server installs. Upgrading
+does not delete packages or project files.
 
 ## Python provider coordination
 
