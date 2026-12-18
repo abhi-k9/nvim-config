@@ -24,3 +24,26 @@ jobs:
           echo '~~~' >> "$GITHUB_STEP_SUMMARY"
           python3 scripts/audit-dependencies.py all | tee -a "$GITHUB_STEP_SUMMARY"
           echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Compare reviewed Node minimums with Mason-selected npm releases
+        shell: bash
+        run: |
+          echo '## Node requirements' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Review drift before changing evidence. See docs/development/testing.md under Verify Node requirements.' >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/audit-node-requirements.py check --check-docs \
+            --json-out "$RUNNER_TEMP/node-requirements.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: node-requirements
+          path: ${{ runner.temp }}/node-requirements.json
+          if-no-files-found: error
+          retention-days: 30

@@ -6,6 +6,15 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-18 — Audit Mason-selected Node requirements
+
+### Changed
+
+- The weekly dependency report checks the exact npm releases selected
+  by Mason and flags changes for [manual review](docs/development/testing.md#verify-node-requirements).
+  Offline checks keep the documented minimums aligned with the editor.
+  No tool version or installation policy changed.
+
 ## 2026-12-18 — Align Mason health advice with Node requirements
 
 ### Fixed
