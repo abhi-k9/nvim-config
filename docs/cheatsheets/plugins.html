@@ -145,7 +145,7 @@
       <span style="opacity:0.75">For Go, install the Go toolchain and add <code>gopls</code> through the server policy in <code>local.lua</code>; see the tooling guide.</span></td></tr>
     <tr><td colspan="2" class="note">With both default Python servers enabled, <b>Pyright</b> handles types, completion and hover.
       <b>Ruff</b> reports lint issues and organizes imports. Changing the selected servers can change which one handles hover and imports.
-      See the <a href="../configuration/tooling-configuration.md">Python settings</a> for overrides.
+      Ruff reads project rules without an editor override. See <a href="../configuration/tooling-configuration.md#python-provider-coordination">Python settings</a>.
       Conform also uses Ruff for formatting and organizing imports.</td></tr>
     <tr class="divider"><td colspan="2">Features auto-enabled</td></tr>
     <tr><td colspan="2" class="note">Inlay hints (toggle <kbd class="teal">&lt;leader&gt;lh</kbd>) ·

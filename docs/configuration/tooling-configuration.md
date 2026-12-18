@@ -172,6 +172,19 @@ If manually enabling providers outside these installation lists, set the policy
 explicitly. Python formatting still requests `ruff_format` by default; replace
 `tools.formatters.python` when using another formatter or no Ruff binary.
 
+Ruff discovers `pyproject.toml`, `ruff.toml` or `.ruff.toml` without an
+editor override. Keep shared lint and format rules in the project. For an
+[editor setting](https://docs.astral.sh/ruff/editors/settings/) such as
+checking import order, merge this entry into `lsp.servers` in `local.lua`.
+
+```lua
+ruff = { init_options = { settings = { lint = { extendSelect = { "I" } } } } },
+```
+
+If you have no editor settings, omit the override. An empty Lua table
+(`settings = {}`) can reach Ruff as a JSON list (`[]`), which it rejects.
+Restart Neovim after changing local settings.
+
 ## Inspect formatting for this file
 
 Run **`:FormatInfo`** in the source window, even with unsaved changes.
