@@ -116,6 +116,12 @@ For Neo-tree, `exclude_dirs` supplies `hide_by_name`: it hides matching files as
 well as directories. These are filtered entries, not `never_show` entries, so
 Neo-tree's `H` toggle can reveal them. They do not limit replacement operations.
 
+If you hide dotfiles, Neo-tree's external search now honors explicit
+`always_show` names. Repeating or cancelling a search can still report
+`attempt to compare number with function` in `filter_external.lua`.
+Neo-tree expects a numeric process ID where the pinned Plenary provides
+a method. Use `<leader>ff` to search with Telescope if this happens.
+
 Both file pickers can use extended fzf operators such as `!test cpp$` with
 the optional compiled Telescope sorter. It works without the `fzf` executable.
 If the build is unavailable, Telescope's Lua sorter still supports fuzzy
