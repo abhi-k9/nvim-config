@@ -1,29 +1,8 @@
--- A Mason source identifies an npm release, but carries no engines.node.
--- Only these exact releases have been checked against published package.json
--- files. A registry update deliberately expires the evidence (see testing.md).
 local M = {}
-local releases = {
-  ["pkg:npm/bash-language-server@5.8.1"] = "20.0.0",
-  ["pkg:npm/pyright@1.1.414"] = "14.0.0",
-  ["pkg:npm/typescript-language-server@6.1.0"] = "22.22.2",
-  ["pkg:npm/yaml-language-server@2.0.0"] = "22.13.0",
-  ["pkg:npm/%40fsouza/prettierd@0.29.0"] = "22.0.0",
-}
 
 function M.source(pkg)
   local id = pkg and pkg.spec and pkg.spec.source and pkg.spec.source.id
   if type(id) == "string" and vim.startswith(id, "pkg:npm/") then return id end
-end
-
-function M.minimum(id, pin, range)
-  -- install_condition receives a name, not the installer's resolved range.
-  if not id or range then return end
-  if pin then
-    local base = id:match("^(pkg:npm/.-@)[^@]+$")
-    if not base then return end
-    id = base .. pin
-  end
-  return releases[id]
 end
 
 -- A copied installation can predate the local registry. Never substitute a

@@ -51,7 +51,7 @@ local function inspect(item, registry, mapping, in_mason)
   local known, pkg = pcall(registry.get_package, name)
   if not known then pkg = nil end
   item.npm = node.source(pkg)
-  item.target = node.minimum(item.npm, item.version, item.range)
+  item.target = tools.node_minimum(item.npm, item.version, item.range)
   -- Only a live handle in this process proves an install is in progress.
   -- Staging files and incomplete receipts can also survive a crash.
   if pkg and pkg.is_installing and pkg:is_installing() then return "installing" end

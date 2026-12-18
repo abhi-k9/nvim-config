@@ -283,8 +283,9 @@ python3 scripts/audit-dependencies.py updates --json
 ```
 
 Both `make check-docs` and `make check-dependencies` run `make check-inventory`.
-This checks the documented plugin sources against the same inventory used
-for the lock. Run both targets in one Make invocation to share the check.
+This checks the documented plugin sources against the lock and the
+[Node release table](#verify-node-requirements) against runtime evidence.
+Run both targets in one Make invocation to share the check.
 
 Use `--resolve NAME` with a lockfile key to print the GitHub repository
 and full commit for one plugin. The native Diffview+, Mason and Scope fixtures
@@ -1069,13 +1070,62 @@ behind the installer's pending-work check. Count launches with an executable
 shim on PATH. Expect zero at startup and on current installs, one per short
 burst of known pending releases and one fresh check per selected health run.
 
-For a registry change, inspect `source.id` and `extra_packages` for the
-selected release. Check `npm view @fsouza/prettierd@0.29.0 engines --json`
-or the equivalent exact package, then verify its published `package.json`.
-Update only verified simple minimums in [node.lua](../../lua/config/node.lua)
-and the [release table](../configuration/tooling-configuration.md#nodejs-requirements).
-Test just below and at the boundary. Exercise real startup or formatting
-as well. A successful launch alone cannot establish declared support.
+The weekly **Dependency report** runs a separate read-only Node job on
+Mondays at 08:23 UTC and on manual dispatch. Read its job summary or
+download the `node-requirements` JSON artifact within 30 days. The job uses
+public metadata without credentials. It cannot install tools, edit policy
+or open a PR. The ordinary CI checks use only local data and test fixtures.
+
+```sh
+make check-dependencies
+python3 scripts/audit-node-requirements.py offline --check-docs
+python3 scripts/audit-node-requirements.py check
+python3 scripts/audit-node-requirements.py check --actionable
+python3 scripts/audit-node-requirements.py check --json
+python3 scripts/audit-node-requirements.py check --package prettierd
+```
+
+The script reads the literal installer lists in [mason.lua](../../lua/plugins/mason.lua),
+server aliases in [tool_intent.lua](../../lua/config/tool_intent.lua) and
+the reviewed sources in [tooling.lua](../../lua/config/tooling.lua).
+Keep one literal per line and all `review_npm` calls together. The last
+arguments name the Mason consumers of that distribution. Use `false` for
+a reviewed release with no declared minimum. The editor uses these same
+rows directly. The audit never executes Lua or examines a personal install.
+
+In `check` mode the script reads the public Mason registry release archive,
+then requests each exact npm manifest once, including extra packages.
+It uses at most 32 metadata requests with a ten-second socket timeout,
+no retries and stops after a rate limit. Treat a service failure as a gap
+in coverage. Check again when the service recovers.
+
+| Finding | What to do |
+| --- | --- |
+| LOCAL | Offline evidence only. Run the live check to confirm currency. |
+| VERIFIED | Both the exact source and declared minimum match. |
+| REVIEW REQUIRED | Inspect a changed source, alias, missing package or stricter extra dependency. Even an unchanged minimum expires on a new release. |
+| REQUIREMENT CHANGED | Recheck a changed or removed declaration on the same release. |
+| NEW CONSUMER / OBSOLETE | Review installer and runtime needs for an addition or removal. |
+| UNSUPPORTED EXPRESSION | Interpret complex ranges manually. Keep unknown compatibility advisory. |
+| UNDECLARED / RUNTIME ONLY | Leave the shared web servers without a floor. Test the VSIX debugger separately. |
+| ADDITIONAL | The extra package fits the primary minimum. Check project TypeScript and Prettier separately. |
+| UNAVAILABLE | Retry or inspect incomplete remote metadata manually. |
+| INTEGRITY ERROR | Repair local evidence, literal structure or documentation. This fails the check. |
+
+`--actionable` omits local, verified and expected informational rows.
+Remote findings exit zero. Bad local evidence exits one. Invalid command
+arguments exit two. The default inventory excludes user overrides and
+cannot identify arbitrary wrapper scripts.
+
+To refresh evidence, inspect Mason's `source.id` and `extra_packages`.
+Read `npm view @fsouza/prettierd@0.29.0 engines --json` with the exact
+selected name and version. Confirm the published archive's `package.json`.
+Use isolated runtimes immediately below and at the minimum. Launch the
+real client or format a sample file and check its output. A successful
+launch alone cannot establish declared support. Replace the distribution's
+one reviewed row, update the [release table](../configuration/tooling-configuration.md#nodejs-requirements)
+and retest old pins, ranges and unknown releases. Avoid accumulating old
+floors. The installed copy has its own manifest.
 
 Mason receipts identify installed versions but omit npm engines. Health
 reads the installed distribution under the package root. Missing or complex

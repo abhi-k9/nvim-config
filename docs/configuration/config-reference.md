@@ -85,6 +85,7 @@ nvim/
 │   ├── portable-smoke.py         isolated native smoke/stress runner with process deadlines
 │   ├── terminal-parity.py        opt-in terminal comparison using installed test plugins
 │   ├── audit-dependencies.py      check plugin docs and pins, fingerprint checkouts and report fork divergence
+│   ├── audit-node-requirements.py  compare reviewed Node minimums with Mason-selected releases
 │   ├── update-ci-actions.py       explicitly refresh immutable action pins
 │   ├── offline-kit.py            build and manage a separate offline installation
 │   ├── offline-kit.lua           prepare selected dependencies in an empty profile

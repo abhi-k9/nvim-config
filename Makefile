@@ -1,5 +1,5 @@
 # From the repository root, use make check for Lua and make check-docs
-# for the guides and plugin inventory. Plain make also runs the editor
+# for the guides and plugin and Node inventories. Plain make also runs the editor
 # tests, which can download missing plugins into an isolated test cache.
 # See docs/development/testing.md for single-spec and Windows commands.
 #
@@ -20,12 +20,14 @@ all: check check-docs test
 # the Windows debugger fixture, also need their native runners.
 ci: check check-docs check-actions check-performance check-dependencies test test-scoper test-seed
 
-# Both gates need the same literal spec inventory. Make builds it once per run.
+# Both gates validate the shipped inventories. Make builds it once per run.
 check-inventory:
 	$(PYTHON) scripts/audit-dependencies.py offline --check-docs
+	$(PYTHON) scripts/audit-node-requirements.py offline --check-docs --actionable
 
 check-dependencies: check-inventory
 	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s tests -p "dependency_audit_test.py"
+	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s tests -p "node_requirements_test.py"
 
 # Statistics and compatibility checks only. Real timings are opt-in.
 check-performance:
