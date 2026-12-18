@@ -386,6 +386,10 @@ closed folds alone. After a parser or folding query finishes installing,
 UFO can choose it on the next provider update. Use `:UfoInspect` to check
 which provider supplied the current ranges.
 
+If you maintain a custom `folds.scm`, mark each fold with `@fold` or name
+the range `"fold"` in `#make-range!`. Keep helper captures used by predicates
+or range endpoints. UFO no longer turns those helpers into extra folds.
+
 For a custom fold provider in `local.lua`, return ranges directly, a
 `vim.async` task that produces them, or a promise from `require("ufo.promise")`.
 Load the module inside the provider so UFO can still load on demand.

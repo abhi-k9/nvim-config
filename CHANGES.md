@@ -6,6 +6,20 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-18 — Update folding, Bufferline and Plenary
+
+### Changed
+
+- [UFO `274a6f3`](https://github.com/abhi-k9/nvim-ufo/compare/700b8ae...274a6f3)
+  discards superseded fold updates, keeps nested previews readable and
+  releases preview highlights on teardown. If you wrote a custom Tree-sitter
+  folds query, [check its capture names](docs/configuration/editing-ui-configuration.md#fold-persistence-and-split-sizing).
+- [Plenary `741f589`](https://github.com/abhi-k9/plenary.nvim/compare/e3f7cfa...741f589)
+  keeps callbacks tied to the job that started them and reports incomplete
+  test runs. [Bufferline `1167659`](https://github.com/abhi-k9/bufferline.nvim/compare/16982e7...1167659)
+  updates the UI tests and documentation. Its renderer is unchanged.
+- Run `:Lazy restore bufferline.nvim nvim-ufo plenary.nvim` and restart Neovim.
+
 ## 2026-12-18 — Keep generated documentation with the selected declaration
 
 ### Changed
