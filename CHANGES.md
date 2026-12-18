@@ -6,6 +6,20 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-18 — Refresh eight plugin pins
+
+### Changed
+
+- [Git reviews](docs/workflows/git-review.md#choose-the-comparison) now
+  support a continuous Gitsigns patch. Diffview+ hides code lenses during
+  comparisons and handles missing executables and vanished directories.
+- nvim-lspconfig disables rustup auto-install during Rust project discovery
+  and deprecates Taplo. The existing TOML server and formatter remain Tombi.
+  Conform uses a visible temporary filename for opt-in `docformatter`.
+- Neo-tree honors dotfile exceptions in external search. Devicons adds
+  Blyx and iCalendar support. Tree-sitter updates eleven parser revisions,
+  and Tree-sitter Context skips Neovim's multicursor marks.
+
 ## 2026-12-18 — Retire Taplo compatibility
 
 ### Fixed
