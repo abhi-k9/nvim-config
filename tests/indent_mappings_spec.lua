@@ -27,6 +27,18 @@ describe("indent and conditional text objects", function()
     vim.fn.delete(path)
   end)
 
+  it("looks ahead to the next conditional from outside the block", function()
+    vim.fn.setreg("z", "")
+    press('gg0"zyai')
+    assert.same({
+      "if true then",
+      "    for i = 1, 3 do",
+      "      print(i)",
+      "    end",
+      "  end",
+    }, vim.fn.getreg("z", 1, true))
+  end)
+
   it("keeps conditional selections after indent guides load", function()
     press('4G"zyai')
     assert.is_truthy(vim.fn.getreg("z"):find("if true then", 1, true), vim.fn.getreg("z"))
