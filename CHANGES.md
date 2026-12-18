@@ -6,6 +6,16 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-18 — Keep generated documentation with the selected declaration
+
+### Changed
+
+- Updated [Neogen to `d3e92c3`](https://github.com/abhi-k9/neogen/compare/ad05bc5...d3e92c3).
+  `<leader>cd` keeps nested callback parameters out of C and C++ signatures
+  and follows the selected JavaScript or TypeScript binding. It also preserves
+  existing documentation and skips unsafe inline Python insertions.
+  Run `:Lazy restore neogen` and restart Neovim to use the new pin.
+
 ## 2026-12-17 — Keep standalone scrollbar comparisons tied to the right file
 
 ### Fixed

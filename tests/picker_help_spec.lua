@@ -4,7 +4,7 @@ describe("live picker help", function()
   local confirm, questions, answers, files
 
   local function make_file(suffix, contents)
-    local path = vim.fn.tempname() .. " [picker] help-" .. suffix .. ".txt"
+    local path = vim.fn.tempname() .. " [picker]-help-" .. suffix .. ".txt"
     files[#files + 1] = path
     local file = assert(io.open(path, "wb"))
     assert(file:write(contents or "original\n"))
@@ -14,6 +14,16 @@ describe("live picker help", function()
     vim.bo[buf].buflisted = true
     buffers[#buffers + 1] = buf
     return buf
+  end
+
+  local function filter_to(buf)
+    -- Fuzzy matching includes Plenary's randomized temp directories. Keep
+    -- the bracketed marker and suffix in one search term to isolate this row.
+    picker:set_prompt(vim.fs.basename(vim.api.nvim_buf_get_name(buf)))
+    assert.is_true(vim.wait(2000, function()
+      local row = picker:get_selection()
+      return picker.manager:num_results() == 1 and row and row.bufnr == buf
+    end, 10))
   end
 
   local function select_row(buf, mark)
@@ -188,10 +198,7 @@ describe("live picker help", function()
       edit(buf, "draft " .. buf)
     end
     open("fb")
-    picker:set_prompt("help-2")
-    assert.is_true(vim.wait(2000, function()
-      return picker.manager:num_results() == 1 and picker:get_selection().bufnr == b
-    end, 10))
+    filter_to(b)
     mapping("i", "<M-a>").callback()
     assert.equals(1, #picker:get_multi_selection())
     mapping("n", "<M-u>").callback()
@@ -221,10 +228,7 @@ describe("live picker help", function()
     open("fB")
     select_row(a, true)
     select_row(b, true)
-    picker:set_prompt("help-3")
-    assert.is_true(vim.wait(2000, function()
-      return picker.manager:num_results() == 1 and picker:get_selection().bufnr == c
-    end, 10))
+    filter_to(c)
     answers = { 3 }
     mapping("i", "<M-s>").callback()
     assert.equals(1, #questions)
