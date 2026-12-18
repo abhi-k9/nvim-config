@@ -257,7 +257,8 @@ containing the locked plugin.
 
 **Folding.** If your checkout still has the older UFO, start Neovim without
 opening a file, run `:Lazy restore nvim-ufo` and restart before opening
-folded files. The new UFO works without `promise-async`. If your own plugins
+folded files. Check [custom fold captures](../configuration/editing-ui-configuration.md#fold-persistence-and-split-sizing)
+if ranges disappear. UFO works without `promise-async`. If your own plugins
 or settings still import `promise` or `async`, declare their dependency or
 [migrate your fold provider](../configuration/editing-ui-configuration.md#fold-persistence-and-split-sizing)
 before removing the old checkout. Review all entries in `:Lazy` before
@@ -293,10 +294,8 @@ place. No cleanup is needed for the upgrade. Before any later cleanup,
 [preview the affected packages](../configuration/tooling-configuration.md).
 
 **Plenary.** Preserve local plugin edits first. Run `:Lazy restore plenary.nvim`
-and restart Neovim. This updates the plugin in its existing slot. The new
-pin fixes previews that opened a different file when a directory symlink
-was followed by `..`. It also keeps recursive copies in the original directory
-and leaves files untouched when you decline an overwrite. For offline use,
+and restart Neovim. This updates the plugin used by Telescope and the host
+test runner. Standalone Scoper manages its own test dependency. For offline use,
 rebuild the [plugin seed](offline-install.md) with the matching lockfile
 after restoring online.
 

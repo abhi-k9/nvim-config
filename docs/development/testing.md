@@ -87,6 +87,12 @@ test initializer disables automatic parser and tool installs. Installer
 specs supply their own tasks. If setup fails, read the child editor's
 traceback before investigating assertions in the spec.
 
+In a directory run, Plenary gives each child a temporary directory and
+expects a completion record. Let the spec return normally. An early
+`:qa` can exit successfully while leaving tests unfinished, which fails
+the run. When testing a fuzzy picker, use a distinctive filename in the
+query. A short query can match the random directory shared by all rows.
+
 ### Synchronize host fixtures
 
 Wait for a result the next step actually needs. Keep the timeout as a failure
