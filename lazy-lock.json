@@ -35,7 +35,7 @@
   "nvim-ufo": { "branch": "main", "commit": "274a6f33137407c2ce129ba9d8b67967f2721b95" },
   "nvim-web-devicons": { "branch": "master", "commit": "a4ae0b8c865d28e45eb364168ec0548cc54ab82b" },
   "persistent-breakpoints.nvim": { "branch": "main", "commit": "c44398f883a271968e36ada40c0dc4ab693d023e" },
-  "plenary.nvim": { "branch": "master", "commit": "741f589c20ec8ae87aa25017276593e91b822ed6" },
+  "plenary.nvim": { "branch": "master", "commit": "4e8c79a236363296653a37d57e7d9e266d745954" },
   "render-markdown.nvim": { "branch": "main", "commit": "d0eec75532054052517b493f70d9e804fb40a35c" },
   "scope.nvim": { "branch": "main", "commit": "c8e2d3325f85c7ff05b1b390fe9d493fa7f9ae1a" },
   "scoper-lua": { "branch": "main", "commit": "8650f189ddd623da1305b0828ca8091d8521f3e8" },

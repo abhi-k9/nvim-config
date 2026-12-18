@@ -6,6 +6,15 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-18 — Collect processes after Plenary Job shutdown
+
+### Fixed
+
+- [Plenary `4e8c79a`](https://github.com/abhi-k9/plenary.nvim/pull/13) collects
+  a child that exits after its pipes close. Its late exit cannot finish a
+  new run on the same Job. The separate [Neo-tree cancellation limitation](docs/configuration/search-session-configuration.md#roots-and-visibility)
+  remains.
+
 ## 2026-12-18 — Align Mason health advice with Node requirements
 
 ### Fixed

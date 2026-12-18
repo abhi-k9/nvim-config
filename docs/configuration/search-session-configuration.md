@@ -119,8 +119,12 @@ Neo-tree's `H` toggle can reveal them. They do not limit replacement operations.
 If you hide dotfiles, Neo-tree's external search now honors explicit
 `always_show` names. Repeating or cancelling a search can still report
 `attempt to compare number with function` in `filter_external.lua`.
-Neo-tree expects a numeric process ID where the pinned Plenary provides
-a method. Use `<leader>ff` to search with Telescope if this happens.
+Use `<leader>ff` to repeat a file search with Telescope. Plenary now
+collects child processes that exit after shutdown. Neo-tree still reads
+a method as a numeric process ID. Its next step would signal that ID after
+shutdown. A process ID can already belong to a different command by then.
+[Cancellation checks](../development/testing.md#verify-neo-tree-external-search)
+explain what to verify before removing this warning.
 
 Both file pickers can use extended fzf operators such as `!test cpp$` with
 the optional compiled Telescope sorter. It works without the `fzf` executable.
