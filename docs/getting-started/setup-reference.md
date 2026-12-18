@@ -95,6 +95,7 @@ Protocol (DAP). The table lists the default selections and optional tools.
 | Python   | Python 3 with `venv` and `ensurepip`, plus Node and npm for Pyright | `pyright` for types and completion, `ruff` for linting, import sorting and formatting | `debugpy`     |
 | Lua      | (none — Neovim ships its own) | `lua_ls` (LSP), `stylua` (formatter) | (no DAP)         |
 | Bash     | `bash`            | `bashls` (LSP), `shfmt` (formatter) | `bashdb`                  |
+| TOML     | `tar` on Linux/macOS or PowerShell on Windows for Mason extraction | [`tombi`](../configuration/tooling-configuration.md#toml-with-tombi) (LSP and formatter) | (none configured) |
 | Scheme   | a Scheme implementation to run programs | Treesitter highlighting; no LSP/formatter configured | (none configured) |
 | Batch    | Windows cmd to run scripts | No LSP, formatter or parser configured | (none configured) |
 | JS / TS  | `node` + `npm`    | `ts_ls` (LSP); `prettierd` (formatter) | (none configured; add an adapter and configuration) |
@@ -104,7 +105,7 @@ Protocol (DAP). The table lists the default selections and optional tools.
 The `mason-tool-installer` spec in `lua/plugins/mason.lua` installs
 `stylua`, `clang-format`, `shfmt`, `prettierd` and `shellcheck` (provides bashls's
 ShellCheck lint diagnostics), plus the four debug adapters `debugpy`,
-`codelldb`, `cpptools` and `bash-debug-adapter`. `ruff` and `taplo` arrive
+`codelldb`, `cpptools` and `bash-debug-adapter`. `ruff` and `tombi` arrive
 with their language servers through mason-lspconfig. The rustup
 toolchain supplies `rustfmt` on `PATH`. For other tools, use the server/package
 selection in `local.lua` or run `:MasonInstall <name>` once. Installing a package
