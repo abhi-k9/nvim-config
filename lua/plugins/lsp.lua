@@ -94,13 +94,6 @@ return {
         },
       })
 
-      vim.lsp.config("ruff", {
-        -- Leave editor settings empty so Ruff follows pyproject.toml or
-        -- ruff.toml. This field accepts only Ruff's editor-specific options.
-        init_options = {
-          settings = {},
-        },
-      })
       -- Group the markers so the nearest project wins, including hidden
       -- configs inside a larger repository.
       vim.lsp.config("tombi", {
@@ -123,6 +116,8 @@ return {
         cmd_env = { TOMBI_OFFLINE = "true" },
       })
 
+      -- Ruff discovers project settings without init_options. Leave them
+      -- to explicit overrides since an empty Lua settings table sends [].
       -- Resolve custom policies after shipped defaults and before Mason can
       -- enable the first client. False excludes activation in configure_servers.
       for name, override in pairs(require("config.settings").get("lsp.servers", {})) do
