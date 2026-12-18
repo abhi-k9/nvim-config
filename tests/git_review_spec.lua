@@ -273,11 +273,16 @@ describe("Diffview+ Git reviews", function()
     local win, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
     api.nvim_buf_set_lines(buf, 0, -1, false, { "draft" })
     vim.o.columns, vim.o.lines = 78, 25
+    -- The review borrows this LOCAL buffer from two editing windows.
+    -- Its virtual lines should return with the unsaved text on close.
+    local lens = { bufnr = buf }
+    vim.lsp.codelens.enable(true, lens)
     local scrollopt = vim.o.scrollopt
     keys("<leader>gd")
     wait_for(function()
       return window("/:0:/a.txt$") and view().panel:is_focused()
     end)
+    assert.is_false(vim.lsp.codelens.is_enabled(lens))
     assert.equals(1, #view().files.working)
     assert.equals(1, #view().files.staged)
     assert.is_true(api.nvim_win_get_height(0) <= 7)
@@ -303,6 +308,7 @@ describe("Diffview+ Git reviews", function()
     keys("q")
     assert.equals(source, api.nvim_get_current_tabpage())
     assert.equals(win, api.nvim_get_current_win())
+    assert.is_true(vim.lsp.codelens.is_enabled(lens))
     assert.equals(scrollopt, vim.o.scrollopt)
     assert.equals(buf, api.nvim_get_current_buf())
     assert.same({ "draft" }, api.nvim_buf_get_lines(buf, 0, -1, false))

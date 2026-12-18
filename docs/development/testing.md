@@ -489,7 +489,9 @@ after `2d`, then type `w`. Only `three` should remain. Undo and try `d`,
 Ctrl-C, then `w`. The cursor should move to `two` with the line intact.
 
 For Git reviews, run `tests/git_review_spec.lua` with the host runner below.
-It creates its own commits, conflicts and linked worktree. The Linux and
+It creates its own commits, conflicts and linked worktree. The shared
+buffer case also checks that Diffview+ restores LSP code lenses after a
+refused close and a tab move. The Linux and
 Windows CI jobs also run the path fixture against the exact Diffview+ pin.
 To repeat it with your locked plugin checkout, run
 

@@ -5,8 +5,20 @@ Use these checks when changing the [plugin spec](../../lua/plugins/git.lua),
 the [review commands](../../lua/config/git_review.lua) or the
 [session integration](../../lua/config/session_review.lua).
 
-The config pins [Diffview+ b30808e](https://github.com/dlyongemallo/diffview-plus.nvim/tree/b30808e39b0669a8791ab658fde30a2211d35e55).
-This update covers [worktree Git discovery](https://github.com/dlyongemallo/diffview-plus.nvim/pull/411)
+The config pins [Diffview+ 76972ae](https://github.com/dlyongemallo/diffview-plus.nvim/tree/76972ae7d095a7566839fc86261a619890c42521).
+Keep the commit in `lua/plugins/git.lua` and `lazy-lock.json` together.
+Diffview+ now [suspends code lenses](https://github.com/dlyongemallo/diffview-plus.nvim/pull/415)
+and [reports failed process starts](https://github.com/dlyongemallo/diffview-plus.nvim/pull/416)
+through the job's normal failure callback.
+
+In `tests/git_review_spec.lua`, the working file is also open in two
+editing windows. Enable lenses on that buffer, enter the review and check
+that they are off. After a refused close, undo the index edit, move the tab
+and close it. The original buffer should regain its lenses, focus and draft.
+Keep this lifecycle in Diffview+. A host callback that enables lenses on
+every exit would also enable them for users who had turned them off.
+
+The earlier `b30808e` update covered [worktree Git discovery](https://github.com/dlyongemallo/diffview-plus.nvim/pull/411)
 and [error reporting](https://github.com/dlyongemallo/diffview-plus.nvim/pull/414),
 [shared LOCAL windows](https://github.com/dlyongemallo/diffview-plus.nvim/pull/412),
 [modify/delete conflicts](https://github.com/dlyongemallo/diffview-plus.nvim/pull/409)
