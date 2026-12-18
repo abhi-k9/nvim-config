@@ -68,6 +68,10 @@ set config_dir (nvim --headless -u NONE -i NONE +'lua io.write(vim.fn.stdpath("c
 and git clone https://github.com/abhi-k9/nvim-config.git "$config_dir"
 ```
 
+For the default web, Python and Bash tools, use **Node.js 24 LTS** with
+npm. You can start Neovim without either. See
+[Node requirements by tool](docs/configuration/tooling-configuration.md#nodejs-requirements).
+
 ## First session
 
 1. From your project directory, run `nvim .`. Let the plugin manager

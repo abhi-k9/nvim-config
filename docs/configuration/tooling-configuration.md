@@ -91,14 +91,15 @@ Server/package aliases use metadata from an already loaded Mason-LSP bridge or
 Mason registry, with the shipped server aliases as a fallback. Resolving intent
 does not load the bridge or download registry metadata. Custom aliases therefore
 need local registry metadata to be available for package identity, health and
-cross-installer pin validation. Prerequisite checks cover the shipped known
-packages; other selections retain Mason's upstream installer behavior.
+cross-installer pin validation. The host knows the default prerequisites
+even with an empty registry. A local `pkg:npm/` source also identifies a
+custom npm package for health and pending tool installation checks.
 
 Use `:MasonToolsInstall` for missing tools or `:MasonToolsUpdate` to also
 update eligible unpinned tools. The installer evaluates package eligibility
 before refreshing the registry. It checks installation prerequisites only
 after version resolution identifies pending work. A current installation
-needs no Python probe, including for unpinned tools. See the
+needs no Node or Python installer probe, including for unpinned tools. See the
 [Python checks and upgrade behavior](#python-installation-checks).
 
 ### Preview cleanup before removing packages
@@ -317,6 +318,43 @@ selection. Missing supported build tools select the Lua sorter quietly.
 tree-sitter/CMake retain their own Visual Studio discovery behavior. For a
 nonstandard installation their native environment/toolchain setup is still
 required. No third-party discovery implementation is patched.
+
+### Node.js requirements
+
+Use **Node.js 24 LTS** with npm for the default selection. Each release
+sets its own support policy. These are the minimums declared in the
+published npm packages for the reviewed Mason releases.
+
+| Mason package | npm release | Node.js minimum |
+| --- | --- | --- |
+| `pyright` | `pyright@1.1.414` | 14.0.0 |
+| `bash-language-server` | `bash-language-server@5.8.1` | 20 |
+| `prettierd` | `@fsouza/prettierd@0.29.0` | 22 |
+| `yaml-language-server` | `yaml-language-server@2.0.0` | 22.13.0 |
+| `typescript-language-server` | `typescript-language-server@6.1.0` | 22.22.2 |
+
+`html-lsp`, `css-lsp` and `json-lsp` use `vscode-langservers-extracted@4.10.0`,
+which declares no Node engine. The Bash debugger ships as a VSIX and
+uses Node without npm. Its extension manifest lists `^12.18.3`. The adapter
+initialized on Node 24, so the host leaves this constraint advisory.
+
+Run `:checkhealth config` and find **Language runtimes**. It checks Node
+once per report, separates installed requirements from proposed updates
+and reports missing npm separately. Only npm installs and updates need
+npm. A working command may still be outside its declared support range.
+
+- For `tools.packages` the installer skips pending work when the resolved
+  Node version is below a verified minimum. A skip completes normally and
+  keeps the package selected. Switch Node in your launch shell, restart
+  Neovim and retry `:MasonToolsInstall` or `:MasonToolsUpdate`.
+- A pin uses its own release. Unknown releases, ranges and unrecognized
+  version output leave installation to Mason. Direct `:MasonInstall`
+  requests use Mason's own checks.
+- The server installer checks executable availability before refreshing
+  the registry. Server version advice leaves activation unchanged. Project
+  TypeScript, local Prettier and custom commands can differ from Mason.
+  `:FormatInfo` and `:WorkspaceInfo` inspect availability without starting
+  Node. Check the project's own `package.json` and selected executable.
 
 ### Python installation checks
 
