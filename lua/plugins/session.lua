@@ -1,7 +1,7 @@
 -- AutoSession restores a window layout and file list per global working
 -- directory. Save edits separately. A session cannot resume running jobs.
--- Scope (when enabled) and Bufferline need their SessionLoadPost hooks
--- registered before AutoSession restores the layout on VimEnter.
+-- Bufferline registers its SessionLoadPost hooks before startup restore.
+-- AutoSession's post_restore_cmds then restore Scope membership when enabled.
 --
 -- config.session decides what to save and how to restore tab membership.
 -- config.session_panels handles panels that only exist while Neovim runs.
