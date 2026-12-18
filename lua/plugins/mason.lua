@@ -64,7 +64,7 @@ return {
         "html",
         "cssls",
         "marksman", -- Markdown
-        "taplo", -- TOML server and formatter
+        "tombi", -- TOML server and formatter
       }),
     },
     config = function(_, opts)

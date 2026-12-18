@@ -101,6 +101,15 @@ return {
           settings = {},
         },
       })
+      -- Group the markers so the nearest project wins, including hidden
+      -- configs inside a larger repository.
+      vim.lsp.config("tombi", {
+        root_markers = { require("config.tool_intent").tombi_markers, ".git" },
+        -- Tombi 1.12 can miss early didChange events during a cold catalog
+        -- download in didOpen, then format stale text. Use its local cache.
+        cmd_env = { TOMBI_OFFLINE = "true" },
+      })
+
       -- Resolve custom policies after shipped defaults and before Mason can
       -- enable the first client. False excludes activation in configure_servers.
       for name, override in pairs(require("config.settings").get("lsp.servers", {})) do

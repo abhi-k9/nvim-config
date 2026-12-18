@@ -141,6 +141,34 @@ describe("optional tool prerequisites", function()
     assert.is_nil(next(tools.skipped()))
   end)
 
+  it("keeps an installed TOML alternate from attaching alongside the selected server", function()
+    available = { curl = true, tar = true, gzip = true }
+    local function bridge(servers, enable)
+      return tools.configure_servers({ ensure_installed = servers, automatic_enable = enable })
+    end
+    local current = bridge({ "tombi@1.12.0" })
+    assert.same({ "tombi@1.12.0" }, current.ensure_installed)
+    assert.is_true(vim.tbl_contains(current.automatic_enable.exclude, "taplo"))
+    assert.is_true(vim.tbl_contains(bridge({ "taplo" }).automatic_enable.exclude, "tombi"))
+    local both = bridge({ "taplo", "tombi" }).automatic_enable.exclude
+    assert.is_false(vim.tbl_contains(both, "taplo"))
+    assert.is_false(vim.tbl_contains(both, "tombi"))
+    assert.same({ "taplo" }, bridge({ "tombi" }, { "taplo" }).automatic_enable)
+  end)
+
+  it("checks the platform extractor for Tombi", function()
+    available = { curl = true, gzip = true }
+    assert.same({ "tar" }, tools.install_missing("tombi"))
+    available.tar = true
+    assert.same({}, tools.install_missing("tombi"))
+    vim.fn.has = function(feature)
+      return feature == "win32" and 1 or has(feature)
+    end
+    assert.same({ "PowerShell (ZIP extraction)" }, tools.install_missing("tombi"))
+    available.pwsh = true
+    assert.same({}, tools.install_missing("tombi"))
+  end)
+
   it("rejects Windows Store Python aliases for PyPI tools", function()
     vim.fn.has = function(feature)
       return feature == "win32" and 1 or has(feature)

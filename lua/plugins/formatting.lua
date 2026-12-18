@@ -116,7 +116,7 @@ return {
         rust       = { "rustfmt", lsp_format = "fallback" }, -- rustfmt ships with rustup, not Mason
         sh         = { "shfmt" },
         bash       = { "shfmt" },
-        toml       = { "taplo" },
+        toml       = { "tombi" },
         -- stylua: ignore end
         -- For unlisted filetypes, prefer an attached LSP formatter. Otherwise
         -- trim whitespace. The built-in trim_whitespace is always available,
@@ -127,6 +127,9 @@ return {
       formatters = {
         prettierd = { condition = policy.has_node },
         prettier = { condition = policy.has_node },
+        -- Use the same local schemas as the server. A cold schema download
+        -- can exceed the format-on-save timeout.
+        tombi = { cwd = policy.tombi_cwd, env = { TOMBI_OFFLINE = "true" } },
         -- Conform returns the last selected character's offset. StyLua uses
         -- an exclusive end offset, so add one to include the last statement.
         stylua = {

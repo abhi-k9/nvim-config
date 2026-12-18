@@ -7,6 +7,10 @@ local M = {}
 -- Neovim to evaluate disabled or deferred server configurations.
 M.clangd_filetypes = { "c", "cpp", "objc", "objcpp", "cuda" }
 
+-- Tombi searches each directory in this order. pyproject.toml is only a
+-- candidate until Tombi checks for [tool.tombi].
+M.tombi_markers = { ".tombi.toml", "tombi.toml", ".config/tombi.toml", "pyproject.toml" }
+
 M.server_packages = {
   bashls = "bash-language-server",
   lua_ls = "lua-language-server",
@@ -20,7 +24,7 @@ M.server_packages = {
   html = "html-lsp",
   cssls = "css-lsp",
   marksman = "marksman",
-  taplo = "taplo",
+  tombi = "tombi",
 }
 
 local function add_alias(mapping, server, name)

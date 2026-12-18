@@ -8,6 +8,12 @@ function M.has_node()
   return vim.fn.executable("node") == 1
 end
 
+-- Even with --stdin-filename, Tombi looks for settings from its working
+-- directory. A new buffer can still have a nonexistent parent.
+function M.tombi_cwd(_, ctx)
+  if vim.fn.isdirectory(ctx.dirname) == 1 then return ctx.dirname end
+end
+
 function M.editorconfig(dir)
   return vim.fs.find(".editorconfig", { path = dir, upward = true })[1]
 end

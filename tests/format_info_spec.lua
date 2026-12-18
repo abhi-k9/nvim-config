@@ -377,7 +377,16 @@ describe("inspection of formatting decisions", function()
     vim.env.PATH = bin
     local function executable(name)
       local file = bin .. "/" .. name
-      vim.fn.writefile({ "#!/bin/sh", [[echo "${0##*/}" >> "$FORMAT_TEST_LOG"]], "/bin/cat" }, file)
+      vim.fn.writefile({
+        "#!/bin/sh",
+        -- Tombi discovers nested projects from cwd. A cold schema fetch
+        -- can exceed the save timeout even when stdin formatting is fast.
+        [[if [ "${0##*/}" = tombi ]; then]],
+        [[  [ "${PWD##*/}" = src ] && [ "$TOMBI_OFFLINE" = true ] || exit 1]],
+        [[fi]],
+        [[echo "${0##*/}" >> "$FORMAT_TEST_LOG"]],
+        "/bin/cat",
+      }, file)
       assert.equals(1, vim.fn.setfperm(file, "rwx------"))
     end
     local function run(kind, expected, commands, config)
@@ -394,11 +403,14 @@ describe("inspection of formatting decisions", function()
     end
     has(report(), "stylua unavailable")
     has(report(), "nothing available")
-    for _, name in ipairs({ "stylua", "clang-format", "ruff", "prettier" }) do
+    ft("toml")
+    has(report(), "tombi unavailable")
+    for _, name in ipairs({ "stylua", "clang-format", "ruff", "prettier", "tombi" }) do
       executable(name)
     end
     run("lua", "stylua", { "stylua" }, ".stylua.toml")
     run("cpp", "clang_format", { "clang-format" }, ".clang-format")
+    run("toml", "tombi", { "tombi" }, ".tombi.toml")
     run("python", "ruff_format → ruff_organize_imports", { "ruff", "ruff" }, "pyproject.toml")
     ft("javascript")
     has(report(), "Node missing")
