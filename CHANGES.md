@@ -6,6 +6,18 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-18 — Clarify parser setup and review behavior
+
+### Changed
+
+- Configure Tree-sitter text objects directly so a setup error is visible
+  instead of silently losing selection of the next matching block.
+
+### Docs
+
+- Distinguish installing a missing parser from forcing a rebuild. Clarify
+  automatic updates, pairing exclusions and the remaining review path checks.
+
 ## 2026-12-18 — Refresh Diffview+, Tree-sitter and autopairs
 
 ### Changed

@@ -221,19 +221,12 @@ function M.check()
         "Install a C compiler for parser builds. Windows also supports MSVC Build Tools.",
       }, compilers)
     end
-    -- nvim-treesitter's `main` branch builds EVERY parser with
-    -- `tree-sitter build` — there are no prebuilt downloads. Without the CLI,
-    -- unguarded installation of each entry in treesitter.lua's PARSERS fails with
-    -- "ENOENT … 'tree-sitter'" and only Neovim's bundled parsers (c, lua,
-    -- markdown, query, vim, vimdoc) highlight unless another parser is installed.
-    -- Our readiness gate skips those automatic builds. The minimum matches
-    -- nvim-treesitter's own health check.
+    -- The CLI is a build prerequisite. Neovim can still load bundled and
+    -- previously installed parsers without it. Match nvim-treesitter's minimum.
     local ts_why = {
-      "Required by nvim-treesitter (main) to build parsers; a C compiler alone",
-      "is not enough. Install tree-sitter 0.26.1+ (see README: Installing the",
-      "tree-sitter CLI): package manager (scoop/brew/pacman when new enough),",
-      "`cargo install --locked tree-sitter-cli`, or a release binary from",
-      "https://github.com/tree-sitter/tree-sitter/releases — not npm.",
+      "To build parsers, install the tree-sitter CLI 0.26.1+ and a C compiler.",
+      "Use a system package, `cargo install --locked tree-sitter-cli`, or a binary",
+      "from https://github.com/tree-sitter/tree-sitter/releases. Avoid npm.",
     }
     local tv = p.ts and vim.version.parse(p.ts.version or "", { strict = false })
     if tv and not vim.version.ge(tv, { 0, 26, 1 }) then

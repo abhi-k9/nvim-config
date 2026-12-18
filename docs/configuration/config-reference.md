@@ -268,11 +268,12 @@ Flash treats the default register as implicit.
   Swap is off by default. Use `:BigFileSwap` or set
   [`big_file.recovery`](../workflows/swap-files.md#editing-large-files)
   to choose when to enable it independently of that threshold.
-- **Treesitter parsers on demand**: opening a filetype whose parser isn't
-  installed builds it in the background (needs the tree-sitter CLI; once
-  you install its CLI, compiler, curl, and tar, the next buffer starts the build).
-  A failed build is retried after 5 minutes at the earliest.
-  `vim.g.treesitter_auto_install = false` turns that off.
+- **Tree-sitter parsers on demand** — With automatic builds enabled, opening
+  a supported file can install a missing parser in the background. A failed
+  on-demand build can retry after five minutes. Set `tools.parsers_on_demand = false`
+  to skip first-use installs while keeping startup builds. An empty
+  `tools.parsers` list, `globals.treesitter_auto_install = false` or offline
+  mode disables automatic builds. See [parser settings](tooling-configuration.md).
 - **Plugin versions**: the committed `lazy-lock.json` records the tested plugin
   revisions. Automatic installation of missing plugins preserves that file.
   `:Lazy update` moves revisions forward and rewrites it.

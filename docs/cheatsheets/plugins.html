@@ -167,8 +167,8 @@
   <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2>Treesitter <span class="note">main branch</span></h2></div>
   <table>
     <tr class="divider"><td colspan="2">Commands</td></tr>
-    <tr><td><code>:TSInstall</code><span class="note"> &lt;lang&gt;</span></td><td>Install a parser <span class="note">also the way to retry one that failed or is missing</span></td></tr>
-    <tr><td><code>:TSUpdate</code></td><td>Update the installed parsers to the versions this plugin expects <span class="note">runs after every plugin update (<code>build</code>); it never installs a missing parser</span></td></tr>
+    <tr><td><code>:TSInstall &lt;lang&gt;</code></td><td>Install a missing parser. Use <code>:TSInstall! &lt;lang&gt;</code> to rebuild an installed parser.</td></tr>
+    <tr><td><code>:TSUpdate</code></td><td>Update installed parsers to match the plugin. The plugin update hook runs this when automatic builds are enabled and the build tools are available.</td></tr>
     <tr><td><code>:TSUninstall</code><span class="note"> &lt;lang&gt;</span></td><td>Remove a parser</td></tr>
     <tr><td><code>:checkhealth nvim-treesitter</code></td><td>CLI presence + every installed parser and its queries <span class="note">(the <code>main</code> branch has no <code>:TSInstallInfo</code>)</span></td></tr>
     <tr class="divider"><td colspan="2">What's wired up</td></tr>
@@ -217,7 +217,7 @@
     <tr><td colspan="2" class="note"><kbd>&lt;Tab&gt;</kbd> / <kbd>&lt;S-Tab&gt;</kbd> walk between empty
       placeholders. Neogen and Blink both use <code>vim.snippet</code>.</td></tr>
     <tr><td colspan="2" class="note">Doxygen tags inside C/C++ comments get distinct highlighting
-      via the <code>doxygen</code> treesitter parser (installed automatically — see Treesitter card).</td></tr>
+      via the <code>doxygen</code> parser in the default startup list.</td></tr>
   </table>
 </div>
 
@@ -411,7 +411,7 @@
     <tr><td><code>:DiffviewDiffFiles {a} {b}</code></td><td>Two files, no git needed <span class="note">new</span></td></tr>
     <tr><td><code>:DiffviewDiffDirs {a} {b}</code></td><td>Two directories, no git needed <span class="note">new</span></td></tr>
     <tr><td><code>:DiffviewMergeFiles {out} [{base}] {l} {r}</code></td><td>Merge files on disk, e.g. as git's external <code>mergetool</code> <span class="note">new</span></td></tr>
-    <tr><td><code>:DiffviewWorktreeOverview</code></td><td>List worktrees <span class="note">Enter, o, l and double-click open the selected Git path literally.</span></td></tr>
+    <tr><td><code>:DiffviewWorktreeOverview</code></td><td>Enter, o, l or double-click opens the selected worktree. The config refuses <a href="../workflows/git-review.md#history-and-worktrees">ambiguous paths</a> that could open a different checkout.</td></tr>
     <tr class="divider"><td colspan="2">File panel</td></tr>
     <tr><td><kbd class="red">w</kbd></td><td>Mark / unmark a file as reviewed (works on a visual range)</td></tr>
     <tr><td><kbd class="red">H</kbd></td><td>Hide / show the reviewed files</td></tr>
@@ -583,9 +583,10 @@
   <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2>Editor Suite</h2></div>
   <table>
     <tr class="divider"><td colspan="2">nvim-autopairs</td></tr>
-    <tr><td colspan="2" class="note">Treesitter-aware brackets/quotes, in every filetype including Vim script
-      (there a <code>"</code> at the start of a line opens a comment, so it isn't paired). Fast wrap: type an opening
-      bracket or quote, press <kbd class="yellow">&lt;M-e&gt;</kbd> (insert mode) and pick where the closing one goes.</td></tr>
+    <tr><td colspan="2" class="note">Brackets and quotes pair in editable files, even without a parser.
+      Tree-sitter adds context in Lua and JavaScript. Pairing skips Telescope prompts and leading
+      <code>"</code> comments in Vim script. For fast wrap, type an opening bracket or quote, press
+      <kbd class="yellow">&lt;M-e&gt;</kbd> in Insert mode and pick where the closing one goes.</td></tr>
     <tr class="divider"><td colspan="2">Commenting <span class="note">built into Neovim — no plugin</span></td></tr>
     <tr><td colspan="2" class="note"><kbd class="yellow">gcc</kbd> line, <kbd class="yellow">gc</kbd>{motion} or a Visual
       selection, <kbd class="yellow">gc</kbd> as a text object (<code>:h commenting</code>).

@@ -228,8 +228,9 @@ function M.overview()
   if safe_source() then vim.cmd.DiffviewWorktreeOverview() end
 end
 
--- History's -C and file arguments still pass through expand(). Quote
--- there, then use Git's literal pathspec so [ab] never selects a sibling.
+-- Diffview reads the buffer name literally for line history, but still
+-- expands explicit -C and file arguments. Escape those for Neovim and
+-- use Git's literal pathspec so [ab] never selects a sibling.
 local function literal(path)
   if path:find("[\r\n\\]") then return end
   local escaped = vim.fn.fnameescape(path)
