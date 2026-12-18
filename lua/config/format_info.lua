@@ -287,11 +287,17 @@ function M.lines(data)
       .. tostring(data.first)
       .. (data.first and " (first available)" or " (available tools in order)")
   end
+  local node
   for i, tool in ipairs(data.tools) do
+    node = node or tool.node
     local name = clean(tool.name)
     local label = vim.startswith(tool.status, name .. " ") and tool.status
       or name .. " — " .. tool.status
     lines[#lines + 1] = ("  %d. %s"):format(i, label)
+  end
+  if node then
+    lines[#lines + 1] =
+      "  Node version unchecked here. See :checkhealth config for Mason requirements."
   end
   if data.lsp then
     local hint = ({

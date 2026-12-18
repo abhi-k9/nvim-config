@@ -111,7 +111,7 @@ end
 function M.packages(servers, packages, mapping)
   if servers and #servers > 0 then mapping = mapping or M.mapping() end
   local wanted = {}
-  local function add(name, version, enabled, source, check)
+  local function add(name, version, enabled, source, check, range)
     assert(
       version == nil or type(version) == "string" and version ~= "",
       "tool version must be a nonempty string"
@@ -128,8 +128,14 @@ function M.packages(servers, packages, mapping)
         checks = checks or {}
         if not vim.tbl_contains(checks, check) then checks[#checks + 1] = check end
       end
-      wanted[name] =
-        { name = name, version = version, enabled = enabled, source = source, checks = checks }
+      wanted[name] = {
+        name = name,
+        version = version,
+        enabled = enabled,
+        source = source,
+        checks = checks,
+        range = range,
+      }
     end
   end
   for _, server in ipairs(servers or {}) do
@@ -144,7 +150,8 @@ function M.packages(servers, packages, mapping)
       version,
       M.enabled(entry),
       "package",
-      type(entry) == "table" and entry.install_condition
+      type(entry) == "table" and entry.install_condition,
+      type(entry) == "table" and entry.version_range or nil
     )
   end
   return wanted

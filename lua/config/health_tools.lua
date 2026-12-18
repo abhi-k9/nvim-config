@@ -3,6 +3,7 @@
 local M = {}
 local intent = require("config.tool_intent")
 local tools = require("config.tooling")
+local node = require("config.node")
 local h = vim.health
 
 local function mason_path()
@@ -49,6 +50,8 @@ local function inspect(item, registry, mapping, in_mason)
   local name = item.name
   local known, pkg = pcall(registry.get_package, name)
   if not known then pkg = nil end
+  item.npm = node.source(pkg)
+  item.target = node.minimum(item.npm, item.version, item.range)
   -- Only a live handle in this process proves an install is in progress.
   -- Staging files and incomplete receipts can also survive a crash.
   if pkg and pkg.is_installing and pkg:is_installing() then return "installing" end
@@ -68,6 +71,10 @@ local function inspect(item, registry, mapping, in_mason)
   if not installed then return "missing" end
   if not pkg then return "installed directory, receipt unverified" end
 
+  if item.npm then
+    item.installed = true
+    item.runtime_minimum = node.installed(pkg, item.npm)
+  end
   local problem, kind, bins = intent.installed_problem(registry, name, item.version, pkg)
   if problem then
     item.detail = problem
@@ -113,7 +120,7 @@ function M.collect(declared)
     if not ok then item.metadata = false end
     if item.enabled then
       profile.selected[name] = true
-      profile.node = profile.node or tools.uses_node(name)
+      profile.node = profile.node or item.npm ~= nil or tools.uses_node(name)
       profile.python = profile.python or tools.uses_python(name)
       if item.metadata == false or (not aliases and item.source:match("^server:")) then
         profile.metadata_missing = true
@@ -143,6 +150,72 @@ function M.collect(declared)
   return profile
 end
 
+-- Describe Mason installations separately from a project's PATH wrappers.
+-- An update can require a newer runtime while the installed release works.
+function M.report_node(profile, result, have)
+  local version = node.version(result)
+  local below, known, unknown = {}, {}, {}
+  local npm, pending
+  for _, item in ipairs(profile.items) do
+    if item.enabled and (item.npm or tools.uses_node(item.name)) then
+      if item.npm or tools.uses_npm(item.name) then
+        npm = true
+        pending = pending or item.pending
+      end
+      local function describe(label, minimum)
+        if not minimum then
+          table.insert(unknown, label)
+        else
+          local incompatible = version and vim.version.lt(version, minimum)
+          table.insert(incompatible and below or known, label .. " >= " .. minimum)
+        end
+      end
+      if item.installed then
+        describe(item.name .. " (installed)", item.runtime_minimum)
+        if item.target and item.target ~= item.runtime_minimum then
+          describe(item.label .. " (target)", item.target)
+        end
+      else
+        describe(item.label, item.target)
+      end
+    end
+  end
+  local advice = {
+    "For the default tools use Node.js 24 LTS on Neovim's PATH. Restart and run :checkhealth config.",
+  }
+  if not result then
+    h.warn("Node.js missing on PATH.", advice)
+  elseif not version then
+    h.warn("Node.js found, version unavailable. Check node --version in the launching shell.")
+  elseif #below > 0 then
+    h.warn(
+      "Node.js " .. version .. " is below declared requirements for " .. table.concat(below, ", "),
+      advice
+    )
+  else
+    h.ok("Node.js " .. version)
+  end
+  if #known > 0 then h.info("Mason Node.js requirements: " .. table.concat(known, ", ")) end
+  if #unknown > 0 then
+    h.info(
+      "Node.js requirement unknown or unsupported for "
+        .. table.concat(unknown, ", ")
+        .. ". Check the selected release or local command."
+    )
+  end
+  if npm then
+    if have("npm") then
+      h.info("npm available for Mason installs and updates.")
+    elseif pending then
+      h.warn(
+        "npm missing on PATH. Install npm for pending npm packages. Existing launchers can still run with Node.js."
+      )
+    else
+      h.info("npm missing. Only needed to install or update npm packages.")
+    end
+  end
+end
+
 function M.report(profile, have, python_ready)
   if #profile.items == 0 then
     h.info("No Mason requirements selected.")
@@ -163,12 +236,16 @@ function M.report(profile, have, python_ready)
         external_found = true
       end
       if item.metadata == false then line = line .. ". Registry metadata unavailable" end
-      local missing = item.pending and tools.install_missing(name, have, python_ready)
-        or tools.runtime_missing(name, have)
-      if #missing > 0 then
+      local missing = item.pending and tools.install_missing(name, have, python_ready, item.npm)
+        or tools.runtime_missing(name, have, item.npm)
+      -- The language runtimes section already groups missing Node/npm.
+      local other = vim.tbl_filter(function(bin)
+        return bin ~= "node" and bin ~= "npm"
+      end, missing)
+      if #other > 0 then
         line = line
           .. (item.pending and ". Install blocked, missing " or ". Runtime missing ")
-          .. table.concat(missing, ", ")
+          .. table.concat(other, ", ")
         blocked = true
       end
       if item.veto then
@@ -184,13 +261,9 @@ function M.report(profile, have, python_ready)
             .. item.label
         end
         h.warn(line)
-      elseif
-        #missing > 0
-        or state:find("unknown", 1, true)
-        or state:find("unverified", 1, true)
-      then
+      elseif #other > 0 or state:find("unknown", 1, true) or state:find("unverified", 1, true) then
         h.warn(line)
-      elseif state == "installed" then
+      elseif state == "installed" and #missing == 0 then
         h.ok(line .. " (receipt and launchers checked)")
       else
         h.info(line)

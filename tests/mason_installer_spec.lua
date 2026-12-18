@@ -99,15 +99,34 @@ if arg and arg[1] == "offline-registry" then
       return { ensure_installed = servers }
     end
     local probes, system, executable = 0, vim.system, vim.fn.executable
+    local node_probes = 0
+    if scenario == "node" then
+      local exepath = vim.fn.exepath
+      vim.fn.exepath = function(bin)
+        return bin == "node" and vim.v.progpath or exepath(bin)
+      end
+    end
     -- Keep builds real. Control only prerequisite availability in CI.
     if scenario ~= "bench" then
       vim.fn.executable = function(bin)
+        if scenario == "node" and (bin == "node" or bin == "npm") then return 1 end
         if scenario == "limited" and (bin == "python3" or bin == "python") then return 0 end
         if bin == "curl" or bin == "python3" or bin == "unzip" then return 1 end
         return executable(bin)
       end
     end
     vim.system = function(cmd, ...)
+      if
+        cmd[2] == "--version"
+        and (cmd[1] == vim.v.progpath or vim.fs.basename(cmd[1]):match("^node"))
+      then
+        node_probes = node_probes + 1
+        return {
+          wait = function()
+            return { code = 0, stdout = "v20.20.2" }
+          end,
+        }
+      end
       if cmd[3] and cmd[3]:find("ensurepip", 1, true) then
         probes = probes + 1
         if scenario ~= "bench" then
@@ -128,6 +147,36 @@ if arg and arg[1] == "offline-registry" then
     local t2 = vim.uv.hrtime()
     assert(installer.check_install(true, true))
     local t3 = vim.uv.hrtime()
+    assert(node_probes == 0, "current packages must not probe Node")
+    if scenario == "node" then
+      -- A cached generic source becomes a known npm release only on refresh.
+      -- Never allow a regression here to start a real network install.
+      local done = 0
+      vim.api.nvim_create_autocmd("User", {
+        pattern = "MasonToolsStartingInstall",
+        callback = function()
+          error("unexpected install")
+        end,
+      })
+      vim.api.nvim_create_autocmd("User", {
+        pattern = "MasonToolsUpdateCompleted",
+        callback = function(ev)
+          assert(#ev.data == 0)
+          done = done + 1
+        end,
+      })
+      publish("prettierd", "0.29.0")
+      package.loaded[index.prettierd].source = { id = "pkg:npm/%40fsouza/prettierd@0.29.0" }
+      assert(installer.check_install(nil, true))
+      assert(node_probes == 0 and done == 1)
+      vim.cmd.runtime("plugin/mason-tool-installer.lua")
+      vim.cmd.MasonToolsUpdateSync()
+      assert(node_probes == 1 and done == 2)
+      assert(registry.get_package("prettierd"):get_installed_version() == "1.0.0")
+      assert(vim.deep_equal({}, installer.clean({ dry_run = true })))
+      print("installer verified")
+      return
+    end
     if scenario == "limited" then
       publish("debugpy", "2.0.0")
       publish("stylua", "2.0.0")
@@ -266,6 +315,10 @@ describe("Mason tool installer", function()
 
   it("skips Python for 22 current tools and protects all 13 servers", function()
     verify("current")
+  end)
+
+  it("checks Node after refresh only for a pending update and completes a veto", function()
+    verify("node")
   end)
 
   it("shares one Python probe across two pending installations", function()

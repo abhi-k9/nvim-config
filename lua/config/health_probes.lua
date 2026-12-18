@@ -12,6 +12,10 @@ local function run(queue)
     table.remove(active, 1)
     if result.code == 0 and (result.signal or 0) == 0 then
       item.ok = true
+      if item.node then
+        item.version = vim.trim(result.stdout or "")
+        return
+      end
       -- Older Python interpreters report the version on stderr.
       for line in ((result.stdout or "") .. "\n" .. (result.stderr or "")):gmatch("[^\r\n]+") do
         if line:match("%S") then
@@ -70,6 +74,10 @@ function M.new()
     local key = (vim.uv.fs_realpath(path) or path) .. "\0" .. (script or "--version")
     if not by_command[key] then
       local item = { argv = script and { bin, "-c", script } or { bin, "--version" } }
+      if bin == "node" then
+        item.node = true
+        item.argv[1] = path
+      end
       by_command[key], queue[#queue + 1] = item, item
     end
     return by_command[key]

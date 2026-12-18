@@ -117,7 +117,7 @@ return {
       local tools = require("config.tooling")
       local server_only = intent.validate_installation("packages", opts)
       local installer = require("mason-tool-installer")
-      local entries = {}
+      local entries, node_cache = {}, {}
       for i, item in ipairs(opts.ensure_installed) do
         local entry = type(item) == "string" and { item } or vim.tbl_extend("force", {}, item)
         local package, pin = intent.package(entry)
@@ -126,14 +126,18 @@ return {
         -- Keep this entry visible to health and offline checks even if
         -- missing prerequisites prevent installation today.
         local check = entry.install_condition
-        local ready = tools.install_supported
-        if check then
-          ready = function(name)
+        local function ready(name)
+          if check then
             local allowed = check(name)
             vim.validate("install_condition result", allowed, "boolean")
             if not allowed then return false end
-            return tools.install_supported(name)
           end
+          return tools.install_supported(
+            name,
+            nil,
+            installer.supports_install_condition and entry,
+            node_cache
+          )
         end
         if installer.supports_install_condition then
           entry.install_condition = ready

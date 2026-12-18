@@ -329,12 +329,7 @@ function M.check()
 
   h.start("Language runtimes")
   if profile.node then
-    check(
-      p.node,
-      "Node.js",
-      "warn",
-      { "Required by selected JavaScript-based servers, formatters or adapters." }
-    )
+    inventory.report_node(profile, p.node, p.have)
   else
     h.info("No Node-based tools are selected.")
   end
