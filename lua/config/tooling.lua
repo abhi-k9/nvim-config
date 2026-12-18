@@ -183,22 +183,51 @@ function M.blink_implementation()
     or "lua"
 end
 
-local npm = {
-  ["bash-language-server"] = true,
-  pyright = true,
-  ["typescript-language-server"] = true,
-  ["json-lsp"] = true,
-  ["yaml-language-server"] = true,
-  ["html-lsp"] = true,
-  ["css-lsp"] = true,
-  prettierd = true,
+-- Keep installer classification and exact release evidence together.
+-- The offline audit reads these literal rows. A registry change expires
+-- the minimum automatically. false means there is no declared minimum.
+local npm, releases = {}, {}
+local function review_npm(id, minimum, ...)
+  if minimum then releases[id] = minimum end
+  for i = 1, select("#", ...) do
+    npm[select(i, ...)] = true
+  end
+end
+
+-- stylua: ignore start
+-- audit: npm
+review_npm("pkg:npm/bash-language-server@5.8.1", "20.0.0", "bash-language-server")
+review_npm("pkg:npm/pyright@1.1.414", "14.0.0", "pyright")
+review_npm("pkg:npm/typescript-language-server@6.1.0", "22.22.2", "typescript-language-server")
+review_npm("pkg:npm/yaml-language-server@2.0.0", "22.13.0", "yaml-language-server")
+review_npm("pkg:npm/%40fsouza/prettierd@0.29.0", "22.0.0", "prettierd")
+review_npm("pkg:npm/vscode-langservers-extracted@4.10.0", false, "css-lsp", "html-lsp", "json-lsp")
+-- audit: end
+-- stylua: ignore end
+
+-- The debugger ships as a VSIX. Running it needs Node but installing it
+-- does not need npm. Its historical extension range is advisory.
+local node_runtime = {
+  ["bash-debug-adapter"] = "pkg:github/rogalmic/vscode-bash-debug@untagged-438733f35feb8659d939",
 }
+
+function M.node_minimum(id, pin, range)
+  -- install_condition receives a name, not the installer's resolved range.
+  if not id or range then return end
+  if pin then
+    local base = id:match("^(pkg:npm/.-@)[^@]+$")
+    if not base then return end
+    id = base .. pin
+  end
+  return releases[id]
+end
+
 function M.uses_npm(package)
   return npm[package] == true
 end
 
 function M.uses_node(package)
-  return M.uses_npm(package) or package == "bash-debug-adapter"
+  return M.uses_npm(package) or node_runtime[package] ~= nil
 end
 
 -- This directory may contain either App Installer shortcuts or working Python
@@ -335,7 +364,7 @@ function M.install_supported(name, probe, entry, node_cache)
   end
   local missing = M.install_missing(name, probe, nil, source)
   if source and #missing == 0 then
-    local minimum = node.minimum(source, entry.version, entry.version_range)
+    local minimum = M.node_minimum(source, entry.version, entry.version_range)
     if minimum then missing[1] = node.shortfall(node.current(node_cache), minimum) end
   end
   return M.record("Mason install: " .. name, missing)
