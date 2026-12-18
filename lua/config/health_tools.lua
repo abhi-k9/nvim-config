@@ -162,21 +162,24 @@ function M.report_node(profile, result, have)
         npm = true
         pending = pending or item.pending
       end
-      local function describe(label, minimum)
+      -- Keep both decisions on this report's snapshot for the Mason rows.
+      -- Only the target affects the advice about a pending installation.
+      item.runtime_issue = node.shortfall(version, item.runtime_minimum)
+      item.target_issue = node.shortfall(version, item.target)
+      local function describe(label, minimum, incompatible)
         if not minimum then
           table.insert(unknown, label)
         else
-          local incompatible = version and vim.version.lt(version, minimum)
           table.insert(incompatible and below or known, label .. " >= " .. minimum)
         end
       end
       if item.installed then
-        describe(item.name .. " (installed)", item.runtime_minimum)
+        describe(item.name .. " (installed)", item.runtime_minimum, item.runtime_issue)
         if item.target and item.target ~= item.runtime_minimum then
-          describe(item.label .. " (target)", item.target)
+          describe(item.label .. " (target)", item.target, item.target_issue)
         end
       else
-        describe(item.label, item.target)
+        describe(item.label, item.target, item.target_issue)
       end
     end
   end
@@ -248,10 +251,15 @@ function M.report(profile, have, python_ready)
           .. table.concat(other, ", ")
         blocked = true
       end
+      if item.runtime_issue then
+        line = line .. ". Installed release requires " .. item.runtime_issue
+      end
       if item.veto then
         h.warn(line .. ". " .. item.veto .. ". Review tools.packages in your local settings.")
       elseif item.pending then
-        if item.metadata then
+        if item.target_issue then
+          line = line .. ". Select " .. item.target_issue .. " before installing"
+        elseif item.metadata and not vim.g.nvim_offline then
           local force = state == "missing" and "" or "--force "
           line = line
             .. ". "
@@ -261,6 +269,13 @@ function M.report(profile, have, python_ready)
             .. item.label
         end
         h.warn(line)
+      elseif item.runtime_issue then
+        h.warn(line)
+      elseif item.installed and item.target_issue then
+        if item.runtime_minimum then
+          line = line .. ". Installed release meets its Node.js minimum"
+        end
+        h.info(line .. ". Select " .. item.target_issue .. " before updating")
       elseif #other > 0 or state:find("unknown", 1, true) or state:find("unverified", 1, true) then
         h.warn(line)
       elseif state == "installed" and #missing == 0 then
@@ -269,6 +284,9 @@ function M.report(profile, have, python_ready)
         h.info(line)
       end
     end
+  end
+  if profile.downloads and vim.g.nvim_offline then
+    h.info("For missing or incomplete packages, see :ConfigHelp offline.")
   end
   if external_found then
     h.info(
