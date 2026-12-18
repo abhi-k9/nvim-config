@@ -16,7 +16,7 @@ do
       -- Wait until the UI is ready to display the message.
       vim.schedule(function()
         vim.notify(
-          ("Rotated LSP log (%.0f MB) → lsp.log.old"):format(st.size / 1024 / 1024),
+          ("Rotated LSP log (%.0f MiB) → lsp.log.old"):format(st.size / 1024 / 1024),
           vim.log.levels.INFO
         )
       end)

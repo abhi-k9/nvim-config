@@ -45,7 +45,7 @@ vim.api.nvim_create_autocmd("BufReadPost", {
     vim.opt_local.foldmethod = "manual"
     vim.opt_local.spell = false
     vim.notify(
-      ("big_file mode: %s (%.1f MB)"):format(
+      ("big_file mode: %s (%.1f MiB)"):format(
         vim.fn.fnamemodify(vim.api.nvim_buf_get_name(args.buf), ":t"),
         (vim.b[args.buf].big_file_bytes or 0) / 1048576
       ),
