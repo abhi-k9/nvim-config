@@ -5,9 +5,11 @@ Use these checks when changing the [plugin spec](../../lua/plugins/git.lua),
 the [review commands](../../lua/config/git_review.lua) or the
 [session integration](../../lua/config/session_review.lua).
 
-The config pins [Diffview+ 76972ae](https://github.com/dlyongemallo/diffview-plus.nvim/tree/76972ae7d095a7566839fc86261a619890c42521).
+The config pins [Diffview+ beaf323](https://github.com/dlyongemallo/diffview-plus.nvim/tree/beaf3236a6425cc3127494344677f7c75d071df3).
 Keep the commit in `lua/plugins/git.lua` and `lazy-lock.json` together.
-Diffview+ now [suspends code lenses](https://github.com/dlyongemallo/diffview-plus.nvim/pull/415)
+Diffview+ [preserves diff folds](https://github.com/dlyongemallo/diffview-plus.nvim/pull/422)
+when an `LspAttach` handler changes fold settings in a review pane.
+The earlier `76972ae` update [suspends code lenses](https://github.com/dlyongemallo/diffview-plus.nvim/pull/415)
 and [reports failed process starts](https://github.com/dlyongemallo/diffview-plus.nvim/pull/416)
 through the job's normal failure callback.
 
@@ -135,10 +137,11 @@ Interactive `-C` still expands variables. The plugin's
 `worktree_literal_spec.lua` exercises both paths.
 
 Repeat with worktrees named literally `$REVIEW_TEST` and `other` and set
-`REVIEW_TEST=other`. Native overview selection and replay keep the literal
-root. Opening a file in that checkout and calling `require("diffview").open({})`
-can still select `other`. The ordinary path resolver expands a whole variable
-component even without `-C`.
+`REVIEW_TEST=other`. Open a file in each checkout, with the literal one last.
+At `76972ae`, `require("diffview").open({})` could select `other`. Now the
+review should reuse the literal file's buffer. The plugin's
+`literal_buffer_spec.lua` also checks overview discovery, comparison with
+the default branch and line history (`-L`).
 
 The overview and staged, file and merge-base comparisons pass literal
 roots. Two cases still need a check when opening a review.
