@@ -75,7 +75,7 @@ For `full` bring a compatible Node runtime too. We recommend Node.js 24
 LTS. Copied launchers use the destination PATH. Running them does not need
 npm. Seed checks validate receipts, pins and links independently of runtime
 support. Run `:checkhealth config` on the destination to compare Node with
-the installed manifests. Missing metadata stays unknown without a download.
+the installed manifests. Missing metadata stays unknown without a download. For missing packages the offline report points to the seed guide. Rebuild the seed on the connected host.
 
 | Shell | Install once | Start the offline editor from any directory |
 | --- | --- | --- |

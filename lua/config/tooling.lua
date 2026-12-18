@@ -336,10 +336,7 @@ function M.install_supported(name, probe, entry, node_cache)
   local missing = M.install_missing(name, probe, nil, source)
   if source and #missing == 0 then
     local minimum = node.minimum(source, entry.version, entry.version_range)
-    local current = minimum and node.current(node_cache)
-    if current and vim.version.lt(current, minimum) then
-      missing[1] = "Node.js >= " .. minimum .. " (found " .. current .. ")"
-    end
+    if minimum then missing[1] = node.shortfall(node.current(node_cache), minimum) end
   end
   return M.record("Mason install: " .. name, missing)
 end
