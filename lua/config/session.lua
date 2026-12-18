@@ -59,7 +59,8 @@ local function session_file(buf)
 end
 
 function M.suppressed(session_name)
-  -- Automatic saves usually pass nil. Restores pass a display name.
+  -- Autosave and empty cleanup pass nil for a directory session or the
+  -- logical name for a named session. Automatic restore passes the display name.
   -- The user's predicate sees the active window's working directory.
   -- AutoSession names unnamed sessions after the global working directory.
   local predicate = require("config.settings").get("sessions.suppress")

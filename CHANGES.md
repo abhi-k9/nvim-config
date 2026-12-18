@@ -6,6 +6,27 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-18 — Detect preview languages from the file being previewed
+
+### Fixed
+
+- [Trouble](https://github.com/abhi-k9/trouble.nvim/pull/6) uses the preview's
+  contents to detect the language of an extensionless file. Focusing a shell
+  script no longer gives an unrelated Python preview shell highlighting.
+- [Plenary](https://github.com/abhi-k9/plenary.nvim/pull/14) closes empty
+  profiles, keeps consecutive runs independent and omits the Lua profiler's
+  own frames from reports.
+- Large-file and LSP log notices now label binary sizes in MiB. The thresholds
+  are unchanged.
+
+### Docs
+
+- Clarify when Scope restores tab membership, what session names reach
+  suppression rules, which declarations Neogen can document and what
+  `:MasonLog` opens.
+- Refresh Which-key, Flash, Todo Comments and UFO for maintenance notes and
+  issue form corrections. Their runtime behavior is unchanged.
+
 ## 2026-12-18 — Clarify parser setup and review behavior
 
 ### Changed
