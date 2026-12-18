@@ -6,6 +6,15 @@ feature guides for current operation. New entries use one `## YYYY-MM-DD — <ti
 change, with `### Fixed` / `### Changed` / `### Docs` subsections. An item
 that a later change undid is marked *(Reverted in …)* where it appears.
 
+## 2026-12-18 — Let Ruff discover project settings
+
+### Fixed
+
+- Python workspaces no longer send an empty list as Ruff's editor settings
+  on startup or restart. This removes the invalid client settings warning.
+  [Explicit server overrides](docs/configuration/tooling-configuration.md#python-provider-coordination)
+  still apply.
+
 ## 2026-12-18 — Check Node.js requirements by tool release
 
 ### Fixed

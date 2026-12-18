@@ -203,6 +203,25 @@ dedicated cache and verifies the result against the same source lock.
 nvim --headless --noplugin -u NONE -l tests/run_scoper.lua tests/state_contract_spec.lua
 ```
 
+### Verify Ruff initialization
+
+```sh
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/ruff_initialization_spec.lua
+```
+
+A local Neovim process stands in for the server and records the first
+JSON-RPC request over stdio. Check the wire data after Neovim merges the
+runtime configuration and overrides. An empty Lua table can encode as an
+array. The default request omits `initializationOptions`. The second start
+must preserve explicit settings, including false values and lists.
+
+For a real-server check, open a Python project with Ruff and Pyright
+installed. Verify both clients with `:checkhealth vim.lsp`. Try a type
+error, an unused import and unsorted imports, then check hover and format
+the buffer. Run `:lsp restart ruff` and check `:log lsp` for new invalid
+client settings warnings. Repeat with each supported project file described
+in [Python provider coordination](../configuration/tooling-configuration.md#python-provider-coordination).
+
 ### Verify format and workspace reports
 
 ```sh
