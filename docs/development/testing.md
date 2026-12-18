@@ -203,6 +203,26 @@ dedicated cache and verifies the result against the same source lock.
 nvim --headless --noplugin -u NONE -l tests/run_scoper.lua tests/state_contract_spec.lua
 ```
 
+### Verify Neo-tree external search
+
+Use a temporary project and an attached UI. Keep an unsaved source buffer
+open. In Neo-tree, press `/`, type a distinctive filename, replace the
+query and clear the filter. Check the results, focus and draft after
+switching roots and tabs. Include a dotfile named in `always_show`.
+
+The upstream `tests/neo-tree/sources/filesystem/filter_external_spec.lua`
+suite also exercises cancellation in teardown. Run it against the installed
+Plenary revision. When testing a revision that exposes numeric PIDs, use a
+disposable editor with a logging shell that intercepts `kill` and `taskkill`.
+A successful suite alone cannot prove that a saved PID is safe to signal.
+
+Hold a synthetic search open until a test barrier, then replace it. The
+old callback must never cancel the new search. Cancellation belongs to
+the code that selected the search. It needs to check the current request
+and use its process handle. Plenary's `job:shutdown()` finishes callbacks
+and closes pipes without signalling the child. The exit watcher collects
+that child when it exits. See the [Job guide](https://github.com/abhi-k9/plenary.nvim#plenaryjob).
+
 ### Verify Ruff initialization
 
 ```sh

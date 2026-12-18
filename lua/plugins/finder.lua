@@ -175,7 +175,7 @@ return {
     "nvim-telescope/telescope.nvim",
     cmd = "Telescope",
     dependencies = {
-      { "abhi-k9/plenary.nvim", commit = "741f589c20ec8ae87aa25017276593e91b822ed6" },
+      { "abhi-k9/plenary.nvim", commit = "4e8c79a236363296653a37d57e7d9e266d745954" },
       -- config.tooling selects Make or CMake for the optional C sorter when
       -- Lazy reads the spec. After installing a build tool, restart Neovim
       -- and run :Lazy build telescope-fzf-native.nvim.
