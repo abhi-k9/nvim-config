@@ -356,6 +356,12 @@ once per report, separates installed requirements from proposed updates
 and reports missing npm separately. Only npm installs and updates need
 npm. A working command may still be outside its declared support range.
 
+Read the Mason row before acting. **Before installing** applies to the
+selected target. **Before updating** means you can keep a compatible
+installed release. **Installed release requires** means the current
+command itself needs a different Node version. Check the actual executable
+if your project supplies its own command.
+
 - For `tools.packages` the installer skips pending work when the resolved
   Node version is below a verified minimum. A skip completes normally and
   keeps the package selected. Switch Node in your launch shell, restart

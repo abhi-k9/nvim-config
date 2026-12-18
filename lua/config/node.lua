@@ -58,6 +58,14 @@ function M.version(result)
   if raw and #raw <= 25 then return raw:match("^v?(%d+%.%d+%.%d+)$") end
 end
 
+-- Unknown inputs are advisory. Installation and health must agree on what
+-- constitutes positive evidence of an incompatible release.
+function M.shortfall(version, minimum)
+  if version and minimum and vim.version.lt(version, minimum) then
+    return "Node.js >= " .. minimum .. " (found " .. version .. ")"
+  end
+end
+
 -- Share one bounded probe across pending packages in a burst. Keep the
 -- snapshot local to this installer setup. Shims can switch versions in place,
 -- so even an unchanged executable expires quickly. Health always starts fresh.

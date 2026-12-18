@@ -328,7 +328,7 @@ files to run.
 | **Search & pickers** | `rg` and `fd` for content and file searches. |
 | **Optional image previews** | Whether previews are enabled, ImageMagick and a system viewer. |
 | **C/C++ toolchain** | Optional `clang-tidy`. Find selected `clangd` and `clang-format` packages in the Mason section. |
-| **Language runtimes** | [Node.js requirements](tooling-configuration.md#nodejs-requirements) for installed and selected releases, npm availability, Python 3 (`python3` or `python`) and Rust tools for selected languages. |
+| **Language runtimes** | [Node.js requirements](tooling-configuration.md#nodejs-requirements) for installed and target releases, npm availability, Python 3 (`python3` or `python`) and Rust tools for selected languages. |
 | **Dev & test tooling** | Optional checks for contributors. |
 | **Mason-managed servers / formatters / debug adapters** | One entry per configured package, including version pins, disabled entries, external executables, incomplete installs and prerequisites. |
 | **Optional tooling skipped on this machine** | Other skipped builds, such as parser installation or the native sorter. |

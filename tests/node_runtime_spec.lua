@@ -19,6 +19,7 @@ describe("Node prerequisites", function()
       options = plugins.options,
       path = vim.env.PATH,
       health = {},
+      offline = vim.g.nvim_offline,
     }
     package.loaded["config.tooling"] = nil
     tools = require("config.tooling")
@@ -86,6 +87,7 @@ describe("Node prerequisites", function()
       vim.health[key] = value
     end
     vim.env.PATH = saved.path
+    vim.g.nvim_offline = saved.offline
     vim.fn.delete(root, "rf")
   end)
 
@@ -205,6 +207,90 @@ describe("Node prerequisites", function()
     return table.concat(messages, "\n")
   end
 
+  it("gives the install command only after incompatible targets are addressed", function()
+    local function check(version, ready)
+      result.stdout = "v" .. version
+      local text = report({ "prettierd" })
+      local command = "prettierd — missing. Run :MasonInstall prettierd"
+      if ready then
+        assert.matches(command, text, 1, true)
+      else
+        assert.is_nil(text:find(command, 1, true), text)
+        assert.matches(
+          "Select Node.js >= 22.0.0 (found " .. version .. ") before installing",
+          text,
+          1,
+          true
+        )
+      end
+    end
+    check("20.20.2", false)
+    check("21.7.3", false)
+    check("22.0.0", true)
+    check("24.22.3", true)
+    assert.equals(4, #calls)
+  end)
+
+  it("keeps unknown versions advisory and executable prerequisites separate", function()
+    for _, code in ipairs({ 0, 1, 124 }) do
+      result = { code = code, stdout = code == 0 and "private" or "v20.20.2" }
+      local text = report({ "prettierd" })
+      assert.matches("version unavailable", text)
+      assert.matches("missing. Run :MasonInstall prettierd", text, 1, true)
+      assert.is_nil(text:find("private"))
+    end
+    result = { code = 0, stdout = "v24.0.0" }
+    for _, bin in ipairs({ "node", "npm" }) do
+      available[bin] = false
+      local text = report({ "prettierd" })
+      assert.matches("After fixing prerequisites, run :MasonInstall prettierd", text, 1, true)
+      available[bin] = true
+    end
+    assert.equals(4, #calls)
+  end)
+
+  it("preserves pins, ranges, unknown releases, opt-outs and user vetoes in health", function()
+    assert.matches("Run :MasonInstall prettierd@0.28.0", report({ "prettierd@0.28.0" }), 1, true)
+    assert.matches(
+      "Run :MasonInstall prettierd",
+      report({ { "prettierd", version_range = "^0.28" } }),
+      1,
+      true
+    )
+    local function veto()
+      return false
+    end
+    local text =
+      report({ { "prettierd", install_condition = veto }, { "pyright", condition = false } })
+    assert.matches("Install blocked by install_condition", text, 1, true)
+    assert.matches("disabled Mason package: pyright", text, 1, true)
+    assert.is_nil(text:find(":MasonInstall"))
+    sources.prettierd = "pkg:npm/%40fsouza/prettierd@0.30.0"
+    assert.matches("missing. Run :MasonInstall prettierd", report({ "prettierd" }), 1, true)
+  end)
+
+  it(
+    "qualifies multiple targets even with external commands and avoids online instructions offline",
+    function()
+      local resolve = vim.fn.exepath
+      vim.fn.exepath = function(bin)
+        if bin == "prettierd" then return root .. "/external" end
+        return resolve(bin)
+      end
+      local list = { "prettierd", "yaml-language-server" }
+      local text = report(list)
+      assert.matches("External executable on PATH", text)
+      assert.matches("before installing", text)
+      assert.is_nil(text:find(". Run :MasonInstall", 1, true), text)
+      assert.equals(1, #calls)
+      result.stdout = "v24.0.0"
+      vim.g.nvim_offline = true
+      text = report(list)
+      assert.matches(":ConfigHelp offline", text, 1, true)
+      assert.is_nil(text:find(":MasonInstall", 1, true))
+    end
+  )
+
   it(
     "groups incompatible requirements, refreshes shims and keeps private output out of health",
     function()
@@ -246,6 +332,11 @@ describe("Node prerequisites", function()
       return report({ "prettierd" })
     end
     local text = inspect(">=16")
+    assert.matches("Installed release meets its Node.js minimum", text, 1, true)
+    assert.matches("before updating", text)
+    local incompatible = inspect(">=24.1.2")
+    assert.matches("Installed release requires Node.js >= 24.1.2", incompatible, 1, true)
+    assert.is_nil(incompatible:find("prettierd — missing", 1, true))
     assert.matches("prettierd (installed) >= 16.0.0", text, 1, true)
     assert.matches("prettierd (target) >= 22.0.0", text, 1, true)
     assert.matches(
