@@ -91,7 +91,7 @@ nvim/
 │   ├── offline-kit.lua           prepare selected dependencies in an empty profile
 │   ├── offline-seed.py           pack / install plugins + Mason tools + parsers for an offline machine
 │   └── offline-seed-check.lua    what this install would still download (used by offline-seed.py)
-├── CHANGES.md                changelog (recent entries, newest first)
+├── CHANGES.md                upgrade notes and links to release history
 ├── lazy-lock.json            plugin commit pins (`:Lazy restore` / `:Lazy update`)
 └── README.md
 ```

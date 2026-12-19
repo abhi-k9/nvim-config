@@ -10,11 +10,7 @@ Keep the commit in `lua/plugins/git.lua` and `lazy-lock.json` together.
 See [session ownership](#session-ownership-and-upgrade-checks) before
 changing how the host handles saves and exits.
 
-Diffview+ [preserves diff folds](https://github.com/dlyongemallo/diffview-plus.nvim/pull/422)
-when an `LspAttach` handler changes fold settings in a review pane.
-The earlier `76972ae` update [suspends code lenses](https://github.com/dlyongemallo/diffview-plus.nvim/pull/415)
-and [reports failed process starts](https://github.com/dlyongemallo/diffview-plus.nvim/pull/416)
-through the job's normal failure callback.
+Check that diff folds survive an `LspAttach` handler changing fold settings.
 
 In `tests/git_review_spec.lua`, the working file is also open in two
 editing windows. Enable lenses on that buffer, enter the review and check
@@ -22,12 +18,6 @@ that they are off. After a refused close, undo the index edit, move the tab
 and close it. The original buffer should regain its lenses, focus and draft.
 Keep this lifecycle in Diffview+. A host callback that enables lenses on
 every exit would also enable them for users who had turned them off.
-
-The earlier `b30808e` update covered [worktree Git discovery](https://github.com/dlyongemallo/diffview-plus.nvim/pull/411)
-and [error reporting](https://github.com/dlyongemallo/diffview-plus.nvim/pull/414),
-[shared LOCAL windows](https://github.com/dlyongemallo/diffview-plus.nvim/pull/412),
-[modify/delete conflicts](https://github.com/dlyongemallo/diffview-plus.nvim/pull/409)
-and [window option restoration](https://github.com/dlyongemallo/diffview-plus.nvim/pull/410).
 
 | What to check | Where to start |
 | --- | --- |
@@ -42,9 +32,7 @@ from the config's mappings and checks. Set `DV` once in that shell to the
 absolute path of the checkout you want to test. For example, if Neovim uses
 the default Linux data path, run
 `export DV="$HOME/.local/share/nvim/lazy/diffview-plus.nvim"`.
-Check the revision with `git -C "$DV" rev-parse HEAD`. The original
-comparisons used Linux, Neovim 0.13.0, Git 2.56.1 and the plugin's default
-mappings at `fc4438a`.
+Check the revision with `git -C "$DV" rev-parse HEAD`.
 
 ## Merge prefix and keyboard timing
 
@@ -102,11 +90,8 @@ nvim -u NONE -i NONE --cmd 'lua vim.opt.rtp:prepend(vim.env.DV)' \
 ```
 
 In LOCAL place the cursor on line 3 and press the default leader (backslash)
-then `cb`. At `fc4438a` this left only `head` and `tail`, even though
-`git show :1:merge.txt` contained `ancestor`. The bulk action `cB` had the
-same problem.
-
-Since `a64565c`, both actions warn and leave the buffer unchanged. The bulk
+then `cb`. Both `cb` and the bulk action `cB` should warn and leave the
+buffer unchanged when the ancestor markers are missing. The bulk
 action checks every conflict before editing. An empty ancestor with
 explicit diff3 markers remains a valid BASE. The config uses the native
 `<leader>cb` and `<leader>cB` actions. `tests/git_review_spec.lua` exercises
@@ -132,17 +117,15 @@ nvim -u NONE -i NONE --cmd 'lua vim.opt.rtp:prepend(vim.env.DV)' \
   +'DiffviewWorktreeOverview' f
 ```
 
-Press Enter on `brackets`. At `a64565c`, the overview passed the path
-through `-C=` expansion and the LOCAL pane showed `sibling`. At the current
-pin it shows `literal`. The overview passes Git's resolved root separately
+Press Enter on `brackets`. The LOCAL pane should show `literal`. The
+overview passes Git's resolved root separately
 as `literal_cpath` and the session companion preserves it for replay.
 Interactive `-C` still expands variables. The plugin's
 `worktree_literal_spec.lua` exercises both paths.
 
 Repeat with worktrees named literally `$REVIEW_TEST` and `other` and set
 `REVIEW_TEST=other`. Open a file in each checkout, with the literal one last.
-At `76972ae`, `require("diffview").open({})` could select `other`. Now the
-review should reuse the literal file's buffer. The plugin's
+The review should reuse the literal file's buffer. The plugin's
 `literal_buffer_spec.lua` also checks overview discovery, comparison with
 the default branch and line history (`-L`).
 
@@ -171,8 +154,7 @@ nvim --headless -u NONE -i NONE --cmd 'lua vim.opt.rtp:prepend(vim.env.DV)' \
   +'lua vim.cmd.DiffviewFileHistory(); vim.cmd.DiffviewClose(); vim.wait(200)' +qa
 ```
 
-At `a64565c`, queued work could access the destroyed panel's entries.
-The current pin cancels pending log streams and ignores late callbacks.
+Closing the panel should cancel pending log streams and ignore late callbacks.
 The plugin's `file_history_close_spec.lua` covers immediate close, a stream
 that has yet to deliver its first record, and a late completion after a
 second history opens.
@@ -204,8 +186,7 @@ Open the changed file in the first tab, run `:DiffviewOpen`, wait for
 both panes and save with `:mksession! Review.vim`. Quit and start a new
 editor with the same plugin setup. Run `:source Review.vim`.
 
-At `0b02a40`, two saved tabs became three because the editor already
-owned the LOCAL buffer. New saves record which windows belong to the
+Saves record which windows belong to the
 review. Expect one editing tab and one live review. Diffview+ checks the
 saved split order and names before closing unmodified review windows.
 It leaves ambiguous layouts alone. A legacy companion can still leave an
@@ -215,8 +196,7 @@ extra tab. Check its contents and save the corrected layout again.
 
 With the same changed file, run `:set scrollopt=ver`, open a review,
 wait for both panes, then run `:DiffviewClose` and `:set scrollopt?`.
-Repeat with the Neovim default `ver,jump`. On Neovim 0.13.0 with the
-plugin alone, `0b02a40` left the option empty in both cases. At `1b6da47`
+Repeat with the Neovim default `ver,jump`. With the pinned plugin,
 the custom value still changes to `ver,jump`. Use `:set scrollopt=ver`
 again if needed.
 

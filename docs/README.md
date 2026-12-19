@@ -42,7 +42,12 @@ the [developer walkthrough](development/contributing.md).
 ## Reference
 
 - [Repository layout, plugins, keymap conventions and health checks](configuration/config-reference.md)
-- [Keymap cheatsheet](cheatsheets/keymaps.html) and [all printable cheatsheets](cheatsheets/)
+
+Open the printable sheets in a browser. Keep [layout.css](cheatsheets/layout.css)
+beside them when copying them offline.
+
+- [Keymaps](cheatsheets/keymaps.html) · [Plugins](cheatsheets/plugins.html) · [Workflows](cheatsheets/workflows.html) · [Debugging](cheatsheets/debugging.html)
+- [Visual Studio to Neovim](cheatsheets/vs-to-nvim.html) · [Clang tools](cheatsheets/clang-tools.html) · [Template settings](cheatsheets/clang-settings-reference.html) · [C++ diagnostics](cheatsheets/cpp-diagnostics.html)
 
 ## Development
 

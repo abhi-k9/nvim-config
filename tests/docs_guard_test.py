@@ -139,15 +139,10 @@ class DocumentationGuardTests(unittest.TestCase):
                     links.append((page, line_no, urlsplit(html.unescape(link))))
         for page, line_no, link in links:
             location = f"{page.relative_to(self.repo)}:{line_no} {link.geturl()}"
-            if link.netloc == "github.com" and page.name != "CHANGES.md":
+            if link.netloc == "github.com":
                 ref = re.match(r"/[^/]+/([^/]+)/(?:blob|tree)/([0-9a-f]{40})/", link.path)
                 if ref and ref[1] in pins:
-                    # This postmortem cites the old upstream defect intentionally.
-                    historical = (page.name == "ci-troubleshooting.md"
-                                  and ref[1] == "nvim-dap-ui"
-                                  and ref[2] == "cc9dd33aade7f20bae414d0cba163bc60d4d4b43")
-                    if not historical:
-                        self.assertEqual(pins[ref[1]]["commit"], ref[2], location)
+                    self.assertEqual(pins[ref[1]]["commit"], ref[2], location)
             if link.scheme or link.netloc or link.path.startswith("/"):
                 continue
             target = (page.parent / unquote(link.path) if link.path else page).resolve()

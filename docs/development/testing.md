@@ -476,6 +476,10 @@ The picker and `:ConfigHelp keymaps` read this data without parsing HTML at
 runtime. Live descriptions still come from the mappings themselves. Put
 abbreviations in the which-key display rules only.
 
+Keep printable styles in [layout.css](../cheatsheets/layout.css). Use local
+fonts and avoid remote resources. Check narrow and wide windows, keyboard
+focus on links and print preview. The local asset guard runs with `make check-docs`.
+
 ### Changing a fork integration
 
 Compare the old and proposed revisions from `lazy-lock.json` in the fork.
@@ -732,7 +736,7 @@ a new plugin cache. The directory must have enough room for the locked plugins.
   process, or lets another editor publish before releasing the first.
   Check layout and companion bytes, stale return values, permissions, links
   and argument lists. The restore probe permits a 64-byte header and
-  1,024-byte footer. Neovim 0.12.0 lacks `SessionWritePre`, simulated here.
+  1,024-byte footer.
 - `session_delete_spec.lua` injects a failed primary unlink, checks exact
   picker results and retries Ctrl-D in the same live or resumed picker.
   It also checks that legacy migration refuses occupied command and
@@ -771,12 +775,9 @@ progress state across theme refreshes, clearing it on client exit and
 honoring end events for completed or cancelled work. Verify repeated theme
 changes, independent clients and detach before retiring this note.
 
-Rechecked on 2026-12-13 with two attached test clients. Progress reports
-still reached Neovim after the theme change. A report could not recreate
-the lost begin count. New work on a restarted client displayed correctly.
-Reduced motion with icons disabled reproduced the same reset. The compact
-layout intentionally hides the component. Keep one progress owner upstream.
-Reading `vim.lsp.status()` on each redraw would consume pending messages.
+The compact layout intentionally hides the component. Keep one progress
+owner upstream. Reading `vim.lsp.status()` on each redraw would consume
+pending messages.
 
 ### Checking TODO marker matches
 
@@ -1000,11 +1001,6 @@ After six warm-ups, 40 paired runs alternate the order and report median,
 p95, range and normalization calls. Timings exclude plugin installation,
 directory scans and screen drawing.
 
-On Linux with Neovim 0.13.0 and Scoper bd2e37b, comparing the adapter
-from 8f4a7ab with this change, repeated file filtering fell from 5.49 to
-1.48 ms median (6.19 to 1.65 ms p95). Directory filtering stayed near
-3.3 ms. These measure warm decisions on synthetic rows, excluding drawing.
-
 To check cache turnover, use `git show 20ca4c3:lua/config/scoper_explorer.lua`
 as the baseline above and pass `switch` after its path. This fills 8,192 file
 decisions, changes the tree without changing scope and redraws 1,000 other
@@ -1209,27 +1205,11 @@ Keep identical sources, viewport and tool settings on both sides.
   inventory. Mason installers already receive their own resolved options
   and query only the other installer for conflicts. A broken parser override
   must never block either installer.
-  A two-plugin `vim.pack` trial supported exact pins, explicit ordering,
-  updates and `PackChanged` builds. Switching the source left the original
-  checkout active until an update. Filetype, key, command and event dispatch
-  need their own loaders. The current seed validates Lazy's checkout layout
-  and lockfile. A native migration needs a tested transition for both.
 
-For timing, alternate fresh processes, discard a warm-up pair and report
-the median and range. Empty-editor tests include setup and shutdown with
-installed dependencies and warm filesystem caches. In eight runs per
-configuration the original host took 75 ms (71–82), the TODO fork 71 ms
-(64–91), and the host without LazyDev and friendly-snippets 71 ms (67–83).
-With just Flash and TODO loaded eagerly, Lazy took 18 ms (17–29) and
-`vim.pack` 14 ms (13–33). Those small trials omit the full loading policy.
-
-On a 102 × 32 attached UI, time 30 cursor moves and forced redraws, then
-repeat with a temporary space inserted and removed and `TextChanged` fired.
-Across five runs on a repeated 390-line Markdown document, the edit pass
-cost 5.16 ms per iteration (4.51–6.31) with rendering and context, and
-2.64 ms (1.13–3.01) without them. The same comparison on a Python class
-gave 2.44 ms (2.17–2.65) and 2.75 ms (1.51–3.33). These synthetic timings
-exclude later deferred redraws. They are observations, not CI thresholds.
+For paired timing, alternate fresh processes, discard a warm-up pair and
+report the median and range. Use the same viewport, files and tools.
+Distinguish the time to request a redraw from the time to paint it.
+See [paired editor measurements](#paired-editor-measurements).
 
 ## Enforcement: CI + pre-commit hook
 
