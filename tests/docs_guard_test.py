@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,6 +46,14 @@ class DocumentationGuardTests(unittest.TestCase):
     def test_pristine_tree_passes(self):
         result = self.check()
         self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_guard_cleans_scratch_files_with_quoted_temp_path(self):
+        scratch = self.repo / "reader's temp"
+        scratch.mkdir()
+        with patch.dict(os.environ, TMPDIR=str(scratch)):
+            result = self.check()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual([], list(scratch.iterdir()))
 
     def test_missing_scoper_command_on_plugin_sheet_fails(self):
         path = self.repo / "docs/cheatsheets/plugins.html"
