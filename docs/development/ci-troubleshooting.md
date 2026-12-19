@@ -210,6 +210,6 @@ the checkout root. Replace `tests/config_spec.lua` with the failing spec.
 nvim --headless --noplugin -u NONE -l tests/run.lua tests/config_spec.lua
 ```
 
-`scripts/ci-run.py` streams the complete command output, preserves its exit code,
-and adds bounded, escaped failure details to GitHub annotations. This makes a
-failed assertion visible in the run summary as well as the full log.
+`scripts/ci-run.py` streams child output with runner commands suspended.
+It restores command processing before emitting bounded, escaped failure
+annotations and preserves the exit code. Check the full log for context.

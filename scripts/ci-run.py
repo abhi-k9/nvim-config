@@ -5,6 +5,7 @@ import collections
 import html
 import os
 import re
+import secrets
 import subprocess
 import sys
 
@@ -20,6 +21,11 @@ def main(command):
     pending_count = 0
     remaining = 0
     ansi = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+    # Keep child output literal, including lines that look like runner
+    # commands. Resume before emitting our own failure annotations.
+    token = secrets.token_hex(16) if os.environ.get("GITHUB_ACTIONS") == "true" else None
+    if token:
+        print(f"::stop-commands::{token}", flush=True)
     try:
         with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               text=True, encoding="utf-8", errors="replace", bufsize=1) as process:
@@ -47,6 +53,10 @@ def main(command):
         print(error, file=sys.stderr)
         details.append(str(error))
         status = 127
+    finally:
+        if token:
+            # A child may have left its last line unterminated.
+            print(f"\n::{token}::", flush=True)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary and pending_count:
         # Test names are arbitrary text. Bound and escape the rendered report.
@@ -58,11 +68,10 @@ def main(command):
                     print("See the job log for the complete list.", file=stream)
         except OSError as error:
             print(f"Could not write pending test summary: {error}", file=sys.stderr)
-    if status and os.environ.get("GITHUB_ACTIONS") == "true":
+    if status and token:
         message = "Command failed: " + subprocess.list2cmdline(command)
         message += "\n" + "\n".join([*details, "--- final output ---", *tail])
         payload = message.encode("utf-8")[:18000].decode("utf-8", errors="ignore").encode("utf-8")
-        print()  # Commands need not finish their last output line with a newline.
         # Actions truncates annotation messages at 4096 bytes. Keep each part
         # below that limit, without splitting a UTF-8 character.
         part = 1
