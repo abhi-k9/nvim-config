@@ -24,6 +24,19 @@ describe("diagnostic dump log I/O", function()
     vim.fn.delete(dir, "rf")
   end)
 
+  it("reports the effective read threshold in bytes even with a malformed override", function()
+    local saved = vim.g.big_file_size
+    for _, value in ipairs({ "invalid", "12345" }) do
+      vim.g.big_file_size = value
+      local ok, path = pcall(diagnostics.dump)
+      vim.g.big_file_size = saved
+      assert.is_true(ok, tostring(path))
+      local text = table.concat(vim.fn.readfile(path), "\n")
+      local expected = value == "invalid" and "1048576" or value
+      assert.matches("g:big_file_size = " .. expected .. " bytes", text)
+    end
+  end)
+
   it("trims old messages without losing the latest notice or the log tail", function()
     local exec = vim.api.nvim_exec2
     vim.fn.writefile({ "log still present" }, log_path)
@@ -165,7 +178,8 @@ describe("diagnostic dump log I/O", function()
     package.loaded.dap, package.loaded.lazy = loaded, lazy
     assert.is_true(ok, tostring(dump))
     local text = table.concat(vim.fn.readfile(dump), "\n")
-    assert.is_truthy(text:find("adapter session unavailable", 1, true))
+    assert.matches("debugger inspection failed", text)
+    assert.is_nil((text:find("adapter session unavailable", 1, true)))
     assert.is_truthy(text:find("plugin inventory unavailable", 1, true))
     assert.is_truthy(text:find("===== LSP log tail", 1, true))
   end)

@@ -5,6 +5,11 @@ local api = vim.api
 local watches = {}
 local enabling
 
+-- Match the threshold used for each read, including numeric Vim strings.
+function M.size_limit()
+  return tonumber(vim.g.big_file_size) or 1024 * 1024
+end
+
 local function policy()
   local value = require("config.settings").get("big_file.recovery", "never")
   if value == "never" or value == "on_edit" or value == "always" then return value end

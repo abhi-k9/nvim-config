@@ -11,7 +11,7 @@ vim.api.nvim_create_autocmd("BufReadPre", {
     local path = recovery.filename(args.buf)
     if not path then return end
     local ok, stats = pcall(vim.uv.fs_stat, path)
-    local limit = tonumber(vim.g.big_file_size) or 1024 * 1024
+    local limit = recovery.size_limit()
     if ok and stats and stats.type == "file" and stats.size > limit then
       if not vim.b[args.buf].big_file then
         vim.b[args.buf].big_file_saved_indent = vim.b[args.buf].indent_guide
