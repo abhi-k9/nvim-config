@@ -154,6 +154,19 @@ class ActionPins(unittest.TestCase):
 
 
 class PendingSummary(unittest.TestCase):
+    def test_child_output_cannot_create_workflow_commands(self):
+        child = 'print("::notice::child output", end="")'
+        run = subprocess.run(
+            [sys.executable, str(MODULE.with_name("ci-run.py")), sys.executable, "-c", child],
+            env={**os.environ, "GITHUB_ACTIONS": "true"},
+            capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(0, run.returncode)
+        lines = run.stdout.splitlines()
+        self.assertRegex(lines[0], r"^::stop-commands::[a-f0-9]{32}$")
+        self.assertEqual("::notice::child output", lines[1])
+        self.assertEqual("::" + lines[0].split("::")[-1] + "::", lines[-1])
+
     def test_pending_results_are_visible_and_preserve_exit_status(self):
         with tempfile.TemporaryDirectory() as directory:
             report = Path(directory) / "summary"

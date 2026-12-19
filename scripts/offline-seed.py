@@ -226,7 +226,7 @@ def plugin_problem(path, expected):
     if not (path / ".git").exists():
         return "missing Git checkout"
     status = git("--no-optional-locks", "-C", str(path), "status", "--porcelain=v2",
-                 "--branch", "--untracked-files=no")
+                 "--branch", "--no-ahead-behind", "--untracked-files=no")
     if not status:
         return "cannot verify Git checkout"
     lines = status.splitlines()
@@ -298,13 +298,33 @@ def bundled_query(data_dir, rel):
 
 
 def write_zip(out, data_dir, paths, manifest):
+    # Unlike tar, ZipFile.write follows file links. Only materialize files
+    # within the selected trees. Never walk a junction to unrelated data.
+    data_dir = data_dir.resolve()
+    selected = {data_dir / rel for rel in paths}
+
+    def linked(path):
+        info = path.lstat()
+        return stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+
+    def add_file(source, name):
+        if linked(source):
+            source = source.resolve(strict=True)
+            if source not in selected and selected.isdisjoint(source.parents):
+                fail(f"ZIP link outside the selected folders: {name}")
+        z.write(source, name)
+
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, allowZip64=True, compresslevel=6) as z:
         z.writestr(MANIFEST, manifest)
         roots = [(data_dir / rel, rel) for rel in paths]
         for top, rel in roots:
+            if top.parent.resolve() != top.parent:
+                fail(f"ZIP source has a linked directory: {rel}")
             if top.is_file():
-                z.write(top, rel.as_posix())
+                add_file(top, rel.as_posix())
                 continue
+            if linked(top):
+                fail(f"ZIP source is a linked directory: {rel}")
             for root, dirs, files in os.walk(top):
                 root_p = Path(root)
                 relative = rel / root_p.relative_to(top)
@@ -316,11 +336,14 @@ def write_zip(out, data_dir, paths, manifest):
                                 fail("choose an output directory outside the folders being packed")
                             dirs.remove(name)
                             roots.append((query, relative / name))
+                for name in dirs:
+                    if linked(root_p / name):
+                        fail(f"Unexpected linked directory in ZIP source: {relative / name}")
                 arc = relative.as_posix()
                 # Directory entries too: git needs .git/refs and friends even when empty.
                 z.write(root_p, arc + "/")
                 for f in files:
-                    z.write(root_p / f, f"{arc}/{f}")
+                    add_file(root_p / f, f"{arc}/{f}")
 
 
 def write_tgz(out, data_dir, paths, manifest):
@@ -744,6 +767,20 @@ def promote(staging, data_dir, tops, overwrite=False):
     return backup
 
 
+def replace_entrypoint(script, contents, remainder=None):
+    """Publish a repaired launcher beside the original, retaining its mode."""
+    fd, temp = tempfile.mkstemp(prefix=".offline-entrypoint-", dir=str(script.parent))
+    try:
+        with os.fdopen(fd, "wb") as dest:
+            dest.write(contents)
+            if remainder is not None:
+                shutil.copyfileobj(remainder, dest)
+        os.chmod(temp, stat.S_IMODE(script.stat().st_mode))
+        os.replace(temp, script)
+    finally:
+        Path(temp).unlink(missing_ok=True)
+
+
 def repair_posix_entrypoints(venv):
     """Rebase recognized Python launchers, preserving script bodies and modes.
 
@@ -846,16 +883,7 @@ def repair_posix_entrypoints(venv):
                 if source.read(body_offset) == header:
                     continue
                 source.seek(body_offset)
-                fd, temp = tempfile.mkstemp(prefix=".offline-entrypoint-", dir=str(bindir))
-                try:
-                    with os.fdopen(fd, "wb") as dest:
-                        dest.write(header)
-                        shutil.copyfileobj(source, dest)
-                    os.chmod(temp, stat.S_IMODE(script.stat().st_mode))
-                    os.replace(temp, script)
-                finally:
-                    if os.path.exists(temp):
-                        os.unlink(temp)
+                replace_entrypoint(script, header, source)
         except (OSError, RuntimeError, ValueError) as exc:
             warn(f"could not relocate Python entrypoint {script}: {exc}")
 
@@ -1023,15 +1051,7 @@ def repair_windows_entrypoints(venv, source_root=None, command=""):
             repaired = rebase_windows_launcher(raw, source_root, str(venv), command)
             if repaired is None or repaired == raw:
                 continue
-            fd, temp = tempfile.mkstemp(prefix=".offline-entrypoint-", dir=str(script.parent))
-            try:
-                with os.fdopen(fd, "wb") as dest:
-                    dest.write(repaired)
-                os.chmod(temp, stat.S_IMODE(script.stat().st_mode))
-                os.replace(temp, script)
-            finally:
-                if os.path.exists(temp):
-                    os.unlink(temp)
+            replace_entrypoint(script, repaired)
         except (OSError, RuntimeError, ValueError) as exc:
             complete = False
             warn(f"could not relocate Python entrypoint {script}: {exc}; reinstall at its final path")

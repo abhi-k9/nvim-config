@@ -4,7 +4,7 @@ Use Neovim to search a project, review Git changes and resume a saved layout
 on Windows, macOS or Linux. For C and C++ projects, you can also select a
 compilation database for clangd and debug with breakpoints.
 
-[Install](#install) · [First session](#first-session) · [Guides by task](#guides-by-task) · [Developer walkthrough](docs/development/contributing.md) · [Changelog](CHANGES.md)
+[Install](#install) · [First session](#first-session) · [Guides by task](#guides-by-task) · [Developer walkthrough](docs/development/contributing.md) · [Upgrade notes](CHANGES.md)
 
 ## Install
 
@@ -141,6 +141,6 @@ start Neovim without opening a file, run `:Lazy restore` once for all plugins
 and restart. Startup installs missing plugins while preserving the pulled
 lockfile. Check for local edits before restoring.
 
-- **Bundled Scoper** — Lazy installs [scoper-lua](https://github.com/abhi-k9/scoper-lua).
-  Your saved scopes and build selection carry over in the same profile and project.
-- **[TODO search](docs/workflows/install-update-uninstall.md#upgrading-todo-search)** — If results still use the old plugin, check its origin and loaded module.
+See the [upgrade notes](CHANGES.md) for tool changes and offline updates.
+Lazy installs [scoper-lua](https://github.com/abhi-k9/scoper-lua). Saved scopes
+and build selections carry over in the same profile and project.

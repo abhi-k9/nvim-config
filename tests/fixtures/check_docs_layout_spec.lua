@@ -5,7 +5,7 @@ describe("repository layout guard in a source archive", function()
     if archive then vim.fn.delete(archive, "rf") end
   end)
 
-  it("ignores Neovim's root log and reports an omitted root source file", function()
+  it("ignores private local files and offline seeds but reports omitted source files", function()
     -- Export an index snapshot without .git, as the pre-commit hook does.
     -- Overlay the working guard so an unstaged fix is exercised too.
     if vim.fn.isdirectory(".git") == 0 and vim.fn.filereadable(".git") == 0 then
@@ -21,7 +21,18 @@ describe("repository layout guard in a source archive", function()
     local function check()
       return vim.system({ "sh", "scripts/check-docs.sh" }, { cwd = archive, text = true }):wait()
     end
-    vim.fn.writefile({}, archive .. "/nvim.log")
+    for _, name in ipairs({
+      "nvim.log",
+      ".env",
+      "local.lua.bak",
+      "local.json.bak",
+      "nvim-offline-seed_linux-x64_lock-12345678.tar.gz",
+      "nvim-offline-seed_linux-x64_lock-12345678.tar.gz.sha256",
+      "nvim-offline-seed_windows-x64_lock-12345678.zip",
+      "nvim-offline-seed_windows-x64_lock-12345678.zip.sha256",
+    }) do
+      vim.fn.writefile({}, archive .. "/" .. name)
+    end
     local result = check()
     assert.equals(0, result.code, result.stderr)
     vim.fn.writefile({ "return {}" }, archive .. "/omitted.lua")

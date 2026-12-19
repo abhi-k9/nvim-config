@@ -4,49 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>C/C++ project template settings</title>
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap');
-  :root {
-    --bg:#1e1e2e;--surface:#181825;--overlay:#313244;--muted:#6c7086;
-    --subtle:#7f849c;--text:#cdd6f4;--subtext:#a6adc8;
-    --lavender:#b4befe;--blue:#89b4fa;--sky:#89dceb;--teal:#94e2d5;
-    --green:#a6e3a1;--yellow:#f9e2af;--peach:#fab387;--red:#f38ba8;
-    --mauve:#cba6f7;--pink:#f5c2e7;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;
-    font-size:12px;line-height:1.5;padding:22px 26px 48px}
-  header{display:flex;align-items:baseline;justify-content:space-between;
-    border-bottom:1px solid var(--overlay);padding-bottom:11px;margin-bottom:18px}
-  header h1{font-size:18px;font-weight:700;color:var(--lavender);letter-spacing:-.3px}
-  header .meta{font-size:10.5px;color:var(--muted);font-family:'JetBrains Mono',monospace}
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
-  .col-2{grid-column:span 2}.col-full{grid-column:span 3}
-  .card{background:var(--surface);border:1px solid var(--overlay);border-radius:7px;overflow:hidden}
-  .card-header{display:flex;align-items:center;gap:7px;padding:6px 10px;border-bottom:1px solid var(--overlay)}
-  .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
-  .card-header h2{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--subtext)}
-  .card-header .note{font-size:10px;color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0;font-style:italic}
-  table{width:100%;border-collapse:collapse}
-  tr:not(:last-child) td{border-bottom:1px solid rgba(49,50,68,.5)}
-  td{padding:3.5px 10px;vertical-align:top}
-  td:first-child{width:1%;white-space:nowrap}
-  td:last-child{color:var(--subtext);font-size:11px}
-  .divider td{padding:3px 10px;font-size:9px;font-weight:700;text-transform:uppercase;
-    letter-spacing:.6px;color:var(--muted);background:rgba(49,50,68,.4);
-    border-bottom:1px solid var(--overlay)!important}
-  code{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--subtle)}
-  .val{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--green)}
-  .off{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--red)}
-  .note{color:var(--muted);font-size:10.5px;font-style:italic}
-  .wide td{width:auto;white-space:normal}
-  .wide td:first-child{white-space:nowrap}
-  footer{margin-top:16px;padding-top:10px;border-top:1px solid var(--overlay);
-    font-size:10px;color:var(--muted);display:flex;justify-content:space-between}
-</style>
 <link rel="stylesheet" href="layout.css">
 </head>
-<body>
+<body class="cpp">
 <header>
   <h1>C/C++ project template settings</h1>
   <span class="meta">Apply a template by copying its dotfile into your C++ project root.</span>
@@ -124,7 +84,7 @@
 </div>
 
 <footer>
-  <span>Catppuccin Mocha · JetBrains Mono</span>
+  <span>Catppuccin Mocha</span>
   <span><a href="../templates/cpp/README.md">C++ templates</a> · <a href="clang-tools.html">How the tools use these settings</a></span>
 </footer>
 </body>

@@ -31,6 +31,9 @@ describe("resume Telescope grep", function()
     settings.project_root = project_root
     package.loaded.scoper = previous_scope
     vim.api.nvim_set_current_dir(cwd)
+    -- Telescope can leave a hidden result buffer behind between cases.
+    local result = vim.fn.bufnr(root .. "/file.txt")
+    if result ~= -1 then vim.api.nvim_buf_delete(result, { force = true }) end
     vim.fn.delete(root, "rf")
   end)
   it("restores the query and selected match after jumping and using another picker", function()

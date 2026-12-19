@@ -4,72 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>C++ diagnostics and suppression rules</title>
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap');
-  :root {
-    --bg:#1e1e2e;--surface:#181825;--overlay:#313244;--muted:#6c7086;
-    --subtle:#7f849c;--text:#cdd6f4;--subtext:#a6adc8;
-    --lavender:#b4befe;--blue:#89b4fa;--sky:#89dceb;--teal:#94e2d5;
-    --green:#a6e3a1;--yellow:#f9e2af;--peach:#fab387;--red:#f38ba8;
-    --mauve:#cba6f7;--pink:#f5c2e7;--flamingo:#f2cdcd;--sapphire:#74c7ec;
-    --rosewater:#f5e0dc;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;
-    font-size:12px;line-height:1.5;padding:22px 26px 48px}
-  header{display:flex;align-items:baseline;justify-content:space-between;
-    border-bottom:1px solid var(--overlay);padding-bottom:11px;margin-bottom:18px}
-  header h1{font-size:18px;font-weight:700;color:var(--lavender);letter-spacing:-.3px}
-  header .meta{font-size:10.5px;color:var(--muted);font-family:'JetBrains Mono',monospace}
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
-  .col-2{grid-column:span 2}.col-full{grid-column:span 3}
-  .card{background:var(--surface);border:1px solid var(--overlay);border-radius:7px;overflow:hidden}
-  .card-header{display:flex;align-items:center;gap:7px;padding:6px 10px;border-bottom:1px solid var(--overlay)}
-  .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
-  .card-header h2{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--subtext)}
-  .card-header .note{font-size:10px;color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0;font-style:italic}
-  table{width:100%;border-collapse:collapse}
-  tr:not(:last-child) td{border-bottom:1px solid rgba(49,50,68,.5)}
-  td{padding:5px 10px;vertical-align:top}
-  td.code{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--peach);
-    background:rgba(250,179,135,.06);width:46%;white-space:nowrap}
-  td.code-y{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--yellow);
-    background:rgba(249,226,175,.06);width:46%;white-space:nowrap}
-  td.code-s{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--sky);
-    background:rgba(137,220,235,.06);width:46%;white-space:nowrap}
-  td.code-r{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--red);
-    background:rgba(243,139,168,.06);width:46%;white-space:nowrap}
-  td.desc{color:var(--subtext);font-size:11px}
-  .divider td{padding:3px 10px;font-size:9px;font-weight:700;text-transform:uppercase;
-    letter-spacing:.6px;color:var(--muted);background:rgba(49,50,68,.4);
-    border-bottom:1px solid var(--overlay)!important}
-  pre{font-family:'JetBrains Mono',monospace;font-size:10px;line-height:1.45;
-    color:var(--text);margin:6px 10px;padding:7px 10px;background:rgba(49,50,68,.35);
-    border-radius:5px;border:1px solid rgba(49,50,68,.7);overflow-x:auto}
-  pre .cmt{color:var(--green)}
-  pre .key{color:var(--mauve)}
-  pre .num{color:var(--peach)}
-  pre .str{color:var(--yellow)}
-  pre .ty {color:var(--blue)}
-  pre .id {color:var(--text)}
-  .note{color:var(--muted);font-size:10.5px;font-style:italic;padding:5px 10px}
-  code{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--subtle)}
-  footer{margin-top:16px;padding-top:10px;border-top:1px solid var(--overlay);
-    font-size:10px;color:var(--muted);display:flex;justify-content:space-between}
-  @media print{
-    body{background:#fff;color:#000;padding:5mm;font-size:8px}
-    .card{border-color:#ccc;break-inside:avoid}
-    .card-header{background:#f5f5f5;border-color:#ccc}
-    .divider td{background:#ebebeb;color:#555;border-color:#ccc!important}
-    pre{background:#f7f7f7;border-color:#ddd;color:#000}
-    pre .cmt{color:#070} pre .key{color:#608} pre .num{color:#a40} pre .str{color:#a50} pre .ty{color:#048}
-    td.code,td.code-y,td.code-s,td.code-r{background:#fafafa;color:#000}
-    .note{color:#777} td.desc{color:#333} header h1{color:#000}
-  }
-</style>
 <link rel="stylesheet" href="layout.css">
 </head>
-<body>
+<body class="cpp">
 <header>
   <h1>C++ Diagnostic Suppression</h1>
   <span class="meta">clang-format · clang-tidy · clangd &nbsp;·&nbsp; suppression comments and pragmas</span>

@@ -1,10 +1,20 @@
-# Machine-local settings are intentionally outside the tracked defaults.
+# Private settings, backups and environment values.
 /local.lua
-
 /local.json
+/local.lua.bak
+/local.json.bak
+/.env
 
-# Neovim can start logging before its state directory is available.
+# Offline archives may contain local paths and installed tools.
+/nvim-offline-seed_*.tar.gz
+/nvim-offline-seed_*.tar.gz.sha256
+/nvim-offline-seed_*.zip
+/nvim-offline-seed_*.zip.sha256
+
+# Editor, OS and developer tool byproducts.
 /nvim.log
-
-# Python imports shared by developer tools.
-/scripts/__pycache__/
+*.sw?
+*~
+.DS_Store
+__pycache__/
+*.pyc

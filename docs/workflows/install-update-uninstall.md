@@ -538,8 +538,8 @@ your backup.
    change a pin deliberately when moving to a new tool version. The immutable
    GitHub Action pins are separate from local plugin/tool versions; refresh
    them with `python3 scripts/update-ci-actions.py` and review the diff.
-5. Run `:checkhealth config`, and skim `CHANGES.md` for anything a release
-   asks you to do by hand.
+5. Run `:checkhealth config` and check the [upgrade notes](../../CHANGES.md)
+   for settings that need manual changes.
 6. Keep `nvim.bak` until you have verified the new setup and copied any
    personal settings you want to keep.
 

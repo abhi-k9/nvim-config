@@ -155,7 +155,7 @@ local function collect(opts)
     ("undofile = %s, undodir = %s"):format(tostring(vim.o.undofile), vim.o.undodir),
     ("updatetime = %d"):format(vim.o.updatetime),
     ("g:swap_guard = %s"):format(tostring(vim.g.swap_guard)),
-    ("g:big_file_size = %s"):format(tostring(vim.g.big_file_size or "(default 1 MB)")),
+    ("g:big_file_size = %s bytes"):format(require("config.bigfile_recovery").size_limit()),
     ("g:windows_tar_shim = %s"):format(tostring(vim.g.windows_tar_shim)),
     ("v:this_session = %s"):format(vim.v.this_session ~= "" and vim.v.this_session or "(none)"),
   }) do
@@ -272,7 +272,7 @@ local function collect(opts)
   end
 
   section("DAP session")
-  local ok_dap, dap_error = pcall(function()
+  local ok_dap = pcall(function()
     -- Inspection must not activate a previously unused debugger or its UI.
     local dap = package.loaded.dap
     local s = type(dap) == "table" and type(dap.session) == "function" and dap.session() or nil
@@ -280,9 +280,7 @@ local function collect(opts)
       table.insert(out, "(no active session)")
       return
     end
-    -- Heads-up first: adapter definitions and launch configs commonly
-    -- embed environment blocks, tokens, or credential-bearing command
-    -- lines, and this file's whole purpose is to be handed to someone.
+    -- Even with redaction, a launch argument can contain private text.
     local function show(v)
       return values.inspect(v, opts.raw)
     end
@@ -290,7 +288,7 @@ local function collect(opts)
       out,
       opts.raw
           and "(NOTE: unredacted (:DiagnosticDump!) — adapter/config below may embed env vars or secrets)"
-        or "(env values and secret-looking keys redacted; :DiagnosticDump! skips redaction)"
+        or "(environment, headers and secret-looking values redacted; :DiagnosticDump! skips redaction)"
     )
     table.insert(
       out,
@@ -301,9 +299,8 @@ local function collect(opts)
       )
     )
   end)
-  if not ok_dap then
-    table.insert(out, "(debugger inspection failed: " .. tostring(dap_error) .. ")")
-  end
+  -- An adapter error can include arbitrary arguments or environment values.
+  if not ok_dap then table.insert(out, "(debugger inspection failed)") end
 
   section("Plugins (lazy.nvim)")
   local ok_lazy, lazy_error = pcall(function()

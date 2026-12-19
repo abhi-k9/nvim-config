@@ -124,9 +124,9 @@ end
 -- Resolve every read, including direct topics, search and history visits.
 -- Compare real paths literally (vim.fs.relpath expands environment variables).
 local docs = vim.fs.joinpath(root, "docs")
-local function read_guide(file)
+local function read_guide(file, base)
   if file:find("[:\\]") or file:sub(1, 1) == "/" or not file:match("%.md$") then return end
-  local base = vim.uv.fs_realpath(docs)
+  base = base or vim.uv.fs_realpath(docs)
   if not base then return end
   local path = vim.uv.fs_realpath(vim.fs.joinpath(base, file))
   if not path or not path:match("%.md$") then return end
@@ -180,19 +180,25 @@ local function outline(query)
   local lines, targets = {}, {}
   local terms = vim.split(vim.fn.tolower(query or ""), "%s+", { trimempty = true })
   local function add(label, target)
-    local lower = vim.fn.tolower(label)
-    for _, word in ipairs(terms) do
-      if not lower:find(word, 1, true) then return end
+    if #terms > 0 then
+      local lower = vim.fn.tolower(label)
+      for _, word in ipairs(terms) do
+        if not lower:find(word, 1, true) then return end
+      end
     end
     lines[#lines + 1], targets[#targets + 1] = label, target
   end
   for _, topic in ipairs(topics) do
     if topic[3] then add(topic[2] .. "  ·  " .. topic[1], topic) end
   end
-  if vim.fn.isdirectory(docs) == 1 then
-    for file, kind in vim.fs.dir(docs, { depth = 2 }) do
+  -- Resolve the root once for this search. Later visits resolve it again.
+  local base = vim.uv.fs_realpath(docs)
+  if base and vim.fn.isdirectory(base) == 1 then
+    -- Include nested guides such as templates/cpp/README.md. Directory
+    -- symlinks stay outside the walk and every file still passes read_guide.
+    for file, kind in vim.fs.dir(base, { depth = math.huge }) do
       if kind == "file" and file:match("%.md$") then
-        local content = read_guide(file)
+        local content = read_guide(file, base)
         if content then
           local title = vim.fs.basename(file)
           headings(content, function(line, heading)

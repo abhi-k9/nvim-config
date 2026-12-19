@@ -1,12 +1,134 @@
-/* Shared layout for the eight locally viewable reference sheets. */
-:root { --muted: #989db4; }
+/* The sheets also travel in offline installations. Use local fonts only. */
+:root {
+  --bg: #1e1e2e;
+  --surface: #181825;
+  --overlay: #313244;
+  --muted: #989db4;
+  --text: #cdd6f4;
+  --subtext: #a6adc8;
+  --lavender: #b4befe;
+  --blue: #89b4fa;
+  --sky: #89dceb;
+  --teal: #94e2d5;
+  --green: #a6e3a1;
+  --yellow: #f9e2af;
+  --peach: #fab387;
+  --red: #f38ba8;
+  --mauve: #cba6f7;
+  --pink: #f5c2e7;
+  --flamingo: #f2cdcd;
+  --sapphire: #74c7ec;
+  --rosewater: #f5e0dc;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 12px/1.5 Inter, system-ui, sans-serif;
+  padding: 22px 26px 48px;
+  overflow-wrap: anywhere;
+}
 a { color: var(--blue); }
 a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-header, footer { flex-wrap: wrap; gap: .5em 1em; }
-.card { min-width: 0; overflow-wrap: anywhere; }
-.grid td, .grid table td:first-child, .grid th, .grid kbd { white-space: normal; }
-.grid td:first-child { width: auto; }
-.grid pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+header, footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5em 1em; }
+header { align-items: baseline; border-bottom: 1px solid var(--overlay); padding-bottom: 11px; margin-bottom: 18px; }
+h1 { font-size: 18px; color: var(--lavender); letter-spacing: -.3px; }
+.meta { font: 10.5px var(--mono); color: var(--muted); }
+footer { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--overlay); font-size: 10px; color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
+.col-2 { grid-column: span 2; }
+.col-full { grid-column: 1 / -1; }
+.card { min-width: 0; background: var(--surface); border: 1px solid var(--overlay); border-radius: 7px; overflow: hidden; }
+.card-header { display: flex; align-items: center; gap: 7px; padding: 6px 10px; border-bottom: 1px solid var(--overlay); }
+.dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+h2 { font-size: 10px; text-transform: uppercase; letter-spacing: .7px; color: var(--subtext); }
+.note, .vs-name { color: var(--muted); font-size: 10.5px; font-style: italic; }
+.card-header .note { font-size: 10px; font-weight: 400; text-transform: none; letter-spacing: 0; }
+table { width: 100%; border-collapse: collapse; }
+tr:not(:last-child) td { border-bottom: 1px solid rgba(49,50,68,.5); }
+td { padding: 3.5px 10px; vertical-align: middle; }
+td:last-child, .wide td:nth-child(even) { color: var(--subtext); font-size: 11px; }
+.wide td:nth-child(even) { padding-right: 18px; }
+.divider td, th {
+  padding: 3px 10px;
+  font-size: 9px;
+  font-weight: 700;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  color: var(--muted);
+  background: rgba(49,50,68,.4);
+}
+code, kbd, .val, .off, .file { font: 10.5px/1.5 var(--mono); }
+code { color: var(--subtext); }
+kbd, .file {
+  display: inline-block;
+  max-width: 100%;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--overlay);
+  color: var(--key, var(--text));
+  font-weight: 600;
+}
+kbd[class], .file {
+  background: color-mix(in srgb, currentColor 13%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 26%, transparent);
+}
+kbd.blue { --key: var(--blue); }
+kbd.mauve { --key: var(--mauve); }
+kbd.green, .file { --key: var(--green); }
+kbd.yellow { --key: var(--yellow); }
+kbd.peach { --key: var(--peach); }
+kbd.teal { --key: var(--teal); }
+kbd.red { --key: var(--red); }
+kbd.sky { --key: var(--sky); }
+kbd.sapphire { --key: var(--sapphire); }
+kbd.pink { --key: var(--pink); }
+kbd.lavender { --key: var(--lavender); }
+kbd.flamingo { --key: var(--flamingo); }
+kbd.rosewater { --key: var(--rosewater); }
+kbd.vs { --key: var(--subtext); }
+.step {
+  display: inline-block;
+  font: 700 9.5px/14px var(--mono);
+  min-width: 14px;
+  text-align: center;
+  border-radius: 50%;
+  background: var(--overlay);
+  color: var(--subtext);
+  margin-right: 6px;
+}
+
+/* Three columns for Visual Studio shortcuts, actions and Neovim bindings. */
+.migration table { table-layout: fixed; }
+.migration th:first-child { width: 30%; }
+.migration th:nth-child(2) { width: 34%; }
+.vs-name { display: block; margin-top: 1px; }
+.arrow { color: var(--muted); font-weight: 400; margin: 0 4px; }
+
+/* C++ templates and diagnostic examples. */
+.cpp td { vertical-align: top; }
+.cpp td[class^="code"] { width: 46%; font: 10.5px/1.5 var(--mono); background: rgba(49,50,68,.35); }
+.cpp .code, pre .num { color: var(--peach); }
+.cpp .code-y, pre .str { color: var(--yellow); }
+.cpp .code-s, pre .ty { color: var(--sky); }
+.cpp .code-r, .off { color: var(--red); }
+.cpp b.k { color: var(--text); }
+.cpp .card > .note { padding: 5px 10px; }
+.val, pre .cmt { color: var(--green); }
+pre .key { color: var(--mauve); }
+pre {
+  font: 10px/1.45 var(--mono);
+  white-space: pre-wrap;
+  margin: 6px 10px;
+  padding: 7px 10px;
+  background: rgba(49,50,68,.35);
+  border-radius: 5px;
+  border: 1px solid var(--overlay);
+}
+
 @media screen and (max-width: 1000px) {
   .grid { grid-template-columns: 1fr; }
   .grid > .card { grid-column: 1; }
@@ -20,9 +142,12 @@ header, footer { flex-wrap: wrap; gap: .5em 1em; }
 @media print {
   body { background: white; color: black; padding: 0; font-size: 10pt; }
   .grid { display: block; }
-  .grid > .card { margin-block: 8pt; background: white; overflow: visible; break-inside: auto; }
+  .grid > .card { margin-block: 8pt; background: white; border-color: #ccc; overflow: visible; }
   .card-header { break-after: avoid; }
   tr { break-inside: avoid; }
   header *, footer *, .card * { color: #222 !important; }
-  .card kbd, .card pre, .card-header, .card .divider td { background: #f4f4f4; }
+  .card kbd, .card pre, .card-header, .card .divider td, .card th, .card .step, .card .file {
+    background: #f4f4f4;
+    border-color: #bbb;
+  }
 }

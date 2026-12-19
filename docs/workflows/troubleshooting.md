@@ -333,7 +333,7 @@ report or copies it to the clipboard. For this guide inside Neovim, use
 | Command | Use it for | What reaches the file |
 | --- | --- | --- |
 | `:DiagnosticShare` | A first report to someone else | Neovim version, OS family, editor and buffer counts, swap and undo defaults, active LSP and diagnostic totals, selected plugin modules and executable availability. |
-| `:DiagnosticDump` | Detailed local investigation | Includes paths, filenames, messages, log tails and launch arguments. Hides DAP environment values and values under sensitive-looking keys. |
+| `:DiagnosticDump` | Detailed local investigation | Includes paths, filenames, messages, log tails and launch arguments. Hides DAP environment values, headers and values under sensitive-looking keys. |
 | `:DiagnosticDump!` | Inspecting a launch when redaction hides the cause | The same detailed report with DAP redaction disabled. Treat the file as sensitive. |
 
 The summary uses a fixed list of labels. Unrecognized filetypes and LSP
@@ -368,8 +368,10 @@ Writes a timestamped report to `stdpath('log')` containing:
 - swap totals and up to 20 entries classified by `:SwapClean`
 - scoper: root, active scope, the clangd cmd last applied, the last
   compile_commands filter result and how the last background run ended
-- DAP session state with `env`, `environment` and secret-looking fields
-  redacted. `:DiagnosticDump!` skips redaction. Review either report before sharing.
+- DAP session state with values under `env`, `environment`, headers and
+  sensitive keys such as `api_key` redacted regardless of case or separators.
+  Field names remain visible. A failed debugger inspection omits the error
+  text. `:DiagnosticDump!` skips value redaction. Review either report locally.
 - plugin list from lazy.nvim
 - up to 64 KiB from the end of each available current and previous LSP log
 

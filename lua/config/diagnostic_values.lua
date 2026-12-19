@@ -1,13 +1,26 @@
 -- Prepare debugger settings for :DiagnosticDump. Redaction matches key
 -- names and cannot identify credentials embedded in arbitrary text.
 -- Limit the work and output even for cyclic or shared Lua tables.
-local SECRET =
-  { "token", "secret", "passw", "pwd", "auth", "credential", "api_?key", "cookie", "private" }
+local SECRET = {
+  "token",
+  "secret",
+  "passw",
+  "pwd",
+  "auth",
+  "credential",
+  "apikey",
+  "accesskey",
+  "cookie",
+  "private",
+  "headers",
+}
 
 local function secret_key(k)
-  k = tostring(k):lower():gsub("-", "_")
-  for _, pat in ipairs(SECRET) do
-    if k:find(pat) then return true end
+  if type(k) ~= "string" then return false end
+  k = k:lower():gsub("[^%w]", "")
+  if k == "env" or k == "environment" then return true end
+  for _, name in ipairs(SECRET) do
+    if k:find(name, 1, true) then return true end
   end
   return false
 end
@@ -51,7 +64,7 @@ local function snapshot(value, raw, redact_all, ancestors)
         out["<truncated>"] = true
         break
       end
-      local hide = not raw and (hide_all or k == "env" or k == "environment" or secret_key(k))
+      local hide = not raw and (hide_all or secret_key(k))
       -- Siblings with the same visibility have identical ancestors, even
       -- when entering a cycle. Keep these results local to this parent.
       local mode = hide and hidden or public

@@ -172,6 +172,31 @@ describe("diagnostic dump of a shared DAP configuration", function()
     end
   end)
 
+  it("protects environment variants, headers and credentials in the default dump", function()
+    local config = {
+      type = "custom",
+      Env = { NORMAL = "sample-variable" },
+      ENVIRONMENT = { { value = "sample-row" } },
+      headers = { ["X-Custom"] = "sample-header" },
+      ["api.key"] = "sample-key",
+      accessKeyId = "sample-id",
+      public = "useful-setting",
+    }
+    package.loaded.dap = {
+      session = function()
+        return { config = config }
+      end,
+    }
+    for _, raw in ipairs({ false, true }) do
+      local path = assert(require("config.diagnostics").dump({ raw = raw }))
+      local text = table.concat(vim.fn.readfile(path), "\n")
+      assert.matches("useful%-setting", text)
+      for _, marker in ipairs({ "variable", "row", "header", "key", "id" }) do
+        assert.equals(raw, text:find("sample-" .. marker, 1, true) ~= nil, marker)
+      end
+    end
+  end)
+
   it("keeps a cyclic DAP section compact and preserves the following section", function()
     local config = layered(true)
     package.loaded.dap = {

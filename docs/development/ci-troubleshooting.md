@@ -159,30 +159,15 @@ Each sampled registration must have a valid buffer and a unique owner.
 The fixture also checks stable DAP controls and config groups, buffer and
 window counts, terminal teardown and zero LSP clients.
 
-The first short run exposed repeated `BufWinLeave`/`WinClosed` registration in
-the pinned DAP UI control panel (`DAPUIControls`, 4 to 30 entries over 25 cycles). The
-[registration site](https://github.com/rcarriga/nvim-dap-ui/blob/cc9dd33aade7f20bae414d0cba163bc60d4d4b43/lua/dapui/controls.lua#L46)
-creates new handlers when the panel re-enters its buffer. The config now uses
-[the DAP UI fork](../configuration/debug-terminal-configuration.md#dap-ui-fork-and-toolbar-lifecycle)
-with a native fix; the temporary local adapter has been removed. The check
-requires stable `DAPUIControls` handler counts and exercises toolbar presence
-after a control buffer is wiped and recreated. Keep this check when updating
-the fork or switching back to a fixed upstream revision.
+Check that [DAP UI controls](../configuration/debug-terminal-configuration.md#dap-ui-fork-and-toolbar-lifecycle)
+remain available after wiping and recreating the control buffer. The
+`DAPUIControls` handler count should stay stable across cycles.
 
-On Neovim 0.12.6 the blocking RPC accumulated 6, 30 and 150 ungrouped
-`SafeState` handlers after 1, 5 and 25 cycles. The bundled
-[`matchparen.vim` BufWinEnter handler](https://github.com/neovim/neovim/blob/v0.12.6/runtime/plugin/matchparen.vim#L29)
-registers a one-shot callback each time. Closing the panels retained all 150.
-Delivering `SafeState` explicitly at the end consumed them. The runner reports
-event and callback counts at both boundaries so other growth remains visible.
-
-On 0.13.0 the same 25-cycle fixture recorded 150 additional entries in the
-`matchparen` group and no ungrouped growth. DAP UI control handlers stayed at
-four. The bundled Lua implementation registers its one-shot `SafeState`
-callback in that group. Compare the loop count with
-`matchparen_after_safe_state` in the JSON report. In the 25-cycle Linux run,
-60 registrations grew to 210 and fell to 10 after the simulated idle event.
-[Neovim matchparen](https://github.com/neovim/neovim/blob/v0.13.0/runtime/lua/nvim/matchparen.lua#L54)
+Neovim's [matchparen](https://github.com/neovim/neovim/blob/v0.13.0/runtime/lua/nvim/matchparen.lua#L54)
+registers one-shot `SafeState` handlers. The blocking test loop delays
+idle processing. Compare `matchparen_before_safe_state` with
+`matchparen_after_safe_state` in the JSON report before treating growth
+as a leak. Check other groups and ungrouped handlers separately.
 
 ## Automatic checks: execution bounds and failure visibility
 
@@ -210,6 +195,6 @@ the checkout root. Replace `tests/config_spec.lua` with the failing spec.
 nvim --headless --noplugin -u NONE -l tests/run.lua tests/config_spec.lua
 ```
 
-`scripts/ci-run.py` streams the complete command output, preserves its exit code,
-and adds bounded, escaped failure details to GitHub annotations. This makes a
-failed assertion visible in the run summary as well as the full log.
+`scripts/ci-run.py` streams child output with runner commands suspended.
+It restores command processing before emitting bounded, escaped failure
+annotations and preserves the exit code. Check the full log for context.

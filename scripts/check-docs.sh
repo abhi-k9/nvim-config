@@ -19,12 +19,15 @@ set -eu
 CDPATH=''
 cd -- "$(dirname -- "$0")/.." || exit 1
 
-errfile=$(mktemp)
-tmp1=$(mktemp)
-tmp2=$(mktemp)
-tmp3=$(mktemp)
-# shellcheck disable=SC2064  # expand paths now, on purpose
-trap "rm -f '$errfile' '$tmp1' '$tmp2' '$tmp3'" EXIT INT TERM
+# Keep paths as data even when TMPDIR contains shell metacharacters.
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+trap 'exit 1' HUP INT TERM
+errfile=$scratch/errors
+tmp1=$scratch/first
+tmp2=$scratch/second
+tmp3=$scratch/third
+: >"$errfile"
 
 skipped=""
 
@@ -64,11 +67,16 @@ awk '
 # Byproducts of running things here (Python bytecode, editor swap files,
 # Finder metadata and Neovim's root log) are not part of the layout.
 {
-  find lua tests docs scripts .githooks .github -name __pycache__ -prune -o -type f \
+  find lua tests doc docs scripts .githooks .github -name __pycache__ -prune -o -type f \
     ! -name '*.pyc' ! -name '*.sw?' ! -name '*~' ! -name '.DS_Store' -print 2>/dev/null
   for f in * .[!.]*; do
     [ -f "$f" ] || continue
-    case "$f" in .git | nvim.log | *.sw? | *~ | .DS_Store | local.lua | local.json) continue ;; esac
+    case "$f" in
+      .git | nvim.log | *.sw? | *~ | .DS_Store | *.pyc) continue ;;
+      .env | local.lua | local.json | local.lua.bak | local.json.bak) continue ;;
+      nvim-offline-seed_*.tar.gz | nvim-offline-seed_*.zip) continue ;;
+      nvim-offline-seed_*.tar.gz.sha256 | nvim-offline-seed_*.zip.sha256) continue ;;
+    esac
     printf '%s\n' "$f"
   done
 } | sort -u >"$tmp2"

@@ -1,7 +1,7 @@
 describe("ordinary search roots in WorkspaceInfo", function()
   local settings = require("config.settings")
   local search = require("config.search")
-  local root, src, other, source_win, other_win, save_cwd
+  local root, src, other, source_win, other_win, save_cwd, source_buf
   local function report()
     return vim.api.nvim_buf_get_lines(0, 0, -1, false)
   end
@@ -28,6 +28,7 @@ describe("ordinary search roots in WorkspaceInfo", function()
     other_win = vim.api.nvim_get_current_win()
     vim.cmd.split()
     vim.cmd.edit(src .. "/main.cpp")
+    source_buf = vim.api.nvim_get_current_buf()
     vim.cmd.lcd(src)
     source_win = vim.api.nvim_get_current_win()
   end)
@@ -35,6 +36,9 @@ describe("ordinary search roots in WorkspaceInfo", function()
     settings.reset()
     vim.cmd("tabclose!")
     vim.cmd.cd(save_cwd)
+    if vim.api.nvim_buf_is_valid(source_buf) then
+      vim.api.nvim_buf_delete(source_buf, { force = true })
+    end
     vim.fn.delete(vim.fs.dirname(root), "rf")
   end)
 

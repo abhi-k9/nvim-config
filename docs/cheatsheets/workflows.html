@@ -3,80 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>My Neovim Config — Workflows</title>
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap');
-  :root {
-    --bg:#1e1e2e;--surface:#181825;--overlay:#313244;--muted:#6c7086;
-    --subtle:#7f849c;--text:#cdd6f4;--subtext:#a6adc8;
-    --lavender:#b4befe;--blue:#89b4fa;--sky:#89dceb;--teal:#94e2d5;
-    --green:#a6e3a1;--yellow:#f9e2af;--peach:#fab387;--red:#f38ba8;
-    --mauve:#cba6f7;--pink:#f5c2e7;--flamingo:#f2cdcd;--sapphire:#74c7ec;
-    --rosewater:#f5e0dc;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;
-    font-size:12px;line-height:1.5;padding:22px 26px 48px}
-  header{display:flex;align-items:baseline;justify-content:space-between;
-    border-bottom:1px solid var(--overlay);padding-bottom:11px;margin-bottom:18px}
-  header h1{font-size:18px;font-weight:700;color:var(--lavender);letter-spacing:-.3px}
-  header .meta{font-size:10.5px;color:var(--muted);font-family:'JetBrains Mono',monospace}
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
-  .col-2{grid-column:span 2}.col-full{grid-column:span 3}
-  .card{background:var(--surface);border:1px solid var(--overlay);border-radius:7px;overflow:hidden}
-  .card-header{display:flex;align-items:center;gap:7px;padding:6px 10px;border-bottom:1px solid var(--overlay)}
-  .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
-  .card-header h2{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--subtext)}
-  .card-header .note{font-size:10px;color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0;font-style:italic}
-  table{width:100%;border-collapse:collapse}
-  tr:not(:last-child) td{border-bottom:1px solid rgba(49,50,68,.5)}
-  td{padding:3.5px 10px;vertical-align:middle}
-  td:first-child{width:1%;white-space:nowrap}
-  td:last-child{color:var(--subtext);font-size:11px}
-  .divider td{padding:3px 10px;font-size:9px;font-weight:700;text-transform:uppercase;
-    letter-spacing:.6px;color:var(--muted);background:rgba(49,50,68,.4);
-    border-bottom:1px solid var(--overlay)!important}
-  kbd{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:10.5px;
-    font-weight:600;padding:1px 5px;border-radius:4px;background:var(--overlay);
-    color:var(--text);white-space:nowrap}
-  kbd.blue    {background:rgba(137,180,250,.13);color:var(--blue);    border:1px solid rgba(137,180,250,.26)}
-  kbd.mauve   {background:rgba(203,166,247,.13);color:var(--mauve);   border:1px solid rgba(203,166,247,.26)}
-  kbd.green   {background:rgba(166,227,161,.13);color:var(--green);   border:1px solid rgba(166,227,161,.26)}
-  kbd.yellow  {background:rgba(249,226,175,.13);color:var(--yellow);  border:1px solid rgba(249,226,175,.26)}
-  kbd.peach   {background:rgba(250,179,135,.13);color:var(--peach);   border:1px solid rgba(250,179,135,.26)}
-  kbd.teal    {background:rgba(148,226,213,.13);color:var(--teal);    border:1px solid rgba(148,226,213,.26)}
-  kbd.red     {background:rgba(243,139,168,.13);color:var(--red);     border:1px solid rgba(243,139,168,.26)}
-  kbd.sky     {background:rgba(137,220,235,.13);color:var(--sky);     border:1px solid rgba(137,220,235,.26)}
-  kbd.pink    {background:rgba(245,194,231,.13);color:var(--pink);    border:1px solid rgba(245,194,231,.26)}
-  kbd.lavender{background:rgba(180,190,254,.13);color:var(--lavender);border:1px solid rgba(180,190,254,.26)}
-  kbd.flamingo{background:rgba(242,205,205,.13);color:var(--flamingo);border:1px solid rgba(242,205,205,.26)}
-  kbd.rosewater{background:rgba(245,224,220,.13);color:var(--rosewater);border:1px solid rgba(245,224,220,.26)}
-  .note{color:var(--muted);font-size:10.5px;font-style:italic}
-  code{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--subtle)}
-  .step{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:700;
-    width:14px;height:14px;line-height:14px;text-align:center;border-radius:50%;
-    background:var(--overlay);color:var(--subtext);margin-right:6px;flex-shrink:0}
-  .file{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--green);background:rgba(166,227,161,.08);
-    padding:1px 5px;border-radius:3px;border:1px solid rgba(166,227,161,.15)}
-  footer{margin-top:16px;padding-top:10px;border-top:1px solid var(--overlay);
-    font-size:10px;color:var(--muted);display:flex;justify-content:space-between}
-  @media print{
-    body{background:#fff;color:#000;padding:5mm;font-size:8px}
-    .card{border-color:#ccc;break-inside:avoid}
-    .card-header{background:#f5f5f5;border-color:#ccc}
-    .divider td{background:#ebebeb;color:#555;border-color:#ccc!important}
-    kbd,kbd.blue,kbd.mauve,kbd.green,kbd.yellow,kbd.peach,kbd.teal,kbd.red,
-    kbd.sky,kbd.pink,kbd.lavender,kbd.flamingo,kbd.rosewater{
-      background:#eee;color:#000;border:1px solid #bbb}
-    .note{color:#777} td:last-child{color:#333} header h1{color:#000}
-    .step{background:#ddd;color:#333} .file{background:#f0f0f0;color:#080;border-color:#bcb}
-  }
-</style>
+<title>Neovim — Workflows</title>
 <link rel="stylesheet" href="layout.css">
 </head>
 <body>
 <header>
-  <h1>My Neovim Config — Workflows &amp; Recipes</h1>
+  <h1>Neovim — Workflows &amp; Recipes</h1>
   <span class="meta">"I want to do X" → step-by-step &nbsp;·&nbsp; tailored to this config</span>
 </header>
 <div class="grid">
@@ -131,7 +63,7 @@
     <tr class="divider"><td colspan="2">Find/replace across project</td></tr>
     <tr><td><span class="step">1</span><kbd class="green">&lt;leader&gt;sr</kbd></td><td>Open grug-far buffer <span class="note">from Visual mode the selection prefills <code>Search</code></span></td></tr>
     <tr><td><span class="step">2</span></td><td>Fill <code>Search</code> &amp; <code>Replace</code> fields <span class="note"><kbd>&lt;Tab&gt;</kbd> moves to the next field</span></td></tr>
-    <tr><td><span class="step">3</span><kbd class="green">\r</kbd></td><td>Apply across all matches</td></tr>
+    <tr><td><span class="step">3</span><kbd class="green">\r</kbd></td><td>Apply the Replace field to all matches. Edit within result lines. <kbd>cc</kbd> can prevent syncing. Use <kbd>\l</kbd> for one line or <kbd>\s</kbd> for all edited results.</td></tr>
     <tr class="divider"><td colspan="2">Wrap with brackets / quotes</td></tr>
     <tr><td><kbd class="green">gzaiw)</kbd></td><td>Surround word → parens. <code>i</code>=inner, <code>w</code>=word, <code>)</code>=()</td></tr>
     <tr><td><kbd class="green">gzaip"</kbd></td><td>Surround paragraph with quotes</td></tr>
@@ -495,7 +427,7 @@
 
 </div>
 <footer>
-  <span>Catppuccin Mocha · JetBrains Mono</span>
+  <span>Catppuccin Mocha</span>
   <span><a href="keymaps.html">Keymaps</a> · <a href="plugins.html">Plugin inventory</a> · <a href="../README.md">Guide index</a></span>
 </footer>
 </body>

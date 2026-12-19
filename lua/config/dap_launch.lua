@@ -98,6 +98,16 @@ local function unchanged(context, check_focus)
     and (not check_focus or vim.api.nvim_get_current_win() == context.win)
 end
 
+local function discovery_active(context)
+  if superseded(context) then return false end
+  if not context or unchanged(context, true) then return true end
+  vim.notify(
+    "Launch discovery cancelled: the source context changed. Choose again from the source window.",
+    vim.log.levels.INFO
+  )
+  return false
+end
+
 -- Call providers in name order to keep the list stable. A provider can
 -- change the active window, so verify the source before and after each call.
 function M.collect(dap, buf, context)
@@ -116,23 +126,9 @@ function M.collect(dap, buf, context)
   end, keys)
   table.sort(keys)
   for _, name in ipairs(keys) do
-    if superseded(context) then return nil end
-    if context and not unchanged(context, true) then
-      vim.notify(
-        "Launch discovery cancelled: the source context changed. Choose again from the source window.",
-        vim.log.levels.INFO
-      )
-      return nil
-    end
+    if not discovery_active(context) then return nil end
     local ok, configs = pcall(providers[name], buf)
-    if superseded(context) then return nil end
-    if context and not unchanged(context, true) then
-      vim.notify(
-        "Launch discovery cancelled: the source context changed. Choose again from the source window.",
-        vim.log.levels.INFO
-      )
-      return nil
-    end
+    if not discovery_active(context) then return nil end
     if ok and type(configs) == "table" and vim.islist(configs) then
       for _, config in ipairs(configs) do
         if type(config) == "table" then rows[#rows + 1] = M.describe(config, name, dap) end

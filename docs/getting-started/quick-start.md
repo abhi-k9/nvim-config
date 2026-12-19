@@ -84,6 +84,12 @@ use `:WorkspaceInfo` to compare the [directories used by each feature](../config
 - **Replace text** — Save your edits first. `<leader>sf` searches the current
   saved file and `<leader>sr` opens a project search. Review the paths and
   preview before pressing `\r` (backslash, then `r`) in grug-far's Normal mode.
+  This applies the Replace field to all matches. For manual changes, wait for
+  the search to finish and edit within the result line (for example, `ciw`).
+  Replacing the entire line with `cc` can break its link to the source file.
+  Use `\l` for the current line, `\v` for the current file or `\s` for all
+  edits. If you see “no changes to sync”, check the file before closing the
+  results and copy any unsaved edits into the file directly.
 - **Compare undo states** — Open `<leader>u`, highlight the first state and
   press `=`. Move to the second state to preview the diff. Enter restores it.
 - **Overview** — `Space w b` toggles the right-hand [overview scrollbar](../configuration/editing-ui-configuration.md#overview-scrollbar). Outside Git, save to clear change marks. The star follows the latest edit.

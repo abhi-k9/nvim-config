@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,8 +28,13 @@ class DocumentationGuardTests(unittest.TestCase):
         self.repo = Path(self.temp.name)
         for name in ("lua", "tests", "doc", "docs", "scripts", ".githooks", ".github"):
             shutil.copytree(ROOT / name, self.repo / name)
+        # Only stage the published root files. Private settings, backups and
+        # potentially large offline seeds must stay out of every test copy.
         for source in ROOT.iterdir():
-            if source.is_file() and source.name not in {".git", "local.lua", "local.json"}:
+            if source.is_file() and source.name in {
+                ".editorconfig", ".gitattributes", ".gitignore", ".luacheckrc", "CHANGES.md",
+                "Makefile", "README.md", "init.lua", "lazy-lock.json", "stylua.toml",
+            }:
                 shutil.copy2(source, self.repo / source.name)
 
     def check(self):
@@ -45,6 +51,14 @@ class DocumentationGuardTests(unittest.TestCase):
     def test_pristine_tree_passes(self):
         result = self.check()
         self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_guard_cleans_scratch_files_with_quoted_temp_path(self):
+        scratch = self.repo / "reader's temp"
+        scratch.mkdir()
+        with patch.dict(os.environ, TMPDIR=str(scratch)):
+            result = self.check()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual([], list(scratch.iterdir()))
 
     def test_missing_scoper_command_on_plugin_sheet_fails(self):
         path = self.repo / "docs/cheatsheets/plugins.html"
@@ -73,6 +87,19 @@ class DocumentationGuardTests(unittest.TestCase):
                 result = self.check()
                 self.assertNotEqual(0, result.returncode)
                 self.assertIn(f"leader map in keymaps.html but not in source: {chord}", result.stderr)
+
+    def test_printable_guides_use_only_local_assets(self):
+        sheets = self.repo / "docs/cheatsheets"
+        css = (sheets / "layout.css").read_text(encoding="utf-8")
+        self.assertNotRegex(css, r"(?i)@import|url\s*\(")
+        for page in sheets.glob("*.html"):
+            with self.subTest(sheet=page.name):
+                source = page.read_text(encoding="utf-8")
+                self.assertIn('<link rel="stylesheet" href="layout.css">', source)
+                # External links are for readers. Opening a local guide
+                # should never fetch fonts, scripts or other resources.
+                self.assertNotRegex(source, r'(?i)<style\b|<script\b|@import|url\s*\(')
+                self.assertNotRegex(source, r'''(?i)(?:<link[^>]*href|\bsrc)\s*=\s*['"]?(?:https?:)?//''')
 
     def test_keymap_index_tracks_guide_content(self):
         def run():
@@ -117,15 +144,10 @@ class DocumentationGuardTests(unittest.TestCase):
                     links.append((page, line_no, urlsplit(html.unescape(link))))
         for page, line_no, link in links:
             location = f"{page.relative_to(self.repo)}:{line_no} {link.geturl()}"
-            if link.netloc == "github.com" and page.name != "CHANGES.md":
+            if link.netloc == "github.com":
                 ref = re.match(r"/[^/]+/([^/]+)/(?:blob|tree)/([0-9a-f]{40})/", link.path)
                 if ref and ref[1] in pins:
-                    # This postmortem cites the old upstream defect intentionally.
-                    historical = (page.name == "ci-troubleshooting.md"
-                                  and ref[1] == "nvim-dap-ui"
-                                  and ref[2] == "cc9dd33aade7f20bae414d0cba163bc60d4d4b43")
-                    if not historical:
-                        self.assertEqual(pins[ref[1]]["commit"], ref[2], location)
+                    self.assertEqual(pins[ref[1]]["commit"], ref[2], location)
             if link.scheme or link.netloc or link.path.startswith("/"):
                 continue
             target = (page.parent / unquote(link.path) if link.path else page).resolve()
