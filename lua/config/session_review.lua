@@ -1,7 +1,6 @@
 -- Diffview+ stores review tabs beside the session in a .diffview.json file.
--- AutoSession locks each managed save. Run Diffview's own writer under that
--- lock, then check the file before reporting success. Diffview logs I/O
--- errors but returns nil on both success and failure.
+-- Diffview stages each write privately but returns nil even on failure.
+-- Check publication or removal while AutoSession still holds the lock.
 local function write_review(callback, ev, path)
   if require("diffview.config").get_config().restore_session == false then return callback(ev) end
   local file = path .. ".diffview.json"
@@ -10,13 +9,6 @@ local function write_review(callback, ev, path)
   local recording = vim.iter(lib and lib.views or {}):any(function(view)
     return view._session_record and view.tabpage and vim.api.nvim_tabpage_is_valid(view.tabpage)
   end)
-  if recording then
-    -- Diffview reuses a fixed temporary name. Require a missing path so we
-    -- cannot follow a link or overwrite another writer's temporary file.
-    local tmp = file .. ".tmp"
-    local _, err, code = vim.uv.fs_lstat(tmp)
-    assert(code == "ENOENT", err or "Review staging path already exists: " .. tmp)
-  end
   callback(ev)
   local after, err, code = vim.uv.fs_lstat(file)
   if recording then
@@ -41,8 +33,8 @@ local function save_review(callback, ev)
     -- Only nil falls through to the native :mksession listener.
     if managed ~= nil then return end
   elseif session and vim.v.this_session ~= "" then
-    -- AutoSession already emits SessionWritePost during exit. A second
-    -- write on VimLeave could restore a deleted review or replace a newer one.
+    -- A different editor can replace the script after Diffview's ExitPre
+    -- snapshot. Only the managed SessionWritePost knows which writer owns it.
     local root = vim.fn.fnamemodify(session.get_root_dir(), ":p")
     if vim.fs.dirname(vim.v.this_session) == vim.fs.normalize(root, { plain = true }) then
       return

@@ -195,6 +195,13 @@ For a three-way merge, prepare the output file first, then run
 use `:DiffviewMergeFiles result.txt base.txt ours.txt theirs.txt`.
 Write only the intended output. These commands also work outside a repository.
 
+For these three commands, Diffview+ detaches language servers from editable
+files in temporary directories by default. Use `--scratch-guard=false` for
+ordinary files there or `--scratch-guard=true` for scratch copies elsewhere.
+Put `--` before filenames that start with a dash. The plugin sets
+`b:autoformat` to false, but the config has its own save policy. Check
+`:FormatInfo` and use `:FormatToggle` to pause formatting if needed.
+
 ## Troubleshooting
 
 - For slow repositories, restrict the list with `:DiffviewOpen -- src/ docs/`

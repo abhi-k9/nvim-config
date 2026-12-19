@@ -78,7 +78,8 @@ if phase == "review-error" or phase == "native" then
     vim.cmd("mksession! .git/native.vim")
     assert(vim.fn.getfsize(".git/native.vim.diffview.json") > 0)
     assert(not vim.uv.fs_stat(path))
-    return
+    vim.cmd.DiffviewClose()
+    vim.cmd("qall!")
   end
 
   local review = path .. ".diffview.json"
@@ -112,10 +113,6 @@ if phase == "review-error" or phase == "native" then
     assert(session.save_session("Review") and vim.fn.getfsize(review) > 0)
     assert(#results == 2 * attempt and results[#results].success)
   end
-  local tmp = review .. ".tmp"
-  assert(vim.fn.writefile({ "other writer" }, tmp) == 0)
-  assert(not session.save_session("Review"))
-  assert(vim.deep_equal({ "other writer" }, vim.fn.readfile(tmp)))
   return
 end
 
@@ -216,7 +213,9 @@ elseif phase == "save" or phase == "save-shared" or phase == "hold-review" then
   assert(session.save_session("Review"))
   assert(vim.fn.filereadable(vim.v.this_session .. ".diffview.json") == 1)
   if phase == "hold-review" then
-    pause()
+    -- Diffview snapshots the script at ExitPre. A replacement after that
+    -- snapshot looks like a local exit-time save to its VimLeave fallback.
+    vim.api.nvim_create_autocmd("VimLeavePre", { once = true, callback = pause })
     vim.cmd("qall!")
   end
 elseif phase == "ordinary" or phase == "reuse" or phase == "shutdown-ordinary" then
@@ -228,7 +227,7 @@ elseif phase == "ordinary" or phase == "reuse" or phase == "shutdown-ordinary" t
   if phase == "shutdown-ordinary" then return shutdown() end
   assert(session.save_session("Review"))
   assert(not package.loaded["diffview.session"], "ordinary save loaded Diffview")
-elseif phase == "read-ordinary" then
+elseif phase == "read-ordinary" or phase == "read-replaced" then
   require("lazy").load({ plugins = { "diffview-plus.nvim" } })
   assert(package.loaded["diffview.session"])
   assert(session.restore_session("Review"))
@@ -244,7 +243,9 @@ elseif phase == "read-ordinary" then
   end))
   assert(#vim.api.nvim_list_tabpages() == 1, "reopened stale review")
   assert(vim.fn.expand("%:t") == "b.txt")
-  assert(not vim.uv.fs_stat(path .. ".diffview.json"), "stale review file")
+  if phase == "read-ordinary" then
+    assert(not vim.uv.fs_stat(path .. ".diffview.json"), "stale review file")
+  end
 else
   assert(session.restore_session("Review"))
   assert(vim.wait(4000, review_ready), "inert review after restore")

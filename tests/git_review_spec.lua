@@ -138,9 +138,46 @@ describe("Diffview+ Git reviews", function()
     child("redirect")
   end)
 
-  it("leaves native mksession review writes outside managed saves", function()
+  it("keeps a native mksession review after closing it and exiting without a rewrite", function()
     write("a.txt", "working copy")
     child("native")
+    local file = repo .. "/.git/native.vim.diffview.json"
+    assert.equals(1, vim.fn.filereadable(file), "exit removed the saved review")
+    assert.equals(1, #vim.json.decode(vim.fn.readfile(file)[1]).views)
+  end)
+
+  it("publishes and restores a review without touching a legacy writer's temporary file", function()
+    write("a.txt", "working copy")
+    local tmp = repo .. "/.git/sessions/Review.vim.diffview.json.tmp"
+    vim.fn.mkdir(vim.fs.dirname(tmp), "p")
+    assert.equals(0, vim.fn.writefile({ "other writer" }, tmp, "b"))
+    child("save")
+    assert.same({ "other writer" }, vim.fn.readfile(tmp, "b"))
+    child("restore")
+  end)
+
+  it("ignores a mismatched companion without deleting it on restore", function()
+    write("a.txt", "working copy")
+    child("save")
+    local file = repo .. "/.git/sessions/Review.vim.diffview.json"
+    local review = vim.fn.readfile(file, "b")
+    child("ordinary")
+    -- Reproduce a script-only replacement, leaving the old companion behind.
+    assert.equals(0, vim.fn.writefile(review, file, "b"))
+    child("read-replaced")
+    assert.same(review, vim.fn.readfile(file, "b"))
+    assert.is_string(vim.json.decode(review[1]).session_sha256)
+  end)
+
+  it("still restores a legacy v1 review without a session digest", function()
+    write("a.txt", "working copy")
+    child("save")
+    local file = repo .. "/.git/sessions/Review.vim.diffview.json"
+    local review = vim.json.decode(vim.fn.readfile(file)[1])
+    assert.equals(1, review.version)
+    review.session_sha256 = nil
+    assert.equals(0, vim.fn.writefile({ vim.json.encode(review) }, file))
+    child("restore")
   end)
 
   for _, suffix in ipairs({ "", "-shared" }) do
@@ -241,8 +278,9 @@ describe("Diffview+ Git reviews", function()
     assert.is_true(ok, tostring(err))
   end
 
-  it("ignores an old review editor exiting after an ordinary save", function()
+  it("keeps an ordinary save made during the old review editor's VimLeavePre", function()
     overlap("hold-review", "ordinary")
+    assert.is_nil(vim.uv.fs_stat(repo .. "/.git/sessions/Review.vim.diffview.json"))
     child("read-ordinary")
   end)
 

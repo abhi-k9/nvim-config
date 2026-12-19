@@ -151,9 +151,11 @@ distinguish the review panes from editing windows showing the same file.
 If an older session leaves an [extra file tab](../development/diffview-notes.md#shared-file-after-session-restore),
 check its contents before closing it with `:tabclose` and save the layout again.
 
-If an older session restores only the working file, open the intended
-review again and save with `<leader>wS`. Keep a backup of the old session
-and companion until you have checked the new layout.
+Diffview+ checks new review files against the saved session script. If the
+script changed separately, it skips the mismatched review. Older companions
+without a digest remain readable. If only the working file returns, open
+the intended review again and save with `<leader>wS`. Keep a backup of the
+old session and companion until you have checked the new layout.
 
 Saving an ordinary layout over the same name retires the old review, even
 in a fresh editor that never loaded Diffview+. A failed script write keeps
@@ -219,8 +221,8 @@ AutoSession locks final writes and deletions with a hidden `.save-*.lock`
 directory. Retry a busy save when the other editor finishes. After a crash,
 close **all** editors using that folder. Check the exact path in the error
 before removing an abandoned empty lock. Never source hidden `.auto-session-*`
-staging files. If a `.vim.diffview.json.tmp` blocks a review save, back it up
-and move it aside only after confirming no writer is using it.
+staging files. Diffview+ uses a private temporary file for each save.
+Leave other writers' temporary files alone.
 
 The layout, extra commands, optional per-session ShaDa and review metadata
 are separate files. Each can be complete but belong to a different save
