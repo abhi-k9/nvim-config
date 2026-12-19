@@ -282,7 +282,9 @@ def main():
         config.mkdir(parents=True)
         for name in ("init.lua", "lazy-lock.json", "README.md", "CHANGES.md"):
             shutil.copy2(source / name, config / name)
-        for name in ("lua", "docs"):
+        for name in ("lua", "docs", "doc"):
+            if args.bench and name == "doc" and not (source / name).exists():
+                continue  # Older benchmark baselines predate native help.
             shutil.copytree(source / name, config / name)
         (config / "local.lua").write_text(PREFERENCES, encoding="utf-8")
         env = os.environ.copy()
