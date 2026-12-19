@@ -579,17 +579,20 @@ describe("Diffview+ Git reviews", function()
   end)
 
   it("lets the overview check its configured Git even without Git on PATH", function()
-    -- Start from an empty buffer so Gitsigns has no pending Git process
-    -- to launch while PATH is intentionally empty.
+    -- Probe the bare name as unavailable without changing PATH beneath
+    -- Gitsigns' delayed DirChanged jobs. The absolute command still runs.
     vim.cmd.tcd(vim.fn.fnameescape(repo))
     local config = require("diffview.config").get_config()
-    local cmd, path, git_path = config.git_cmd, vim.env.PATH, vim.fn.exepath("git")
+    local cmd, executable, git_path = config.git_cmd, vim.fn.executable, vim.fn.exepath("git")
     local message
     vim.notify = function(text, level)
       if level == vim.log.levels.ERROR then message = text end
     end
     local ok, err = pcall(function()
-      vim.env.PATH = root .. "/missing"
+      vim.fn.executable = function(name)
+        if name == "git" then return 0 end
+        return executable(name)
+      end
       keys("<leader>gw")
       assert.matches("git_cmd", message or "")
       assert.equals(source, api.nvim_get_current_tabpage())
@@ -597,7 +600,7 @@ describe("Diffview+ Git reviews", function()
       keys("<leader>gw")
       assert.equals(repo, view().adapter.ctx.toplevel)
     end)
-    vim.env.PATH, config.git_cmd = path, cmd
+    vim.fn.executable, config.git_cmd = executable, cmd
     assert.is_true(ok, err)
   end)
 
