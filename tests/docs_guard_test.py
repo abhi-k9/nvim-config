@@ -83,6 +83,19 @@ class DocumentationGuardTests(unittest.TestCase):
                 self.assertNotEqual(0, result.returncode)
                 self.assertIn(f"leader map in keymaps.html but not in source: {chord}", result.stderr)
 
+    def test_printable_guides_use_only_local_assets(self):
+        sheets = self.repo / "docs/cheatsheets"
+        css = (sheets / "layout.css").read_text(encoding="utf-8")
+        self.assertNotRegex(css, r"(?i)@import|url\s*\(")
+        for page in sheets.glob("*.html"):
+            with self.subTest(sheet=page.name):
+                source = page.read_text(encoding="utf-8")
+                self.assertIn('<link rel="stylesheet" href="layout.css">', source)
+                # External links are for readers. Opening a local guide
+                # should never fetch fonts, scripts or other resources.
+                self.assertNotRegex(source, r'(?i)<style\b|<script\b|@import|url\s*\(')
+                self.assertNotRegex(source, r'''(?i)(?:<link[^>]*href|\bsrc)\s*=\s*['"]?(?:https?:)?//''')
+
     def test_keymap_index_tracks_guide_content(self):
         def run():
             return subprocess.run(

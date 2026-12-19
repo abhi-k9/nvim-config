@@ -240,7 +240,7 @@
   {"keys": "<leader>sr", "desc": "Open replace UI", "context": "Search & Replace — grug-far"},
   {"keys": "<leader>sw", "desc": "Replace word under cursor", "context": "Search & Replace — grug-far"},
   {"keys": "<leader>sf", "desc": "Replace within current file only", "context": "Search & Replace — grug-far"},
-  {"keys": "<localleader>r", "desc": "Apply replace", "context": "Search & Replace — grug-far / Inside the grug-far buffer (localleader = \\)"},
+  {"keys": "<localleader>r", "desc": "Apply replacement to all matches", "context": "Search & Replace — grug-far / Inside the grug-far buffer (localleader = \\)"},
   {"keys": "<localleader>q", "desc": "Send results to quickfix", "context": "Search & Replace — grug-far / Inside the grug-far buffer (localleader = \\)"},
   {"keys": "<localleader>s", "desc": "Sync all edited results back to their files", "context": "Search & Replace — grug-far / Inside the grug-far buffer (localleader = \\)"},
   {"keys": "<localleader>l", "desc": "Sync current line back to its file", "context": "Search & Replace — grug-far / Inside the grug-far buffer (localleader = \\)"},
