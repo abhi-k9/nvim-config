@@ -430,7 +430,7 @@
     <tr><td><kbd class="flamingo">&lt;leader&gt;sr</kbd></td><td>Open replace UI <span class="note">from Visual mode the selection prefills the search</span></td></tr>
     <tr><td><kbd class="flamingo">&lt;leader&gt;sw</kbd></td><td>Replace word under cursor</td></tr>
     <tr><td><kbd class="flamingo">&lt;leader&gt;sf</kbd></td><td>Replace within current file only</td></tr>
-    <tr class="divider"><td colspan="2">Inside the grug-far buffer (localleader = \) <span class="note">grug-far's stock keys</span></td></tr>
+    <tr class="divider"><td colspan="2">Inside the grug-far buffer (localleader = \) <span class="note">Edit within a line. Replacing a whole line with cc can prevent syncing.</span></td></tr>
     <tr><td><kbd class="flamingo">&lt;localleader&gt;r</kbd></td><td>Apply replacement to all matches</td></tr>
     <tr><td><kbd class="flamingo">&lt;localleader&gt;q</kbd></td><td>Send results to quickfix</td></tr>
     <tr><td><kbd class="flamingo">&lt;localleader&gt;s</kbd></td><td>Sync <em>all</em> edited results back to their files</td></tr>
@@ -451,7 +451,7 @@
     <tr><td><kbd class="flamingo">&lt;Enter&gt;</kbd></td><td>Jump to match under cursor</td></tr>
     <tr><td><kbd class="flamingo">&lt;localleader&gt;o</kbd></td><td>Open the match in the other window, cursor stays in grug-far</td></tr>
     <tr><td><kbd class="flamingo">&lt;localleader&gt;i</kbd></td><td>Preview match under cursor</td></tr>
-    <tr><td><kbd class="flamingo">]f</kbd> <kbd class="flamingo">[f</kbd></td><td>Next / prev FILE header <span class="note">custom (lua/plugins/search.lua) — grug-far has no built-in file jump; works off the blank-line-separated file groups</span></td></tr>
+    <tr><td><kbd class="flamingo">]f</kbd> <kbd class="flamingo">[f</kbd></td><td>Next / prev FILE header <span class="note">Custom jump between marked file headers. Blank matches are skipped.</span></td></tr>
     <tr><td><kbd class="flamingo">g?</kbd></td><td>Help</td></tr>
   </table>
 </div>
