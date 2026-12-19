@@ -28,8 +28,13 @@ class DocumentationGuardTests(unittest.TestCase):
         self.repo = Path(self.temp.name)
         for name in ("lua", "tests", "doc", "docs", "scripts", ".githooks", ".github"):
             shutil.copytree(ROOT / name, self.repo / name)
+        # Only stage the published root files. Private settings, backups and
+        # potentially large offline seeds must stay out of every test copy.
         for source in ROOT.iterdir():
-            if source.is_file() and source.name not in {".git", "local.lua", "local.json"}:
+            if source.is_file() and source.name in {
+                ".editorconfig", ".gitattributes", ".gitignore", ".luacheckrc", "CHANGES.md",
+                "Makefile", "README.md", "init.lua", "lazy-lock.json", "stylua.toml",
+            }:
                 shutil.copy2(source, self.repo / source.name)
 
     def check(self):

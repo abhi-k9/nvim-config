@@ -71,7 +71,12 @@ awk '
     ! -name '*.pyc' ! -name '*.sw?' ! -name '*~' ! -name '.DS_Store' -print 2>/dev/null
   for f in * .[!.]*; do
     [ -f "$f" ] || continue
-    case "$f" in .git | nvim.log | *.sw? | *~ | .DS_Store | local.lua | local.json) continue ;; esac
+    case "$f" in
+      .git | nvim.log | *.sw? | *~ | .DS_Store | *.pyc) continue ;;
+      .env | local.lua | local.json | local.lua.bak | local.json.bak) continue ;;
+      nvim-offline-seed_*.tar.gz | nvim-offline-seed_*.zip) continue ;;
+      nvim-offline-seed_*.tar.gz.sha256 | nvim-offline-seed_*.zip.sha256) continue ;;
+    esac
     printf '%s\n' "$f"
   done
 } | sort -u >"$tmp2"
