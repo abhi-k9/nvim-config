@@ -92,6 +92,14 @@ describe("guide navigation and report layout", function()
     assert.equals(0, vim.fn.search("Windows: quit every Neovim first", "wc"))
   end)
 
+  it("opens nested template guides from the full outline", function()
+    vim.cmd("ConfigHelp search project-root templates")
+    assert.is_true(vim.fn.search("C++ project-root templates", "wc") > 0)
+    press("<CR>")
+    assert.equals("# C++ project-root templates", api.nvim_get_current_line())
+    assert.is_false(vim.bo.modifiable)
+  end)
+
   it("cannot follow an escaping symlink or turn documentation into an Ex command", function()
     if vim.fn.has("win32") == 1 then return end
     local link = vim.fn.stdpath("config") .. "/docs/test-outside.md"

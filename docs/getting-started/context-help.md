@@ -93,7 +93,8 @@ search either report and `q` or Escape to close. See
 
 Try `:ConfigHelp search mapping active` to match both words in any order.
 Use `:ConfigHelp search` for the full outline. Move to a result with `/`
-or the cursor keys and press Enter or `gf` to read the section.
+or the cursor keys and press Enter or `gf` to read the section. For example,
+`:ConfigHelp search project-root templates` finds the [C++ templates](../templates/cpp/README.md).
 
 The reader opens a read-only copy without starting a language server or
 installing parsers. Use `/` to search and Ctrl-d / Ctrl-u to scroll.
