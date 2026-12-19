@@ -266,9 +266,14 @@ their usual tools.
    can't run. With Git on PATH, it also checks each plugin against
    `lazy-lock.json` and stops on staged or unstaged changes to tracked files.
    Save local edits before running `:Lazy restore` and build from clean checkouts.
-   Untracked files such as compiled modules are included in the seed. Review
-   them before sharing it. Without Git, the builder warns and skips revision
-   and tracked-file checks.
+   Without Git, the builder warns and skips revision and tracked-file checks.
+
+   **Keep the seed private.** The archive includes untracked files, Git
+   metadata and build outputs. These can contain paths, remote URLs and
+   credentials. Prefer a clean, dedicated build profile. ZIP builds refuse
+   file links outside the selected trees and unexpected directory links or
+   junctions. Check the reported path before retrying. Leave user data in
+   place and build from an ordinary directory.
 
    It re-reads the finished archive with the installer's entry rules
    before publishing it. Platform/lockfile checks, free space and Python repair

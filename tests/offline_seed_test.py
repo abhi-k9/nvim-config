@@ -186,6 +186,47 @@ class RoundTrip(Base):
                     wrapper.replace(b"/debugpy/", b"/other/"), b"\x00" + wrapper):
             self.assertEqual(S.relocated_wrapper(raw, "debugpy", self.data), raw)
 
+    def test_zip_refuses_to_copy_external_file_contents(self):
+        if not can_symlink(str(self.tmp)):
+            self.skipTest("no symlink privilege")
+        site = self.data / "site"
+        site.mkdir(parents=True)
+        private = self.data / "private"
+        private.write_text("outside selection")
+        (site / "alias").symlink_to(private)
+        seed = self.tmp / "seed.zip"
+        with self.assertRaisesRegex(SystemExit, "outside the selected"):
+            S.write_zip(seed, self.data, [Path("site")], manifest())
+        with zipfile.ZipFile(seed) as archive:
+            self.assertNotIn("site/alias", archive.namelist())
+        self.assertEqual("outside selection", private.read_text())
+
+    def test_zip_materializes_internal_file_links(self):
+        if not can_symlink(str(self.tmp)):
+            self.skipTest("no symlink privilege")
+        tool = self.data / "mason/packages/tool"
+        tool.parent.mkdir(parents=True)
+        tool.write_bytes(b"fixture")
+        bins = self.data / "mason/bin"
+        bins.mkdir()
+        (bins / "tool").symlink_to(tool)
+        seed = self.tmp / "seed.zip"
+        S.write_zip(seed, self.data, [Path("mason/packages"), Path("mason/bin")], manifest())
+        with zipfile.ZipFile(seed) as archive:
+            self.assertEqual(b"fixture", archive.read("mason/bin/tool"))
+
+    def test_zip_rejects_unexpected_directory_links_including_junctions(self):
+        site = self.data / "site"
+        site.mkdir(parents=True)
+        private = self.tmp / "private"
+        private.mkdir()
+        (private / "personal").write_text("outside selection")
+        if not dir_link(private, site / "extra"):
+            self.skipTest("no directory link support")
+        for root in (Path("site"), Path("site/extra")):
+            with self.subTest(root=root), self.assertRaisesRegex(SystemExit, "linked directory"):
+                S.write_zip(self.tmp / "seed.zip", self.data, [root], manifest())
+
     def test_bundled_parser_queries_relocate_with_the_plugin(self):
         source = self.tmp / "builder"
         plugin_query = Path("lazy/nvim-treesitter/runtime/queries/lua")
