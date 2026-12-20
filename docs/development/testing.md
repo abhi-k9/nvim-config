@@ -533,8 +533,9 @@ spec pins alongside the lockfile using the
 
 The [Trouble path tests](../../tests/trouble_paths_spec.lua) use real
 ripgrep TODO results and a Telescope picker. They keep `$FORK_TAG` and its
-expansion in separate directories, check both split mappings and verify
-the file reached through a symlink followed by `..` on POSIX.
+expansion in separate directories. Send results from two tabs, refresh
+the first list and verify the file and cursor after Enter. The same spec
+checks both split mappings and a symlink followed by `..` on POSIX.
 
 The [column fixture](../../tests/fixtures/trouble_columns.lua) runs in
 the navigation spec and the native portable smoke test. It compares
@@ -542,8 +543,9 @@ the navigation spec and the native portable smoke test. It compares
 After a leading tab, visual column 9 lands on the first letter. Byte
 column 9 lands seven bytes farther along.
 
-The buffer spec opens diagnostics through Lazy, renames a draft and checks
-that the focused list stays separate from another tab's workspace list.
+The buffer spec opens diagnostics through Lazy, renames a draft without
+pressing `r` and checks that the focused list updates automatically.
+Another tab’s workspace list must stay separate.
 The [references fixture](../../tests/fixtures/trouble_references.lua) starts
 a Neovim LSP client with an in-process server. Both the spec and native
 portable smoke checks use the real `gr` and Enter mappings to jump past an
