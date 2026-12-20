@@ -34,6 +34,21 @@ describe("Neogen declaration selection", function()
     assert.matches("^%-%-%-@type ", generate("local count = 1"))
   end)
 
+  it("offers Lua targets and keeps the configured native placeholder text", function()
+    local neogen = require("neogen")
+    local targets = vim.fn.getcompletion("Neogen ", "cmdline")
+    table.sort(targets)
+    assert.same({ "class", "file", "func", "type" }, targets)
+    assert.equals("doxygen", neogen.get_template("c").annotation_convention)
+    assert.equals("doxygen", neogen.get_template("cpp").annotation_convention)
+    local doc = generate("local function greet(name) return name end")
+    assert.equals(
+      "--- [TODO:description]\n---@param name [TODO:parameter]\n---@return [TODO:return]",
+      doc
+    )
+    assert.is_true(vim.snippet.active())
+  end)
+
   it(
     "previews one return for a Lua method with multiple paths without editing the buffer",
     function()

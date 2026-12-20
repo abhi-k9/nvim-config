@@ -118,10 +118,14 @@ inside callbacks are ignored. An attached documentation block stays intact.
 Use Tab and Shift-Tab to move through the description, parameters, varargs
 and return value. Press Escape, then `u` to undo a fresh insertion.
 
-Python docstrings describe the selected function and omit exceptions and
-yields from nested definitions.
-Use `:InspectTree` to check the parser and `:Neogen class` to request a
-class annotation explicitly.
+Python docstrings omit exceptions and yields from nested definitions.
+Move an inline Python body onto an indented line before generating a docstring.
+For JavaScript and TypeScript, select a single binding in a declaration.
+An attached JSDoc or TSDoc comment prevents a second insertion.
+
+Use `:InspectTree` to check the parser. Type `:Neogen ` followed by Tab to
+list the targets for this filetype. For example, use `:Neogen class` inside a
+method to document its enclosing class.
 
 See `:help vim.snippet` for the native API. If you use custom LuaSnip snippets
 or mappings, migrate those overrides or configure that engine separately.

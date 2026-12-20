@@ -137,20 +137,24 @@
 <div class="card">
   <div class="card-header"><div class="dot" style="background:var(--rosewater)"></div><h2>neogen <span class="note">doc-comment scaffolding</span></h2></div>
   <table>
-    <tr><td><kbd class="rosewater">&lt;leader&gt;cd</kbd></td><td>Generate doc comment <span class="note">auto-detects function/class/type</span></td></tr>
+    <tr><td><kbd class="rosewater">&lt;leader&gt;cd</kbd></td><td>Document the nearest supported declaration</td></tr>
+    <tr><td><code>:Neogen </code><kbd>Tab</kbd></td><td>List targets for the current filetype</td></tr>
     <tr><td><code>:Neogen func</code></td><td>Doc for nearest function (explicit)</td></tr>
     <tr><td><code>:Neogen class</code></td><td>Doc for nearest class</td></tr>
     <tr><td><code>:Neogen type</code></td><td>Doc for type / struct</td></tr>
     <tr><td><code>:Neogen file</code></td><td>File header comment</td></tr>
-    <tr class="divider"><td colspan="2">Style per language <span class="note">(locked Neogen defaults; override its language template options in <code>local.lua</code>)</span></td></tr>
+    <tr><td><code>:Neogen property</code></td><td>JavaScript or TypeScript field</td></tr>
+    <tr><td><code>:Neogen declaration</code></td><td>TypeScript interface, type alias or enum</td></tr>
+    <tr class="divider"><td colspan="2">Default styles <span class="note">Use a <a href="../configuration/customization.md">plugin override</a> in <code>local.lua</code> to change a convention.</span></td></tr>
     <tr><td>C / C++</td><td>doxygen (<code>/** @param @return */</code>)</td></tr>
     <tr><td>Lua</td><td><code>emmylua</code> (<code>---@param</code>, <code>---@return</code>); <code>ldoc</code> is an alternative</td></tr>
     <tr><td>Python</td><td><code>google_docstrings</code> (Args / Returns); <code>numpydoc</code> and <code>reST</code> are alternatives</td></tr>
     <tr><td>TypeScript / JavaScript</td><td><code>tsdoc</code> / <code>jsdoc</code>, respectively</td></tr>
     <tr><td>Rust</td><td><code>rust_alternative</code>; <code>rustdoc</code> is an alternative convention</td></tr>
     <tr class="divider"><td colspan="2">After generation</td></tr>
-    <tr><td colspan="2" class="note"><kbd>&lt;Tab&gt;</kbd> / <kbd>&lt;S-Tab&gt;</kbd> walk between empty
-      placeholders. Neogen and Blink both use <code>vim.snippet</code>.</td></tr>
+    <tr><td colspan="2" class="note">Type over the selected placeholder, such as <code>[TODO:description]</code>.
+      <kbd>Tab</kbd> moves forward and <kbd>Shift-Tab</kbd> moves back.
+      Neogen and Blink both use <code>vim.snippet</code>.</td></tr>
     <tr><td colspan="2" class="note">Doxygen tags inside C/C++ comments get distinct highlighting
       via the <code>doxygen</code> parser in the default startup list.</td></tr>
   </table>
