@@ -1249,7 +1249,7 @@ value first so you can restore it. Otherwise, undo the setting with
 The [pre-commit hook](../../.githooks/pre-commit) uses a temporary copy of
 the Git index, including the staged tool settings. It runs Luacheck and
 StyLua on staged Lua files, then checks the documentation and offline
-plugin inventory across that snapshot. A failed check blocks the commit.
+plugin and Node inventories across that snapshot. A failed check blocks the commit.
 If Luacheck, StyLua or Python is missing, the hook warns and skips the
 affected check. CI requires all three tools.
 

@@ -268,9 +268,14 @@ their usual tools.
    Save local edits before running `:Lazy restore` and build from clean checkouts.
    Without Git, the builder warns and skips revision and tracked-file checks.
 
-   **Keep the seed private.** The archive includes untracked files, Git
-   metadata and build outputs. These can contain paths, remote URLs and
-   credentials. Prefer a clean, dedicated build profile. ZIP builds refuse
+   **Keep the seed private.** Build from clean, standalone plugin clones.
+   The builder omits Git hooks, reflogs and temporary fetch records. It
+   rejects common private settings such as a local Git identity, HTTP
+   authorization headers and credentials in HTTPS remotes. A revision
+   override cannot bypass this check. Use a fresh profile if it fails.
+
+   Untracked files, Git objects, remote URLs and native builds can still
+   contain private data. Review these before transfer. ZIP builds refuse
    file links outside the selected trees and unexpected directory links or
    junctions. Check the reported path before retrying. Leave user data in
    place and build from an ordinary directory.

@@ -21,7 +21,7 @@ Choose one installation method.
 
 - **Git checkout** works well if you plan to contribute or update with Git. Follow the instructions for your shell below.
 - **Release archive** includes the config and lockfile. Download [nvim-config.zip](https://github.com/abhi-k9/nvim-config/releases/latest/download/nvim-config.zip) and its [SHA-256 checksum](https://github.com/abhi-k9/nvim-config/releases/latest/download/nvim-config.zip.sha256), then [verify and extract the archive](docs/workflows/install-update-uninstall.md#install-from-a-zip). Plugins install separately.
-- **No internet on the destination?** [Build an offline kit](docs/workflows/offline-install.md) on a matching Windows, Linux or macOS machine. Choose Core, C++ or Full and optionally include Neovim.
+- **No internet on the destination?** [Build an offline kit](docs/workflows/offline-install.md) on a matching Windows, Linux or macOS machine. Choose Core, C++ or Full and optionally include Neovim. For an existing profile, follow the [manual seed and privacy guidance](docs/workflows/offline-install.md#manual-seed-for-an-existing-profile).
 
 ### Windows · PowerShell
 

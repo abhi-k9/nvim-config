@@ -4,8 +4,13 @@
 /local.lua.bak
 /local.json.bak
 /.env
+/.env.*
+!/.env.example
 
-# Offline archives may contain local paths and installed tools.
+# Offline kits and archives may contain local paths and installed tools.
+/nvim-core-*-????????/
+/nvim-cpp-*-????????/
+/nvim-full-*-????????/
 /nvim-offline-seed_*.tar.gz
 /nvim-offline-seed_*.tar.gz.sha256
 /nvim-offline-seed_*.zip

@@ -4,7 +4,7 @@
 #
 # Check staged Lua files with Luacheck and StyLua using their real paths
 # and staged tool settings. Always check documentation against the full
-# snapshot, including the offline plugin inventory when Python is available.
+# snapshot, including the offline plugin and Node inventories when Python is available.
 # No editor startup or network access is needed.
 #
 # Missing optional tools produce warnings here. A failed check stops the
@@ -29,6 +29,8 @@ git diff --cached --name-only --diff-filter=ACMR -z -- '*.lua' >"$staged_file"
 # Run each tool on the staged content using the snapshot's configuration.
 check_staged() {
   local rel=$2
+  # The filename argument labels stdin. Both linters only read the staged file.
+  # shellcheck disable=SC2094
   case "$1" in
     luacheck) (cd "$snapshot" && luacheck --filename "$rel" - < "$rel") ;;
     stylua)   (cd "$snapshot" && stylua --check --stdin-filepath "$rel" - < "$rel") ;;
@@ -52,8 +54,9 @@ fi
 (cd "$snapshot" && sh scripts/check-docs.sh) || status=1
 if py=$(command -v python3 || command -v python); then
   (cd "$snapshot" && "$py" scripts/audit-dependencies.py offline --check-docs) || status=1
+  (cd "$snapshot" && "$py" scripts/audit-node-requirements.py offline --check-docs --actionable) || status=1
 else
-  echo "pre-commit: Python not found, skipping plugin inventory. CI will still check it." >&2
+  echo "pre-commit: Python not found, skipping plugin and Node inventories. CI will still check it." >&2
 fi
 
 if [ "$status" -ne 0 ]; then
