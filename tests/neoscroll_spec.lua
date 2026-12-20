@@ -32,6 +32,32 @@ describe("centered navigation", function()
     rpc.stop(editor)
   end)
 
+  -- Exercise early, mid-animation and settled input with the real UI timer.
+  -- Compare the final viewport too. A reversal can land on the right line
+  -- while leaving the window a few rows away from its starting position.
+  for _, delay in ipairs({ 25, 70, 210 }) do
+    it(("honors centered half pages %d ms apart"):format(delay), function()
+      local function view()
+        return eval([[return { vim.fn.line("."), vim.fn.line("w0"), vim.fn.line("w$") }]])
+      end
+      local start = view()
+      assert.equals(401, start[1])
+      local function press(keys)
+        for i, key in ipairs(keys) do
+          if i > 1 then vim.wait(delay) end
+          rpc.keys(editor, key)
+        end
+        assert(rpc.wait_for(editor, "return not require('neoscroll').is_scrolling()", 5000, 10))
+      end
+      press({ "<C-d>", "<C-u>" })
+      assert.same(start, view(), "down then up")
+      press({ "<C-u>", "<C-d>" })
+      assert.same(start, view(), "up then down")
+      press({ "<C-d>", "<C-d>", "<C-d>" })
+      assert.equals(446, view()[1])
+    end)
+  end
+
   it("extends rapid half pages and honors a count in Visual mode", function()
     local function land(line)
       local ready = [[return vim.fn.line(".") == %d and not require("neoscroll").is_scrolling()]]

@@ -747,6 +747,39 @@ describe("live picker help", function()
     end)
   end
 
+  it("shares a file via Ctrl-W only from a picker opened for the current session", function()
+    local here = vim.api.nvim_get_current_tabpage()
+    vim.api.nvim_set_current_buf(buffers[1])
+    vim.cmd.tabnew()
+    local owner = vim.api.nvim_get_current_tabpage()
+    local remote = make_file("remote")
+    vim.api.nvim_set_current_buf(remote)
+    edit(remote, "still editing")
+    vim.api.nvim_set_current_tabpage(here)
+    open("fB")
+    select_row(remote)
+    -- Even with the same tabs and files, restoring their membership
+    -- invalidates a pending action in the old picker.
+    local session, previous = require("config.session"), vim.g.ScopeState
+    session.save_scopes()
+    local applied = session.restore_scopes()
+    vim.g.ScopeState = previous
+    assert.is_true(applied)
+    mapping("i", "<C-w>").callback()
+    assert.equals(buffers[1], vim.api.nvim_get_current_buf())
+    assert.is_false(vim.bo[remote].buflisted)
+
+    open("fB")
+    select_row(remote)
+    mapping("i", "<C-w>").callback()
+    assert.equals(here, vim.api.nvim_get_current_tabpage())
+    assert.equals(remote, vim.api.nvim_get_current_buf())
+    assert.is_true(vim.bo[remote].buflisted)
+    assert.is_true(vim.tbl_contains(require("scope").buffers(owner), remote))
+    assert.same({ "still editing" }, lines_of(remote))
+    assert.same({ "original" }, disk(remote))
+  end)
+
   it("shares buffer actions and hints with the all-tabs extension", function()
     local original_tab = vim.api.nvim_get_current_tabpage()
     vim.cmd("tabnew")

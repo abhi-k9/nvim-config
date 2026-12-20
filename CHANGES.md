@@ -34,11 +34,14 @@ for older changes.
 - **Scrolling** now uses the maintained Neoscroll fork. Snacks still renders
   images on demand. If you disabled scrolling in your Snacks options, switch
   to the [Neoscroll opt-out](docs/configuration/editing-ui-configuration.md#scrolling).
-  Existing `ui.reduced_motion` settings continue to work.
+  Rapid Ctrl-d and Ctrl-u reversals now follow the same path as separate
+  keypresses. Existing `ui.reduced_motion` settings continue to work.
 - **Restart** with `ZR` now requires a successful AutoSession save. It keeps
   the active named layout and verifies the saved files before restoring.
   Use `:restart` for Neovim’s built-in session. `9ZR` still discards edits.
 - **Saved layouts** can contain a Git review and multiple tabs.
+  Reopen the all-tabs buffer picker after restoring a layout. Scope now
+  ignores Ctrl-W from a picker opened for the previous session.
   [Check drafts and companion files](docs/workflows/state-files.md#sessions)
   before replacing a layout. Save edits separately.
 - **Large files** skip swap by default. Use `:BigFileSwap` or choose a

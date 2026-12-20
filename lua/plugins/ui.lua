@@ -53,7 +53,9 @@ return {
     end,
     lazy = false,
     config = function()
-      require("scope").setup({})
+      -- AutoSession applies the filtered map once, after recreating all tabs.
+      -- Scope keeps omitted options on setup, so turn its own replay off.
+      require("scope").setup({ restore_state = false })
       -- The tab overview exists only when Scope manages buffer membership.
       vim.keymap.set("n", "<leader>bo", "<cmd>ScopeList!<cr>", { desc = "Tab and buffer overview" })
     end,

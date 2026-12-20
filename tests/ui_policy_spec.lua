@@ -87,6 +87,18 @@ describe("portable UI policies", function()
     assert.same({ "." }, status.symbols.spinner)
   end)
 
+  it("leaves tab groups for AutoSession even after a previous native Scope setup", function()
+    local previous, name = vim.g.ScopeState, vim.fn.tempname()
+    require("scope").setup({ restore_state = true })
+    plugin(dofile("lua/plugins/ui.lua"), "abhi-k9/scope.nvim").config()
+    vim.api.nvim_exec_autocmds("SessionLoadPre", {})
+    vim.g.ScopeState = vim.json.encode({ cache = { { name } } })
+    vim.api.nvim_exec_autocmds("SessionLoadPost", {})
+    local early = vim.fn.bufnr(name)
+    vim.g.ScopeState = previous
+    assert.equals(-1, early, "Scope restored the map before AutoSession's filtered hook")
+  end)
+
   it(
     "opens the native overview from the buffer namespace without disturbing the active list",
     function()

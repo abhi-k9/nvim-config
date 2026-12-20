@@ -523,7 +523,7 @@ spec pins alongside the lockfile using the
 | Trouble paths, diagnostics and references | The fork preserves literal paths, matches buffer IDs and converts URIs. The host maps `<leader>xX` to the current buffer, focuses the panel and keeps a single `gr` result open. | `tests/trouble_paths_spec.lua`, `tests/trouble_buffers_spec.lua`, `tests/trouble_navigation_spec.lua`, `tests/trouble_lifecycle_spec.lua`, `tests/trouble_fallback_spec.lua` |
 | Which-key mode triggers | The fork schedules input after `ModeChanged` and identifies prefix callbacks with `is_trigger(map)`. The host filters these out of local help and search while preserving user bindings and Git review actions. | `tests/which_key_layout_spec.lua`, `tests/keymap_picker_spec.lua`, `tests/context_help_spec.lua`, `tests/git_review_keys_spec.lua` |
 | Directory launches | Restart attached editors after closing the last split beside Neo-tree. Check the active file, both Scope groups, a failed save, scrolling floats, the real buffer picker and empty-session cleanup. | `tests/directory_launch_spec.lua` |
-| Scope tab membership | The fork handles session groups and repair. The host selects file buffers, drafts and Git exclusions. Exercise real auto-session and background reads after updating the Scope lock entry. | `tests/session_scope_spec.lua`, `tests/session_nested_restore_b09_spec.lua`, `tests/session_draft_b09_spec.lua` |
+| Scope tab membership | The fork handles groups and repair. The host selects file buffers, drafts and Git exclusions. Check that AutoSession applies the map once on a verified restart and never on a skipped restore. Test hidden files in inactive tabs and background reads. | `tests/session_scope_spec.lua`, `tests/session_nested_restore_b09_spec.lua`, `tests/session_draft_b09_spec.lua`, `tests/git_review_handoff_spec.lua` |
 | Bufferline diagnostic cache | The host enables the fork’s cache. Check a silent diagnostic change on a reused buffer, then fire `SessionLoadPost` and check the count again. | `tests/bufferline_diagnostics_spec.lua` |
 | Closing shared buffers | Check window contents and the Scope snapshot before changing tabs. Then check listing and Bufferline entries in each tab and repeat after a session restore. The native smoke runs `<leader>bd` in the real UI. | `tests/scoped_buffer_close_spec.lua`, `tests/buffer_lifecycle_spec.lua`, `tests/picker_help_spec.lua`, `tests/manual/portable_smoke.lua` |
 | Bufferline pins and ordering | Bufferline stores and resolves pins and order. The single `config.session.restore_buffers` hook waits for Scope to restore hidden buffers and reconcile membership. AutoSession isolates hook failures, so only independent work such as breakpoint loading belongs in a separate hook. | `tests/session_scope_spec.lua` |
@@ -652,8 +652,10 @@ a missing checkout that a warm cache can hide.
 ### Checking centered scrolling
 
 Run `nvim --headless --noplugin -u NONE -l tests/run.lua tests/neoscroll_spec.lua`.
-The attached UI starts at line 401 with `scroll=15`. Three rapid Ctrl-d
-presses should settle at 446 with the same view as `normal! zz`. The test
+The attached UI starts at line 401 with `scroll=15`. At 25, 70 and 210 ms
+between keys, Ctrl-d then Ctrl-u and the reverse sequence should return
+to line 401 with the original viewport. Three Ctrl-d presses should
+settle at 446 with the same view as `normal! zz`. The test
 also checks a counted Visual motion, immediate big-file movement, loading
 Snacks images and Telescope's buffer-local Ctrl-d. Use
 `tests/ui_policy_spec.lua` for the reduced-motion fallback.

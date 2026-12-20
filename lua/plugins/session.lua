@@ -102,7 +102,8 @@ return {
     suppressed_dirs = suppressed_dirs,
     pre_restore_cmds = {
       function(session_name)
-        -- A session without scope metadata must not inherit the previous map.
+        -- Scope clears this on SessionLoadPre, but custom session scripts
+        -- accepted by AutoSession can omit that event and the saved map.
         vim.g.ScopeState = nil
         return not session_policy.suppressed(session_name)
       end,

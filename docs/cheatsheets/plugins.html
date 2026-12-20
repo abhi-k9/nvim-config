@@ -502,6 +502,7 @@
       visible. Press <kbd>&lt;S-l&gt;</kbd> / <kbd>&lt;S-h&gt;</kbd> to cycle through, or
       <kbd>&lt;leader&gt;bj</kbd> to letter-pick. There's no mouse-wheel scroll on the tab bar itself.</td></tr>
     <tr><td colspan="2" class="note"><strong>Per-tab buffers</strong> — <kbd>&lt;leader&gt;fb</kbd> lists this tab's buffers. <kbd>&lt;leader&gt;fB</kbd> searches all tabs.
+      In the all-tabs picker, Enter visits the owner and <kbd>Ctrl-W</kbd> shares the file here. Reopen the picker after a session change.
       In tab-local mode <kbd>&lt;leader&gt;bo</kbd> opens <code>:ScopeList!</code>. Enter visits a file, <kbd>m</kbd> moves it,
       <kbd>c</kbd> shares edits with another tab. Pick a destination with Enter. <kbd>?</kbd> shows help.
       <code>+</code> means modified, <code>=</code> shared and <code>h</code> hidden here.
@@ -510,7 +511,7 @@
     <tr><td colspan="2" class="note">The native winbar shows the filename and <code>[+]</code> for unsaved edits. Naming a draft with <code>:file</code> updates every file split.
       Set <code>ui.winbar = false</code> to reclaim its row. Diffview and debugger controls keep their own bars.</td></tr>
     <tr class="divider"><td colspan="2">Neoscroll</td></tr>
-    <tr><td colspan="2" class="note">In Normal and Visual modes, Ctrl-d / Ctrl-u center half pages and zt / zz / zb align the current line. Ctrl-f / Ctrl-b and Ctrl-e / Ctrl-y stay native.</td></tr>
+    <tr><td colspan="2" class="note">In Normal and Visual modes, Ctrl-d / Ctrl-u center half pages. You can repeat or reverse direction during the animation. zt / zz / zb align the current line. Ctrl-f / Ctrl-b and Ctrl-e / Ctrl-y stay native.</td></tr>
     <tr class="divider"><td colspan="2">Indent guides</td></tr>
     <tr><td colspan="2" class="note">blink.indent draws <code>│</code> at each level and accents the current scope.
       Use <kbd>[i</kbd> / <kbd>]i</kbd> to jump to its boundaries. Select the block with <kbd>iI</kbd>
