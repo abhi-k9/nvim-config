@@ -9,19 +9,29 @@ local settings = require("config.settings")
 -- A split can inherit this exact format. Clear only ours when the window is
 -- reused for a panel, leaving custom winbars, Diffview and DAP controls alone.
 local file_bar = "%=%t %m"
+local function update_file_bar(win, show)
+  local window = vim.wo[win][0]
+  local current = window.winbar
+  if current ~= "" and current ~= file_bar then return end
+  local wanted = show and vim.api.nvim_win_get_config(win).relative == "" and file_bar or ""
+  if current ~= wanted then window.winbar = wanted end
+end
+
 -- An unfocused preview of the same buffer only fires WinNew.
 vim.api.nvim_create_autocmd({ "BufWinEnter", "WinNew", "WinEnter", "BufFilePost" }, {
   group = augroup("file_winbar"),
-  callback = function()
-    local window = vim.wo[0][0]
-    local current = window.winbar
-    if current ~= "" and current ~= file_bar then return end
+  callback = function(ev)
     local show = vim.go.winbar == ""
       and settings.boolean("ui.winbar", true)
-      and util.is_file_buffer(0)
-      and vim.api.nvim_win_get_config(0).relative == ""
-    local wanted = show and file_bar or ""
-    if current ~= wanted then window.winbar = wanted end
+      and util.is_file_buffer(ev.buf)
+    if ev.event == "BufFilePost" then
+      -- :file changes the buffer name in every split, including inactive tabs.
+      for _, win in ipairs(vim.fn.win_findbuf(ev.buf)) do
+        update_file_bar(win, show)
+      end
+    else
+      update_file_bar(0, show)
+    end
   end,
 })
 
