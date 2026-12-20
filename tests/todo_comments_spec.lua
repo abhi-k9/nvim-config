@@ -17,13 +17,9 @@ describe("TODO search and navigation", function()
     vim.cmd.lcd({ args = { dir } })
     vim.cmd.edit("sample.lua")
     buf = api.nvim_get_current_buf()
-    -- Tests start before VimEnter, when setup is scheduled.
-    local ready = false
-    vim.schedule(function()
-      ready = true
-    end)
+    -- Older pins can defer setup until the next turn of the event loop.
     wait_for(function()
-      return ready
+      return require("todo-comments.config").loaded
     end)
   end)
 
