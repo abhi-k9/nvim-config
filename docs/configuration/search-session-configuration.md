@@ -496,8 +496,10 @@ Nothing is hidden, deleted or prevented from opening.
 Neo-tree's existing hidden/gitignored filters still apply independently. The
 adapter decorates only its filesystem source when the tree root is Scoper's
 project root or a descendant. Unrelated roots, buffers/git views, disabled
-Scoper and missing plugin APIs retain ordinary rendering. Roots containing the
-project as a descendant are not annotated; root the tree at the project first.
+Scoper and missing plugin APIs retain ordinary rendering. On POSIX, a path
+such as `alias/../src` follows the symlink before stepping up. If the parent
+cannot be resolved, the tree keeps its ordinary names and visible rows.
+For a tree above the project, root it at the project first.
 
 This host-config adapter lives in `lua/config/scoper_explorer.lua`, outside both
 plugins. It uses Scoper's public snapshot/matcher API and `ScoperChanged`, plus
