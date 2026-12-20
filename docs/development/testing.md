@@ -494,7 +494,9 @@ methods after Neovim processes a capability change. Test changes against
 
 Document plugin help with `:ConfigHelp <tag>` and add the exact tag and lazy
 plugin name in `lua/config/guides.lua`. Verify the provider opens from a
-fresh editor in `tests/workflow_guides_spec.lua`.
+fresh editor in `tests/workflow_guides_spec.lua`. A manually populated cache
+can match every commit and still [lack generated help tags](../getting-started/context-help.md#read-a-guide-or-inspect-the-workspace).
+Let Lazy prepare the test cache before copying it between profiles.
 
 ### Updating keymap help
 
