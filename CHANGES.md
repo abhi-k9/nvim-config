@@ -34,7 +34,8 @@ for older changes.
 - **Scrolling** now uses the maintained Neoscroll fork. Snacks still renders
   images on demand. If you disabled scrolling in your Snacks options, switch
   to the [Neoscroll opt-out](docs/configuration/editing-ui-configuration.md#scrolling).
-  Existing `ui.reduced_motion` settings continue to work.
+  Rapid Ctrl-d and Ctrl-u reversals now follow the same path as separate
+  keypresses. Existing `ui.reduced_motion` settings continue to work.
 - **Restart** with `ZR` now requires a successful AutoSession save. It keeps
   the active named layout and verifies the saved files before restoring.
   Use `:restart` for Neovim’s built-in session. `9ZR` still discards edits.

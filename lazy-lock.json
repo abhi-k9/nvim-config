@@ -21,7 +21,7 @@
   "mini.surround": { "branch": "main", "commit": "77f376bdebb3440ad13bc40b48062b29bccb7577" },
   "neo-tree.nvim": { "branch": "main", "commit": "0375b1b63cf86310840abe85cd55aa2a4317bba3" },
   "neogen": { "branch": "main", "commit": "85006ae109d54990369f2a280a1cb1a29b3e1a8e" },
-  "neoscroll.nvim": { "branch": "master", "commit": "9f73c48a4c6bae01f03e8806438a26193f122670" },
+  "neoscroll.nvim": { "branch": "master", "commit": "96fc71f245208e0f0ffcf06f237e9bff9ba5001b" },
   "nui.nvim": { "branch": "main", "commit": "10fc361835c856ba4233ef5ea135b919bf3dce97" },
   "nvim-autopairs": { "branch": "master", "commit": "f44225babc62e66ab77e4a9ab3af5223cbe518e4" },
   "nvim-dap": { "branch": "master", "commit": "844fb68fb8716fb85e68e133668f4f195ac7aa5f" },

@@ -178,6 +178,8 @@ overrides rather than separate configuration keys.
 
 Press **Ctrl-d** or **Ctrl-u** in Normal or Visual mode to move half a page
 and center the cursor. Repeating the same key extends the destination.
+Reversing direction mid-scroll starts from the intended destination,
+so you can press Ctrl-d then Ctrl-u without waiting for the animation.
 Try `5<C-d>` to move five lines. Neovim remembers that distance for later
 half pages in this window. Use `:setlocal scroll=0` to restore half a window.
 

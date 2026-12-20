@@ -652,8 +652,10 @@ a missing checkout that a warm cache can hide.
 ### Checking centered scrolling
 
 Run `nvim --headless --noplugin -u NONE -l tests/run.lua tests/neoscroll_spec.lua`.
-The attached UI starts at line 401 with `scroll=15`. Three rapid Ctrl-d
-presses should settle at 446 with the same view as `normal! zz`. The test
+The attached UI starts at line 401 with `scroll=15`. At 25, 70 and 210 ms
+between keys, Ctrl-d then Ctrl-u and the reverse sequence should return
+to line 401 with the original viewport. Three Ctrl-d presses should
+settle at 446 with the same view as `normal! zz`. The test
 also checks a counted Visual motion, immediate big-file movement, loading
 Snacks images and Telescope's buffer-local Ctrl-d. Use
 `tests/ui_policy_spec.lua` for the reduced-motion fallback.
