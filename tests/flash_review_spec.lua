@@ -13,6 +13,8 @@ describe("Flash motion ownership", function()
     return assert(rpc.wait_for(editor, code, 4000, 15), code)
   end
   before_each(function()
+    -- A Blink download warning can take the next label as hit-enter input.
+    -- Exercise the real mappings with the installed matcher or its Lua fallback.
     editor = rpc.start({
       vim.v.progpath,
       "--embed",
@@ -22,7 +24,7 @@ describe("Flash motion ownership", function()
       "NONE",
       "-u",
       "tests/child_init.lua",
-    })
+    }, { env = { NVIM_OFFLINE = "1" } })
     eval([[
       api = vim.api
       function reset()
