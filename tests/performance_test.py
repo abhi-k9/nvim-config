@@ -2,12 +2,14 @@
 
 from copy import deepcopy
 import json
+import os
 from pathlib import Path
 import runpy
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from scripts import performance
 
@@ -26,6 +28,22 @@ def benchmark():
 
 
 class PortableReports(unittest.TestCase):
+    def test_disposable_ui_profile_isolates_shell_and_editor_overrides(self):
+        isolated = runpy.run_path(str(RUNNER))["isolated_environment"]
+        overrides = dict.fromkeys(("BASH_ENV", "ENV", "ZDOTDIR", "SCOPER_STATE_DIR", "NVIM_LISTEN_ADDRESS",
+                                   "NVIM_RPLUGIN_MANIFEST", "VIMINIT", "GIT_DIR"), "outside")
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, overrides):
+            root = Path(tmp)
+            for name, data in (("terminal", None), ("smoke", root / "plugins")):
+                profile = root / name
+                (profile / "config").mkdir(parents=True)
+                env = isolated(profile, data)
+                self.assertEqual(env["HOME"], str(profile))
+                self.assertEqual(env["USERPROFILE"], str(profile))
+                self.assertTrue(overrides.keys().isdisjoint(env))
+                self.assertEqual(Path(env["XDG_DATA_HOME"]), (data or profile / "data").resolve())
+                self.assertEqual(os.environ["VIMINIT"], "outside")
+
     def test_pairs_use_nearest_rank_and_preserve_individual_rows(self):
         report = benchmark()
         for label in ("cold", "warm"):

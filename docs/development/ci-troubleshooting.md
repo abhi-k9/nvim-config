@@ -47,6 +47,15 @@ You can also start a manual run with GitHub CLI.
 gh workflow run ci.yml --ref main -f stress=true
 ```
 
+**Test a branch in one run.** Enable `include_tests` to run the regular
+lint, host, Scoper and offline-seed suites alongside the native checks.
+Leave it off when a push or pull request already covers those suites.
+For a branch already pushed to GitHub, run this from its checkout.
+
+```sh
+gh workflow run ci.yml --ref "$(git branch --show-current)" -f include_tests=true -f stress=true
+```
+
 **Collect performance reports.** Select **performance** to include Linux
 and measure five cold/warm pairs on each platform. With **stress** enabled
 this also runs 100 lifecycle cycles per editor. Disable stress to pair

@@ -67,9 +67,11 @@ def read_json(path):
 
 
 def environment(root, offline=True):
-    # Isolate every Neovim root, including caches used by native modules.
+    # XDG roots alone cannot isolate startup. Neovim sources a remote-plugin
+    # manifest named by the parent even if it belongs to another profile.
     env = os.environ.copy()
-    for key in ("NVIM", "NVIM_LISTEN_ADDRESS", "NVIM_LOG_FILE", "VIMINIT", "EXINIT",
+    for key in ("NVIM", "NVIM_LISTEN_ADDRESS", "NVIM_LOG_FILE", "NVIM_RPLUGIN_MANIFEST",
+                "VIMINIT", "EXINIT",
                 "VIMRUNTIME", "VIM", "NVIM_KIT_LUA", "NVIM_OFFLINE"):
         env.pop(key, None)
     env.update(NVIM_APPNAME="nvim", XDG_CONFIG_HOME=str(root / "app/config"),

@@ -146,6 +146,17 @@ describe("Git review keyboard input", function()
     unchanged()
   end
 
+  it("documents the plugin's marker choices outside the merge view", function()
+    local guide = table.concat(require("config.keymap_picker").help_lines(), "\n")
+    open()
+    for _, key in ipairs({ "co", "ct", "cb", "ca", "cO", "cT", "cB", "cA", "dx", "dX" }) do
+      local lhs = key:sub(1, 1) == "c" and "<leader>" .. key or key
+      assert.equals(1, eval([[return vim.fn.maparg(..., "n", false, true).buffer]], lhs), lhs)
+      assert.is_truthy(guide:find("[Guide]  " .. lhs .. "  ", 1, true), lhs)
+    end
+    unchanged()
+  end)
+
   it("cancels a pending whole-file choice when the same buffer changes tabs", function()
     merge_draft()
     paused()

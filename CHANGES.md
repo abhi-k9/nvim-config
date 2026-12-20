@@ -53,5 +53,6 @@ Use `:ConfigValidate` for local settings, `:WorkspaceInfo` for directory
 and scope selection and `:FormatInfo` for save behavior. Start with
 [`:DiagnosticShare`](docs/workflows/troubleshooting.md#share-diagnostics)
 when asking for help. Review the summary locally. Diagnostic dumps hide common
-credential flags in launch arguments, but arbitrary text can still contain
-private details. Keep raw dumps local.
+credential flags, assignments, authorization headers and URL credentials
+in debugger settings. Free-form text can still contain private details.
+Keep detailed dumps local.

@@ -99,7 +99,10 @@ default location.
 
 Look for **Verified**. You can now remove the transfer drive. Add a file
 name to the start command to open it. Plain `nvim` still opens your usual
-profile. Run `:checkhealth config` inside the offline editor. Install Git
+profile. The kit ignores `VIMINIT`, `EXINIT` and `NVIM_RPLUGIN_MANIFEST`
+from the calling shell. Explicit tool and project overrides such as
+`SCOPER_STATE_DIR` still apply. Unset it to keep scopes inside the kit.
+Run `:checkhealth config` inside the offline editor. Install Git
 locally for Git workflows and ripgrep for project searches. Compilers,
 SDKs and project dependencies stay separate.
 
@@ -234,6 +237,10 @@ their usual tools.
    | 0 | The check reports `complete`. Build the seed. |
    | 1 | Read each `missing` line. Use `:Lazy install`, `:MasonToolsInstall` or `:TSInstall <lang>` to fill the gaps, then check again. |
    | 2 | The check failed. Verify that `nvim` is on PATH, runs without errors and produces a report within five minutes. |
+
+   Run this only from a trusted config. The check loads its `init.lua` and
+   local settings with the selected data directory. It ignores shell startup
+   overrides, disables ShaDa and uses temporary state, cache and log paths.
 
    The check reads server aliases from the local Mason registry and uses
    built-in names for the default servers. It does not start the LSP bridge

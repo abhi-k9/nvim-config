@@ -73,7 +73,9 @@ awk '
     [ -f "$f" ] || continue
     case "$f" in
       .git | nvim.log | *.sw? | *~ | .DS_Store | *.pyc) continue ;;
-      .env | local.lua | local.json | local.lua.bak | local.json.bak) continue ;;
+      .env.example) ;; # A tracked sample, if present, belongs in the layout.
+      .env | .env.* | local.lua | local.json | local.lua.* | local.json.*) continue ;;
+      diagnostic_*.txt | diagnostic-share_*.txt | .nvim-offline.lock) continue ;;
       nvim-offline-seed_*.tar.gz | nvim-offline-seed_*.zip) continue ;;
       nvim-offline-seed_*.tar.gz.sha256 | nvim-offline-seed_*.zip.sha256) continue ;;
     esac
@@ -108,9 +110,14 @@ done <"$tmp1"
 # ── Guard 2: <leader> maps in source <-> keymaps.html ───────────────────────
 # Match complete quoted chords, including suffixes such as f/ and f:.
 # A group prefix or a mention in a longer help string cannot stand in for a map.
-find lua -type f -name '*.lua' -exec grep -hvE '^[[:space:]]*--' {} + 2>/dev/null \
-  | grep -oE "\"<leader>[^\"[:space:]]+\"|'<leader>[^'[:space:]]+'" \
-  | sed 's/^.//;s/.$//' | sort -u >"$tmp2" || :
+# Diffview+ owns the conflict-marker bindings. The embedded merge test
+# checks its live buffer-local maps against the generated guide.
+{
+  printf '<leader>c%s\n' o t b a O T B A
+  find lua -type f -name '*.lua' -exec grep -hvE '^[[:space:]]*--' {} + 2>/dev/null \
+    | grep -oE "\"<leader>[^\"[:space:]]+\"|'<leader>[^'[:space:]]+'" \
+    | sed 's/^.//;s/.$//'
+} | sort -u >"$tmp2" || :
 # A keycap boundary keeps following prose punctuation out of the chord.
 # Only the actual 1…9 range implies its interior digits. Include 0 separately.
 sed -E 's@<kbd([[:space:]][^>]*)?>@<kbd>@g; s/&lt;/</g; s/&gt;/>/g' docs/cheatsheets/keymaps.html \

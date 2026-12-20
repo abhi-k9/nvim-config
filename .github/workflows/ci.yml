@@ -13,6 +13,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      include_tests:
+        description: Also run the regular lint, host, Scoper and offline-seed suites
+        type: boolean
+        default: false
       stress:
         description: Exercise 25 lifecycle cycles (100 with performance)
         type: boolean
@@ -34,7 +38,7 @@ concurrency:
 
 jobs:
   lint:
-    if: github.event_name != 'workflow_dispatch'
+    if: &run-tests github.event_name != 'workflow_dispatch' || inputs.include_tests
     name: luacheck + stylua + doc-sync
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -79,7 +83,7 @@ jobs:
         run: python3 scripts/ci-run.py make check-docs check-actions check-performance check-dependencies
 
   test:
-    if: github.event_name != 'workflow_dispatch'
+    if: *run-tests
     name: plenary specs (full config, nvim ${{ matrix.nvim }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -153,7 +157,7 @@ jobs:
         run: python3 scripts/ci-run.py make test
 
   test-scoper:
-    if: github.event_name != 'workflow_dispatch'
+    if: *run-tests
     name: scoper specs (${{ matrix.os }}, nvim ${{ matrix.nvim }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
@@ -245,7 +249,7 @@ jobs:
           "$py" scripts/ci-run.py nvim --headless --noplugin -u NONE -l tests/fixtures/session_scope.lua "$RUNNER_TEMP/scope.nvim"
 
   test-seed:
-    if: github.event_name != 'workflow_dispatch'
+    if: *run-tests
     name: offline-seed tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 5
@@ -270,8 +274,8 @@ jobs:
           "$py" scripts/ci-run.py "$py" -m unittest discover -s tests -p "offline_seed_test.py" -v
 
   portable-smoke:
-    # Deliberately opt-in: no schedule, push or PR execution. A dispatch runs
-    # the native smoke jobs without repeating the ordinary regression suites.
+    # Native jobs run only on dispatch. Regular suites can join the same
+    # run when verifying an integration branch before merging.
     if: github.event_name == 'workflow_dispatch'
     name: manual native smoke (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

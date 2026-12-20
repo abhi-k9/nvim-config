@@ -235,6 +235,39 @@ def benchmark(nvim, config, env, root, pairs):
 
 
 
+def isolated_environment(root, data_home=None):
+    """Keep editor state and PTY shell startup files inside the disposable profile."""
+    env = os.environ.copy()
+    for name in ("NVIM", "SEED_PHASE", "VIMINIT", "EXINIT", "NVIM_LISTEN_ADDRESS", "VIM", "VIMRUNTIME",
+                 "NVIM_RPLUGIN_MANIFEST", "SCOPER_STATE_DIR", "SCOPER_EXECUTABLE",
+                 "BASH_ENV", "ENV", "ZDOTDIR", "HISTFILE", "INPUTRC",
+                 "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        env.pop(name, None)
+    env.update(HOME=str(root), USERPROFILE=str(root))
+    env["XDG_CONFIG_DIRS"] = str(root / "system-config")
+    env["XDG_DATA_DIRS"] = str(root / "system-data")
+    env["NVIM_APPNAME"] = "nvim"
+    (root / "log").mkdir()
+    env["NVIM_LOG_FILE"] = str(root / "log" / "nvim.log")
+    for kind in ("CONFIG", "STATE", "CACHE", "DATA"):
+        path = data_home.resolve() if kind == "DATA" and data_home else root / kind.lower()
+        path.mkdir(parents=True, exist_ok=True)
+        env[f"XDG_{kind}_HOME"] = str(path)
+    return env
+
+
+def ui_requirements(parser, executable):
+    nvim = shutil.which(executable)
+    if not nvim:
+        parser.error("Neovim was not found; install it or pass --nvim")
+    nvim = os.path.abspath(nvim)  # Child processes run in a different working directory.
+    try:
+        import msgpack  # check the optional transport before downloads
+    except ImportError:
+        parser.error("install the optional test transport first: python -m pip install msgpack==1.2.1")
+    return nvim, msgpack
+
+
 def main():
     # seed_roundtrip.py reads PREFERENCES via runpy without adding scripts to sys.path.
     import performance
@@ -264,14 +297,7 @@ def main():
 
     if args.bench is not None and (args.stress or not 1 <= args.bench <= 50):
         parser.error("--bench accepts 1 to 50 pairs and runs separately from --stress")
-    nvim = shutil.which(args.nvim)
-    if not nvim:
-        parser.error("Neovim was not found; install it or pass --nvim")
-    nvim = os.path.abspath(nvim)  # Child processes run in a different working directory.
-    try:
-        import msgpack  # check the optional transport before downloads
-    except ImportError:
-        parser.error("install the optional test transport first: python -m pip install msgpack==1.2.1")
+    nvim, msgpack = ui_requirements(parser, args.nvim)
     try:
         metadata = performance.metadata(source, nvim, msgpack, args.data_home is not None)
     except (OSError, subprocess.TimeoutExpired) as error:
@@ -289,22 +315,8 @@ def main():
                 continue  # Older benchmark baselines predate native help.
             shutil.copytree(source / name, config / name)
         (config / "local.lua").write_text(PREFERENCES, encoding="utf-8")
-        env = os.environ.copy()
-        for name in ("NVIM", "SEED_PHASE", "VIMINIT", "EXINIT", "NVIM_LISTEN_ADDRESS", "NVIM_LOG_FILE",
-                     "NVIM_RPLUGIN_MANIFEST", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
-            env.pop(name, None)
-        env.update(HOME=str(root), USERPROFILE=str(root), NVIM_STRESS_CYCLES=str(args.cycles or 25))
-        env.pop("SCOPER_STATE_DIR", None)
-        env.pop("SCOPER_EXECUTABLE", None)
-        env["XDG_CONFIG_DIRS"] = str(root / "system-config")
-        env["XDG_DATA_DIRS"] = str(root / "system-data")
-        env["NVIM_APPNAME"] = "nvim"
-        (root / "log").mkdir()
-        env["NVIM_LOG_FILE"] = str(root / "log" / "nvim.log")
-        for kind in ("CONFIG", "STATE", "CACHE", "DATA"):
-            path = args.data_home.resolve() if kind == "DATA" and args.data_home else root / kind.lower()
-            path.mkdir(parents=True, exist_ok=True)
-            env[f"XDG_{kind}_HOME"] = str(path)
+        env = isolated_environment(root, args.data_home)
+        env["NVIM_STRESS_CYCLES"] = str(args.cycles or 25)
         fixture = REPO / "tests" / "manual" / "portable_smoke.lua"
         command = [nvim, "--headless", "--noplugin", "-u", "NONE", "-i", "NONE", "-l"]
         try:

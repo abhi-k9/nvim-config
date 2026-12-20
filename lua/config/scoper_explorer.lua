@@ -147,9 +147,13 @@ local function capture()
 end
 
 local function path_key(path)
-  local windows = vim.fn.has("win32") == 1
-  local key = vim.fs.normalize(path, { expand_env = false, win = windows }):gsub("/+$", "")
-  return windows and key:lower() or key
+  if vim.fn.has("win32") == 1 then
+    return (vim.fs.normalize(path, { plain = true, win = true }):lower():gsub("/+$", ""))
+  end
+  -- Collapsing alias/.. lexically could apply this project's filter to
+  -- another tree. Only paths with parent steps need filesystem resolution.
+  local key = require("config.util").literal_path(path, true)
+  return key and key:gsub("/+$", "")
 end
 
 -- All rows in a render share a tree path. Cache only the last comparison so
@@ -159,7 +163,7 @@ local function related_tree_key(scope, tree)
   if scope.tree ~= tree then
     scope.root_key = scope.root_key or path_key(scope.root)
     local path, base = path_key(tree), scope.root_key
-    local related = path == base or path:sub(1, #base + 1) == base .. "/"
+    local related = path and base and (path == base or path:sub(1, #base + 1) == base .. "/")
     scope.tree, scope.tree_key = tree, related and path or nil
     scope.prefix = tree .. "/"
   end
@@ -179,7 +183,8 @@ local function tree_root(scope, path, tree_path)
   then
     return false
   end
-  return path_key(path) == tree_path
+  local key = path_key(path)
+  return not key or key == tree_path
 end
 
 -- Only prune proven exclusions. Keep the tree root and uncertain directories so

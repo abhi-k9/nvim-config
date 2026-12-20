@@ -273,6 +273,34 @@ describe("optional Scoper explorer decoration", function()
     )
   end
 
+  it("leaves trees reached through unrelated or missing parents untouched", function()
+    if vim.fn.has("win32") == 1 then
+      pending("requires POSIX symlink traversal before ..")
+      return
+    end
+    local tmp = vim.fn.tempname()
+    vim.fn.mkdir(tmp .. "/project/src", "p")
+    vim.fn.mkdir(tmp .. "/other/build", "p")
+    vim.fn.mkdir(tmp .. "/other/src", "p")
+    local ok, err = pcall(function()
+      root = assert(vim.uv.fs_realpath(tmp .. "/project"))
+      assert(vim.uv.fs_symlink(tmp .. "/other/build", root .. "/alias"))
+      Adapter.configure(opts, true, true)
+      for _, parent in ipairs({ "alias", "missing" }) do
+        local tree = root .. "/" .. parent .. "/../src"
+        local file = tree .. "/main.h"
+        local rows = { { type = "file", path = file } }
+        assert.same(rows, filtered(nil, tree, rows))
+        assert.equals(decorations, render("file", file, tree))
+      end
+      -- A real parent inside the project should still select the active scope.
+      local tree = root .. "/src/.."
+      assert.equals("- name", render("file", root .. "/main.h", tree).text)
+    end)
+    vim.fn.delete(tmp, "rf")
+    assert(ok, err)
+  end)
+
   it("admits new files after capacity without churning a larger repeated scan", function()
     local calls = 0
     package.loaded.scoper.matcher = function()

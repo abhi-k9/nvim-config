@@ -208,6 +208,11 @@ describe("diagnostic dump of a shared DAP configuration", function()
         "USER=sample-env",
         "--token:",
         "sample-colon",
+        "ACCESS_TOKEN=sample-assignment",
+        "-H",
+        "Authorization: Bearer sample-auth",
+        "proxy-authorization: Basic sample-proxy",
+        "--service=https://user:sample-url@example.invalid/resource",
       },
       Env = { NORMAL = "sample-variable" },
       ENVIRONMENT = { { value = "sample-row" } },
@@ -221,10 +226,12 @@ describe("diagnostic dump of a shared DAP configuration", function()
       client_key = "sample-client",
       bearer = "sample-bearer",
       connectionString = "sample-connection",
+      endpoint = "postgres://user:sample-database@localhost/db",
     }
     local config = vim.tbl_extend("force", protected, {
       type = "custom",
       public = "useful-setting",
+      routes = { "LANG=en", "https://example.invalid/path/@public" },
     })
     package.loaded.dap = {
       session = function()
@@ -235,6 +242,8 @@ describe("diagnostic dump of a shared DAP configuration", function()
       local path = assert(require("config.diagnostics").dump({ raw = raw }))
       local text = table.concat(vim.fn.readfile(path), "\n")
       assert.matches("useful%-setting", text)
+      assert.is_truthy(text:find("LANG=en", 1, true))
+      assert.is_truthy(text:find("https://example.invalid/path/@public", 1, true))
       for marker in vim.inspect(protected):gmatch("sample%-%w+") do
         assert.equals(raw, text:find(marker, 1, true) ~= nil, marker)
       end

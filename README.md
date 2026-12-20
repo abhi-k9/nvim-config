@@ -94,6 +94,7 @@ npm. You can start Neovim without either. See
 | Find TODOs in saved files | `Space x t` for Trouble or quickfix, `Space f T` for Telescope (requires ripgrep) |
 | Search a draft for TODOs | `:TodoLocList current_buffer_only=true` or [collect results in the background](docs/configuration/config-reference.md#todo-markers) |
 | Select an open buffer, including off-screen entries | `Space b s` or click a hidden count on the buffer line |
+| [Save, close or reload several buffers](docs/configuration/search-session-configuration.md#context-help-and-buffer-actions) | `Space f b` for this tab or `Space f B` for all tabs. Mark rows with Tab and press F1 for actions. |
 | Toggle the file tree | `Space e` |
 | Preview earlier edits | `Space u`, browse with `j` / `k`, then `q` to leave or Enter to apply a state |
 | Edit, save and quit | `i` to edit, Esc to finish, Ctrl-s to save, `:qa` to quit |
@@ -145,10 +146,9 @@ current editor open. For a native restart without AutoSession, use `:restart`.
 
 ## Upgrading an older checkout
 
-[Update the config](docs/workflows/install-update-uninstall.md#update-an-installed-git-checkout),
-start Neovim without opening a file, run `:Lazy restore` once for all plugins
-and restart. Startup installs missing plugins while preserving the pulled
-lockfile. Check for local edits before restoring.
+Save local config and plugin edits before [updating the checkout](docs/workflows/install-update-uninstall.md#update-an-installed-git-checkout).
+Startup installs missing plugins. To align existing plugins with the new
+lockfile, start Neovim without a file, run `:Lazy restore` and restart.
 
 See the [upgrade notes](CHANGES.md) for tool changes and offline updates.
 Lazy installs [scoper-lua](https://github.com/abhi-k9/scoper-lua). Saved scopes

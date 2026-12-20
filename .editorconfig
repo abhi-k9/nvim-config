@@ -1,12 +1,5 @@
-# These defaults apply across editors and file types. StyLua enforces Lua
-# formatting during make check, and .gitattributes sets Git line endings.
-# Neovim reads this file automatically.
-
 root = true
 
-# ---------------------------------------------------------------------------
-# Defaults for everything.
-# ---------------------------------------------------------------------------
 [*]
 charset = utf-8
 end_of_line = lf
@@ -15,32 +8,15 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 2
 
-# ---------------------------------------------------------------------------
-# Lua — matches stylua.toml (2-space, Unix, column_width = 100). The indent
-# default above already covers it; the line length is Lua-only.
-# ---------------------------------------------------------------------------
 [*.lua]
-indent_size = 2
 max_line_length = 100
 
-# ---------------------------------------------------------------------------
-# Data / markup config files — 2 spaces (their ecosystems' norm).
-# ---------------------------------------------------------------------------
-[*.{yml,yaml,json,jsonc,toml}]
-indent_size = 2
-
-# ---------------------------------------------------------------------------
-# Preserve Markdown line breaks written as two trailing spaces.
-# lua/config/autocmds/editing.lua defers to this project setting.
-# ---------------------------------------------------------------------------
+# Two trailing spaces can mark a Markdown line break.
 [*.md]
 trim_trailing_whitespace = false
 
 [*.py]
 indent_size = 4
 
-# ---------------------------------------------------------------------------
-# Makefiles require literal tabs for recipe lines — never expand to spaces.
-# ---------------------------------------------------------------------------
 [Makefile]
 indent_style = tab
