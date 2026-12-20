@@ -774,6 +774,6 @@ Backend contracts were checked against the installed locked sources:
 [Neo-tree](https://github.com/nvim-neo-tree/neo-tree.nvim),
 [auto-session](https://github.com/abhi-k9/auto-session), and
 [grug-far](https://github.com/MagicDuck/grug-far.nvim).
-The pinned [session path matcher](https://github.com/abhi-k9/auto-session/blob/fab45b5866ec97ff5f72b6db731e61c76c762a17/lua/auto-session/lib.lua#L586) and
+The pinned [session path matcher](https://github.com/abhi-k9/auto-session/blob/33884d02f4857d9856830aaed013133b19a3a4b1/lua/auto-session/lib.lua#L559) and
 [native fzf syntax](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/b25b749b9db64d375d782094e2b9dce53ad53a40/README.md)
 explain the matching boundaries described above.

@@ -686,7 +686,7 @@ final ordering, previews and redraws.
 
 ### Checking an auto-session upgrade
 
-The [maintained fork at fab45b5](https://github.com/abhi-k9/auto-session/blob/fab45b5866ec97ff5f72b6db731e61c76c762a17/docs/architecture.md)
+The [maintained fork at 33884d0](https://github.com/abhi-k9/auto-session/blob/33884d02f4857d9856830aaed013133b19a3a4b1/docs/architecture.md)
 owns session persistence. It requires Neovim 0.12 or newer. The full config
 requires 0.13. Lazy passes the [session spec](../../lua/plugins/session.lua)
 options to the fork's normal setup. No host method overrides are needed.
@@ -699,7 +699,7 @@ options to the fork's normal setup. No host method overrides are needed.
 | Complete | Calls success or failure hooks, then `save_complete_cmds` once under the recursion guard | `config.session_panels` checks the debug session and shutdown state. `config.dap_ui_layout` restores visible panels in their original tabs if the layout list still belongs to the same UI. |
 | Restore | Checks script edges, revalidates layout and commands across hooks and guards preserved edits during sourcing | Preserves modified buffers, restores Scope membership, reconciles filetypes, Bufferline order and pins, and persistent breakpoints |
 | Delete and copy | Rechecks generations after delete hooks, removes unchanged companions after primary deletion and refuses occupied copy destinations | Supplies the Diffview suffix and cleanup policy |
-| Exit and restart | Emits nested write events, waits after `VimEnter` on `:restart!` and skips an unsafe restore | Maps `ZR` and `9ZR`, keeps panels closed on exit and guards Diffview's exit callback |
+| Exit and restart | Emits nested write events, polls for exit without blocking `:restart!` and protects new drafts and manual session switches | Maps `ZR` and `9ZR`, keeps panels closed on exit and guards Diffview's exit callback |
 
 `should_autosave(name, empty)` is a pure filter for both writes and empty
 cleanup. The fork passes `nil` for directory sessions and the logical name
