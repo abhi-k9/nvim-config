@@ -153,13 +153,13 @@ end
 
 -- Only compare short setting identifiers against their own siblings.
 local function distance(a, b)
-  local row = { [0] = 0 }
+  local prev, row = {}, { [0] = 0 }
   for j = 1, #b do
     row[j] = j
   end
   for i = 1, #a do
-    local prev = row
-    row = { [0] = i }
+    prev, row = row, prev
+    row[0] = i
     for j = 1, #b do
       local cost = a:byte(i) == b:byte(j) and 0 or 1
       row[j] = math.min(row[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost)
@@ -174,9 +174,13 @@ local function unknown(parent, key, children, warn)
   if type(key) == "string" and #key <= 40 and key:match("^[a-z][a-z_]*$") then
     local best = #key < 5 and 2 or 3
     for _, candidate in ipairs(vim.fn.sort(vim.tbl_keys(children))) do
-      local score = distance(key, candidate)
-      if score < best then
-        best, name, hint = score, key, ". Did you mean " .. children[candidate] .. "?"
+      -- Each extra character costs at least one edit. A tie cannot
+      -- displace the first matching sibling in sorted order.
+      if math.abs(#key - #candidate) < best then
+        local score = distance(key, candidate)
+        if score < best then
+          best, name, hint = score, key, ". Did you mean " .. children[candidate] .. "?"
+        end
       end
     end
   end
