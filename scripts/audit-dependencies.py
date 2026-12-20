@@ -136,22 +136,38 @@ class GitHub:
             raise Unavailable("network or response error") from None
 
 
+def repository_slug(info):
+    # The name becomes both an API path and a field in the report.
+    slug = info.get("full_name") if isinstance(info, dict) else None
+    if not isinstance(slug, str) or not re.fullmatch(SLUG, slug) or set(slug.split("/")) & {".", ".."}:
+        raise Unavailable("invalid repository name")
+    return slug
+
+
 def forks(get, rows):
     used = {row["repo"] for row in rows}
+    skipped = 0
     for page in range(1, 11):
         repos = get(f"users/{OWNER}/repos?type=owner&per_page=100&page={page}")
         if not isinstance(repos, list):
             raise Unavailable("expected a list of repositories")
         for repo in repos:
-            slug = repo["full_name"]
+            try:
+                slug = repository_slug(repo)
+            except Unavailable:
+                skipped += 1
+                continue
+            if not isinstance(repo.get("fork"), bool):
+                skipped += 1
+                continue
             if slug in used or not repo["fork"]:
                 continue
-            name = repo["name"]
+            name = slug.split("/")[1]
             if name in EXCEPTIONS or repo.get("language") == "Lua" or any(
                     s.endswith("/" + name) for s in used):
                 rows.append(dict(repo=slug, maintained=True, unused=True))
         if len(repos) < 100:
-            return
+            return skipped
     raise Unavailable("repository page limit reached")
 
 
@@ -165,11 +181,11 @@ def inspect_remote(get, rows, mode, warnings):
     # repositories without copying response bodies into the CI summary.
     if mode != "updates":
         try:
-            forks(get, rows)
+            skipped = forks(get, rows)
+            if skipped:
+                warnings.append(f"fork discovery skipped {skipped} invalid entries")
         except Unavailable as exc:
             warnings.append(f"fork discovery incomplete: {exc}")
-        except (AttributeError, KeyError, TypeError):
-            warnings.append("fork discovery incomplete: invalid repository metadata")
     used = {r["repo"] for r in rows if not r.get("unused")}
     for row in rows:
         repo = row["repo"]
@@ -177,7 +193,7 @@ def inspect_remote(get, rows, mode, warnings):
             continue
         try:
             info = get("repos/" + repo)
-            canonical = info["full_name"]
+            canonical = repository_slug(info)
             if canonical != repo:
                 row["renamed"] = canonical
             if info["archived"]:
@@ -200,7 +216,7 @@ def inspect_remote(get, rows, mode, warnings):
             if row["maintained"] and mode != "updates":
                 parent = info.get("parent")
                 if parent:
-                    upstream = row["parent"] = parent["full_name"]
+                    upstream = row["parent"] = repository_slug(parent)
                     if upstream in used:
                         row["using_upstream"] = True
                     diff = compare(get, upstream, parent["default_branch"], f"{OWNER}:{default}")

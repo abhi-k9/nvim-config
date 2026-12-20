@@ -155,6 +155,23 @@ class AuditTests(unittest.TestCase):
         self.assertIn("owner/bad", warnings[1])
         self.assertNotIn("private", str(warnings))
 
+    def test_invalid_forks_cannot_enter_the_report_or_hide_valid_neighbors(self):
+        def get(path):
+            if path.startswith("users/"):
+                return [
+                    dict(full_name="private", name="bad", language="Lua", fork=True),
+                    None,
+                    dict(full_name="abhi-k9/valid", language="Lua", fork=True),
+                ]
+            return dict(full_name="abhi-k9/valid", archived=False, default_branch="main")
+
+        rows, warnings = [], []
+        audit.inspect_remote(get, rows, "all", warnings)
+        self.assertEqual(["abhi-k9/valid"], [row["repo"] for row in rows])
+        self.assertEqual("main", rows[0]["default"])
+        self.assertEqual(1, len(warnings))
+        self.assertNotIn("private", str(warnings))
+
     def test_oversized_and_deep_responses_are_advisory(self):
         client = audit.GitHub()
         oversized = b"{}" + b" " * audit.RESPONSE_LIMIT
