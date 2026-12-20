@@ -507,7 +507,7 @@
       <code>+</code> means modified, <code>=</code> shared and <code>h</code> hidden here.
       If Scope cannot restore file groups, the config skips pin and order replay. Check <code>:ScopeList</code> before saving again.</td></tr>
     <tr class="divider"><td colspan="2">File window bar</td></tr>
-    <tr><td colspan="2" class="note">The native winbar shows the filename and <code>[+]</code> for unsaved edits.
+    <tr><td colspan="2" class="note">The native winbar shows the filename and <code>[+]</code> for unsaved edits. Naming a draft with <code>:file</code> updates every file split.
       Set <code>ui.winbar = false</code> to reclaim its row. Diffview and debugger controls keep their own bars.</td></tr>
     <tr class="divider"><td colspan="2">Neoscroll</td></tr>
     <tr><td colspan="2" class="note">In Normal and Visual modes, Ctrl-d / Ctrl-u center half pages and zt / zz / zb align the current line. Ctrl-f / Ctrl-b and Ctrl-e / Ctrl-y stay native.</td></tr>
@@ -718,7 +718,7 @@
       <td>Large file (over 1 MiB by default)</td>
       <td colspan="3">Swap defaults to off. Use <code>:BigFileSwap</code> to checkpoint this buffer.
         Set <code>big_file.recovery</code> to <code>on_edit</code> for a first-edit checkpoint
-        or <code>always</code> for native swap from open.</td>
+        or <code>always</code> for native swap from open. Each split uses manual folds and skips spelling until a reread below the limit restores its settings.</td>
     </tr>
     <tr>
       <td>File open in another Nvim</td>

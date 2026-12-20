@@ -616,7 +616,10 @@ Run `tests/fold_interaction_spec.lua` for Python block headers, manual ranges,
 `zM`, `zR`, `zr` and nested `K` previews. Run `tests/fold_view_freshness_spec.lua`
 and `tests/fold_split_write_b04_spec.lua` for saved views and split ownership.
 `tests/fold_session_spec.lua` restores two splits in a fresh editor and
-delivers a delayed LSP response after `CursorHold`.
+opens one of the restored folds in just one split, then delivers a delayed
+LSP response after `CursorHold`. Check that the two windows still disagree
+on that fold and agree on the unrelated manual range. The host restores
+native views on entry or at `SessionLoadPost`. UFO handles later updates.
 
 Check late LSP attachment separately with two fresh Neovim processes sharing
 a temporary `viewdir` and the same unmodified file.
@@ -686,7 +689,11 @@ Test the final argument list that reaches Telescope’s job constructors. The
 file picker adds hidden, ignore and follow flags, while grep adds only hidden.
 Keep paths and flags as individual arguments. `tests/alternate_picker_spec.lua`
 opens the `<leader>fv` pickers, checks literal paths and result sets, and
-distinguishes current-buffer diagnostics from workspace diagnostics.
+checks that buffers and diagnostics under `node_modules` remain visible.
+Run `tests/scoper_telescope_spec.lua` with the real host defaults for the
+explicit-root cases. Overriding `find_command` there can hide a leaked
+directory filter. In `tests/jumplist_spec.lua`, path formatting runs once
+per buffer in a picker and a second request sees a renamed file.
 `tests/selector_spec.lua` covers the native menu and user-owned selection.
 
 To compare Telescope's Lua and compiled file sorters after building the
@@ -1004,6 +1011,11 @@ nvim --headless --noplugin -u NONE -i NONE -l tests/fixtures/large_file_recovery
 nvim --headless -u NONE -i NONE -l tests/manual/large_file_recovery.lua /path/to/baseline 21 > timings.csv
 ```
 
+Use `tests/bigfile_reread_spec.lua` to check spell and fold options across
+a size threshold crossing, a new tab and a split temporarily showing another file.
+`tests/ui_policy_spec.lua` also checks that naming a draft updates inactive
+winbars without replacing a custom label or moving focus.
+
 The standalone fixture uses its own temporary file and swap directory.
 Two readers edit in turn, then the test kills only its own writer, opens
 the stale swap read-only and runs `nvim -r` in another process. It compares
@@ -1095,6 +1107,10 @@ Run the following focused test from the repository root.
 ```sh
 nvim --headless --noplugin -u NONE -l tests/run.lua tests/health_profile_spec.lua
 ```
+
+Run `tests/tool_intent_spec.lua` to check that resolving several servers
+reads the merged server settings once. A later call must see updated project
+overrides. Package-only checks skip the server lookup.
 
 The fresh profile compares the real `:checkhealth config` buffer against
 `config.tool_intent.missing_packages()` after `FileType checkhealth`. It

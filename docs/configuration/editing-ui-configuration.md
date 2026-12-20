@@ -148,7 +148,9 @@ can still appear. The devicons plugin may remain installed as a dependency;
 font portability does not require removing shared dependencies.
 
 Each named file split uses one row for Neovim's `winbar`. It shows the filename
-and `[+]` for unsaved changes. To reclaim the row, set `ui.winbar = false`
+and `[+]` for unsaved changes. Use `:file notes.txt` to name a draft without
+writing it. All its file splits update immediately, including those in other
+tabs. To reclaim the row, set `ui.winbar = false`
 in your local settings. Diffview labels and debugger controls keep their own bars.
 
 The global statusline uses the full editor width across splits. Below 80 columns
@@ -429,13 +431,9 @@ are skipped.
 
 Windows showing the same file share one saved view. When a session restores
 several splits, each starts from that view and keeps its own cursor and
-scroll position. You can then open different folds in each split. Saving
-a view in one split cancels older pending restores in the others.
-
-After a successful restore, the first `CursorHold` can reapply the folds once
-to accommodate asynchronous providers. Switching buffers, editing the text
-(even if you undo it) or saving a newer view invalidates that pending restore.
-The check compares the buffer, its `changedtick` and the saved view revision.
+scroll position. Use `zo` to open a fold in one split and leave it closed
+in another. The view loads once. Pausing after that first keystroke keeps
+your choice, even if the language server supplies folding ranges later.
 
 `editing.equalize_windows` controls what happens when the terminal resizes.
 The `<leader>wm` zoom toggle restores split sizes if the layout is unchanged.
