@@ -171,10 +171,8 @@ return {
   },
 
   -- -------------------------------------------------------------------------
-  -- The TODO plugin uses comment captures for jumps and highlighting.
-  -- Project and buffer searches match raw text with ripgrep. Keep the
-  -- default arguments so the plugin can separate filenames from locations.
-  -- Use :tnext and :tprevious for tag navigation.
+  -- Jumps use comment syntax. Searches include strings and long lines.
+  -- Keep the default ripgrep flags for byte columns and literal filenames.
   -- -------------------------------------------------------------------------
   {
     "abhi-k9/todo-comments.nvim",

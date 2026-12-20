@@ -92,7 +92,7 @@ npm. You can start Neovim without either. See
 | Find text across the project | `Space f g` (requires ripgrep) |
 | Review diagnostics in Trouble | `Space x x` for the workspace or `Space x X` for the current buffer. Press `?` in the list for its keys. |
 | Find TODOs in saved files | `Space x t` for Trouble or quickfix, `Space f T` for Telescope (requires ripgrep) |
-| List TODOs in an unsaved buffer | `:TodoLocList current_buffer_only=true` |
+| Search a draft for TODOs | `:TodoLocList current_buffer_only=true` or [collect results in the background](docs/configuration/config-reference.md#todo-markers) |
 | Select an open buffer, including off-screen entries | `Space b s` or click a hidden count on the buffer line |
 | Toggle the file tree | `Space e` |
 | Preview earlier edits | `Space u`, browse with `j` / `k`, then `q` to leave or Enter to apply a state |

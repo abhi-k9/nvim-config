@@ -100,6 +100,9 @@ Ctrl-s during / or ?    Toggle Flash labels. Esc cancels the search.
 <leader>fT              Search saved text with Telescope.
 :TodoLocList current_buffer_only=true
                         Include unsaved text in this window's list.
+                        Add open=false and read it later with :lopen.
+:TodoQuickFix open=false
+                        Search saved text. Use :copen for results.
 :ConfigHelp todo-comments.nvim.txt
                         Open marker and search options.
 
