@@ -54,7 +54,7 @@ local panels = require("config.session_panels")()
 return {
   "abhi-k9/auto-session",
   branch = "main",
-  commit = "33884d02f4857d9856830aaed013133b19a3a4b1",
+  commit = "cee6fd085950542feb5dbaac687f58eca6f181ed",
   lazy = false, -- must hook into VimEnter early
   keys = {
     -- stylua: ignore start
@@ -63,13 +63,12 @@ return {
     { "<leader>wr", "<cmd>AutoSession restore<cr>", desc = "Restore directory session" },
     { "<leader>wD", "<cmd>AutoSession delete<cr>",  desc = "Delete directory session" },
     -- stylua: ignore end
-    -- Use :restart! so only AutoSession writes the layout. Plain :restart
-    -- would save a second layout before the panel cleanup hooks run.
-    -- Keep the special 9ZR behavior that skips the check for unsaved changes.
+    -- ZR requires one verified layout. Keep the deliberate 9ZR escape
+    -- hatch separate because it can discard edits without a handoff.
     {
       "ZR",
       function()
-        vim.cmd(vim.v.count == 9 and "restart! +qall!" or "restart!")
+        vim.cmd(vim.v.count == 9 and "restart! +qall!" or "AutoSession restart")
       end,
       desc = "Restart Neovim (auto-session restores)",
     },

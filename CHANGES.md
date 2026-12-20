@@ -28,6 +28,9 @@ for older changes.
   images on demand. If you disabled scrolling in your Snacks options, switch
   to the [Neoscroll opt-out](docs/configuration/editing-ui-configuration.md#scrolling).
   Existing `ui.reduced_motion` settings continue to work.
+- **Restart** with `ZR` now requires a successful AutoSession save. It keeps
+  the active named layout and verifies the saved files before restoring.
+  Use `:restart` for Neovim’s built-in session. `9ZR` still discards edits.
 - **Saved layouts** can contain a Git review and multiple tabs.
   [Check drafts and companion files](docs/workflows/state-files.md#sessions)
   before replacing a layout. Save edits separately.

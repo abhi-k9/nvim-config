@@ -309,7 +309,7 @@
   {"keys": "<S-h> <S-l>", "desc": "Previous / next buffer", "context": "Overridden defaults & other keys / Built-in keys that do something else here"},
   {"keys": "<C-h/j/k/l>", "desc": "Window navigation", "context": "Overridden defaults & other keys / Built-in keys that do something else here"},
   {"keys": "]q ]t ]a ]B", "desc": "Trouble/quickfix item · TODO · parameter · move buffer", "context": "Overridden defaults & other keys / Built-in keys that do something else here"},
-  {"keys": "ZR", "desc": ":restart! instead of :restart", "context": "Overridden defaults & other keys / Built-in keys that do something else here"},
+  {"keys": "ZR", "desc": ":AutoSession restart", "context": "Overridden defaults & other keys / Built-in keys that do something else here"},
   {"keys": "zt zz zb", "desc": "Align the current line near the top / middle / bottom. Neoscroll also animates centered half pages.", "context": "Overridden defaults & other keys / Other keys without a leader"},
   {"keys": "<C-f> <C-b>", "desc": "Page forward / back (native)", "context": "Overridden defaults & other keys / Other keys without a leader"},
   {"keys": "<C-e> <C-y>", "desc": "Scroll down / up one line (native)", "context": "Overridden defaults & other keys / Other keys without a leader"},

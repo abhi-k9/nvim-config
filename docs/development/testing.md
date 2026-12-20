@@ -641,7 +641,10 @@ It also checks that a missing directory before `..` blocks replacement.
 `python3 scripts/portable-smoke.py --stress` runs the bare editor fixture
 `tests/fixtures/window_context.lua` before loading the plugins. It exercises
 window-local directories, POSIX symlink traversal and Windows drive and
-UNC handling on their respective platforms.
+UNC handling on their respective platforms. Preparation installs the full
+lock, including motion-dependent plugins. The UI and timing phases keep
+reduced motion enabled. Use an empty disposable data directory to catch
+a missing checkout that a warm cache can hide.
 
 ### Checking centered scrolling
 
@@ -702,7 +705,7 @@ final ordering, previews and redraws.
 
 ### Checking an auto-session upgrade
 
-The [maintained fork at 33884d0](https://github.com/abhi-k9/auto-session/blob/33884d02f4857d9856830aaed013133b19a3a4b1/docs/architecture.md)
+The [maintained fork at cee6fd0](https://github.com/abhi-k9/auto-session/blob/cee6fd085950542feb5dbaac687f58eca6f181ed/docs/architecture.md)
 owns session persistence. It requires Neovim 0.12 or newer. The full config
 requires 0.13. Lazy passes the [session spec](../../lua/plugins/session.lua)
 options to the fork's normal setup. No host method overrides are needed.
@@ -715,7 +718,7 @@ options to the fork's normal setup. No host method overrides are needed.
 | Complete | Calls success or failure hooks, then `save_complete_cmds` once under the recursion guard | `config.session_panels` checks the debug session and shutdown state. `config.dap_ui_layout` restores visible panels in their original tabs if the layout list still belongs to the same UI. |
 | Restore | Checks script edges, revalidates layout and commands across hooks and guards preserved edits during sourcing | Preserves modified buffers, restores Scope membership, reconciles filetypes, Bufferline order and pins, and persistent breakpoints |
 | Delete and copy | Rechecks generations after delete hooks, removes unchanged companions after primary deletion and refuses occupied copy destinations | Supplies the Diffview suffix and cleanup policy |
-| Exit and restart | Emits nested write events, polls for exit without blocking `:restart!` and protects new drafts and manual session switches | Maps `ZR` and `9ZR`, keeps panels closed on exit and guards Diffview's exit callback |
+| Exit and restart | Saves once, verifies the exact script and companions, and protects incoming drafts | Maps `ZR` to `:AutoSession restart`, keeps the forced `9ZR` separate and guards panel recovery and Diffview’s exit callback |
 
 `should_autosave(name, empty)` is a pure filter for both writes and empty
 cleanup. The fork passes `nil` for directory sessions and the logical name
@@ -797,9 +800,10 @@ a new plugin cache. The directory must have enough room for the locked plugins.
   identity and panel visibility. Run the full suite for draft, Scope, filetype,
   pin and breakpoint reconciliation.
 - On Linux, `git_review_handoff_spec.lua` delays the outgoing save during real
-  restarts. Check one writer on exit, both ordinary and review layouts,
-  and refusal when a draft arrives or the wait expires. Only the timeout
-  case shortens the configured five-second wait. For competing editors and
+  restarts. Check one writer before exit and verify directory and named
+  layouts, including a competing directory session and the review companion.
+  An incoming draft must block restoration. The timeout case delays the
+  parent’s exit and shortens the configured five-second wait. For competing editors and
   review write failures, see [Diffview+ checks](diffview-notes.md#rechecking-the-host-adapter).
 
 ### Checking Lualine progress after a theme change

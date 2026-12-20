@@ -795,7 +795,7 @@ describe("keymaps", function()
     assert.are.equal("", vim.fn.maparg(",", "i"))
   end)
 
-  it("ZR restarts without Neovim's own session (auto-session restores)", function()
+  it("ZR requests a verified restart and 9ZR preserves the native force command", function()
     local rhs
     for _, k in pairs(require("lazy.core.config").plugins["auto-session"]._.handlers.keys or {}) do
       if k.lhs == "ZR" then rhs = k.rhs end
@@ -811,7 +811,7 @@ describe("keymaps", function()
     end)
     vim.cmd = orig
     assert.is_true(ok, err)
-    assert.are.same({ "restart!", "restart! +qall!" }, ran)
+    assert.are.same({ "AutoSession restart", "restart! +qall!" }, ran)
   end)
 
   it("K with no fold and no hover client runs 'keywordprg' (:help in Vim script)", function()

@@ -17,7 +17,7 @@ describe("Diffview+ editor handoffs", function()
   end)
 
   if vim.fn.has("linux") == 1 then
-    for _, mode in ipairs({ "review", "ordinary", "timeout", "draft" }) do
+    for _, mode in ipairs({ "review", "named", "ordinary", "timeout", "draft" }) do
       local outcome = (mode == "timeout" or mode == "draft") and "skips restore" or "restores tabs"
       it(outcome .. " after a delayed ZR save (" .. mode .. ")", function()
         write("a.txt", "working copy")

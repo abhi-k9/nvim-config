@@ -371,6 +371,6 @@ without a name to see all available checks.
 |----------------------|-------------|----------------------|
 | `:Undotree` (after `:packadd nvim.undotree`) | atone.nvim (`<leader>u`) | Atone previews changes and keeps node marks. Moving in the bundled tree changes the attached buffer immediately. |
 | `:DiffTool {left} {right}` (after `:packadd nvim.difftool`) | diffview-plus.nvim (`<leader>gd`) | Git-aware: working tree vs index or any revision, file and line-range history, the merge-conflict view. For two plain files or directories `:DiffTool` and `:DiffviewDiffFiles` / `:DiffviewDiffDirs` overlap; either works. |
-| `:restart` | auto-session (`ZR` runs `:restart!`) | `!` skips Neovim's own session. AutoSession [waits up to five seconds](../workflows/state-files.md#sessions) for the outgoing editor before restoring. |
+| `:restart` | auto-session (`ZR` runs `:AutoSession restart`) | AutoSession [verifies the exact layout and companions](../workflows/state-files.md#sessions). Plain `:restart` uses Neovim’s temporary layout. |
 | Progress in the default statusline (`vim.ui.progress_status()`) | lualine.nvim | Lualine’s `lsp_status` component listens to `LspProgress` for servers attached to the current buffer. |
 | Incremental selection: `an` / `in`, `]n` / `[n` | — | Used as is; no plugin for it. |

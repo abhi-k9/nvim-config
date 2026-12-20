@@ -10,6 +10,7 @@ vim.notify = function(message, level, opts)
   if level == vim.log.levels.ERROR then errors[#errors + 1] = tostring(message) end
   return notify(message, level, opts)
 end
+vim.g.portable_smoke_prepare = phase == "prepare"
 dofile("init.lua")
 assert(package.loaded.lazy, "plugin bootstrap did not finish")
 local lazy = require("lazy")
@@ -35,6 +36,10 @@ if phase == "prepare" then
   return
 end
 
+assert(
+  require("config.settings").get("ui.reduced_motion") == true,
+  "smoke UI requires reduced motion"
+)
 assert(#vim.api.nvim_list_uis() > 0, "smoke workflows require the runner UI")
 -- A native crash can close the RPC channel before a Lua traceback arrives.
 -- Send progress through the embedded UI channel. Windows can lose stderr

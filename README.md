@@ -118,6 +118,10 @@ Use the saved spelling, including spaces. For example,
 `:AutoSession restore one two` and `:AutoSession restore one%20two` request
 different layouts. See [session recovery](docs/workflows/state-files.md#sessions).
 
+Save edits before pressing `ZR`. It runs `:AutoSession restart` to reopen
+the exact named or directory layout. A skipped or failed save leaves the
+current editor open. For a native restart without AutoSession, use `:restart`.
+
 ## Guides by task
 
 | Task | Where to go |
