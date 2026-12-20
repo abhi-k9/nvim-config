@@ -372,8 +372,9 @@ Writes a timestamped report to `stdpath('log')` containing:
   `envFile` and HTTP headers redacted. Sensitive keys include `api_key`,
   `clientKey`, `passphrase`, `bearer` and `connectionString`. Matching
   ignores case and separators.
-  Launch argument lists also hide values after flags such as `--password`
-  and inline assignments such as `--api-key=...`. Single-string launch
+  Launch argument lists hide values after flags such as `--password`,
+  `--pass` and `/api-key`, and inline values such as `--api-key=...` and
+  `/PASSWORD:...`. Single-string launch
   arguments are hidden because shell quoting can obscure value boundaries.
   Other arguments and field names can still contain private text.
   A failed debugger inspection omits the error text.

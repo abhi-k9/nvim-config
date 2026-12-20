@@ -50,6 +50,15 @@ local function count_tables(root)
 end
 
 describe("debugger launch arguments", function()
+  it("keeps ordinary paths and options following inline credentials visible", function()
+    local arguments =
+      { "/data/input", "/token:value", "--verbose", "/output:log", "--pass", "hidden" }
+    assert.same(
+      { "/data/input", "<redacted>", "--verbose", "/output:log", "--pass", "<redacted>" },
+      redact(arguments)
+    )
+  end)
+
   it(
     "hides inline secrets and values after sensitive flags without changing shared lists",
     function()
@@ -190,6 +199,16 @@ describe("diagnostic dump of a shared DAP configuration", function()
 
   it("protects environment variants, headers and credentials in the default dump", function()
     local protected = {
+      args = {
+        "/PASSWORD:sample-windows",
+        "/api-key",
+        "sample-flag",
+        "--pass=sample-short",
+        "--env",
+        "USER=sample-env",
+        "--token:",
+        "sample-colon",
+      },
       Env = { NORMAL = "sample-variable" },
       ENVIRONMENT = { { value = "sample-row" } },
       envFile = "sample-path",

@@ -41,6 +41,31 @@ describe("local customization lifecycle", function()
     assert.same({}, settings.get("tools.servers"))
   end)
 
+  it("refreshes merged settings on reconfiguration, directory changes and load", function()
+    settings.configure({ ui = { icons = true, winbar = true } })
+    settings.for_project(root .. "/project", { ui = { icons = false } })
+    vim.cmd.cd(root .. "/project")
+    local first = settings.get("ui")
+    first.icons = true
+    assert.is_false(settings.get("ui.icons"))
+    settings.configure({ ui = { winbar = false } })
+    assert.same({ winbar = false, icons = false }, settings.get("ui"))
+    vim.cmd.cd(root .. "/other")
+    assert.same({ winbar = false, icons = true }, settings.get("ui"))
+    vim.cmd.cd(root .. "/project")
+    assert.is_false(settings.get("ui.icons"))
+
+    local path = root .. "/local.lua"
+    vim.fn.writefile({
+      'local s = require("config.settings")',
+      "s.for_project(vim.fn.getcwd(), { ui = { winbar = false } })",
+      'assert(s.get("ui.winbar") == false)',
+      "return { ui = { icons = true } }",
+    }, path)
+    assert.is_true(settings.load(path))
+    assert.same({ winbar = false, icons = true }, settings.get("ui"))
+  end)
+
   it("validates effective policies and keeps false and empty project overrides", function()
     settings.configure({ example = { flag = "yes", names = { "a" }, limit = math.huge } })
     assert.is_false(settings.boolean("example.flag", false))

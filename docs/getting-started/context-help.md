@@ -114,6 +114,18 @@ before a lazy plugin has loaded. In a native help window, `q` closes the
 split. If `:only` left help as the sole window, `q` returns to a loaded
 editing alternate or opens an empty buffer. It leaves unsaved work intact.
 
+If a plugin is installed but its tag is missing, check the plugin’s
+`doc/` folder under the checkout shown in `:Lazy`. A manual copy can omit
+the generated `tags` file. If the help text is present and `tags` is missing,
+run `:helptags` with that plugin’s documentation directory, then retry the
+topic. For example, with the default Lazy directory, run these commands
+for Diffview+.
+
+```vim
+:execute 'helptags ' .. fnameescape(stdpath('data') .. '/lazy/diffview-plus.nvim/doc')
+:ConfigHelp diffview.txt
+```
+
 If a search or launch uses the wrong directory, press `<leader>wi` or run
 `:WorkspaceInfo` in the affected window.
 

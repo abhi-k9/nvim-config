@@ -382,10 +382,10 @@
       <td>If Neovim cannot respond, terminate it with the OS and preserve recovery/log files. A dump after restarting describes the new process, not the frozen one; startup rotation may move the previous log to <code>lsp.log.old</code>.</td>
     </tr>
     <tr>
-      <td><code>:bd</code> wrecks the layout</td>
-      <td>Plain <code>:bd</code> can close windows showing the buffer. <kbd class="sky">&lt;leader&gt;bd</kbd> first moves ordinary windows to replacement buffers and skips dirty buffers. Windows with <code>winfixbuf</code> may still close because they refuse replacement. Neo-tree's <code>close_if_last_window=false</code> means closing the last file window can leave the tree open; quit again or use <code>:qa</code>.</td>
-      <td><code>:bd</code> with the last buffer behaves differently</td>
-      <td>Expected — Vim replaces the buffer with <code>[No Name]</code> instead of closing the window. Same idea as the smart wrapper, just built in.</td>
+      <td><code>:bd</code> closed a split</td>
+      <td>Even with one listed buffer, <code>:bd</code> can close splits and leave one <code>[No Name]</code> window. Use <kbd class="sky">&lt;leader&gt;bd</kbd> to keep ordinary splits and skip unsaved files. A window with <code>winfixbuf</code> may still close.</td>
+      <td>Plugin help missing</td>
+      <td>Try <code>:ConfigHelp dap-adapter</code> to load the debugger help. If a tag is still missing, check the plugin in <code>:Lazy</code> and <a href="../getting-started/context-help.md#read-a-guide-or-inspect-the-workspace">its help index</a>.</td>
     </tr>
     <tr>
       <td>Picker paths truncated</td>
