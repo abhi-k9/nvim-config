@@ -113,8 +113,13 @@ REVIEW CHANGES ~
 <leader>gD              Close the review and return to the source window.
 <leader>gw              List worktrees. Enter opens the selected checkout.
                         Use Git directly if a path warning appears.
-<leader>cb / <leader>cB Take BASE for one conflict or all conflicts. Each
-                        needs ancestor markers from Git's diff3 or zdiff3.
+In the LOCAL result, use lowercase for one conflict and uppercase for all.
+<leader>co / <leader>cO Take OURS.
+<leader>ct / <leader>cT Take THEIRS.
+<leader>cb / <leader>cB Take BASE. Requires Git diff3 or zdiff3 markers.
+<leader>ca / <leader>cA Keep all versions, including BASE if present.
+dx / dX                 Delete the marked region or all marked regions.
+
 <leader>cs              Swap the next parameter in ordinary editing.
                         In a merge pane, pause for whole-file choices.
                         Press Esc to cancel. In the same pane, press o for
