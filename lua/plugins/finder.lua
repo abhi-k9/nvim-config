@@ -256,8 +256,6 @@ return {
     },
     opts = function()
       local actions = require("telescope.actions")
-      local search = require("config.search")
-      local visibility = search.visibility("telescope", "find")
       local buffer_action = require("config.buffer_picker").action
       local close = telescope_action(buffer_action("close"), "Close buffers (keep windows)")
       local buffer_maps = {
@@ -348,19 +346,11 @@ return {
               ["g?"] = telescope_action(actions.which_key, "Show picker shortcuts"),
             },
           },
-          -- Telescope matches Lua patterns anywhere in a path. Match whole
-          -- directory names so excluding "build" still allows "rebuild".
-          file_ignore_patterns = search.component_patterns(visibility.exclude_dirs),
         },
+        -- Only telescope_search supplies directory filters and finder commands.
+        -- Global filters also drop open buffers and diagnostics. A find_files
+        -- command here would prune Scoper's roots before it sees the results.
         pickers = {
-          -- When available, fd or ripgrep skips excluded directories before
-          -- walking them. A nil command leaves discovery to Telescope.
-          find_files = {
-            hidden = visibility.hidden,
-            no_ignore = not visibility.respect_gitignore,
-            follow = visibility.follow_links,
-            find_command = search.find_command(visibility, "find"),
-          },
           buffers = {
             results_title = "F1: keys | Tab: mark | Ctrl-d: close | Alt-s: save | Alt-r: discard",
             -- Route both deletion keys through the same split-preserving

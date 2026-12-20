@@ -64,6 +64,32 @@ describe("Scoper with real Telescope and ripgrep", function()
     return files
   end
 
+  -- Run with the actual host defaults, including Telescope's finder command.
+  local function include_dependency()
+    config.pickers.find_files, config.pickers.live_grep = saved[1], saved[2]
+    vim.fn.mkdir("src/node_modules", "p")
+    vim.fn.writefile({ "NEEDLE" }, "src/node_modules/only.txt")
+    State.clear_active()
+    State.remove_excludes(vim.deepcopy(State.active_scope().exclude))
+    State.add_paths("src/node_modules")
+    assert.is_true(State.is_in_scope("src/node_modules/only.txt"))
+  end
+
+  it("finds explicit roots excluded only from ordinary search", function()
+    include_dependency()
+    assert.same({ "src/node_modules/only.txt" }, results(Pickers.find))
+  end)
+
+  it("greps explicit roots excluded only from ordinary search", function()
+    include_dependency()
+    assert.same(
+      { "src/node_modules/only.txt" },
+      results(function()
+        Pickers.grep("NEEDLE")
+      end)
+    )
+  end)
+
   it("filters file jobs using brace and negated-class excludes", function()
     assert.same({ "src/a.c" }, results(Pickers.find))
   end)
