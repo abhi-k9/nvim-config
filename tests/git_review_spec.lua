@@ -1,5 +1,5 @@
 -- Real plugin, no network, no operations in the configuration repository.
-local barrier = dofile("tests/fixtures/barrier.lua")
+local create_repo = dofile("tests/fixtures/git_review_repo.lua")
 local api = vim.api
 local function keys(lhs)
   api.nvim_feedkeys(vim.keycode(lhs), "mx", false)
@@ -20,17 +20,8 @@ local function window(pattern)
 end
 
 describe("Diffview+ Git reviews", function()
-  local root, repo, before, source, columns, lines, env, notify, input
-
-  local function git(...)
-    local result = vim.system({ "git", "-C", repo, ... }, { text = true }):wait(10000)
-    assert.equals(0, result.code, result.stderr)
-    return vim.trim(result.stdout)
-  end
-
-  local function write(path, text)
-    assert.equals(0, vim.fn.writefile({ text }, repo .. "/" .. path))
-  end
+  local before, source, columns, lines, notify, input
+  local fixture, root, repo, git, write
 
   local function edit(path)
     api.nvim_cmd(
@@ -41,29 +32,8 @@ describe("Diffview+ Git reviews", function()
 
   before_each(function()
     notify, input = vim.notify, vim.ui.input
-    env = {}
-    for _, name in ipairs({
-      "REVIEW_TEST",
-      "GIT_DIR",
-      "GIT_WORK_TREE",
-      "GIT_INDEX_FILE",
-      "GIT_COMMON_DIR",
-    }) do
-      env[name] = vim.env[name] or false
-      vim.env[name] = nil
-    end
-    root = vim.fn.tempname()
-    repo = root .. "/inner repo"
-    vim.fn.mkdir(repo, "p")
-    git("init", "-q", "-b", "main")
-    git("config", "user.name", "Review")
-    git("config", "user.email", "review@example.invalid")
-    git("config", "commit.gpgsign", "false")
-    git("config", "core.autocrlf", "false")
-    write("a.txt", "base")
-    write("b.txt", "other")
-    git("add", ".")
-    git("commit", "-qm", "base")
+    fixture = create_repo()
+    root, repo, git, write = fixture.root, fixture.repo, fixture.git, fixture.write
     before, columns, lines = api.nvim_get_current_tabpage(), vim.o.columns, vim.o.lines
     vim.cmd.tabnew()
     source = api.nvim_get_current_tabpage()
@@ -86,220 +56,7 @@ describe("Diffview+ Git reviews", function()
         api.nvim_buf_delete(buf, { force = true })
       end
     end
-    -- Neovim removes its tempname tree on exit, after pending Gitsigns
-    -- jobs have finished using these working directories.
-    for name, value in pairs(env) do
-      vim.env[name] = value or nil
-    end
-  end)
-
-  local function spawn(phase)
-    return vim.system({
-      vim.v.progpath,
-      "--headless",
-      "-u",
-      "NONE",
-      "-i",
-      "NONE",
-      "-n",
-      "-l",
-      "tests/fixtures/git_review_session.lua",
-      repo,
-      phase,
-    }, { text = true })
-  end
-
-  local function child(phase)
-    local result = spawn(phase):wait(15000)
-    assert.equals(0, result.signal, result.stderr)
-    assert.equals(0, result.code, phase .. ": " .. result.stderr)
-    if phase == "shutdown" or phase == "shutdown-ordinary" then
-      assert.same({ "writer" }, vim.fn.readfile(repo .. "/.git/exit-writers"))
-    end
-  end
-
-  for _, phase in ipairs({ "delete", "delete-file" }) do
-    it(
-      "preserves real review, extra and ShaDa bytes on failure and retries via " .. phase,
-      function()
-        write("a.txt", "working copy")
-        child(phase)
-      end
-    )
-  end
-
-  it("reports review write failures after publication and allows a retry", function()
-    write("a.txt", "working copy")
-    child("review-error")
-  end)
-
-  it("reports a rejected review listener after publishing the layout", function()
-    write("a.txt", "working copy")
-    child("redirect")
-  end)
-
-  it("keeps a native mksession review after closing it and exiting without a rewrite", function()
-    write("a.txt", "working copy")
-    child("native")
-    local file = repo .. "/.git/native.vim.diffview.json"
-    assert.equals(1, vim.fn.filereadable(file), "exit removed the saved review")
-    assert.equals(1, #vim.json.decode(vim.fn.readfile(file)[1]).views)
-  end)
-
-  it("publishes and restores a review without touching a legacy writer's temporary file", function()
-    write("a.txt", "working copy")
-    local tmp = repo .. "/.git/sessions/Review.vim.diffview.json.tmp"
-    vim.fn.mkdir(vim.fs.dirname(tmp), "p")
-    assert.equals(0, vim.fn.writefile({ "other writer" }, tmp, "b"))
-    child("save")
-    assert.same({ "other writer" }, vim.fn.readfile(tmp, "b"))
-    child("restore")
-  end)
-
-  it("ignores a mismatched companion without deleting it on restore", function()
-    write("a.txt", "working copy")
-    child("save")
-    local file = repo .. "/.git/sessions/Review.vim.diffview.json"
-    local review = vim.fn.readfile(file, "b")
-    child("ordinary")
-    -- Reproduce a script-only replacement, leaving the old companion behind.
-    assert.equals(0, vim.fn.writefile(review, file, "b"))
-    child("read-replaced")
-    assert.same(review, vim.fn.readfile(file, "b"))
-    assert.is_string(vim.json.decode(review[1]).session_sha256)
-  end)
-
-  it("still restores a legacy v1 review without a session digest", function()
-    write("a.txt", "working copy")
-    child("save")
-    local file = repo .. "/.git/sessions/Review.vim.diffview.json"
-    local review = vim.json.decode(vim.fn.readfile(file)[1])
-    assert.equals(1, review.version)
-    review.session_sha256 = nil
-    assert.equals(0, vim.fn.writefile({ vim.json.encode(review) }, file))
-    child("restore")
-  end)
-
-  for _, suffix in ipairs({ "", "-shared" }) do
-    local source_kind = suffix == "" and "separate" or "shared"
-    it("restores one review and one " .. source_kind .. " editing tab in a fresh editor", function()
-      write("a.txt", "working copy")
-      child("save" .. suffix)
-      child("restore" .. suffix)
-      assert.same({ "working copy" }, vim.fn.readfile(repo .. "/a.txt"))
-      assert.equals("base", git("show", ":a.txt"))
-    end)
-  end
-
-  for _, phase in ipairs({ "autosave", "autosave-hidden", "shutdown" }) do
-    it("restores a live review from " .. phase .. " in a fresh editor", function()
-      write("a.txt", "working copy")
-      child(phase)
-      child("restore")
-      assert.same({ "working copy" }, vim.fn.readfile(repo .. "/a.txt"))
-      assert.equals("base", git("show", ":a.txt"))
-    end)
-  end
-
-  it("preserves a review through failed replacement and shutdown with its panels closed", function()
-    write("a.txt", "working copy")
-    child("save")
-    local path = repo .. "/.git/sessions/Review.vim"
-    local script = vim.fn.readfile(path, "b")
-    local review = vim.fn.readfile(path .. ".diffview.json", "b")
-    child("fail")
-    assert.same(script, vim.fn.readfile(path, "b"))
-    assert.same(review, vim.fn.readfile(path .. ".diffview.json", "b"))
-    child("restore")
-  end)
-
-  for _, phase in ipairs({ "ordinary", "reuse", "shutdown-ordinary" }) do
-    it(
-      "does not resurrect a review after a fresh editor saves an ordinary layout via " .. phase,
-      function()
-        write("a.txt", "working copy")
-        child("save")
-        child(phase)
-        child("read-ordinary")
-      end
-    )
-  end
-
-  if vim.fn.has("linux") == 1 then
-    for _, mode in ipairs({ "review", "ordinary", "timeout", "draft" }) do
-      local outcome = (mode == "timeout" or mode == "draft") and "skips restore" or "restores tabs"
-      it(outcome .. " after a delayed ZR save (" .. mode .. ")", function()
-        write("a.txt", "working copy")
-        local init = vim.fn.fnamemodify("tests/fixtures/session_restart.lua", ":p")
-        local result = vim
-          .system({
-            vim.v.progpath,
-            "--headless",
-            "-n",
-            "-i",
-            "NONE",
-            "-u",
-            init,
-          }, {
-            cwd = repo,
-            env = { RESTART_MODE = mode },
-            text = true,
-          })
-          :wait(20000)
-        assert.equals(0, result.signal, result.stderr)
-        assert.equals(0, result.code, result.stderr)
-        local report = repo .. "/.git/restarted"
-        assert.is_true(
-          vim.wait(10000, function()
-            return vim.fn.filereadable(report) == 1
-          end),
-          result.stderr
-        )
-        assert.same({ "passed" }, vim.fn.readfile(report))
-        assert.same(
-          { "writer", "SessionWritePre", "SessionWritePost" },
-          vim.fn.readfile(repo .. "/.git/events")
-        )
-      end)
-    end
-  end
-
-  local function overlap(older, newer)
-    write("a.txt", "working copy")
-    local job = spawn(older)
-    local ok, err = xpcall(function()
-      assert.equals("ready", barrier.await(job, repo .. "/.git/ready", 5000))
-      child(newer)
-    end, debug.traceback)
-    write(".git/go", "go")
-    local result = job:wait(10000)
-    assert.equals(0, result.signal, result.stderr)
-    assert.equals(0, result.code, older .. ": " .. result.stderr)
-    assert.is_true(ok, tostring(err))
-  end
-
-  it("keeps an ordinary save made during the old review editor's VimLeavePre", function()
-    overlap("hold-review", "ordinary")
-    assert.is_nil(vim.uv.fs_stat(repo .. "/.git/sessions/Review.vim.diffview.json"))
-    child("read-ordinary")
-  end)
-
-  it("keeps the newer review while an earlier post-write callback finishes", function()
-    overlap("hold-ordinary", "save")
-    child("restore")
-  end)
-
-  it("never attaches a delayed review to a replacement layout", function()
-    overlap("hold-publishing-review", "ordinary")
-    assert.is_nil(vim.uv.fs_stat(repo .. "/.git/sessions/Review.vim.diffview.json"))
-    child("read-ordinary")
-  end)
-
-  it("never recreates a deleted review from a delayed writer", function()
-    overlap("hold-publishing-review", "remove")
-    local path = repo .. "/.git/sessions/Review.vim"
-    assert.is_nil(vim.uv.fs_stat(path))
-    assert.is_nil(vim.uv.fs_stat(path .. ".diffview.json"))
+    fixture.restore_environment()
   end)
 
   it("returns to the exact split after moving a tab and refuses a dirty index pane", function()

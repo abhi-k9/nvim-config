@@ -1,4 +1,4 @@
--- Run in separate editors from git_review_spec.lua. Loading Diffview in the writer must
+-- The persistence and handoff specs launch separate editors. Loading Diffview in the writer must
 -- not hide a missing lazy trigger in the reader.
 local barrier = dofile("tests/fixtures/barrier.lua")
 local repo, phase = unpack(arg)

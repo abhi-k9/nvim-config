@@ -25,7 +25,7 @@ every exit would also enable them for users who had turned them off.
 | Choosing BASE changes the wrong text | [Ancestor markers](#base-without-ancestor-markers) |
 | A review opens the wrong checkout | [Worktree paths](#literal-worktree-selection-and-restore) |
 | Closing history produces a late error | [Closing a pending history](#history-closed-during-initial-population) |
-| A restore duplicates tabs or brings back an old review | [Session checks](#session-ownership-and-upgrade-checks) and `tests/git_review_spec.lua` |
+| A restore duplicates tabs or brings back an old review | [Session checks](#session-ownership-and-upgrade-checks) and `tests/git_review_session_spec.lua` |
 
 The Bash examples load Diffview+ alone so you can separate plugin behavior
 from the config's mappings and checks. Set `DV` once in that shell to the
@@ -223,9 +223,14 @@ can still call `:mksession` directly.
 
 ### Rechecking the host adapter
 
-Run `nvim --headless --noplugin -u NONE -l tests/run.lua tests/git_review_spec.lua`
-from the config root with the chosen dependency available to the test
-profile. The fixtures use separate editors for saving and restoring. Check
+Run both specs from the config root with the chosen dependency available to the test profile.
+
+```sh
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/git_review_session_spec.lua
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/git_review_handoff_spec.lua
+```
+
+The fixtures use separate editors for saving and restoring. Check
 autosave with the file panel open and closed. At least one virtual pane must
 survive so Lazy loads Diffview before `SessionLoadPost`. Test a file already
 open in the editing tab as well as a file opened by the review.

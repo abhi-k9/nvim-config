@@ -563,7 +563,9 @@ that same checkout. In a scratch buffer containing `one two three`, pause
 after `2d`, then type `w`. Only `three` should remain. Undo and try `d`,
 Ctrl-C, then `w`. The cursor should move to `two` with the line intact.
 
-For Git reviews, run `tests/git_review_spec.lua` with the host runner below.
+For review saves and restores, run `tests/git_review_session_spec.lua`.
+For restarts and competing editors, run `tests/git_review_handoff_spec.lua`.
+For interactive Git reviews, run `tests/git_review_spec.lua` with the host runner below.
 It creates its own commits, conflicts and linked worktree. The shared
 buffer case also checks that Diffview+ restores LSP code lenses after a
 refused close and a tab move. The Linux and
@@ -772,13 +774,13 @@ a new plugin cache. The directory must have enough room for the locked plugins.
   picker results and retries Ctrl-D in the same live or resumed picker.
   It also checks that legacy migration refuses occupied command and
   Diffview metadata destinations.
-  `git_review_spec.lua` checks real ShaDa, commands and review bytes through
+  `git_review_session_spec.lua` checks real ShaDa, commands and review bytes through
   named and file-level deletion.
 - `session_ui_visibility_spec.lua`, `session_debug_owner_b09_spec.lua` and
   `session_explorer_spec.lua` exercise vetoes, failures, changing debugger
   identity and panel visibility. Run the full suite for draft, Scope, filetype,
   pin and breakpoint reconciliation.
-- On Linux, `git_review_spec.lua` delays the outgoing save during real
+- On Linux, `git_review_handoff_spec.lua` delays the outgoing save during real
   restarts. Check one writer on exit, both ordinary and review layouts,
   and refusal when a draft arrives or the wait expires. Only the timeout
   case shortens the configured five-second wait. For competing editors and
