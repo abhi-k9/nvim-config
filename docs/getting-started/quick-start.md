@@ -57,7 +57,8 @@ open the result and close the list. From the file window, use
 In Trouble, press `p` to preview a result, Ctrl-s to open it in a horizontal
 split or Ctrl-v to open it in a vertical split. Filenames such as
 `$PROJECT/[test].lua` are literal. The preview uses unsaved edits when the
-file is already open.
+file is already open. Use `:Trouble resume` in the same tab to return to a
+closed list. Each tab keeps its own Telescope results sent to Trouble.
 
 In quickfix (`<leader>xq`) and location lists (`<leader>xL`), Enter follows the
 same column rules as `:cc` and `:ll`. For results marked with `vcol=1`,

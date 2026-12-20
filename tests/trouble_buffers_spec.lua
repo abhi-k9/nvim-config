@@ -53,14 +53,13 @@ describe("Trouble mappings in the installed config", function()
     diagnostic(first, "refreshed")
     assert.equals(first, results(nil, 1, "refreshed")[1].buf)
     api.nvim_buf_set_name(first, vim.fn.tempname() .. " renamed.txt")
-    vim.cmd.normal("r")
     local renamed = vim.fs.normalize(api.nvim_buf_get_name(first))
     assert(
       vim.wait(2000, function()
         local items = require("trouble").get_items("diagnostics")
         return #items == 1 and items[1].buf == first and items[1].filename == renamed
       end),
-      "refresh should pick up the new name without changing buffers"
+      "a rename should update the focused list without a manual refresh"
     )
 
     vim.cmd("tabnew")

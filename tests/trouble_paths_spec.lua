@@ -129,30 +129,50 @@ describe("literal Trouble results from installed providers", function()
     vim.diagnostic.reset(ns)
   end)
 
+  local function transfer(entry)
+    require("lazy").load({ plugins = { "telescope.nvim", "trouble.nvim" } })
+    local picker = require("telescope.pickers").new(
+      { initial_mode = "normal", previewer = false },
+      {
+        finder = require("telescope.finders").new_table({
+          results = { entry },
+          entry_maker = require("telescope.make_entry").gen_from_vimgrep({ cwd = root }),
+        }),
+        sorter = require("telescope.sorters").get_generic_fuzzy_sorter(),
+      }
+    )
+    picker:find()
+    local prompt = api.nvim_get_current_buf()
+    wait_for(function()
+      return picker.manager and picker.manager:num_results() == 1
+    end)
+    require("trouble.sources.telescope").open(prompt)
+    return results("telescope", 1)[1].filename
+  end
+
+  it("refreshes the original Telescope results after a search in another tab", function()
+    local owner = api.nvim_get_current_tabpage()
+    assert.equals(literal, transfer("$FORK_TAG/marker.lua:2:4:literal"))
+    local panel = api.nvim_get_current_win()
+    vim.cmd.tabnew()
+    assert.equals(expanded, transfer("expanded/marker.lua:2:4:expanded"))
+    require("trouble").close("telescope")
+    vim.cmd("tabclose!")
+    assert.equals(owner, api.nvim_get_current_tabpage())
+    assert.equals(panel, api.nvim_get_current_win())
+    vim.cmd("Trouble telescope refresh")
+    assert.equals(literal, results("telescope", 1)[1].filename)
+    jump("<CR>", "-- TODO: literal", 3)
+    assert.equals(literal, api.nvim_buf_get_name(0))
+  end)
+
   if vim.fn.has("win32") == 0 then
     it("transfers an actual Telescope grep entry through a symlink parent", function()
-      require("lazy").load({ plugins = { "telescope.nvim", "trouble.nvim" } })
       write("src/marker.lua", "-- lexical")
       local target = write("other/src/marker.lua", "-- physical")
       vim.fn.mkdir(root .. "/other/build", "p")
       assert(vim.uv.fs_symlink(root .. "/other/build", root .. "/alias"))
-      local picker = require("telescope.pickers").new(
-        { initial_mode = "normal", previewer = false },
-        {
-          finder = require("telescope.finders").new_table({
-            results = { "alias/../src/marker.lua:2:4:physical" },
-            entry_maker = require("telescope.make_entry").gen_from_vimgrep({ cwd = root }),
-          }),
-          sorter = require("telescope.sorters").get_generic_fuzzy_sorter(),
-        }
-      )
-      picker:find()
-      local prompt = api.nvim_get_current_buf()
-      wait_for(function()
-        return picker.manager and picker.manager:num_results() == 1
-      end)
-      require("trouble.sources.telescope").open(prompt)
-      assert.equals(target, results("telescope", 1)[1].filename)
+      assert.equals(target, transfer("alias/../src/marker.lua:2:4:physical"))
       jump("<CR>", "-- physical", 3)
       assert.equals(target, api.nvim_buf_get_name(0))
     end)
