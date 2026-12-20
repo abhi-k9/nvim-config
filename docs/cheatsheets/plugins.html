@@ -373,21 +373,22 @@
 <div class="card">
   <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2>trouble.nvim</h2></div>
   <table>
-    <tr><td><code>:Trouble diagnostics</code></td><td>Workspace diagnostics</td></tr>
-    <tr><td><code>:Trouble symbols</code></td><td>LSP outline</td></tr>
-    <tr><td><code>:Trouble lsp</code></td><td>Refs / defs / impl combined</td></tr>
-    <tr><td><code>:Trouble qflist</code></td><td>Quickfix</td></tr>
-    <tr><td><code>:Trouble loclist</code></td><td>Location list</td></tr>
-    <tr><td><code>:Trouble todo</code></td><td>TODOs</td></tr>
+    <tr><td><code>:Trouble diagnostics</code></td><td>Show published diagnostics. Add <code>filter.buf=0</code> for the current buffer, including an unnamed draft.</td></tr>
+    <tr><td><code>:Trouble symbols</code></td><td>Show the LSP outline</td></tr>
+    <tr><td><code>:Trouble lsp</code></td><td>Browse references, definitions, implementations, type definitions, declarations and calls together</td></tr>
+    <tr><td><code>:Trouble qflist</code></td><td>Open the shared quickfix list. Enter follows <code>:cc</code> column rules.</td></tr>
+    <tr><td><code>:Trouble loclist</code></td><td>Open this window’s location list. Enter follows <code>:ll</code> column rules.</td></tr>
+    <tr><td><code>:Trouble todo</code></td><td>Search saved text for TODOs</td></tr>
+    <tr><td><code>:Trouble resume</code></td><td>Restore this tab’s last closed panel</td></tr>
     <tr class="divider"><td colspan="2">Inside the list</td></tr>
-    <tr><td><kbd class="peach">q</kbd></td><td>Close this Trouble panel; <code>:Trouble diagnostics close</code> closes diagnostics explicitly from any window</td></tr>
-    <tr><td><kbd class="peach">&lt;CR&gt;</kbd></td><td>Jump to item</td></tr>
-    <tr><td><kbd class="peach">o</kbd></td><td>Jump &amp; close</td></tr>
-    <tr><td><kbd class="peach">p</kbd></td><td>Preview</td></tr>
-    <tr><td><kbd class="peach">P</kbd></td><td>Toggle preview window</td></tr>
-    <tr><td><kbd class="peach">r</kbd></td><td>Refresh</td></tr>
-    <tr><td><kbd class="peach">?</kbd> <kbd class="peach">g?</kbd> <kbd class="peach">&lt;F1&gt;</kbd></td><td>In Normal mode with the Trouble panel focused, open its key list. Press <kbd>q</kbd> in help to return to that panel.</td></tr>
-    <tr><td colspan="2" class="note">Enter keeps the list open; <kbd>o</kbd> jumps and closes. Escape returns to the editor without closing the panel. After a jump, <code>:q</code> closes the focused file window, not the remaining Trouble panel. The statusline's “Diagnostics” label identifies Trouble. For <kbd>gr</kbd>, <code>:Trouble lsp_references close</code> closes just the references panel from any window. A single reference stays in the list until you choose it. If you accidentally close the editor window, use <code>:new</code> to create a replacement; close the panel with its <kbd>q</kbd> binding.</td></tr>
+    <tr><td><kbd class="peach">q</kbd> / <kbd>Esc</kbd></td><td>Close the panel / return to the editor with the panel open</td></tr>
+    <tr><td><kbd class="peach">&lt;CR&gt;</kbd> / <kbd>o</kbd></td><td>Jump and keep the list / jump and close. Enter on a heading toggles the fold.</td></tr>
+    <tr><td><kbd>Ctrl-s</kbd> / <kbd>Ctrl-v</kbd></td><td>Jump in a horizontal / vertical split</td></tr>
+    <tr><td><kbd class="peach">p</kbd> / <kbd>P</kbd></td><td>Toggle this preview / toggle automatic previews</td></tr>
+    <tr><td><kbd class="peach">r</kbd> / <kbd>R</kbd></td><td>Refresh once / toggle automatic refresh</td></tr>
+    <tr><td><kbd>dd</kbd> / Visual <kbd>d</kbd></td><td>Remove rows from this view and pause automatic refresh. The source list stays intact.</td></tr>
+    <tr><td><kbd class="peach">?</kbd> <kbd class="peach">g?</kbd> <kbd class="peach">&lt;F1&gt;</kbd></td><td>Show the panel’s keys in Normal mode. Press <kbd>q</kbd> in help to return.</td></tr>
+    <tr><td colspan="2" class="note">After a jump, <code>:q</code> closes the focused file window. Use <code>:Trouble diagnostics close</code> or <code>:Trouble lsp_references close</code> from the editor to dismiss just that panel in this tab. <kbd>gr</kbd> keeps a single reference visible.</td></tr>
   </table>
 </div>
 
