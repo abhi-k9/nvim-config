@@ -64,22 +64,21 @@ describe("portable UI policies", function()
     assert.is_false(vim.tbl_contains(bufferline.dependencies, "catppuccin/nvim"))
   end)
 
-  it("loads Snacks for scrolling only when navigation is enabled", function()
+  it("keeps image previews independent of navigation and motion", function()
+    local scroll = plugin(dofile("lua/plugins/editor.lua"), "abhi-k9/neoscroll.nvim")
+    assert.is_true(scroll.cond())
     local snacks = dofile("lua/plugins/images.lua")
-    assert.are.equal("VeryLazy", snacks.event)
-    assert.is_true(snacks.opts().scroll.enabled)
-    settings.configure({ mappings = { navigation = false }, images = { enabled = true } })
-    snacks = dofile("lua/plugins/images.lua")
+    assert.is_true(snacks.lazy)
     assert.is_nil(snacks.event)
-    assert.is_false(snacks.opts().scroll.enabled)
+    assert.is_nil(snacks.opts().scroll)
+    settings.configure({ mappings = { navigation = false }, images = { enabled = true } })
+    assert.is_false(scroll.cond())
     assert.is_true(snacks.opts().image.enabled)
   end)
 
   it("disables smooth scrolling and uses static progress in reduced motion", function()
     settings.configure({ ui = { reduced_motion = true } })
-    local snacks = dofile("lua/plugins/images.lua")
-    assert.is_false(snacks.opts().scroll.enabled)
-    assert.is_nil(snacks.event)
+    assert.is_false(plugin(dofile("lua/plugins/editor.lua"), "abhi-k9/neoscroll.nvim").cond())
     local ui = dofile("lua/plugins/ui.lua")
     local x = plugin(ui, "nvim-lualine/lualine.nvim").opts().sections.lualine_x
     local status = vim.iter(x):find(function(item)
@@ -191,7 +190,12 @@ assert(vim.g.colors_name == "habamax", "stock scheme was overwritten")
 assert(not package.loaded["catppuccin"], "stock theme loaded Catppuccin")
 assert(not package.loaded["scope"], "global buffers loaded scope.nvim")
 assert(vim.fn.maparg("<leader>bo", "n") == "", "global buffers registered the Scope overview")
-assert(not package.loaded["snacks.scroll"], "reduced motion loaded Snacks scroll")
+assert(not package.loaded.neoscroll, "reduced motion loaded Neoscroll")
+for _, mode in ipairs({ "n", "x" }) do
+  for _, key in ipairs({ "<C-d>", "<C-u>" }) do
+    assert(vim.fn.maparg(key, mode):lower() == key:lower() .. "zz", "missing centered motion " .. key)
+  end
+end
 assert(require("config.icons").diagnostics.error == "E ", "shared icons are not ASCII")
 -- Drive Lualine's actual event handler and statusline without installing a server.
 local clients = vim.lsp.get_clients

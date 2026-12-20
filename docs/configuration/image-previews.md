@@ -34,9 +34,9 @@ Try `:ImageOpen` again. In the read-only preview, `q` or Esc closes the
 window. Press `e` to close it and request the system viewer for the
 original image. Use `:ConfigHelp images` to read this guide in Neovim.
 
-[The plugin spec](../../lua/plugins/images.lua) uses **snacks.nvim** for
-both previews and smooth scrolling. Disabling scrolling leaves previews
-available on demand. Disabling the plugin with `{ "folke/snacks.nvim",
+[The plugin spec](../../lua/plugins/images.lua) loads **snacks.nvim** on
+demand for previews. [Scrolling](editing-ui-configuration.md#scrolling)
+works independently. Disabling Snacks with `{ "folke/snacks.nvim",
 enabled = false }` under `plugins` leaves the command and fallback available.
 Use `:Lazy restore snacks.nvim` for the current lockfile revision. To undo
 an update, first recover the previous lockfile. See the

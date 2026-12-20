@@ -24,6 +24,10 @@ for older changes.
 - **Search and navigation** use Telescope. Check the
   [shortcut and settings changes](docs/configuration/search-session-configuration.md#moving-from-fzf-lua).
   If TODO results use the old plugin, [check the loaded checkout](docs/workflows/install-update-uninstall.md#upgrading-todo-search).
+- **Scrolling** now uses the maintained Neoscroll fork. Snacks still renders
+  images on demand. If you disabled scrolling in your Snacks options, switch
+  to the [Neoscroll opt-out](docs/configuration/editing-ui-configuration.md#scrolling).
+  Existing `ui.reduced_motion` settings continue to work.
 - **Saved layouts** can contain a Git review and multiple tabs.
   [Check drafts and companion files](docs/workflows/state-files.md#sessions)
   before replacing a layout. Save edits separately.

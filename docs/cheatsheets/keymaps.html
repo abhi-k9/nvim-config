@@ -73,7 +73,7 @@
   <table>
     <tr class="divider"><td colspan="2">Movement</td></tr>
     <tr><td><kbd class="peach">j</kbd> <kbd class="peach">k</kbd></td><td>Move by screen line. A count such as <kbd>3j</kbd> moves by file line.</td></tr>
-    <tr><td><kbd class="peach">&lt;C-d&gt;</kbd> <kbd class="peach">&lt;C-u&gt;</kbd></td><td>Half-page, recentered</td></tr>
+    <tr><td><kbd class="peach">&lt;C-d&gt;</kbd> <kbd class="peach">&lt;C-u&gt;</kbd></td><td>Move down / up half a page and center. A count sets the distance for later presses.</td></tr>
     <tr><td><kbd class="peach">n</kbd> <kbd class="peach">N</kbd></td><td>Next/prev search, recentered + open folds</td></tr>
     <tr><td><kbd class="peach">&lt;A-l&gt;</kbd> <kbd class="peach">&lt;A-h&gt;</kbd></td><td>Scroll right / left by 16 columns <span class="note">Requires <code>nowrap</code>. Hold to repeat.</span></td></tr>
     <tr class="divider"><td colspan="2">Visual</td></tr>
@@ -544,7 +544,9 @@
     <tr><td><kbd class="lavender">]q</kbd> <kbd class="lavender">]t</kbd> <kbd class="lavender">]a</kbd> <kbd class="lavender">]B</kbd></td><td>Trouble/quickfix item · TODO · parameter · move buffer <span class="note">(and the <kbd>[</kbd> twins) — Neovim's <code>:cnext</code>, <code>:tnext</code>, <code>:next</code>, <code>:blast</code> pairs; the commands still work</span></td></tr>
     <tr><td><kbd class="lavender">ZR</kbd></td><td><code>:restart!</code> instead of <code>:restart</code> <span class="note">auto-session handles the session</span></td></tr>
     <tr class="divider"><td colspan="2">Other keys without a leader</td></tr>
-    <tr><td><kbd class="lavender">&lt;C-f&gt;</kbd> <kbd class="lavender">&lt;C-b&gt;</kbd> <kbd class="lavender">&lt;C-y&gt;</kbd> <kbd class="lavender">&lt;C-e&gt;</kbd> <kbd class="lavender">zt</kbd> <kbd class="lavender">zz</kbd> <kbd class="lavender">zb</kbd></td><td>Animated scrolling (Snacks scroll), like <kbd>&lt;C-d&gt;</kbd> / <kbd>&lt;C-u&gt;</kbd></td></tr>
+    <tr><td><kbd class="lavender">zt</kbd> <kbd class="lavender">zz</kbd> <kbd class="lavender">zb</kbd></td><td>Align the current line near the top / middle / bottom. Neoscroll also animates centered half pages.</td></tr>
+    <tr><td><kbd class="lavender">&lt;C-f&gt;</kbd> <kbd class="lavender">&lt;C-b&gt;</kbd></td><td>Page forward / back (native)</td></tr>
+    <tr><td><kbd class="lavender">&lt;C-e&gt;</kbd> <kbd class="lavender">&lt;C-y&gt;</kbd></td><td>Scroll down / up one line (native)</td></tr>
     <tr><td><kbd class="lavender">&lt;M-e&gt;</kbd> <span class="note">(insert)</span></td><td>Fast wrap: after typing an opening bracket or quote, press it and pick where the closing one goes (autopairs)</td></tr>
     <tr><td><kbd class="lavender">gzn</kbd></td><td>Surround: change how many lines around the cursor are searched</td></tr>
     <tr><td><kbd class="lavender">q</kbd></td><td>Close help, man, quickfix, <code>:checkhealth</code> and test-popup windows <span class="note">not commit messages. <code>:cq</code> aborts the editor with a failure status; <code>:q!</code> only discards edits and may still accept an existing saved message.</span></td></tr>

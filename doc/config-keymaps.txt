@@ -42,6 +42,17 @@ Check the mode beside Active global or Active buffer #N. A Shadowed global
 row names the winning local action. Source locations point to the script
 or Lua callback when available. Reopen the list after changing a mapping.
 
+MOVE THROUGH A FILE ~
+
+CTRL-D / CTRL-U         Move down / up half a page and center the cursor.
+                        A count sets the number of lines for later presses.
+zt / zz / zb            Position the current line near the top, middle or bottom.
+CTRL-F / CTRL-B         Page forward / back with Neovim's native motions.
+CTRL-E / CTRL-Y         Scroll down / up one line.
+
+Neoscroll animates the first two rows in Normal and Visual modes. Set
+ui.reduced_motion = true in local settings for instant centered half pages.
+
 CHECK THE WORKSPACE ~
 
 <leader>wb              Toggle the overview scrollbar. See :ConfigHelp scrollbar.

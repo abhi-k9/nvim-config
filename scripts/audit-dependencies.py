@@ -16,7 +16,6 @@ ROOT = Path(__file__).resolve().parents[1]
 OWNER = "abhi-k9"
 EXCEPTIONS = {
     "diffview-plus.nvim": "deliberately upstream, review branches only",
-    "neoscroll.nvim": "retired",
     "blink.cmp": "release tags, branch distance is advisory",
 }
 SLUG = r"[\w.-]+/[\w.-]+"

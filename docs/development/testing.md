@@ -335,8 +335,8 @@ advisory. Local integrity errors fail the check.
   indicates divergence. Inspect the commits for equivalent patches. A count
   alone cannot establish a missing fix.
 - Unused candidates include public Lua forks, matching repository names
-  and known exceptions. Diffview+ deliberately uses upstream. Neoscroll is
-  retired. Scoper Lua is standalone. Review branches are outside this scan.
+  and known exceptions. Diffview+ deliberately uses upstream. Scoper Lua
+  is standalone. Review branches are outside this scan.
 
 The report never edits a checkout or authorizes an upgrade. Check the
 maintained repository's CI, test a candidate against the host and review the
@@ -642,6 +642,19 @@ It also checks that a missing directory before `..` blocks replacement.
 `tests/fixtures/window_context.lua` before loading the plugins. It exercises
 window-local directories, POSIX symlink traversal and Windows drive and
 UNC handling on their respective platforms.
+
+### Checking centered scrolling
+
+Run `nvim --headless --noplugin -u NONE -l tests/run.lua tests/neoscroll_spec.lua`.
+The attached UI starts at line 401 with `scroll=15`. Three rapid Ctrl-d
+presses should settle at 446 with the same view as `normal! zz`. The test
+also checks a counted Visual motion, immediate big-file movement, loading
+Snacks images and Telescope's buffer-local Ctrl-d. Use
+`tests/ui_policy_spec.lua` for the reduced-motion fallback.
+
+After updating Neoscroll, run `:checkhealth neoscroll` in a file. The fork
+owns animation and centering after `VeryLazy`. The config limits each
+animation to 155 ms. Avoid adding a second centering step after a motion.
 
 ### Checking terminal integration
 

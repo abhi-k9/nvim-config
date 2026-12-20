@@ -45,6 +45,8 @@ end
 if navigation then
   map("n", "n", "nzzzv", { desc = "Next search match (centered)" })
   map("n", "N", "Nzzzv", { desc = "Previous search match (centered)" })
+  -- Neoscroll replaces these at VeryLazy. Keep centering without plugins
+  -- and when reduced motion skips the animation provider.
   map({ "n", "x" }, "<C-d>", "<C-d>zz", { desc = "Half page down (centered)" })
   map({ "n", "x" }, "<C-u>", "<C-u>zz", { desc = "Half page up (centered)" })
 end

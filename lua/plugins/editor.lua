@@ -31,6 +31,32 @@ return {
     },
   },
 
+  -- Let Neoscroll center half pages as part of the motion so repeated
+  -- presses extend the destination. Keep native row and full-page distances.
+  {
+    "abhi-k9/neoscroll.nvim",
+    branch = "master",
+    event = "VeryLazy",
+    cond = function()
+      return settings.boolean("mappings.navigation", true)
+        and not settings.get("ui.reduced_motion", false)
+    end,
+    opts = {
+      mappings = { "<C-d>", "<C-u>", "zt", "zz", "zb" },
+      center_half_page = true,
+      hide_cursor = false,
+      excluded_buftypes = { "terminal", "prompt", "nofile" },
+      duration = function(ctx)
+        -- Keep centering even when a large file should move immediately.
+        if vim.b[vim.api.nvim_win_get_buf(ctx.winid)].big_file then return 0 end
+        return math.min(155, 10 * ctx.distance)
+      end,
+      easing = function(t)
+        return (1 - math.cos(math.pi * t)) / 2
+      end,
+    },
+  },
+
   -- -------------------------------------------------------------------------
   -- Flash labels a jump target. After an operator, the jump supplies its
   -- motion. For example, ds starts a jump that sets the deletion range.

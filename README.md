@@ -103,6 +103,7 @@ npm. You can start Neovim without either. See
 | Find guide headings or recover work | `:ConfigHelp search [words]` or `:ConfigHelp recovery` |
 | Read a guide or load a plugin help topic | `:ConfigHelp` or `:ConfigHelp dap-adapter` |
 | Find out why formatting did or didn't run | `:FormatInfo` in the source buffer · [Formatting decisions](docs/configuration/tooling-configuration.md#inspect-formatting-for-this-file) |
+| Move through a long file | Use Ctrl-d or Ctrl-u for a [centered half page](docs/configuration/editing-ui-configuration.md#scrolling), or `zt`, `zz` and `zb` to reposition the current line |
 | Locate changes across a file | `Space w b` toggles the [overview scrollbar](docs/configuration/editing-ui-configuration.md#overview-scrollbar) for Git hunks, standalone edits and the latest change |
 | Check where Find, Grep or Replace will operate | `:WorkspaceInfo` from the file you're working in |
 
