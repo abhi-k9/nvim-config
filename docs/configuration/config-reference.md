@@ -129,7 +129,8 @@ relative to `lua/plugins/`. Open `:Lazy` to see the full plugin list.
 | `XXiaoA/atone.nvim`               | `<leader>u` opens a visual undo-tree pane with TreeSitter-highlighted diff preview and persistent node marks. | `atone.lua`       |
 | `folke/lazydev.nvim` | Load Lua type information for `vim.*` and plugin modules as you edit this configuration. | `lazydev.lua` |
 | `MeanderingProgrammer/render-markdown.nvim` | In-buffer rendering of Markdown (headings, bullets, code blocks, tables). `:RenderMarkdown toggle`. | `editor.lua`      |
-| `folke/snacks.nvim` | Smooth scrolling and optional local-image rendering. `:ImageOpen [path]` previews when enabled and supported. `:ImageOpen!` uses the system viewer. | `images.lua` |
+| `abhi-k9/neoscroll.nvim` | [Centered half pages and line alignment](editing-ui-configuration.md#scrolling) in Normal and Visual modes. | `editor.lua` |
+| `folke/snacks.nvim` | Optional local-image rendering. `:ImageOpen [path]` previews when enabled and supported. `:ImageOpen!` uses the system viewer. | `images.lua` |
 
 To disable one locally, add `{ "owner/repository", enabled = false }` under
 `plugins` in `local.lua`. `:Lazy clean` can remove disabled plugin checkouts.
@@ -305,8 +306,8 @@ Flash treats the default register as implicit.
   See [tool selection](tooling-configuration.md) for extension, pins,
   auto-enable policy and prerequisite handling. `:TSInstall <lang>` remains manual.
 - **Reduce motion** by setting `ui.reduced_motion = true` in
-  `local.lua`. To disable just scrolling, override `snacks.nvim` with
-  `opts = { scroll = { enabled = false } }`.
+  `local.lua`. To disable only the [scroll animation](editing-ui-configuration.md#scrolling),
+  add `{ "abhi-k9/neoscroll.nvim", enabled = false }` under `plugins`.
 - **System clipboard.** The default keeps normal deletes and changes
   separate from the system clipboard. Use `"+y` to copy and `"+p` to paste.
   To share the unnamed register with the system clipboard, set

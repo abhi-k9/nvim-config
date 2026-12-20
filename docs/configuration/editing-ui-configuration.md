@@ -165,17 +165,40 @@ the server finished reporting work. Switching colorschemes during active
 work can reset these indicators. A server may still be busy even when its
 spinner disappears. See the [reproduction notes](../development/testing.md#checking-lualine-progress-after-a-theme-change).
 
-`ui.reduced_motion` defaults to `false`. When true, Snacks scrolling is
-disabled, the statusline uses a static dot for LSP progress and the
-configured half-page navigation uses native centered scrolling. Disabling
-`mappings.navigation` also disables Snacks scrolling and the centered half-page maps.
-
 Theme, icon, motion, global/tab buffer ownership and navigation-map decisions are
 startup settings. Restart Neovim after changing them; registering a trusted
 project overlay after plugins have loaded does not undo existing plugin hooks.
 Content-editing policies are checked when their corresponding events run.
 Layout, glyph and folding-provider refinements remain ordinary plugin `opts`
 overrides rather than separate configuration keys.
+
+## Scrolling
+
+Press **Ctrl-d** or **Ctrl-u** in Normal or Visual mode to move half a page
+and center the cursor. Repeating the same key extends the destination.
+Try `5<C-d>` to move five lines. Neovim remembers that distance for later
+half pages in this window. Use `:setlocal scroll=0` to restore half a window.
+
+Use `zt`, `zz` or `zb` to place the current line near the top, middle or
+bottom. Neoscroll animates these alignments and the centered half pages.
+Ctrl-f and Ctrl-b keep Neovim's page distances. Ctrl-e and Ctrl-y scroll
+one line. Select mode and picker shortcuts keep their own behavior.
+
+Large files in big-file mode move immediately. Terminal, prompt and
+`nofile` buffers skip Neoscroll animations. The [overview scrollbar](#overview-scrollbar)
+and [image previews](image-previews.md) have independent controls.
+
+Choose a startup setting in `local.lua` and restart after making changes.
+
+- Set `ui.reduced_motion = true` to keep centered half pages without animation
+  and show a static dot for LSP progress. The default is `false`.
+- To turn off only scroll animations, add `{ "abhi-k9/neoscroll.nvim", enabled = false }`
+  to your `plugins` list. Remove any old Snacks scroll override to avoid
+  running two animation providers.
+- Set `mappings.navigation = false` to leave navigation keys, including
+  half pages, to Neovim.
+
+Run `:checkhealth neoscroll` in a regular file to check the active mappings.
 
 ## Overview scrollbar
 
