@@ -120,7 +120,7 @@ alone does not define an LSP configuration, formatter mapping or debug adapter.
 | Tool       | What for                                                |
 |------------|---------------------------------------------------------|
 | `luacheck` | Lint Lua files (`make lint`).                           |
-| `stylua`   | Lua formatter; `make format` / `make check` (CI pins version 2.6.0). |
+| `stylua`   | Lua formatter; `make format` / `make check` (CI pins version 2.7.0). |
 | `procdump` | Windows-only; dumps a frozen nvim process for triage.   |
 | ImageMagick | Optional terminal image previews; `magick`, or Unix `convert` + `identify`. See [image previews](../configuration/image-previews.md). |
 
@@ -180,7 +180,7 @@ sudo apt install xclip          # X11; on Wayland: sudo apt install wl-clipboard
 # release binary on Debian/Ubuntu — the apt package is usually too old).
 # Optional extras:
 sudo apt install gdb luarocks
-cargo install stylua --version 2.6.0 --locked
+cargo install stylua --version 2.7.0 --locked
 sudo luarocks install luacheck
 
 # Nerd Font: download a release from the GitHub releases page of

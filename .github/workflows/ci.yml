@@ -56,15 +56,18 @@ jobs:
         run: luarocks install luacheck
 
       - &install-stylua
-        name: Install StyLua v2.6.0
+        name: Install StyLua v2.7.0
         working-directory: ${{ runner.temp }}
         run: |
           # A cached release redirect can outlive its signed asset URL (HTTP 618).
           curl --fail --silent --show-error --location --retry 3 --retry-all-errors -o stylua.zip \
-            "https://github.com/JohnnyMorganz/StyLua/releases/download/v2.6.0/stylua-linux-x86_64.zip?run=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          echo 'a485f72bbfa22e4642e77a84b5edc2611a5cab7477b34e2e709dd8f78e919895  stylua.zip' | sha256sum --check -
-          sudo unzip -o -q stylua.zip stylua -d /usr/local/bin
-          stylua --version
+            "https://github.com/JohnnyMorganz/StyLua/releases/download/v2.7.0/stylua-linux-x86_64.zip?run=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          echo '0614b17b21f02f8ac6f39723c5a2f1920c3421ecefa4e5a79e0e7a871d821849  stylua.zip' | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/stylua-bin"
+          unzip -p stylua.zip stylua > "$RUNNER_TEMP/stylua-bin/stylua"
+          chmod +x "$RUNNER_TEMP/stylua-bin/stylua"
+          "$RUNNER_TEMP/stylua-bin/stylua" --version
+          echo "$RUNNER_TEMP/stylua-bin" >> "$GITHUB_PATH"
 
       - name: Lint + format check
         timeout-minutes: 3
