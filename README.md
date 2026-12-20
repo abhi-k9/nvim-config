@@ -111,7 +111,9 @@ current file, `Space w S` to save the layout and `Space w f` to find a saved
 session. Closing every file before quitting can cause
 [AutoSession](https://github.com/abhi-k9/auto-session) to remove the active
 layout. Use `:AutoSession disable` to preserve the saved layout.
-Use the name you saved in commands, including spaces. For example,
+`Space w D` deletes the **directory** layout even while a named layout is
+active. To delete a named layout, use `:AutoSession delete NAME`.
+Use the saved spelling, including spaces. For example,
 `:AutoSession restore one two` and `:AutoSession restore one%20two` request
 different layouts. See [session recovery](docs/workflows/state-files.md#sessions).
 

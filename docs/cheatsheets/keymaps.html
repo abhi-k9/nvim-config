@@ -505,9 +505,9 @@
     <tr><td><kbd class="rosewater">d</kbd> <kbd class="rosewater">bd</kbd></td><td>Close the selected buffer in Neo-tree’s buffers view, preserving splits</td></tr>
     <tr class="divider"><td colspan="2">auto-session</td></tr>
     <tr><td><kbd class="rosewater">&lt;leader&gt;wf</kbd></td><td>Find session (picker) <span class="note"><code>:AutoSession search</code></span></td></tr>
-    <tr><td><kbd class="rosewater">&lt;leader&gt;wS</kbd></td><td>Save layout <span class="note"><code>:AutoSession save</code> · Save edits separately with <code>:wa</code>.</span></td></tr>
-    <tr><td><kbd class="rosewater">&lt;leader&gt;wr</kbd></td><td>Restore session <span class="note"><code>:AutoSession restore</code></span></td></tr>
-    <tr><td><kbd class="rosewater">&lt;leader&gt;wD</kbd></td><td>Delete session <span class="note"><code>:AutoSession delete</code></span></td></tr>
+    <tr><td><kbd class="rosewater">&lt;leader&gt;wS</kbd></td><td>Save named or directory layout <span class="note"><code>:AutoSession save</code> · Save edits separately with <code>:wa</code>.</span></td></tr>
+    <tr><td><kbd class="rosewater">&lt;leader&gt;wr</kbd></td><td>Restore directory session <span class="note"><code>:AutoSession restore</code></span></td></tr>
+    <tr><td><kbd class="rosewater">&lt;leader&gt;wD</kbd></td><td>Delete directory session <span class="note">For a named layout use <code>:AutoSession delete NAME</code></span></td></tr>
     <tr><td><kbd class="rosewater">ZR</kbd></td><td>Restart Neovim with AutoSession <span class="note">Runs <code>:restart!</code> and checks for unsaved edits before quitting. On a timeout or an incoming draft, AutoSession skips restore and disables autosave. <kbd>9ZR</kbd> discards outgoing edits.</span></td></tr>
     <tr><td colspan="2" class="note">Start <code>nvim</code> without file arguments to restore a directory’s saved layout. Run <code>:AutoSession disable</code> before quitting an empty session to keep its previous layout. See <a href="../configuration/search-session-configuration.md">session defaults and excluded directories</a>.</td></tr>
   </table>

@@ -36,9 +36,8 @@ local function save_review(callback, ev)
     -- A different editor can replace the script after Diffview's ExitPre
     -- snapshot. Only the managed SessionWritePost knows which writer owns it.
     local root = vim.fn.fnamemodify(session.get_root_dir(), ":p")
-    if vim.fs.dirname(vim.v.this_session) == vim.fs.normalize(root, { plain = true }) then
-      return
-    end
+    local active_dir = vim.fs.dirname(vim.v.this_session)
+    if require("config.util").same_directory_path(root, active_dir) then return end
   end
   return callback(ev)
 end

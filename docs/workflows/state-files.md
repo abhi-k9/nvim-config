@@ -230,11 +230,13 @@ after an interruption. A delayed writer that loses ownership reports
 failure. Check which layout is current before retrying or restoring. Keep
 backups for power loss and filesystems without atomic rename.
 
-- Current project: `<leader>wD` or `:AutoSession delete`.
-  Deleting the active session also disables auto-saving for the rest of that
-  Neovim instance, so it is not immediately recreated on exit.
-- Other projects: `<leader>wf` lists the saved sessions; `<CR>` loads the
-  highlighted one, `<C-d>` deletes it. The picker and command remove the
+- **Directory layout.** `<leader>wD` and `:AutoSession delete` target the global
+  working directory even while a named layout is active.
+- **Named layout.** Include the name, for example `:AutoSession delete weekly notes`.
+  Deleting the active layout disables autosave until you enable it again
+  or restart Neovim. Deleting another layout keeps the current autosave policy.
+- **Choose from a list.** Open `<leader>wf`, then press `<CR>` to load the
+  highlighted session or `<C-d>` to delete it. The picker and command remove the
   review, extra commands and optional session ShaDa only after deleting the
   script. If deletion fails, Telescope keeps the session selected. Fix the
   cause and press `<C-d>` again in the same picker.

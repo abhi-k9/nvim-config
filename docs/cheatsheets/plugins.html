@@ -629,7 +629,12 @@
       <td><b>nvim-ufo</b></td><td>Folds start open. Press <kbd class="sapphire">K</kbd> on a closed fold to preview it. Use <kbd>]f</kbd> for a child and <kbd>[f</kbd> for its parent. <kbd>Tab</kbd> switches focus between the source and preview. In the preview, <kbd>Enter</kbd> jumps to the selected line and <kbd>q</kbd> dismisses the preview.</td>
     </tr>
     <tr>
-      <td><b>auto-session</b></td><td>The maintained fork replaces each saved file atomically. An empty exit can remove your active layout. Run <code>:AutoSession disable</code> before quitting to keep it. Start <code>nvim</code> without file arguments to restore a directory layout. By default, automatic sessions are suppressed in <code>~</code>, <code>~/Downloads</code>, the temp dir (<code>$TEMP</code>/<code>$TMP</code>/<code>$TMPDIR</code>) or the drive root (<code>C:\</code> on Windows; <code>/tmp</code>, <code>/</code> elsewhere). Set <code>sessions.suppressed_dirs = {}</code> to clear this list. <code>:AutoSession save|restore|delete|search</code>; browse sessions with <kbd class="lavender">&lt;leader&gt;wf</kbd> (Telescope picker).</td>
+      <td><b>auto-session</b></td><td>Save a named or directory layout with <kbd class="lavender">&lt;leader&gt;wS</kbd>.
+      Each file is replaced atomically. An empty exit can remove your active layout.
+      Run <code>:AutoSession disable</code> before quitting to keep it.
+      Use <kbd class="lavender">&lt;leader&gt;wf</kbd> to select a layout.
+      <kbd class="lavender">&lt;leader&gt;wD</kbd> deletes the directory session.
+      See <a href="../configuration/search-session-configuration.md#sessions-and-global-buffers">session commands and automatic exclusions</a>.</td>
       <td><b>which-key</b></td><td>Pause after a prefix for 200 ms. Marks, registers and spelling open immediately. <code>'timeoutlen'</code> (400 ms) controls ambiguous mappings. <kbd class="lavender">F1</kbd> or <kbd class="lavender">&lt;leader&gt;?</kbd> shows local mappings in Normal mode, falling back to Neovim help. Panels can override F1. Use <code>:WhichKey</code> for Normal mode or <kbd>&lt;leader&gt;fk</kbd> to search across modes.</td>
     </tr>
   </table>

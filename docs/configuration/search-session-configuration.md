@@ -542,9 +542,19 @@ Like markers, this preference belongs in local settings, not `.scoper.json`.
 
 ## Sessions and global buffers
 
-Press `<leader>wS` to save a layout and `<leader>wf` to find one. Save file
-contents separately before quitting. Restore only trusted sessions because
-Neovim executes the saved script.
+Save file contents separately before quitting. Restore only trusted sessions
+because Neovim executes the saved script.
+
+| Shortcut | Target |
+| --- | --- |
+| `<leader>wS` | Save the active named layout, otherwise the global directory layout. |
+| `<leader>wr` | Restore the global directory layout. |
+| `<leader>wD` | Delete the global directory layout, even while a named layout is active. |
+| `<leader>wf` | Choose a saved layout. Check the highlighted row before pressing `<C-d>` to delete it. |
+
+For a named layout, include the name in the command. For example,
+`:AutoSession save weekly notes` makes `weekly notes` the target of subsequent
+saves. `:AutoSession delete weekly notes` deletes it.
 
 | I want to… | Setting in `local.lua` |
 | --- | --- |

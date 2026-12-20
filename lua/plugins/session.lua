@@ -59,9 +59,9 @@ return {
   keys = {
     -- stylua: ignore start
     { "<leader>wf", "<cmd>AutoSession search<cr>",  desc = "Find session" },
-    { "<leader>wS", "<cmd>AutoSession save<cr>",    desc = "Save session" },
-    { "<leader>wr", "<cmd>AutoSession restore<cr>", desc = "Restore session" },
-    { "<leader>wD", "<cmd>AutoSession delete<cr>",  desc = "Delete saved session" },
+    { "<leader>wS", "<cmd>AutoSession save<cr>",    desc = "Save named or directory layout" },
+    { "<leader>wr", "<cmd>AutoSession restore<cr>", desc = "Restore directory session" },
+    { "<leader>wD", "<cmd>AutoSession delete<cr>",  desc = "Delete directory session" },
     -- stylua: ignore end
     -- Use :restart! so only AutoSession writes the layout. Plain :restart
     -- would save a second layout before the panel cleanup hooks run.
