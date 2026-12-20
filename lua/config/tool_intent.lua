@@ -109,7 +109,13 @@ end
 
 -- Both lists are resolved plugin options BEFORE runtime prerequisite gating.
 function M.packages(servers, packages, mapping)
-  if servers and #servers > 0 then mapping = mapping or M.mapping() end
+  local overrides = {}
+  if servers and #servers > 0 then
+    mapping = mapping or M.mapping()
+    -- Merge project settings once per resolution, just as LSP setup does.
+    local configured = require("config.settings").get("lsp.servers")
+    if type(configured) == "table" then overrides = configured end
+  end
   local wanted = {}
   local function add(name, version, enabled, source, check, range)
     assert(
@@ -140,8 +146,7 @@ function M.packages(servers, packages, mapping)
   end
   for _, server in ipairs(servers or {}) do
     local name, version = M.identity(server)
-    local override = require("config.settings").get("lsp.servers." .. name)
-    add(mapping[name] or name, version, override ~= false, "server:" .. name)
+    add(mapping[name] or name, version, overrides[name] ~= false, "server:" .. name)
   end
   for _, entry in ipairs(packages or {}) do
     local name, version = M.package(entry)
