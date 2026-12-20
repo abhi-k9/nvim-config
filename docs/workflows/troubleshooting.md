@@ -368,8 +368,10 @@ Writes a timestamped report to `stdpath('log')` containing:
 - swap totals and up to 20 entries classified by `:SwapClean`
 - scoper: root, active scope, the clangd cmd last applied, the last
   compile_commands filter result and how the last background run ended
-- DAP session state with values under `env`, `environment`, headers and
-  sensitive keys such as `api_key` redacted regardless of case or separators.
+- DAP session state with values under `env`, `environment`, `envVars`,
+  `envFile` and HTTP headers redacted. Sensitive keys include `api_key`,
+  `clientKey`, `passphrase`, `bearer` and `connectionString`. Matching
+  ignores case and separators.
   Launch argument lists also hide values after flags such as `--password`
   and inline assignments such as `--api-key=...`. Single-string launch
   arguments are hidden because shell quoting can obscure value boundaries.

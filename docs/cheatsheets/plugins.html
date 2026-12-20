@@ -538,11 +538,12 @@
       Repeat with <kbd>.</kbd> at another position. For a remote yank, type <code>yr</code>, select a match and type <code>iw</code>.
       Press <kbd>Esc</kbd> or <kbd>Ctrl-C</kbd> to cancel a pending motion.</td></tr>
     <tr class="divider"><td colspan="2">todo-comments</td></tr>
-    <tr><td colspan="2" class="note">Highlights <code>TODO/FIXME/HACK/NOTE/WARN/PERF</code>.
+    <tr><td colspan="2" class="note">Highlights <code>TODO/FIX/HACK/NOTE/WARN/PERF/TEST</code> and aliases such as <code>FIXME</code>.
       Jump with <kbd class="yellow">]t</kbd> / <kbd class="yellow">[t</kbd>.
       Jumps check comment syntax. Trouble, Telescope and <code>:TodoQuickFix</code>
       search saved text with ripgrep, including examples in strings. If Trouble is disabled, <kbd>&lt;leader&gt;xt</kbd> uses quickfix.
-      Use <code>:TodoLocList current_buffer_only=true</code> for unsaved edits in the current window.</td></tr>
+      Use <code>:TodoLocList current_buffer_only=true</code> for unsaved edits.
+      Add <code>open=false</code> to read results later with <code>:lopen</code> in the same window.</td></tr>
     <tr class="divider"><td colspan="2">mini.surround</td></tr>
     <tr><td colspan="2" class="note">Use <code>gza</code> to add a surrounding pair, <code>gzd</code> to delete one and
       <code>gzr</code> to replace one. For example, <code>gzaiw)</code> wraps the current word in parentheses.

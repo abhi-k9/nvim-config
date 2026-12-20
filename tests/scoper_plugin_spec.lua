@@ -45,6 +45,31 @@ describe("Scoper integration", function()
     if not ok then error(err) end
   end)
 
+  it("reconciles a missed directory change before installing the LSP hooks", function()
+    require("lazy").load({ plugins = { "nvim-lspconfig" } })
+    local configure = dofile("lua/plugins/lsp.lua")[1].config
+    local original, project = vim.fn.getcwd(-1, -1), vim.fn.tempname()
+    assert.equals(1, vim.fn.mkdir(project, "p"))
+    local ok, err = pcall(function()
+      -- A picker can change the effective project before the first FileType.
+      vim.cmd("noautocmd cd " .. vim.fn.fnameescape(project))
+      configure()
+      assert.equals(
+        vim.uv.fs_realpath(project),
+        vim.uv.fs_realpath(require("scoper").snapshot().root)
+      )
+      local hooks = vim.api.nvim_get_autocmds({
+        group = "scoper_lsp_auto",
+        event = "User",
+        pattern = "ScoperChanged",
+      })
+      assert.equals(1, #hooks)
+    end)
+    vim.cmd.cd(vim.fn.fnameescape(original))
+    vim.fn.delete(project, "rf")
+    if not ok then error(err) end
+  end)
+
   it("opens the installed Scoper panel from the workspace mapping", function()
     assert.equals("<cmd>scopershow<cr>", vim.fn.maparg("<leader>wp", "n"):lower())
     vim.cmd.ScoperShow()

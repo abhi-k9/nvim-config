@@ -189,15 +189,24 @@ describe("diagnostic dump of a shared DAP configuration", function()
   end)
 
   it("protects environment variants, headers and credentials in the default dump", function()
-    local config = {
-      type = "custom",
+    local protected = {
       Env = { NORMAL = "sample-variable" },
       ENVIRONMENT = { { value = "sample-row" } },
+      envFile = "sample-path",
+      env_vars = { NAME = "sample-setting" },
       headers = { ["X-Custom"] = "sample-header" },
+      httpHeader = "sample-single",
       ["api.key"] = "sample-key",
       accessKeyId = "sample-id",
-      public = "useful-setting",
+      ["pass-phrase"] = "sample-phrase",
+      client_key = "sample-client",
+      bearer = "sample-bearer",
+      connectionString = "sample-connection",
     }
+    local config = vim.tbl_extend("force", protected, {
+      type = "custom",
+      public = "useful-setting",
+    })
     package.loaded.dap = {
       session = function()
         return { config = config }
@@ -207,8 +216,8 @@ describe("diagnostic dump of a shared DAP configuration", function()
       local path = assert(require("config.diagnostics").dump({ raw = raw }))
       local text = table.concat(vim.fn.readfile(path), "\n")
       assert.matches("useful%-setting", text)
-      for _, marker in ipairs({ "variable", "row", "header", "key", "id" }) do
-        assert.equals(raw, text:find("sample-" .. marker, 1, true) ~= nil, marker)
+      for marker in vim.inspect(protected):gmatch("sample%-%w+") do
+        assert.equals(raw, text:find(marker, 1, true) ~= nil, marker)
       end
     end
   end)

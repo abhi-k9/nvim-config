@@ -193,6 +193,12 @@ where you ran it. These searches include strings and long lines. Each
 matching line contributes one result. Use `keywords=FIX,FIXME` to include
 both spellings or `keywords=FIXME` to target a later marker on a line.
 
+Add `open=false` to either list command to keep working. Read results with
+`:copen` for global quickfix or `:lopen` for the original window's location
+list. Switching tabs or buffers also prevents automatic opening. If another
+command changes the active or newest list before the search finishes, the
+plugin discards the pending results. Run the search again to retry.
+
 An open Trouble quickfix or location panel follows the corresponding
 results when the native list opens. Wait for the new rows before using
 `[q` or `]q`. If a search finishes in the background without opening the

@@ -5,6 +5,7 @@ local SECRET = {
   "token",
   "secret",
   "passw",
+  "passphrase",
   "pwd",
   "auth",
   "credential",
@@ -12,7 +13,12 @@ local SECRET = {
   "accesskey",
   "cookie",
   "private",
-  "headers",
+  "header",
+  "clientkey",
+  "bearer",
+  "connectionstring",
+  "envfile",
+  "envvars",
 }
 
 local function secret_key(k)
@@ -74,7 +80,8 @@ local function snapshot(value, raw, redact_all, ancestors)
     local siblings = {}
     -- Raw inspection preserves shared and circular references for vim.inspect.
     if raw then cache[input] = out end
-    for k, val in pairs(input) do
+    -- Inspect stored settings without invoking a configuration’s __pairs hook.
+    for k, val in next, input do
       fields = fields - 1
       if type(k) == "string" then bytes = bytes - #k end
       if fields < 0 or bytes < 0 then

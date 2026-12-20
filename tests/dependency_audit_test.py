@@ -139,6 +139,58 @@ class AuditTests(unittest.TestCase):
         audit.inspect_remote(get, [dict(repo="owner/repo", maintained=True)], "updates", warnings)
         self.assertEqual(["owner/repo: HTTP 404"], warnings)
 
+    def test_bad_metadata_does_not_hide_later_repositories(self):
+        def get(path):
+            if path.startswith("users/"):
+                return {"message": "private details"}
+            if path.endswith("/bad"):
+                return {"full_name": "owner/bad"}
+            return dict(full_name="owner/good", archived=False, default_branch="main")
+
+        rows = [dict(repo=f"owner/{name}", maintained=False) for name in ("bad", "good")]
+        warnings = []
+        audit.inspect_remote(get, rows, "all", warnings)
+        self.assertEqual("main", rows[1]["default"])
+        self.assertEqual(2, len(warnings))
+        self.assertIn("owner/bad", warnings[1])
+        self.assertNotIn("private", str(warnings))
+
+    def test_invalid_forks_cannot_enter_the_report_or_hide_valid_neighbors(self):
+        def get(path):
+            if path.startswith("users/"):
+                return [
+                    dict(full_name="private", name="bad", language="Lua", fork=True),
+                    None,
+                    dict(full_name="abhi-k9/valid", language="Lua", fork=True),
+                ]
+            return dict(full_name="abhi-k9/valid", archived=False, default_branch="main")
+
+        rows, warnings = [], []
+        audit.inspect_remote(get, rows, "all", warnings)
+        self.assertEqual(["abhi-k9/valid"], [row["repo"] for row in rows])
+        self.assertEqual("main", rows[0]["default"])
+        self.assertEqual(1, len(warnings))
+        self.assertNotIn("private", str(warnings))
+
+    def test_oversized_and_deep_responses_are_advisory(self):
+        client = audit.GitHub()
+        oversized = b"{}" + b" " * audit.RESPONSE_LIMIT
+        with patch.object(client, "open", return_value=io.BytesIO(oversized)):
+            with self.assertRaisesRegex(audit.Unavailable, "oversized"):
+                client("repos/owner/repo")
+        # The decoder's nesting limit depends on the Python runtime.
+        with patch.object(client, "open", return_value=io.BytesIO(b"[]")), \
+                patch.object(audit.json, "loads", side_effect=RecursionError):
+            with self.assertRaises(audit.Unavailable):
+                client("repos/owner/repo")
+
+    def test_redirects_cannot_forward_credentials_to_another_origin(self):
+        request = audit.Request("https://api.github.com/repos/owner/repo",
+                                headers={"Authorization": "Bearer synthetic"})
+        for url in ("http://api.github.com/", "https://example.org/", "https://api.github.com.example.org/"):
+            with self.assertRaises(audit.Unavailable):
+                audit.GitHubRedirect().redirect_request(request, None, 302, "", {}, url)
+
     def test_credentials_and_rate_limits(self):
         for code in [401, 403, 429, 503]:
             with self.subTest(code=code), patch.dict(os.environ, {}, clear=True):

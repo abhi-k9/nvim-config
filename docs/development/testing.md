@@ -834,9 +834,9 @@ pending messages.
 
 ### Checking TODO marker matches
 
-Use `tests/todo_comments_spec.lua` with real ripgrep. A timestamp such as
-`TODO: recorded at 10:20:30: UTC` used to be parsed as a second file
-location. Keep the separate `FIXME: second` row and check both byte columns.
+Run `tests/todo_comments_spec.lua` with real ripgrep. Keep the timestamp in
+`TODO: recorded at 10:20:30: UTC` intact and verify the byte columns of
+both that match and `FIXME: second`.
 With a Lua parser, `]t` and `[t` skip a string containing `FIXME:`. Project
 searches include it. For a line with multiple markers the first requested
 spelling wins in ripgrep. The highlighted marker can differ.
@@ -851,14 +851,20 @@ Try `<leader>xt` with and without Trouble, `<leader>fT` in Telescope and
 `:TodoLocList current_buffer_only=true` on an unnamed draft. Change windows
 before results arrive. The list should belong to the invoking window and
 leave focus alone. Start two searches for different keywords in that
-window and check that the latest wins. For the fork's controlled callback
-tests, run `scripts/test` from its checkout.
+window and check that the latest wins. Repeat with `open=false` and
+replace the list before results arrive. The replacement should survive.
+Run `./scripts/test` in the fork for controlled callback and reset tests.
 
 With a previous build open in Trouble, run `:TodoQuickFix` or
 `:TodoLocList` from its source window. Wait for the rendered rows to
 change before checking the destination of `]q`. `tests/todo_comments_spec.lua`
 covers both panels. List setters bypass `QuickFixCmdPost`, so keep the
 `BufReadPost quickfix` trigger when reviewing Trouble defaults.
+
+Try the first list or picker command before opening any file. After a
+directory change, check both the selected file and `:messages`. The first
+picker can trigger language server setup. `tests/scoper_plugin_spec.lua`
+checks that a missed directory event leaves one live scope-change hook.
 
 ### Check Scoper with a live clangd
 
