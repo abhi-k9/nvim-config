@@ -349,8 +349,10 @@ release needs [fresh evidence](../development/testing.md#verify-node-requirement
 
 `html-lsp`, `css-lsp` and `json-lsp` use `vscode-langservers-extracted@4.10.0`,
 which declares no Node engine. The Bash debugger ships as a VSIX and
-uses Node without npm. Its extension manifest lists `^12.18.3`. The adapter
-initialized on Node 24, so the host leaves this constraint advisory.
+uses Node without npm. Its extension manifest lists `^12.18.3`, which the
+host treats as advisory. All three servers and the Bash adapter completed
+initialization on Linux with Node 24.22.3. That check covers startup only
+and establishes no minimum version.
 
 Run `:checkhealth config` and find **Language runtimes**. It checks Node
 once per report, separates installed requirements from proposed updates
