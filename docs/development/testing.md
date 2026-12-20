@@ -690,7 +690,9 @@ these checks on Windows and macOS.
 
 To check session exclusion, project switches and simultaneous windows,
 run `python3 scripts/terminal-parity.py --plugin-root /path/to/test/lazy --backend toggleterm`.
-Use a disposable plugin directory with the locked revisions. When changing
+Use a disposable plugin directory with the locked revisions. Both runners
+set a temporary home and clear inherited editor, shell startup and Scoper
+overrides. Only the supplied plugin cache persists between runs. When changing
 command registration, keep the shared command definitions in the fork and
 the Lazy loading callback in `lua/plugins/terminal.lua`. Run the fork's
 `nvim -u NONE -i NONE -l tests/lifecycle.lua` from its checkout for process,
