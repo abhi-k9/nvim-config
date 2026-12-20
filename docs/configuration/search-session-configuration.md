@@ -542,9 +542,19 @@ Like markers, this preference belongs in local settings, not `.scoper.json`.
 
 ## Sessions and global buffers
 
-Press `<leader>wS` to save a layout and `<leader>wf` to find one. Save file
-contents separately before quitting. Restore only trusted sessions because
-Neovim executes the saved script.
+Save file contents separately before quitting. Restore only trusted sessions
+because Neovim executes the saved script.
+
+| Shortcut | Target |
+| --- | --- |
+| `<leader>wS` | Save the active named layout, otherwise the global directory layout. |
+| `<leader>wr` | Restore the global directory layout. |
+| `<leader>wD` | Delete the global directory layout, even while a named layout is active. |
+| `<leader>wf` | Choose a saved layout. Check the highlighted row before pressing `<C-d>` to delete it. |
+
+For a named layout, include the name in the command. For example,
+`:AutoSession save weekly notes` makes `weekly notes` the target of subsequent
+saves. `:AutoSession delete weekly notes` deletes it.
 
 | I want to… | Setting in `local.lua` |
 | --- | --- |
@@ -764,6 +774,6 @@ Backend contracts were checked against the installed locked sources:
 [Neo-tree](https://github.com/nvim-neo-tree/neo-tree.nvim),
 [auto-session](https://github.com/abhi-k9/auto-session), and
 [grug-far](https://github.com/MagicDuck/grug-far.nvim).
-The pinned [session path matcher](https://github.com/abhi-k9/auto-session/blob/fab45b5866ec97ff5f72b6db731e61c76c762a17/lua/auto-session/lib.lua#L586) and
+The pinned [session path matcher](https://github.com/abhi-k9/auto-session/blob/33884d02f4857d9856830aaed013133b19a3a4b1/lua/auto-session/lib.lua#L559) and
 [native fzf syntax](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/b25b749b9db64d375d782094e2b9dce53ad53a40/README.md)
 explain the matching boundaries described above.

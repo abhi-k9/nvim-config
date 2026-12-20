@@ -54,14 +54,14 @@ local panels = require("config.session_panels")()
 return {
   "abhi-k9/auto-session",
   branch = "main",
-  commit = "fab45b5866ec97ff5f72b6db731e61c76c762a17",
+  commit = "33884d02f4857d9856830aaed013133b19a3a4b1",
   lazy = false, -- must hook into VimEnter early
   keys = {
     -- stylua: ignore start
     { "<leader>wf", "<cmd>AutoSession search<cr>",  desc = "Find session" },
-    { "<leader>wS", "<cmd>AutoSession save<cr>",    desc = "Save session" },
-    { "<leader>wr", "<cmd>AutoSession restore<cr>", desc = "Restore session" },
-    { "<leader>wD", "<cmd>AutoSession delete<cr>",  desc = "Delete saved session" },
+    { "<leader>wS", "<cmd>AutoSession save<cr>",    desc = "Save named or directory layout" },
+    { "<leader>wr", "<cmd>AutoSession restore<cr>", desc = "Restore directory session" },
+    { "<leader>wD", "<cmd>AutoSession delete<cr>",  desc = "Delete directory session" },
     -- stylua: ignore end
     -- Use :restart! so only AutoSession writes the layout. Plain :restart
     -- would save a second layout before the panel cleanup hooks run.

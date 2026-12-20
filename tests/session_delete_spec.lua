@@ -121,6 +121,24 @@ describe("auto-session deletion", function()
     assert.is_false(config.auto_save)
   end)
 
+  it("deletes the directory layout from the shortcut while a named review is active", function()
+    session.manually_named_session = false
+    assert.is_true(session.save_session())
+    local directory = vim.v.this_session
+    assert.is_true(session.save_session("weekly notes"))
+    local named = vim.v.this_session
+    local review = named .. ".diffview.json"
+    assert.equals(0, vim.fn.writefile({ "named review" }, review))
+    local script = vim.fn.readfile(named, "b")
+    vim.api.nvim_feedkeys(vim.keycode("<leader>wD"), "mx", false)
+    assert.is_nil(vim.uv.fs_stat(directory))
+    assert.equals(named, vim.v.this_session)
+    assert.is_true(session.manually_named_session)
+    assert.is_true(config.auto_save)
+    assert.same(script, vim.fn.readfile(named, "b"))
+    assert.same({ "named review" }, vim.fn.readfile(review))
+  end)
+
   it("clears the active manual name even with autosave disabled", function()
     config.auto_save = false
     vim.cmd("AutoSession save weekly notes")

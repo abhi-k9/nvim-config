@@ -181,13 +181,13 @@
     <tr><td><kbd class="rosewater">&lt;leader&gt;wm</kbd></td><td>Maximize the focused split. Second press restores its prior sizes if the split layout still matches.</td></tr>
     <tr><td colspan="2" class="note">Zoom temporarily clears the focused window's fixed-size flags. If splits were opened, closed or exchanged while zoomed, restoration equalizes the current layout instead of replaying sizes onto different windows. Unzoom restores previously enabled flags only while the original window still displays the same buffer. Flags enabled during zoom stay enabled.</td></tr>
     <tr class="divider"><td colspan="2">Sessions per directory</td></tr>
-    <tr><td colspan="2" class="note">Open <code>nvim</code> (no file arguments) from a project dir → auto-restores last layout.<br>
+    <tr><td colspan="2" class="note">Run <code>nvim</code> without file arguments to restore this directory’s session.<br>
       By default, saved when Neovim exits. <code>nvim foo.c</code> skips automatic restore and saves only once 2+ listed named file buffers or 2+ tabs exist.
       The exact home, Downloads, temp paths and filesystem root are suppressed by default; descendants are not automatically suppressed.
-      Session names follow global cwd, not a search root. Sessions do not back up unsaved contents or running jobs.
+      Directory sessions follow the global working directory. Save edits separately. Running jobs cannot be recovered.
       If a save fails, <code>:Neotree current</code> returns to its original split unless the split closed or its buffer changed.
       Browse with <kbd class="rosewater">&lt;leader&gt;wf</kbd>; see <a href="../configuration/search-session-configuration.md#sessions-and-global-buffers">manual sessions, suppression and thresholds</a>.</td></tr>
-    <tr><td><kbd class="rosewater">&lt;leader&gt;wD</kbd></td><td>Delete current session</td></tr>
+    <tr><td><kbd class="rosewater">&lt;leader&gt;wD</kbd></td><td>Delete the directory session. For a named layout use <code>:AutoSession delete NAME</code>.</td></tr>
   </table>
 </div>
 

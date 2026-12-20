@@ -14,17 +14,25 @@ config.root_dir, config.suppressed_dirs = root .. "sessions/", {}
 config.auto_save, config.auto_restore = not restarted or skip, true
 assert(config.restart_wait_ms == 5000)
 
-local skipped, blocked
-if restarted and skip then
-  -- Keep the outgoing delay real. Shorten only the wait under test.
-  if mode == "timeout" then config.restart_wait_ms = 25 end
-  config.auto_delete_empty_sessions = false
+-- A scheduled callback can run before the outgoing editor has saved.
+-- Observe the public startup hooks without replacing the config's restore work.
+local restored, skipped, blocked
+if restarted then
+  table.insert(config.post_restore_cmds, function()
+    restored = true
+  end)
   config.no_restore_cmds = {
     function(startup)
       skipped = startup
     end,
   }
-  -- Run after AutoSession.start, before its scheduled wait.
+end
+
+if restarted and skip then
+  -- Keep the outgoing delay real. Shorten only the wait under test.
+  if mode == "timeout" then config.restart_wait_ms = 25 end
+  config.auto_delete_empty_sessions = false
+  -- Run after AutoSession.start, while automatic saving should be blocked.
   vim.api.nvim_create_autocmd("VimEnter", {
     once = true,
     callback = function()
@@ -47,6 +55,14 @@ local function ready()
 end
 
 local function run()
+  if restarted then
+    assert(
+      vim.wait(7000, function()
+        return restored or skipped
+      end),
+      "no startup decision"
+    )
+  end
   if restarted and skip then
     assert(blocked and skipped and not config.auto_save, "unprotected restart")
     assert(vim.v.this_session == "" and #vim.api.nvim_list_tabpages() == 1)
@@ -56,7 +72,7 @@ local function run()
     return
   end
   if restarted then
-    assert(#vim.api.nvim_list_tabpages() == 2, "missing second tab")
+    assert(restored and #vim.api.nvim_list_tabpages() == 2, "missing second tab")
     if review then
       assert(vim.wait(4000, ready), "review did not reopen")
       require("config.git_review").close()
