@@ -294,14 +294,20 @@ then select a destination and press Enter. Moving a tab's only listed
 buffer shares it to keep the source usable. Press Esc to cancel, `r` to
 refresh, `?` for help or `q` to close.
 
+In an editing split, press Ctrl-W then `T` to move the window to a new
+tab. If another split in the original tab still shows the same file, both
+tabs keep it. Edits remain shared.
+
 Use `<leader>fb` for this tab’s buffers and `<leader>fB` for all tabs.
 In either picker, press Tab to mark buffers. Ctrl-d or Alt-d closes clean
 buffers, Alt-s saves, Alt-x saves and closes, and Alt-r discards edits by
 reloading from disk. Press F1 for the [buffer actions and confirmation
 choices](search-session-configuration.md#context-help-and-buffer-actions).
 In the all-tabs picker, Enter follows
-the owner and Ctrl-W opens the file here too. The overview and its mapping
-are disabled in `sessions.global_buffers` mode.
+the owner and Ctrl-W opens the file here too. Reopen the picker if tabs
+change or a session loads before you select a file. Scope ignores stale
+selections. The overview and its mapping are disabled in
+`sessions.global_buffers` mode.
 
 ## Buffer navigation
 

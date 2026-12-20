@@ -17,7 +17,16 @@ assert(config.restart_wait_ms == 5000)
 -- A scheduled callback can run before the outgoing editor has exited.
 -- Observe the public startup hooks without replacing the config's restore work.
 local restored, skipped, blocked
+local scope_loads = 0
 if restarted then
+  -- AutoSession owns the restore. Scope must be ready before VimEnter
+  -- and must not also apply the map on each buffer's SessionLoadPost.
+  local scope = assert(package.loaded["scope.session"], "Scope missing at startup")
+  local deserialize = scope.deserialize_state
+  scope.deserialize_state = function(...)
+    scope_loads = scope_loads + 1
+    return deserialize(...)
+  end
   table.insert(config.post_restore_cmds, function()
     restored = true
   end)
@@ -67,6 +76,7 @@ local function run()
     )
   end
   if restarted and skip then
+    assert(scope_loads == 0, "restored tab groups after a skipped restart")
     assert(blocked and skipped and not config.auto_save, "unprotected restart")
     assert(vim.v.this_session == "" and #vim.api.nvim_list_tabpages() == 1)
     if mode == "draft" then
@@ -76,6 +86,7 @@ local function run()
   end
   if restarted then
     assert(restored and #vim.api.nvim_list_tabpages() == 2, "missing second tab")
+    assert(scope_loads == 1, "expected one tab group restore, got " .. scope_loads)
     if mode == "named" then
       assert(session.manually_named_session, "lost manual identity")
       assert(vim.fn.fnamemodify(vim.v.this_session, ":t") == "review%20%2520%20notes.vim")

@@ -40,6 +40,8 @@ for older changes.
   the active named layout and verifies the saved files before restoring.
   Use `:restart` for Neovim’s built-in session. `9ZR` still discards edits.
 - **Saved layouts** can contain a Git review and multiple tabs.
+  Reopen the all-tabs buffer picker after restoring a layout. Scope now
+  ignores Ctrl-W from a picker opened for the previous session.
   [Check drafts and companion files](docs/workflows/state-files.md#sessions)
   before replacing a layout. Save edits separately.
 - **Large files** skip swap by default. Use `:BigFileSwap` or choose a

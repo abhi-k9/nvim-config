@@ -735,13 +735,16 @@ After switching from the upstream plugin, run `:Lazy restore scope.nvim` and
 restart Neovim to load the pinned fork.
 
 The config uses the public session API from the
-[pinned Scope fork](https://github.com/abhi-k9/scope.nvim/blob/c8e2d3325f85c7ff05b1b390fe9d493fa7f9ae1a/doc/scope.txt).
-Existing `ScopeState` JSON remains readable. Keep Scope's automatic restore
-off here because auto-session already runs the following hooks.
+[pinned Scope fork](https://github.com/abhi-k9/scope.nvim/blob/381e03a8c1c97e0486c434a5dcba2304affd86c7/doc/scope.txt).
+Existing `ScopeState` JSON remains readable. Scope loads at startup with
+`restore_state = false`. AutoSession applies the map once after rebuilding
+the tabs, including on a verified `ZR` restart.
 
 1. On save, `scope.session.serialize_state()` records ordinary named files in
-   visual tab order. The config's filter excludes runtime buffers. The host
-   resets `last_tab` to zero and leaves every live visibility flag alone.
+   visual tab order, including hidden files in inactive tabs. The filter
+   checks file type and name without requiring `buflisted`, which describes
+   only the active tab. The host resets `last_tab` to zero and leaves every
+   live visibility flag alone.
 2. After auto-session recreates the windows, `deserialize_state()` validates
    every group, skips old terminal URIs through the host filter and resolves
    literal names. Spaces, Unicode, brackets, `%`, `#`, `$` and legal Ex
@@ -779,7 +782,7 @@ the existing picker suite covers cwd confinement, quoting and replacement refusa
 reentrant tab changes and missing scope.nvim. The native filesystem fixture
 uses the pinned fork to restore real files with literal names and check their
 contents and tab visibility. It also runs in Windows CI.
-[Scope filename lookup](https://github.com/abhi-k9/scope.nvim/blob/c8e2d3325f85c7ff05b1b390fe9d493fa7f9ae1a/lua/scope/utils.lua)
+[Scope filename lookup](https://github.com/abhi-k9/scope.nvim/blob/381e03a8c1c97e0486c434a5dcba2304affd86c7/lua/scope/utils.lua)
 
 Backend contracts were checked against the installed locked sources:
 [Telescope](https://github.com/nvim-telescope/telescope.nvim),
