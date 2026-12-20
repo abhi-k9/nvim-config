@@ -1,7 +1,7 @@
 -- Both sides of a real :restart! use this init. Neither process receives
 -- the other's Lua state. Restore only when the handoff is safe.
 local mode = vim.env.RESTART_MODE
-local review = mode == "review"
+local review = mode == "review" or mode == "named"
 local skip = mode == "timeout" or mode == "draft"
 local restarted = vim.v.startreason == "restart!"
 local root = vim.fn.getcwd() .. "/.git/"
@@ -14,7 +14,7 @@ config.root_dir, config.suppressed_dirs = root .. "sessions/", {}
 config.auto_save, config.auto_restore = not restarted or skip, true
 assert(config.restart_wait_ms == 5000)
 
--- A scheduled callback can run before the outgoing editor has saved.
+-- A scheduled callback can run before the outgoing editor has exited.
 -- Observe the public startup hooks without replacing the config's restore work.
 local restored, skipped, blocked
 if restarted then
@@ -29,7 +29,7 @@ if restarted then
 end
 
 if restarted and skip then
-  -- Keep the outgoing delay real. Shorten only the wait under test.
+  -- Shorten the parent-exit wait only for the timeout case.
   if mode == "timeout" then config.restart_wait_ms = 25 end
   config.auto_delete_empty_sessions = false
   -- Run after AutoSession.start, while automatic saving should be blocked.
@@ -42,10 +42,13 @@ if restarted and skip then
   })
 end
 
+local session = require("auto-session")
+local name = "review %20 notes"
+local counting = restarted
 local atomic = require("auto-session.atomic")
 local save = atomic.save
 atomic.save = function(...)
-  vim.fn.writefile({ "writer" }, root .. "events", "a")
+  if counting then vim.fn.writefile({ "writer" }, root .. "events", "a") end
   return save(...)
 end
 
@@ -73,6 +76,11 @@ local function run()
   end
   if restarted then
     assert(restored and #vim.api.nvim_list_tabpages() == 2, "missing second tab")
+    if mode == "named" then
+      assert(session.manually_named_session, "lost manual identity")
+      assert(vim.fn.fnamemodify(vim.v.this_session, ":t") == "review%20%2520%20notes.vim")
+      assert(vim.fn.filereadable(vim.v.this_session .. ".diffview.json") == 1)
+    end
     if review then
       assert(vim.wait(4000, ready), "review did not reopen")
       require("config.git_review").close()
@@ -85,6 +93,13 @@ local function run()
     end
     return
   end
+  -- Seed competing layouts after startup and before counting writes.
+  if mode == "named" then
+    vim.cmd.edit("a.txt")
+    assert(session.save_session())
+    assert(session.save_session(name))
+  end
+  counting = true
   vim.cmd.edit("b.txt")
   if review then
     vim.cmd.DiffviewOpen()
@@ -105,6 +120,16 @@ local function run()
       if ev.event == "SessionWritePre" then vim.uv.sleep(300) end
     end,
   })
+  if mode == "timeout" then
+    -- The verified writer finishes before native restart begins. Hold the
+    -- parent open during exit to exercise the separate startup deadline.
+    vim.api.nvim_create_autocmd("VimLeavePre", {
+      once = true,
+      callback = function()
+        vim.uv.sleep(350)
+      end,
+    })
+  end
   vim.api.nvim_feedkeys("ZR", "mx", false)
 end
 

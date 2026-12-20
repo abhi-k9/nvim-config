@@ -210,9 +210,7 @@ return function()
       end
     end
   end
-  local function reopen_debugger()
-    local saved = pending
-    pending = nil
+  local function reopen_debugger(saved)
     if not saved then return end
     require("config.dap_ui_layout").reopen(saved.panels, function()
       return vim.v.exiting == vim.NIL and active_debug_session() == saved.session
@@ -222,15 +220,24 @@ return function()
   -- The layout may already be on disk when a companion file fails.
   -- Restore the UI on any failure. AutoSession handles file recovery.
   local function complete(result)
-    local saved = trees
-    trees = nil
-    local ok, err = pcall(reopen_debugger)
-    if not ok then vim.notify(tostring(err), vim.log.levels.WARN) end
-    if saved and vim.v.exiting == vim.NIL then
-      for _, tree in ipairs(saved) do
-        ok, err = pcall(restore_tree, tree, not result.success)
+    local saved, debugger = trees, pending
+    trees, pending = nil, nil
+    local restarting = result.is_restart and result.success
+    local function recover()
+      if vim.v.exiting ~= vim.NIL or vim.v.exitreason == "restart!" then return end
+      local ok, err = pcall(reopen_debugger, debugger)
+      if not ok then vim.notify(tostring(err), vim.log.levels.WARN) end
+      for _, tree in ipairs(saved or {}) do
+        ok, err = pcall(restore_tree, tree, restarting or not result.success)
         if not ok then vim.notify(tostring(err), vim.log.levels.WARN) end
       end
+    end
+    -- A successful restart save runs before Neovim starts quitting. Only
+    -- recover its panels if control returns to this editor (e.g. a refusal).
+    if restarting then
+      vim.schedule(recover)
+    else
+      recover()
     end
   end
   return {

@@ -163,17 +163,25 @@ the previous review. A filtered exit leaves the saved review alone. If you
 see a stale review from an older version, back up the pair and save the
 intended layout again with the review closed.
 
-`ZR` runs `:restart!` so Neovim skips its own session. Plain `:restart`
-uses Neovim's session too. `9ZR` forces the outgoing editor to quit and can
-discard unsaved text. With automatic restore enabled, AutoSession waits
-after `VimEnter` for up to five seconds for the previous process to exit.
-Autosave pauses during the wait. Process exit alone cannot prove that the
-save succeeded.
+Save your edits, including hidden buffers, before pressing `ZR`. It runs
+`:AutoSession restart` and saves once before quitting. If the current layout
+is named, the new editor restores that exact name and its review even when
+a different session exists for the same directory. Disabled autosave, an
+empty layout, a session filter, a veto or a write failure leaves you in
+the current editor. Check `:messages`. A late failure can leave a new
+script on disk with older companions.
 
-If the wait expires or the incoming editor has modified buffers, AutoSession
-skips restore and disables autosave. Check the old editor, save any drafts
-and inspect the session files. Run `:AutoSession restore` when ready, then
-`:AutoSession enable` to resume autosaving.
+The new editor waits up to five seconds for the previous process to exit
+and verifies the session and companion files. A timeout, a new draft or a
+changed file stops restoration and disables autosave. Save any drafts,
+check the files and use `:AutoSession restore NAME` for a named session
+or `:AutoSession restore` for the directory. Then run `:AutoSession enable`.
+
+For a native restart without AutoSession, use `:restart`. This is also
+available in excluded directories. Direct `:restart!` uses the usual
+automatic policies without verifying the previous save. **`9ZR` forces
+the outgoing editor to quit and can discard unsaved text.** It uses
+that unverified path.
 
 After a crash, try `:AutoSession restore` (or `:AutoSession restore NAME`
 for a named layout). The last complete `.vim` script survives an interrupted

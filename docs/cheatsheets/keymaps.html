@@ -508,7 +508,7 @@
     <tr><td><kbd class="rosewater">&lt;leader&gt;wS</kbd></td><td>Save named or directory layout <span class="note"><code>:AutoSession save</code> · Save edits separately with <code>:wa</code>.</span></td></tr>
     <tr><td><kbd class="rosewater">&lt;leader&gt;wr</kbd></td><td>Restore directory session <span class="note"><code>:AutoSession restore</code></span></td></tr>
     <tr><td><kbd class="rosewater">&lt;leader&gt;wD</kbd></td><td>Delete directory session <span class="note">For a named layout use <code>:AutoSession delete NAME</code></span></td></tr>
-    <tr><td><kbd class="rosewater">ZR</kbd></td><td>Restart Neovim with AutoSession <span class="note">Runs <code>:restart!</code> and checks for unsaved edits before quitting. On a timeout or an incoming draft, AutoSession skips restore and disables autosave. <kbd>9ZR</kbd> discards outgoing edits.</span></td></tr>
+    <tr><td><kbd class="rosewater">ZR</kbd></td><td>Restart Neovim with AutoSession <span class="note">Runs <code>:AutoSession restart</code>. Save edits first. A skipped or failed save keeps this editor open. <kbd>9ZR</kbd> can discard edits.</span></td></tr>
     <tr><td colspan="2" class="note">Start <code>nvim</code> without file arguments to restore a directory’s saved layout. Run <code>:AutoSession disable</code> before quitting an empty session to keep its previous layout. See <a href="../configuration/search-session-configuration.md">session defaults and excluded directories</a>.</td></tr>
   </table>
 </div>
@@ -542,7 +542,7 @@
     <tr><td><kbd class="lavender">&lt;S-h&gt;</kbd> <kbd class="lavender">&lt;S-l&gt;</kbd></td><td>Previous / next buffer <span class="note">Vim's screen-top / -bottom (<kbd>H</kbd> / <kbd>L</kbd>) are gone</span></td></tr>
     <tr><td><kbd class="lavender">&lt;C-h/j/k/l&gt;</kbd></td><td>Window navigation <span class="note"><kbd>&lt;C-l&gt;</kbd> no longer redraws: use <code>:redraw!</code></span></td></tr>
     <tr><td><kbd class="lavender">]q</kbd> <kbd class="lavender">]t</kbd> <kbd class="lavender">]a</kbd> <kbd class="lavender">]B</kbd></td><td>Trouble/quickfix item · TODO · parameter · move buffer <span class="note">(and the <kbd>[</kbd> twins) — Neovim's <code>:cnext</code>, <code>:tnext</code>, <code>:next</code>, <code>:blast</code> pairs; the commands still work</span></td></tr>
-    <tr><td><kbd class="lavender">ZR</kbd></td><td><code>:restart!</code> instead of <code>:restart</code> <span class="note">auto-session handles the session</span></td></tr>
+    <tr><td><kbd class="lavender">ZR</kbd></td><td><code>:AutoSession restart</code> <span class="note">Reopens the exact named or directory layout. Use <code>:restart</code> for Neovim’s temporary layout.</span></td></tr>
     <tr class="divider"><td colspan="2">Other keys without a leader</td></tr>
     <tr><td><kbd class="lavender">zt</kbd> <kbd class="lavender">zz</kbd> <kbd class="lavender">zb</kbd></td><td>Align the current line near the top / middle / bottom. Neoscroll also animates centered half pages.</td></tr>
     <tr><td><kbd class="lavender">&lt;C-f&gt;</kbd> <kbd class="lavender">&lt;C-b&gt;</kbd></td><td>Page forward / back (native)</td></tr>

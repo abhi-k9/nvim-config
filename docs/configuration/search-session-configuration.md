@@ -550,6 +550,7 @@ because Neovim executes the saved script.
 | `<leader>wS` | Save the active named layout, otherwise the global directory layout. |
 | `<leader>wr` | Restore the global directory layout. |
 | `<leader>wD` | Delete the global directory layout, even while a named layout is active. |
+| `ZR` | Save once and [restart into the exact layout](../workflows/state-files.md#sessions). Requires eligible autosave and no unsaved edits. |
 | `<leader>wf` | Choose a saved layout. Check the highlighted row before pressing `<C-d>` to delete it. |
 
 For a named layout, include the name in the command. For example,
@@ -774,6 +775,6 @@ Backend contracts were checked against the installed locked sources:
 [Neo-tree](https://github.com/nvim-neo-tree/neo-tree.nvim),
 [auto-session](https://github.com/abhi-k9/auto-session), and
 [grug-far](https://github.com/MagicDuck/grug-far.nvim).
-The pinned [session path matcher](https://github.com/abhi-k9/auto-session/blob/33884d02f4857d9856830aaed013133b19a3a4b1/lua/auto-session/lib.lua#L559) and
+The pinned [session path matcher](https://github.com/abhi-k9/auto-session/blob/cee6fd085950542feb5dbaac687f58eca6f181ed/lua/auto-session/lib.lua#L620) and
 [native fzf syntax](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/b25b749b9db64d375d782094e2b9dce53ad53a40/README.md)
 explain the matching boundaries described above.
