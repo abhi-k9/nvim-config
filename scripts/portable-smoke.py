@@ -19,7 +19,9 @@ PREFERENCES = """return {
   globals = { treesitter_auto_install = false, tooling_reminder_days = 0 },
   tools = { servers = {}, packages = {}, parsers = {} },
   sessions = { auto_save = false, auto_restore = false },
-  ui = { reduced_motion = true },
+  -- Install motion-dependent plugins before verifying the entire lock.
+  -- The measured UI and benchmarks still use reduced motion.
+  ui = { reduced_motion = not vim.g.portable_smoke_prepare },
   plugins = {
     -- mason-lspconfig refreshes even with an empty ensure_installed.
     -- Only seed_roundtrip.py's explicit online setup installs StyLua.

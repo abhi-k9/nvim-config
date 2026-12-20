@@ -641,7 +641,10 @@ It also checks that a missing directory before `..` blocks replacement.
 `python3 scripts/portable-smoke.py --stress` runs the bare editor fixture
 `tests/fixtures/window_context.lua` before loading the plugins. It exercises
 window-local directories, POSIX symlink traversal and Windows drive and
-UNC handling on their respective platforms.
+UNC handling on their respective platforms. Preparation installs the full
+lock, including motion-dependent plugins. The UI and timing phases keep
+reduced motion enabled. Use an empty disposable data directory to catch
+a missing checkout that a warm cache can hide.
 
 ### Checking centered scrolling
 
