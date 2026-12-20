@@ -14,7 +14,8 @@ FIND A SHORTCUT ~
                         run an active Normal-mode binding if the mapping,
                         source window and buffer still match. Shadowed, guide
                         and other-buffer entries are for lookup only.
-<leader>?               Show mappings local to this buffer.
+<leader>?               Show local mappings or open Neovim help if none
+                        remain after excluding which-key triggers.
 <F1>                    Show help for the current picker, panel or buffer.
 :ConfigHelp keymaps     Browse full descriptions by mode and buffer context.
 :ConfigHelp help        Read the help conventions for each feature.

@@ -4,6 +4,16 @@
 -- any global binding that changed while the feature was active.
 local M = {}
 
+-- WhichKey installs prefix callbacks in each buffer. Inspect their identity
+-- only when the plugin is loaded. A description alone cannot identify one.
+function M.actions(maps)
+  local wk = package.loaded["which-key"]
+  if type(wk) ~= "table" or type(wk.is_trigger) ~= "function" then return maps end
+  return vim.tbl_filter(function(map)
+    return not wk.is_trigger(map)
+  end, maps)
+end
+
 -- Compare Neovim's canonical mappings, including the callback and script
 -- origin. Two mappings can run the same command and still have different owners.
 function M.same(a, b)

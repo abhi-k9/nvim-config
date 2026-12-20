@@ -16,8 +16,8 @@ shorten long descriptions to fit the window.
 
 Pause after `v` or `d` and the statusline can update while which-key waits
 for a motion. For linewise (`V`) and blockwise (`Ctrl-V`) selections, hints
-stay hidden until you type a prefix with more choices. Press Esc to cancel
-the selection or pending operator.
+stay hidden until you type a prefix with more choices. Press Esc or Ctrl-C to cancel
+a pending operator. The next motion should move the cursor normally.
 
 Search for `indent block` to find `iI` and `aI` (capital I) in Visual or
 operator-pending mode. Lowercase `ii` and `ai` select conditionals when a
@@ -27,7 +27,9 @@ selections also work in plain text.
 In `<leader>fk`, type a chord such as `<leader>lr` or `<Space>lr`, an action
 such as `stage hunk`, or a mode such as `Terminal`. Results include global
 and local mappings plus contextual shortcuts from the keymap cheat sheet.
-Both the picker and `:ConfigHelp keymaps` show full descriptions. Look at
+Both the picker and `:ConfigHelp keymaps` show full descriptions.
+They omit the temporary prefix mappings that open which-key. If these are
+the only local mappings, F1 and `<leader>?` open Neovim help. Look at
 the mode and the label before using a shortcut.
 
 | Label | What it means in the window where you started |

@@ -60,6 +60,28 @@ describe("keymap search", function()
     end)
   end)
 
+  it("keeps prefix triggers out of local and other-buffer search results", function()
+    require("lazy").load({ plugins = { "which-key.nvim" } })
+    local triggers = require("which-key.triggers")
+    local other = vim.api.nvim_create_buf(false, true)
+    local maps = {
+      { keys = ";", mode = "n", buf = buf },
+      { keys = ";", mode = "n", buf = other },
+    }
+    for _, map in ipairs(maps) do
+      assert.is_true(triggers.add(map))
+    end
+    vim.keymap.set("n", "zX", function() end, { buf = buf, desc = "which-key-trigger fixture" })
+    local lines = require("config.keymap_picker").help_lines()
+    for _, map in ipairs(maps) do
+      triggers.del(map)
+    end
+    vim.api.nvim_buf_delete(other, { force = true })
+    local text = table.concat(lines, "\n")
+    assert.is_nil(text:find("  ;  which-key-trigger", 1, true))
+    assert.is_truthy(text:find("  zX  which-key-trigger fixture", 1, true))
+  end)
+
   it("lists each alternate action once and finds its live mapping", function()
     local lines = require("config.keymap_picker").help_lines()
     for _, key in ipairs({ "fvf", "fvg", "fvw", "fD" }) do

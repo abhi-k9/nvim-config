@@ -1,6 +1,7 @@
 -- Combine live mappings with the searchable guide built by
 -- scripts/keymap-index.py. Only a live action in the original context
 -- can run. Entries from the guide or other buffers are for reference.
+local owner = require("config.mapping_owner")
 local M = {}
 local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h")
 local mode_names = {
@@ -110,7 +111,7 @@ local function entries_for_buffer(searchable)
   -- maplist() includes both layers. A local x-map can shadow only the
   -- Visual half of a global v-map. Ask Neovim about candidate collisions,
   -- including alternate key encodings such as <C-I> and <Tab>.
-  local maps, locals = vim.fn.maplist(), {}
+  local maps, locals = owner.actions(vim.fn.maplist()), {}
   for _, map in ipairs(maps) do
     if map.buffer == 1 then
       locals[map.lhsraw] = true
@@ -151,7 +152,7 @@ local function entries_for_buffer(searchable)
       local ft = vim.bo[buf].filetype
       local label = "Other " .. (ft ~= "" and ft .. " " or "") .. "buffer #" .. buf
       for _, group in ipairs({ "", "!", "t", "l" }) do
-        for _, map in ipairs(vim.api.nvim_buf_get_keymap(buf, group)) do
+        for _, map in ipairs(owner.actions(vim.api.nvim_buf_get_keymap(buf, group))) do
           local id = ft
             .. "\0"
             .. map.mode
@@ -234,7 +235,7 @@ function M.open()
             and vim.api.nvim_get_current_buf() == buf
           then
             local current = vim.fn.maparg(map.lhs, "n", false, true)
-            if current.mode == map.mode and require("config.mapping_owner").same(current, map) then
+            if current.mode == map.mode and owner.same(current, map) then
               vim.api.nvim_feedkeys(map.lhsraw, "mt", false)
               return
             end
