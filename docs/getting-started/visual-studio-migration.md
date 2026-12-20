@@ -440,7 +440,9 @@ terminal launching needs client configuration; see the
 | Toggle debug panels / REPL | `<leader>du` / `<leader>dr` |
 | Inspect expression / hover value | `<leader>de` / `<leader>dw` in Normal/Visual mode |
 | Up/down stack frames | `<leader>dk` / `<leader>dj` |
-| List / clear persisted breakpoints | `<leader>dx` / `<leader>dX` |
+| List live breakpoints | `<leader>dx` |
+| Inspect the project, including unopened files | `:PBList` |
+| Clear live and saved project breakpoints | `<leader>dX` |
 | Exception breakpoint filters | `<leader>dE`, when supported by the adapter |
 
 The UI supplies scopes, stack, breakpoints, watches and console views. Use their

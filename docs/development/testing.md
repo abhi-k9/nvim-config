@@ -519,7 +519,7 @@ spec pins alongside the lockfile using the
 
 | When changing | Where the behavior belongs | Host regression to run |
 | --- | --- | --- |
-| Saved breakpoints | The fork validates prompt targets and owns the store. Exercise the host mappings during a real workspace restore, with a hidden sidebar and after debugger termination. Check the installed fork and DAP revisions against the lockfile. | `tests/breakpoint_workspace_spec.lua`, `tests/breakpoint_lifecycle_spec.lua`, `tests/debug_first_launch_spec.lua` |
+| Saved breakpoints | The fork validates prompt targets and owns the store. Check mapping cancellation, missed file reads, saved fields after restart, DAP UI edits, first launch and workspace recovery against the locked revisions. | `tests/breakpoint_workspace_spec.lua`, `tests/breakpoint_lifecycle_spec.lua`, `tests/dap_breakpoint_edit_spec.lua`, `tests/debug_first_launch_spec.lua` |
 | Trouble paths, diagnostics and references | The fork preserves literal paths, matches buffer IDs and converts URIs. The host maps `<leader>xX` to the current buffer, focuses the panel and keeps a single `gr` result open. | `tests/trouble_paths_spec.lua`, `tests/trouble_buffers_spec.lua`, `tests/trouble_navigation_spec.lua`, `tests/trouble_lifecycle_spec.lua`, `tests/trouble_fallback_spec.lua` |
 | Which-key mode triggers | The fork schedules input after `ModeChanged` and identifies prefix callbacks with `is_trigger(map)`. The host filters these out of local help and search while preserving user bindings and Git review actions. | `tests/which_key_layout_spec.lua`, `tests/keymap_picker_spec.lua`, `tests/context_help_spec.lua`, `tests/git_review_keys_spec.lua` |
 | Directory launches | Restart attached editors after closing the last split beside Neo-tree. Check the active file, both Scope groups, a failed save, scrolling floats, the real buffer picker and empty-session cleanup. | `tests/directory_launch_spec.lua` |
@@ -529,7 +529,6 @@ spec pins alongside the lockfile using the
 | Bufferline pins and ordering | Bufferline stores and resolves pins and order. The single `config.session.restore_buffers` hook waits for Scope to restore hidden buffers and reconcile membership. AutoSession isolates hook failures, so only independent work such as breakpoint loading belongs in a separate hook. | `tests/session_scope_spec.lua` |
 | Debugger sources | Stop in `sample[1].lua` with only `sample1.lua` open. Inspect the actual extmarks, jump to the literal target and reopen its file URI after an edit. The native smoke runs the same fixture with the locked Lua locals query. | `tests/debug_source_spec.lua`, `tests/fixtures/debug_source.lua` |
 | Debugger panels | DAP UI manages its controls. `lua/plugins/dap.lua` decides when sessions share or release the panels. `lua/config/dap_ui_layout.lua` preserves fixed editor-column widths around layout changes. | `tests/debug_first_launch_spec.lua`, `tests/dap_ui_lifecycle_spec.lua`, `tests/dap_sidebar_width_spec.lua` |
-| Breakpoint mappings | The host collects the condition, hit count or log message. The persistence fork saves changes and handles conflicts. Exercise cancellation as well as a save and reload. | `tests/breakpoint_lifecycle_spec.lua` |
 
 The [Trouble path tests](../../tests/trouble_paths_spec.lua) use real
 ripgrep TODO results and a Telescope picker. They keep `$FORK_TAG` and its

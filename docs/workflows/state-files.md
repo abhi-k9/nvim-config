@@ -254,8 +254,9 @@ source file. Keep useful sidecars and inspect the original error first.
 
 The config keeps versioned breakpoint JSON in
 `stdpath("data")/nvim_checkpoints/v1-<sha256-of-canonical-cwd>.json`.
-`<leader>dX` clears DAP markers and persists an empty map for the owned project;
-it does not delete other projects or the original legacy JSON files.
+`<leader>dX` saves an empty map for the owned project before clearing live
+markers. A failed clear keeps the markers. Keep stores and recovery exports
+private because they contain source paths, conditions and log messages.
 A debugger root or `launch.json` path does not relocate storage. During an active
 debugging session, project switching is deferred to preserve adapter state.
 
