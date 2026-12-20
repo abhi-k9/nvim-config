@@ -38,6 +38,12 @@ return {
       -- Register attach handlers before any server starts.
       require("config.lsp_bindings").setup()
 
+      -- The first FileType can come from a picker after a silent cwd change.
+      -- Let Scoper finish switching projects before writing server options.
+      -- A switch during reconfigure would detach the hooks being installed.
+      local scoper = package.loaded.scoper
+      if type(scoper) == "table" and scoper.snapshot then scoper.snapshot() end
+
       -- Blink already advertises completion support to all servers.
       -- A filetypes list replaces the upstream list. Keep only names this
       -- config detects so :checkhealth vim.lsp can flag genuine mismatches.

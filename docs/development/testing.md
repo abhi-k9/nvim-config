@@ -861,6 +861,11 @@ change before checking the destination of `]q`. `tests/todo_comments_spec.lua`
 covers both panels. List setters bypass `QuickFixCmdPost`, so keep the
 `BufReadPost quickfix` trigger when reviewing Trouble defaults.
 
+Try the first list or picker command before opening any file. After a
+directory change, check both the selected file and `:messages`. The first
+picker can trigger language server setup. `tests/scoper_plugin_spec.lua`
+checks that a missed directory event leaves one live scope-change hook.
+
 ### Check Scoper with a live clangd
 
 The Windows Scoper job runs `tests/fixtures/mason_clangd.lua` with the
