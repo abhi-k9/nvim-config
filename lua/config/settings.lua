@@ -3,7 +3,7 @@
 -- See docs/configuration/customization.md for supported keys and examples.
 local M = {}
 local values, projects, captured = {}, {}, {}
-local matched_cwd, matched_projects, matched_path
+local matched
 local source, loaded = nil, false
 local load_state, default_root
 
@@ -49,10 +49,9 @@ end
 local function matching_projects()
   -- Match the global working directory, even when :lcd or :tcd changes
   -- the active window. Apply parent settings first so the closest root wins.
-  -- With no registered projects we can skip the directory lookup entirely.
-  if next(projects) == nil then return {} end
+  if next(projects) == nil then return end
   local raw = global_cwd()
-  if raw == matched_cwd then return matched_projects end
+  if matched and matched.cwd == raw then return matched end
   local cwd, out = key(raw, raw), {}
   for root, item in pairs(projects) do
     local prefix = root:sub(-1) == "/" and root or root .. "/"
@@ -61,19 +60,33 @@ local function matching_projects()
   table.sort(out, function(a, b)
     return #a.root < #b.root
   end)
-  matched_cwd, matched_projects, matched_path = raw, out, cwd
-  return out
+  matched = { cwd = raw, path = cwd, projects = out, sections = {} }
+  return matched
+end
+
+-- Merge only the requested section, once per global directory. Keep
+-- returning copies to callers and never cache the result of a resolver.
+local function section_value(section)
+  local matches = matching_projects()
+  if not matches or #matches.projects == 0 then return values[section] end
+  if matches.sections[section] ~= nil then return matches.sections[section] end
+  local effective = values[section]
+  -- Lua settings can compute section values through __index.
+  local cacheable = getmetatable(values) == nil
+  for _, project in ipairs(matches.projects) do
+    if getmetatable(project.values) then cacheable = false end
+    local override = project.values[section]
+    if override ~= nil then effective = merge(effective, override) end
+  end
+  if cacheable then matches.sections[section] = effective end
+  return effective
 end
 
 -- Read a dotted key such as "search.root". Only a missing value uses the
 -- fallback. Return a copy so one caller cannot change another caller's settings.
 function M.get(path, fallback)
   local section, tail = path:match("^([^.]+)%.?(.*)$")
-  local effective = values[section]
-  for _, project in ipairs(matching_projects()) do
-    local override = project.values[section]
-    if override ~= nil then effective = merge(effective, override) end
-  end
+  local effective = section_value(section)
   local value
   if tail == "" then
     value = effective
@@ -140,6 +153,7 @@ end
 
 function M.configure(opts)
   assert(type(opts) == "table", "configuration must be a table")
+  matched = nil
   for name, value in pairs(opts) do
     values[name] = values[name] ~= nil and merge(values[name], value) or copy(value)
   end
@@ -149,19 +163,19 @@ function M.for_project(root, opts)
   assert(type(root) == "string" and root ~= "", "project root must be a nonempty path")
   assert(type(opts) == "table", "project configuration must be a table")
   local identity = key(root, global_cwd())
-  matched_cwd, matched_projects, matched_path = nil, nil, nil
+  matched = nil
   projects[identity] = { root = identity, values = copy(opts) }
 end
 
 function M.reset()
-  matched_cwd, matched_projects, matched_path = nil, nil, nil
+  matched = nil
   values, projects, captured = {}, {}, {}
   source, loaded = nil, false
   load_state, default_root = nil, nil
 end
 
 local function load(path, fallback_root)
-  matched_cwd, matched_projects, matched_path = nil, nil, nil
+  matched = nil
   values, projects = {}, {}
   source, loaded = path, true
   load_state, default_root = "failed", fallback_root
@@ -200,12 +214,13 @@ local function load(path, fallback_root)
     end
     return dofile(path)
   end)
+  -- local.lua can register and read project overrides before returning.
+  matched = nil
   if ok and type(result) == "table" then
     values = copy(result)
     load_state = "loaded"
     return true
   end
-  matched_cwd, matched_projects, matched_path = nil, nil, nil
   values, projects = {}, {}
   local message = ok and "expected a returned table" or tostring(result)
   vim.notify(
@@ -397,11 +412,12 @@ function M.inspection()
   end
   local layers = { { name = name, values = plain(values, {}) } }
   local effective = vim.tbl_extend("force", {}, layers[1].values)
-  for i, project in ipairs(matching_projects()) do
+  local matches = matching_projects()
+  for i, project in ipairs(matches and matches.projects or {}) do
     local overrides = plain(project.values, {})
     -- Reuse the exact match, even for aliases. Identify roots by distance
     -- from the global cwd without disclosing the user's directory names.
-    local _, levels = matched_path:sub(#project.root + 1):gsub("[^/]+", "")
+    local _, levels = matches.path:sub(#project.root + 1):gsub("[^/]+", "")
     local location = levels == 0 and "." or string.rep("../", levels):sub(1, -2)
     layers[#layers + 1] = { name = "project " .. i .. " (" .. location .. ")", values = overrides }
     for section, value in pairs(overrides) do
