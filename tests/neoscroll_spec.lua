@@ -1,0 +1,86 @@
+-- Exercise the real VeryLazy mappings after the UI attaches. Counting
+-- input against the final view catches repeats lost during an animation.
+local rpc = dofile("tests/fixtures/embedded.lua")
+
+describe("centered navigation", function()
+  local editor
+  local function eval(code)
+    return rpc.eval(editor, code)
+  end
+
+  before_each(function()
+    editor = rpc.start({
+      vim.v.progpath,
+      "--embed",
+      "--headless",
+      "--noplugin",
+      "-i",
+      "NONE",
+      "-u",
+      "tests/child_init.lua",
+    }, { env = { NVIM_OFFLINE = "1" } })
+    vim.rpcrequest(editor.id, "nvim_ui_attach", 100, 34, { rgb = true })
+    assert(rpc.wait_for(editor, "return package.loaded.neoscroll ~= nil", 5000, 20))
+    eval([[
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.tbl_map(tostring, vim.fn.range(1, 1000)))
+      vim.wo.scroll = 15
+      vim.cmd.normal({ args = { "401Gzz" }, bang = true })
+    ]])
+  end)
+
+  after_each(function()
+    rpc.stop(editor)
+  end)
+
+  it("extends rapid half pages and honors a count in Visual mode", function()
+    local function land(line)
+      local ready = [[return vim.fn.line(".") == %d and not require("neoscroll").is_scrolling()]]
+      assert(rpc.wait_for(editor, ready:format(line), 5000, 10), "expected line " .. line)
+      assert.is_true(eval([[
+        local top = vim.fn.line("w0")
+        vim.cmd.normal({ args = { "zz" }, bang = true })
+        return top == vim.fn.line("w0")
+      ]]))
+    end
+    rpc.keys(editor, "<C-d><C-d><C-d>")
+    land(446)
+    rpc.keys(editor, "v3<C-u>")
+    land(443)
+    assert.same(
+      { "v", 446, 3 },
+      eval([[return { vim.fn.mode(), vim.fn.line("v"), vim.wo.scroll }]])
+    )
+  end)
+
+  it("centers a large file without starting an animation", function()
+    eval([[
+      vim.b.big_file = true
+      vim.cmd.normal({ args = { "zt" }, bang = true })
+      vim.cmd.normal(vim.keycode("<C-d>"))
+      assert(not require("neoscroll").is_scrolling())
+      assert(vim.fn.line(".") == 416)
+      local top = vim.fn.line("w0")
+      vim.cmd.normal({ args = { "zz" }, bang = true })
+      assert(top == vim.fn.line("w0"))
+    ]])
+  end)
+
+  it("leaves native keys and picker actions intact after loading images", function()
+    eval([[
+      assert(not package.loaded.snacks)
+      require("snacks.image")
+      assert(not package.loaded["snacks.scroll"])
+      for _, key in ipairs({ "<C-d>", "<C-u>", "zt", "zz", "zb" }) do
+        assert(vim.fn.maparg(key, "s") == "", key)
+        for _, mode in ipairs({ "n", "x" }) do
+          assert(vim.fn.maparg(key, mode, false, true).desc:find("Neoscroll", 1, true), key)
+        end
+      end
+      for _, key in ipairs({ "<C-e>", "<C-y>", "<C-f>", "<C-b>" }) do
+        assert(vim.fn.maparg(key, "n") == "", key)
+      end
+      require("telescope.builtin").buffers({ initial_mode = "normal", previewer = false })
+      assert(vim.fn.maparg("<C-d>", "n", false, true).buffer == 1)
+    ]])
+  end)
+end)

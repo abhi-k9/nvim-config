@@ -125,12 +125,11 @@ class AuditTests(unittest.TestCase):
             if path.endswith("page=1"):
                 return [dict(full_name="other/repo", fork=False)] * 100
             if path.endswith("page=2"):
-                return [dict(full_name="abhi-k9/neoscroll.nvim", name="neoscroll.nvim", fork=True)]
-            return dict(full_name="abhi-k9/neoscroll.nvim", archived=False, default_branch="dev")
+                return [dict(full_name="abhi-k9/sample.nvim", name="sample.nvim", language="Lua", fork=True)]
         rows = []
         audit.forks(get, rows)
         self.assertTrue(rows[0]["unused"])
-        self.assertEqual("retired", audit.EXCEPTIONS["neoscroll.nvim"])
+        self.assertEqual("abhi-k9/sample.nvim", rows[0]["repo"])
         self.assertIn("upstream", audit.EXCEPTIONS["diffview-plus.nvim"])
 
     def test_unavailable_is_advisory(self):
