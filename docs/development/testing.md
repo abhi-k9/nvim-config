@@ -1248,58 +1248,32 @@ to check the shared completion configuration.
 
 ### Native feature comparisons
 
-These checks used Neovim 0.13.0 on Linux. Use separate disposable HOME and
-XDG trees, disable the candidate specs and remove their checkouts from the
-comparison tree. Do not share a writable plugin cache across revisions.
-Keep identical sources, viewport and tool settings on both sides.
+Use separate disposable HOME, XDG and writable plugin directories. Remove
+the candidate plugin from the comparison profile and confirm its checkout
+is absent. Match the viewport, files and tools. Follow the [paired measurement
+procedure](#paired-editor-measurements) and distinguish requesting a redraw
+from painting it.
 
-- **Lua development.** Compare LuaLS completion and hover on
-  `vim.api.nvim_get_current_buf`, `vim.uv.hrtime` and
-  `require("which-key").show`. Include an unknown global as a diagnostic
-  control. LuaLS 3.19.4 with static runtime and luv libraries knew both
-  built-in APIs. LazyDev also located the plugin library on demand and
-  offered module names through Blink. It stays unloaded in an empty editor.
-- **Snippets.** Run `tests/native_snippets_spec.lua`. The collection supplies
-  C, C++, JavaScript, TypeScript, Lua and Python entries. Without it the six
-  selected entries disappeared. Native expansion and navigation still
-  work with supported snippet text. Check Python `ase` through Blink, including
-  Shift-Tab and removal of the optional message. Neovim 0.13 rejects mixed
-  text and nested defaults such as `${1:hello ${2:inner}}`. The default Blink
-  expander can retry those as a single outer stop. Test custom expanders and
-  mirrored fields with `tests/completion_spec.lua`.
-- **Markdown and context.** Check actual rendered rows with an attached UI.
-  With both plugins removed, native parsing still found Lua inside fences.
-  It provided neither rendered tables and checkboxes nor sticky ancestors.
-  Check `tests/markdown_review_spec.lua` and `tests/treesitter_context_bigfile_spec.lua`
-  for rereads, raw content, hard breaks and counted jumps.
-- **Flash.** Run `tests/flash_review_spec.lua` and test `S`, `R` and
-  command-line Ctrl-s in a UI. Verify selected text and cursor positions.
-  The attached UI tests read a label after a paste, check a remote
-  yank and replace buffers during pending operations. Use disposable
-  text and verify that each split keeps its own draft and cursor. Check `dsd<Enter>` followed
-  by `j0.` on two lines containing `ab cde`. Both should become `e`.
-  A subsequent repeat on a line with no later match must preserve its text.
-- **Plugin management.** `config.plugin_spec` uses Lazy's public plugin
-  list for help, image availability, diagnostic dumps and option lookups.
-  Keep private installation and load flags and the merged option resolver
-  inside this module. Run `tests/plugin_spec_spec.lua` and
-  `tests/lock_upgrade_spec.lua` after manager updates. The latter and native
-  smoke use the real manager with local Git remotes. During automatic
-  installation, Lazy records even stale installed revisions. The adapter
-  redirects that write and invalidates Lazy's cached lock when setup ends.
-  Check that a restore in the same process reads the pulled pins and an
-  explicit update still writes the real lockfile. Build hooks need
-  inherited and function-valued options before setup. Seed preflight must
-  fail when it cannot inspect installed plugins. Tool declarations still
-  come from `config.tool_intent.resolved()`. It takes a fresh list per
-  inventory. Mason installers already receive their own resolved options
-  and query only the other installer for conflicts. A broken parser override
-  must never block either installer.
+| Integration | Behavior to verify |
+| --- | --- |
+| LazyDev and LuaLS | Check completion and hover on `vim.api.nvim_get_current_buf`, `vim.uv.hrtime` and `require("which-key").show`. Include an unknown global as a control. Check on-demand plugin libraries and Blink module names. |
+| Snippets | Check that the collection supplies entries for C, C++, JavaScript, TypeScript, Lua and Python. Try Python `ase` through Blink, Shift-Tab and optional message removal. Neovim 0.13 rejects mixed text and nested defaults such as `${1:hello ${2:inner}}`. Verify Blink's single-stop fallback and mirrored fields. |
+| Markdown and context | Check rendered tables, checkboxes, fenced Lua and sticky ancestors in an attached UI. Run `tests/markdown_review_spec.lua` and `tests/treesitter_context_bigfile_spec.lua` for raw content, hard breaks, rereads and counted jumps. |
+| Flash | Run `tests/flash_review_spec.lua`. Exercise `S`, `R` and command-line Ctrl-s. Verify labels after a paste, remote yanks and independent drafts and cursors after buffer replacement. On two lines of `ab cde`, `dsd<Enter>` then `j0.` should leave two lines of `e`. A repeat without another match must preserve the text. |
 
-For paired timing, alternate fresh processes, discard a warm-up pair and
-report the median and range. Use the same viewport, files and tools.
-Distinguish the time to request a redraw from the time to paint it.
-See [paired editor measurements](#paired-editor-measurements).
+### Plugin manager boundaries
+
+Keep Lazy's private installation flags and merged option lookup in
+`config.plugin_spec`. Run `tests/plugin_spec_spec.lua` and
+`tests/lock_upgrade_spec.lua`. The latter and native smoke use local Git
+remotes. Verify that automatic installation preserves pulled pins, an
+immediate restore reads those pins and an explicit update can write the lock.
+
+Check inherited options and functions before setup. Seed preflight must
+fail if it cannot inspect plugins. Each `config.tool_intent.resolved()`
+inventory reads a fresh plugin list. Each Mason installer uses its own
+resolved options and checks the other installer for conflicts. A broken
+parser override must leave both installers usable.
 
 ## Enforcement: CI + pre-commit hook
 

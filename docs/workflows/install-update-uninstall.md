@@ -251,7 +251,7 @@ inspect tab membership in tab-local mode and `:TermManage` to manage
 existing shells. If a command is missing, check the corresponding plugin
 in `:Lazy` before changing your mappings.
 
-**Bundled Scoper.** Lazy installs `abhi-k9/scoper-lua`.
+**Scoper.** Lazy installs `abhi-k9/scoper-lua`.
 Keep the same project root and Neovim profile. Existing scopes and build
 selections load from `stdpath('data')/scoper` without conversion. Leave
 `SCOPER_STATE_DIR` unset to keep that default. After restarting, check
@@ -283,26 +283,18 @@ In that plugin checkout, `git remote get-url origin` should identify
 `lua/plugins/session.lua` and `lazy-lock.json`. Rebuild offline seeds after
 restoring the fork online.
 
-**Rollback** requires the previous config and dependency together. Restore
-your previous config revision with its matching lockfile, then run
-`:Lazy restore auto-session` and restart. For example, the config before
-the empty-session policy upgrade used `38ae867`. That revision lacks the
-new suppression and window callbacks. Changing only the plugin can leave
-automatic cleanup unprotected. Test with a copy of your sessions first.
+**AutoSession rollback.** Test with a copy of your sessions first. Restore
+the previous config and its matching lockfile together, then run
+`:Lazy restore` and restart. An older plugin alone can lack the callbacks
+that protect sessions during automatic cleanup.
 
-**Neogen and Mason Tool Installer.** Save any local plugin edits before
-running `:Lazy restore neogen mason-tool-installer.nvim`. Restart Neovim
-and verify both plugins show the `abhi-k9` owner in `:Lazy`. Update any
-local plugin overrides to use the new owner too. Offline users should
-rebuild their seed after restoring online. Existing Mason tools stay in
-place. No cleanup is needed for the upgrade. Before any later cleanup,
-[preview the affected packages](../configuration/tooling-configuration.md).
-
-**Plenary.** Preserve local plugin edits first. Run `:Lazy restore plenary.nvim`
-and restart Neovim. This updates the plugin used by Telescope and the host
-test runner. Standalone Scoper manages its own test dependency. For offline use,
-rebuild the [plugin seed](offline-install.md) with the matching lockfile
-after restoring online.
+**Other fork changes.** Check the owner in `:Lazy` and any local overrides.
+The config uses `abhi-k9` for Neogen, Mason Tool Installer and Plenary.
+To repair only these checkouts, run
+`:Lazy restore neogen mason-tool-installer.nvim plenary.nvim` and restart.
+Installed Mason tools stay in place. [Preview affected packages](../configuration/tooling-configuration.md)
+before any separate cleanup. Telescope and the host test runner use the
+locked Plenary. Standalone Scoper manages its own test dependency.
 
 **Bufferline.** If it reports `component is not implemented yet` during a restore,
 save your files and quit the editor completely. An open editor can still have
@@ -320,8 +312,7 @@ After opening a file, use
 to locate the loaded search module. In its directory check `git remote get-url origin`
 for `abhi-k9/todo-comments.nvim` and compare `git rev-parse HEAD` with
 `lazy-lock.json`. Rebuild offline seeds online after the restore.
-For rollback, restore the old config and matching lockfile together,
-repeat the restore and restart. Keep Plenary for Telescope and Neo-tree.
+For [rollback](#roll-back), keep the config and lockfile together.
 
 ## Update and share plugin versions (Git checkout)
 
