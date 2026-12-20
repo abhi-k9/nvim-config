@@ -1,6 +1,5 @@
 describe("persistent breakpoint lifecycle", function()
   local dap = require("dap")
-  local Store = require("persistent-breakpoints.store")
   local api, root, cwd, buffers, notices, notify, input
   local function buffer(name)
     local buf = vim.api.nvim_create_buf(true, false)
@@ -12,9 +11,12 @@ describe("persistent breakpoint lifecycle", function()
   end
   local function reset()
     pcall(vim.api.nvim_del_augroup_by_name, "persistent_breakpoints")
-    package.loaded["persistent-breakpoints.core"] = nil
-    api = require("persistent-breakpoints.core")
-    package.loaded["persistent-breakpoints.api"] = nil
+    -- Views and mappings must share the same project after each simulated restart.
+    for _, module in ipairs({ "core", "views", "api" }) do
+      package.loaded["persistent-breakpoints." .. module] = nil
+    end
+    require("persistent-breakpoints").setup({ save_dir = root .. "/store" })
+    api = require("persistent-breakpoints.api")
   end
   before_each(function()
     pcall(vim.api.nvim_del_augroup_by_name, "persistent_breakpoints")
@@ -29,7 +31,6 @@ describe("persistent breakpoint lifecycle", function()
     end
     dap.clear_breakpoints()
     reset()
-    api.setup({ directory = root .. "/store" })
   end)
   after_each(function()
     pcall(vim.api.nvim_del_augroup_by_name, "persistent_breakpoints")
@@ -53,7 +54,23 @@ describe("persistent breakpoint lifecycle", function()
   local function restart()
     dap.clear_breakpoints()
     reset()
-    api.setup({ directory = root .. "/store" })
+  end
+  -- Seed the documented format as an independent writer. Assertions read
+  -- the real file, so a cached snapshot cannot hide a failed save.
+  local function store_path()
+    local _, path = api.snapshot()
+    return path
+  end
+  local function write_store(saved)
+    local path = store_path()
+    vim.fn.mkdir(vim.fs.dirname(path), "p")
+    local data =
+      { version = 1, root = vim.fs.normalize(vim.uv.fs_realpath(root)), breakpoints = saved }
+    assert.equals(0, vim.fn.writefile({ vim.json.encode(data) }, path))
+    return path
+  end
+  local function read_store(path)
+    return vim.json.decode(vim.fn.readfile(path)[1]).breakpoints
   end
   local function mappings()
     local keys = {}
@@ -125,13 +142,11 @@ describe("persistent breakpoint lifecycle", function()
     local a, b = root .. "/a.py", root .. "/b.py"
     vim.fn.writefile({ "source", "second" }, a)
     vim.fn.writefile({ "other", "destination" }, b)
-    local disk = Store.new(root .. "/store", root)
     local saved = {
       [a] = { { line = 1, condition = "A" } },
       [b] = { { line = 2, condition = "B", hitCondition = "5" } },
     }
-    assert(disk.load())
-    assert(disk.save(saved))
+    local path = write_store(saved)
     restart()
     vim.cmd.edit("a.py")
     local buf, keys = vim.api.nvim_get_current_buf(), mappings()
@@ -140,9 +155,9 @@ describe("persistent breakpoint lifecycle", function()
     vim.cmd("file b.py")
     keys["<F9>"]()
     assert.equals("A", points(buf)[1].condition)
-    assert.is_false(require("persistent-breakpoints.api").store_breakpoints())
+    assert.is_false(api.store_breakpoints())
     assert.matches("a.py.-b.py.-:file", table.concat(notices))
-    assert.same(saved, vim.json.decode(vim.fn.readfile(disk.path)[1]).breakpoints)
+    assert.same(saved, read_store(path))
     vim.cmd.bwipeout()
     vim.cmd.edit("b.py")
     local reopened = vim.api.nvim_get_current_buf()
@@ -153,11 +168,41 @@ describe("persistent breakpoint lifecycle", function()
     assert.equals("5", points(reopened)[1].hitCondition)
   end)
 
+  it(
+    "protects saved lines until a missed read is reconciled and lists them after restart",
+    function()
+      local file = root .. "/skipped.cpp"
+      local saved =
+        { [file] = { { line = 2, condition = "keep" }, { line = 8, logMessage = "{x}" } } }
+      local path = write_store(saved)
+      vim.fn.writefile({ "one", "two" }, file)
+      restart()
+      vim.cmd("noautocmd edit skipped.cpp")
+      local buf = vim.api.nvim_get_current_buf()
+      buffers[#buffers + 1] = buf
+      local keys = mappings()
+      keys["<F9>"]()
+      assert.equals(0, #points(buf))
+      assert.matches("load_breakpoints", table.concat(notices))
+      assert.same(saved, read_store(path))
+      assert.is_true(api.load_breakpoints())
+      keys["<leader>db"]()
+      table.insert(saved[file], 1, { line = 1 })
+      assert.same(saved, read_store(path))
+      restart()
+      vim.cmd.PBList()
+      local entries = vim.fn.getqflist()
+      vim.cmd.cclose()
+      assert.equals(3, #entries)
+      assert.equals("keep", points(buf)[2].condition)
+      assert.equals(8, entries[3].lnum)
+      assert.matches("unresolved", entries[3].text)
+    end
+  )
+
   it("exports a mapped breakpoint to a new recovery file", function()
     local buf = buffer("recovery.cpp")
-    for _, key in ipairs(dofile(cwd .. "/lua/plugins/dap.lua")[1].keys) do
-      if key[1] == "<F9>" then key[2]() end
-    end
+    mappings()["<F9>"]()
     vim.cmd("PBExport recovery\\ snapshot.json")
     local raw = vim.fn.readfile(root .. "/recovery snapshot.json")
     local data = vim.json.decode(table.concat(raw, "\n"))
@@ -167,16 +212,14 @@ describe("persistent breakpoint lifecycle", function()
   it("exports the original project after a conflicting clear and project switch", function()
     local buf = buffer("pending.cpp")
     local name = vim.api.nvim_buf_get_name(buf)
-    api.toggle()
-    local winner = Store.new(root .. "/store", root)
-    assert(winner.load())
-    assert(winner.save({ [name] = { { line = 4 } } }))
+    api.toggle_breakpoint()
+    local winner = write_store({ [name] = { { line = 4 } } })
     vim.api.nvim_win_set_cursor(0, { 2, 0 })
-    api.toggle()
-    assert.is_false(api.clear())
+    api.toggle_breakpoint()
+    assert.is_false(api.clear_all_breakpoints())
     vim.fn.mkdir(root .. "/other")
     vim.api.nvim_set_current_dir(root .. "/other")
-    assert.is_false(api.refresh())
+    assert.is_false(api.load_breakpoints())
     local export = root .. "/other/recovery.json"
     vim.fn.writefile({ "keep" }, export)
     assert.is_false(pcall(vim.cmd, "PBExport recovery.json"))
@@ -184,7 +227,7 @@ describe("persistent breakpoint lifecycle", function()
     vim.cmd("PBExport retry.json")
     local saved = vim.json.decode(table.concat(vim.fn.readfile("retry.json"), "\n"))
     assert.same({ { line = 1 }, { line = 2 } }, saved[name])
-    assert.same({ { line = 4 } }, assert(winner.load())[name])
+    assert.same({ { line = 4 } }, read_store(winner)[name])
   end)
 
   it("migrates legacy fields on a mapped edit and keeps the original file", function()
@@ -200,10 +243,8 @@ describe("persistent breakpoint lifecycle", function()
     vim.fn.writefile({ raw }, legacy)
     restart()
     vim.api.nvim_win_set_cursor(0, { 2, 0 })
-    for _, key in ipairs(dofile(cwd .. "/lua/plugins/dap.lua")[1].keys) do
-      if key[1] == "<F9>" then key[2]() end
-    end
-    local stored = Store.new(dir, root).load()
+    mappings()["<F9>"]()
+    local stored = read_store(store_path())
     assert.same(
       { { line = 1, condition = "x", hitCondition = "5", logMessage = "{x}" }, { line = 2 } },
       stored[name]
@@ -218,32 +259,25 @@ describe("persistent breakpoint lifecycle", function()
     local name = vim.api.nvim_buf_get_name(buf)
     local dir = root .. "/store"
     vim.fn.mkdir(dir, "p")
-    local path = Store.new(dir, root).path
+    local path = store_path()
     vim.fn.writefile({ "{broken" }, path)
     restart()
-    for _, key in ipairs(dofile(cwd .. "/lua/plugins/dap.lua")[1].keys) do
-      if key[1] == "<F9>" then key[2]() end
-    end
+    mappings()["<F9>"]()
     assert.same({ "{broken" }, vim.fn.readfile(path))
     assert.is_truthy(table.concat(notices, "\n"):lower():find("store left untouched", 1, true))
     assert.is_truthy(table.concat(notices, "\n"):find("repair it before saving", 1, true))
     vim.cmd("PBExport recovered.json")
     local pending = vim.json.decode(vim.fn.readfile("recovered.json")[1])
     assert.same({ { line = 1 } }, pending[name])
-    vim.fn.writefile(
-      { vim.json.encode({ version = 1, root = Store.identity(root), breakpoints = pending }) },
-      path
-    )
-    assert.is_false(require("persistent-breakpoints.api").store_breakpoints())
+    write_store(pending)
+    assert.is_false(api.store_breakpoints())
     restart()
     assert.equals(1, points(buf)[1].line)
   end)
 
   it("restores files loaded after setup without duplicating session restoration", function()
     local path = root .. "/late.cpp"
-    local disk = Store.new(root .. "/store", root)
-    disk.load()
-    assert.is_true(disk.save({ [path] = { { line = 2, hitCondition = "3" } } }))
+    write_store({ [path] = { { line = 2, hitCondition = "3" } } })
     restart()
     vim.fn.writefile({ "a", "b" }, path)
     vim.cmd.edit({ args = { path }, magic = { file = false } })

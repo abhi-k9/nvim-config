@@ -480,10 +480,11 @@ and [Toggleterm configuration](https://github.com/abhi-k9/toggleterm.nvim#setup)
 
 ## Saved breakpoints
 
-Breakpoint mappings retain ordinary, conditional, hit-count and logpoint data.
-F9 and `<leader>db` save to the effective working directory. An active debug
-session keeps its original owner. A failed workspace switch blocks edits
-and clear until you return or repair the store. Run `:ConfigHelp breakpoints`
-for recovery, or `:ConfigHelp persistent-breakpoints` for native help.
-See [breakpoint persistence](../workflows/breakpoint-persistence.md) for project ownership,
-legacy import, atomic storage, concurrent-editor conflicts and recovery.
+F9 and `<leader>db` toggle a saved breakpoint. The effective working directory
+selects the project. Files live under `stdpath("data")/nvim_checkpoints/`.
+An active debug session keeps its original project. A failed workspace switch
+blocks edits and clear until you return or repair the store.
+
+Use `<leader>dx` for live signs and `:PBList` for all project entries. Run
+`:ConfigHelp breakpoints` for the [recovery guide](../workflows/breakpoint-persistence.md)
+or `:ConfigHelp persistent-breakpoints` for the plugin's command reference.
