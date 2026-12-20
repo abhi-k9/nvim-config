@@ -25,6 +25,23 @@ local function secret_key(k)
   return false
 end
 
+-- Check every reference to an argument list, even if it also appears
+-- under a public key. pairs() may visit a value before the flag it follows.
+local function sensitive_argument(list, key, value)
+  if type(key) == "string" then
+    -- A shell command string has no reliable argument boundaries.
+    key = key:lower()
+    return type(value) == "string" and (key:match("args$") or key == "arguments")
+  end
+  if type(key) ~= "number" then return false end
+  local previous = rawget(list, key - 1)
+  if type(previous) == "string" and previous:match("^%-%-?[%w_.%-]+$") and secret_key(previous) then
+    return true
+  end
+  local flag = type(value) == "string" and value:match("^%-%-?([%w_.%-]+)[=:%s]")
+  return flag and secret_key(flag)
+end
+
 -- Cache only subgraphs whose result cannot depend on the entry point.
 -- A self-edge is always a cycle. For longer cycles, propagate the depth of
 -- the earliest ancestor reached. Sharing is safe again above that ancestor.
@@ -64,7 +81,7 @@ local function snapshot(value, raw, redact_all, ancestors)
         out["<truncated>"] = true
         break
       end
-      local hide = not raw and (hide_all or secret_key(k))
+      local hide = not raw and (hide_all or secret_key(k) or sensitive_argument(input, k, val))
       -- Siblings with the same visibility have identical ancestors, even
       -- when entering a cycle. Keep these results local to this parent.
       local mode = hide and hidden or public

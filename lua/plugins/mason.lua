@@ -9,7 +9,7 @@ return {
     -- On Windows, prefer the system bsdtar so extraction works with
     -- drive-letter paths and Mason's archive flags.
     config = function(_, opts)
-      require("config.util").windows_tar_shim()
+      require("config.windows_tar").prepare()
       -- Even a fully populated installation normally refreshes its registry.
       if vim.g.nvim_offline then
         opts = vim.tbl_deep_extend("force", {}, opts, { registry_cache = { refresh = false } })

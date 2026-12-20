@@ -252,16 +252,10 @@ function M.check()
     )
   end
   -- Windows: Mason needs a tar that accepts `--no-same-owner` and C:\ paths.
-  -- util.windows_tar_shim() puts System32's bsdtar first on PATH when Mason
-  -- loads; report which tar Neovim's child processes actually get.
+  -- Read-only. Never repair a stale cache as a side effect of a health check.
   if profile.downloads and vim.fn.has("win32") == 1 then
     local tar = vim.fn.exepath("tar")
-    local sys = ((vim.env.SystemRoot or "C:\\Windows") .. "\\System32\\tar.exe")
-    local shim = vim.fn.stdpath("data") .. "/tar-shim"
-    local norm = function(path)
-      return vim.fs.normalize(path):lower()
-    end
-    if tar ~= "" and (norm(tar) == norm(sys) or vim.startswith(norm(tar), norm(shim))) then
+    if require("config.windows_tar").is_system_tar(tar) then
       h.ok("tar for Mason: Windows bsdtar (" .. tar .. ")")
     else
       h.warn("tar for Mason: " .. (tar ~= "" and tar or "none") .. " (not Windows' bsdtar)", {

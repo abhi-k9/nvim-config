@@ -69,13 +69,17 @@ assert(
   "jump missed literal source"
 )
 api.nvim_set_current_line("local x = 3")
-api.nvim_set_current_buf(other)
-frame.source.path = vim.uri.from_fname(path)
-jump()
-assert(api.nvim_get_current_buf() == target and api.nvim_get_current_line() == "local x = 3")
-refresh()
-local values = marks(target)
-assert(#values == 1 and values[1][4].virt_text[1][1] == "x = 42", vim.inspect(values))
+local uri = vim.uri.from_fname(path)
+-- A second URL in a query must not be mistaken for the file authority.
+for _, name in ipairs({ uri, uri:gsub("^file:///", "file:/") .. "?from=https://example.org" }) do
+  api.nvim_set_current_buf(other)
+  frame.source.path = name
+  jump()
+  assert(api.nvim_get_current_buf() == target and api.nvim_get_current_line() == "local x = 3")
+  refresh()
+  local values = marks(target)
+  assert(#values == 1 and values[1][4].virt_text[1][1] == "x = 42", vim.inspect(values))
+end
 assert(vim.fn.readfile(path)[1] == "local x = 2")
 assert(api.nvim_buf_get_lines(other, 0, 1, false)[1] == "local x = 1")
 if vim.fn.has("win32") == 1 then
