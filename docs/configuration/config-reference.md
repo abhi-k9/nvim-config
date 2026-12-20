@@ -221,8 +221,16 @@ from the new cursor. It stops if it would have to wrap or reverse direction.
 Remote operations and other labeled targets can still require a choice.
 
 To yank a word from another split, type `yr`, search for the word, choose
-its label and type `iw`. Flash returns to your starting window. With
-`clipboard=unnamedplus`, the word goes to the clipboard and register `0`.
+its label and type `iw`. To yank a syntax node instead, type `yR`, search
+and choose the node's label. The node supplies the range.
+
+Press Esc or Ctrl-C to cancel a pending motion. If the target split closes,
+switches buffers or changes text before the motion, choose a fresh match.
+Renaming the same buffer is safe. A change already in Insert mode keeps the
+edits made so far. Flash returns to your starting split only if it still
+shows the original buffer.
+
+With `clipboard=unnamedplus`, the word goes to the clipboard and register `0`.
 Start with `"+yr` to keep the previous yank in `0`, or `"ayr` to use
 register `a`. Keep `'showcmd'` enabled so Flash can distinguish an explicit
 clipboard prefix from Neovim's default. If the prefix is hidden or truncated,

@@ -529,9 +529,10 @@
       Neovim uses Tree-sitter query metadata and injected languages when available,
       falling back to the buffer’s <code>commentstring</code>.</td></tr>
     <tr class="divider"><td colspan="2">flash.nvim</td></tr>
-    <tr><td colspan="2" class="note">Labels appear after the first char. <kbd class="yellow">S</kbd> picks
-      a treesitter node. Use <code>ds:&lt;Enter&gt;</code> to delete through a colon and
-      <kbd>.</kbd> to repeat at another cursor position.</td></tr>
+    <tr><td colspan="2" class="note">Press <kbd>s</kbd>, type part of the target and pick a label.
+      <kbd>S</kbd> selects a syntax node. <code>ds:&lt;Enter&gt;</code> deletes through the next colon.
+      Repeat with <kbd>.</kbd> at another position. For a remote yank, type <code>yr</code>, select a match and type <code>iw</code>.
+      Press <kbd>Esc</kbd> or <kbd>Ctrl-C</kbd> to cancel a pending motion.</td></tr>
     <tr class="divider"><td colspan="2">todo-comments</td></tr>
     <tr><td colspan="2" class="note">Highlights <code>TODO/FIXME/HACK/NOTE/WARN/PERF</code>.
       Jump with <kbd class="yellow">]t</kbd> / <kbd class="yellow">[t</kbd>.

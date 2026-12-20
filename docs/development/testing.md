@@ -1215,10 +1215,9 @@ Keep identical sources, viewport and tool settings on both sides.
   for rereads, raw content, hard breaks and counted jumps.
 - **Flash.** Run `tests/flash_review_spec.lua` and test `S`, `R` and
   command-line Ctrl-s in a UI. Verify selected text and cursor positions.
-  Native search can find the same text in one window. It lacks labels
-  across splits and a remote operator that returns to the starting window.
-  The attached UI test pastes a pattern and reads the label from the
-  rendered grid at line 94 before selecting it. Check `dsd<Enter>` followed
+  The attached UI tests read a label after a paste, check a remote
+  yank and replace buffers during pending operations. Use disposable
+  text and verify that each split keeps its own draft and cursor. Check `dsd<Enter>` followed
   by `j0.` on two lines containing `ab cde`. Both should become `e`.
   A subsequent repeat on a line with no later match must preserve its text.
 - **Plugin management.** `config.plugin_spec` uses Lazy's public plugin

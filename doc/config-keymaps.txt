@@ -74,7 +74,12 @@ MANAGE BUFFERS AND SHELLS ~
 JUMP AND SEARCH ~
 
 s                       Type a pattern, then its label or Enter.
+S                       Select a syntax node. Expand with ; and shrink with ,.
 ds:<Enter>              Delete through the next colon. Use . to repeat.
+yr                      Search, choose a label, then type iw to yank a word.
+yR                      Search and pick a syntax node to yank its range.
+Esc / Ctrl-C            Cancel a pending remote motion. If the target buffer
+                        changes, start again with a fresh label.
 Ctrl-s during / or ?    Toggle Flash labels. Esc cancels the search.
 :ConfigHelp flash.nvim.txt
                         Read the motion and search options.

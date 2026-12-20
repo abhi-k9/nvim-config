@@ -118,6 +118,44 @@ describe("Flash motion ownership", function()
     expect([[return api.nvim_get_current_win()==target and vim.fn.mode(1)=="no"]])
   end
 
+  it("cancels a pending delete if the target split changes buffers", function()
+    split_target()
+    remote("d")
+    eval([[
+      saved = api.nvim_win_get_buf(target)
+      replacement = api.nvim_create_buf(true, false)
+      api.nvim_buf_set_lines(replacement, 0, -1, false, {"unrelated draft"})
+      api.nvim_win_set_buf(target, replacement)
+    ]])
+    expect([[return vim.fn.mode(1)=="n"]])
+    assert.same({ "foo bar" }, eval("return api.nvim_buf_get_lines(saved, 0, -1, false)"))
+    assert.same(
+      { "unrelated draft" },
+      eval("return api.nvim_buf_get_lines(replacement, 0, -1, false)")
+    )
+    assert.is_true(eval("return vim.bo[replacement].modified"))
+  end)
+
+  it("leaves a replacement origin's cursor alone after a remote change", function()
+    split_target()
+    remote("c")
+    keys("iwnew")
+    expect([[return vim.fn.mode(1)=="i" and vim.fn.getline(1)=="new bar"]])
+    eval([[
+      local draft = api.nvim_create_buf(true, false)
+      api.nvim_buf_set_lines(draft, 0, -1, false, {"one","two","three","keep"})
+      api.nvim_win_set_buf(origin, draft)
+      api.nvim_win_set_cursor(origin, {4,2})
+    ]])
+    keys("<Esc>")
+    expect([[return vim.fn.mode(1)=="n"]])
+    -- A subsequent native motion must still run in the target window.
+    keys("0")
+    expect([[return api.nvim_get_current_win()==target and vim.fn.col(".")==1]])
+    assert.same({ 4, 2 }, eval("return api.nvim_win_get_cursor(origin)"))
+    assert.equals("new bar", eval("return vim.fn.getline(1)"))
+  end)
+
   it("keeps implicit and explicit clipboard yanks distinct across splits", function()
     split_target()
     eval([[
