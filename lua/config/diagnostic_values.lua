@@ -24,11 +24,22 @@ local SECRET = {
 local function secret_key(k)
   if type(k) ~= "string" then return false end
   k = k:lower():gsub("[^%w]", "")
-  if k == "env" or k == "environment" then return true end
+  if k == "env" or k == "environment" or k == "pass" then return true end
   for _, name in ipairs(SECRET) do
     if k:find(name, 1, true) then return true end
   end
   return false
+end
+
+-- Accept Unix flags and Windows /option:value. A separator without a
+-- value can introduce the next argument. Do not consume the next option
+-- when the credential was already inline.
+local function sensitive_flag(arg, preceding)
+  if type(arg) ~= "string" then return false end
+  local flag, rest = arg:match("^[-/]%-?([%w_.%-]+)(.*)$")
+  if not flag or not secret_key(flag) then return false end
+  if preceding then return rest:match("^[=:]?%s*$") end
+  return rest:match("^[=:%s]")
 end
 
 -- Check every reference to an argument list, even if it also appears
@@ -40,12 +51,7 @@ local function sensitive_argument(list, key, value)
     return type(value) == "string" and (key:match("args$") or key == "arguments")
   end
   if type(key) ~= "number" then return false end
-  local previous = rawget(list, key - 1)
-  if type(previous) == "string" and previous:match("^%-%-?[%w_.%-]+$") and secret_key(previous) then
-    return true
-  end
-  local flag = type(value) == "string" and value:match("^%-%-?([%w_.%-]+)[=:%s]")
-  return flag and secret_key(flag)
+  return sensitive_flag(rawget(list, key - 1), true) or sensitive_flag(value, false)
 end
 
 -- Cache only subgraphs whose result cannot depend on the entry point.
