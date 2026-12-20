@@ -105,7 +105,9 @@ Override a tool path with a Make variable such as `make check-docs PYTHON=python
 Both suites use temporary config and state directories. The host copies the
 checkout's runtime files, including uncommitted changes, and its lockfile.
 Lazy can rewrite that copy during installation. The tests ignore private
-`local.lua` and `local.json` files. Dependencies persist under
+`local.lua` and `local.json` files. Both entry points clear inherited
+startup commands, RPC addresses, remote-plugin manifests and Scoper
+overrides before starting child editors. Dependencies persist under
 `stdpath("cache")/config-tests/` for later runs.
 
 [tests/run.lua](../../tests/run.lua) starts Neovim with `--noplugin` to

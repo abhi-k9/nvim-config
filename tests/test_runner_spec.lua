@@ -94,14 +94,41 @@ describe("headless test runner failures", function()
     }, errors)
   end)
 
-  local function run(init, target)
+  local function run(init, target, env)
     vim.fn.writefile(init, dir .. "/tests/minimal_init.lua")
     local command = { vim.v.progpath, "--headless", "--noplugin", "-u", "NONE", "-l", runner }
     if target then command[#command + 1] = target end
-    local result = vim.system(command, { cwd = dir, text = true }):wait(15000)
+    local result = vim.system(command, { cwd = dir, text = true, env = env }):wait(15000)
     assert.equals(0, result.signal, result.stderr)
     return result
   end
+
+  it("keeps the parent remote plugin manifest out of the child editor", function()
+    local manifest = dir .. "/personal.vim"
+    vim.fn.writefile({ "let g:parent_manifest = 1" }, manifest)
+    local result = run(
+      {
+        'package.preload["plenary.busted"] = function() return { run = function()',
+        'vim.cmd("runtime plugin/rplugin.vim")',
+        "if not vim.g.loaded_remote_plugins or vim.g.parent_manifest then",
+        '  io.stderr:write("foreign manifest")',
+        '  vim.cmd("cquit 1")',
+        "end",
+        'if vim.env.VIMINIT or vim.env.EXINIT then vim.cmd("cquit 1") end',
+        'io.stdout:write("isolated child\\n")',
+        'vim.cmd("qa!")',
+        "end } end",
+      },
+      "tests/example_spec.lua",
+      {
+        NVIM_RPLUGIN_MANIFEST = manifest,
+        VIMINIT = "let g:caller = 1",
+        EXINIT = "let g:caller = 1",
+      }
+    )
+    assert.equals(0, result.code, result.stderr)
+    assert.matches("isolated child", result.stdout)
+  end)
 
   it("exits promptly when the test initialization fails", function()
     local result = run({ 'error("injected init failure")' })

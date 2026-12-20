@@ -6,9 +6,8 @@ local checkout = vim.fn.getcwd()
 local cache = vim.fn.stdpath("cache") .. "/config-tests"
 local run = vim.fn.tempname()
 vim.o.shadafile = "NONE"
-vim.env.NVIM = nil
-vim.env.SCOPER_STATE_DIR = nil
-vim.env.SCOPER_EXECUTABLE = nil
+local runner_dir = vim.fs.dirname(vim.fs.abspath(debug.getinfo(1, "S").source:sub(2)))
+dofile(vim.fs.joinpath(runner_dir, "fixtures", "editor_environment.lua"))
 vim.env.NVIM_APPNAME = "nvim"
 vim.env.XDG_STATE_HOME = run .. "/state"
 vim.env.XDG_CONFIG_HOME = run .. "/config"
@@ -43,8 +42,7 @@ if vim.fn.filereadable(checkout .. "/lazy-lock.json") == 1 then
   end
 end
 
-local runner = debug.getinfo(1, "S").source:sub(2)
-local child_init = vim.fs.joinpath(vim.fs.dirname(vim.fs.abspath(runner)), "child_init.lua")
+local child_init = vim.fs.joinpath(runner_dir, "child_init.lua")
 local target = arg[1] or "tests/"
 local stat = vim.uv.fs_stat(target)
 assert(stat, "test target does not exist: " .. target)
