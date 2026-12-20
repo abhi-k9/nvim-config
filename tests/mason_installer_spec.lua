@@ -141,6 +141,9 @@ if arg and arg[1] == "offline-registry" then
     end
     local t0 = vim.uv.hrtime()
     spec.opts.ensure_installed = packages
+    -- Loading the command plugin also schedules its startup check. This fixture
+    -- drives both checks explicitly and counts exactly their completion events.
+    if scenario == "node" then spec.opts.run_on_start = false end
     spec.config(nil, spec.opts)
     local t1 = vim.uv.hrtime()
     assert(installer.check_install(nil, true))

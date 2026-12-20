@@ -25,7 +25,7 @@ every exit would also enable them for users who had turned them off.
 | Choosing BASE changes the wrong text | [Ancestor markers](#base-without-ancestor-markers) |
 | A review opens the wrong checkout | [Worktree paths](#literal-worktree-selection-and-restore) |
 | Closing history produces a late error | [Closing a pending history](#history-closed-during-initial-population) |
-| A restore duplicates tabs or brings back an old review | [Session checks](#session-ownership-and-upgrade-checks) and `tests/git_review_session_spec.lua` |
+| A restore duplicates tabs or brings back an old review | [Session checks](#session-ownership-and-upgrade-checks) and the [adapter specs](#rechecking-the-host-adapter) |
 
 The Bash examples load Diffview+ alone so you can separate plugin behavior
 from the config's mappings and checks. Set `DV` once in that shell to the
@@ -223,10 +223,12 @@ can still call `:mksession` directly.
 
 ### Rechecking the host adapter
 
-Run both specs from the config root with the chosen dependency available to the test profile.
+Run these specs from the config root with the chosen dependency available to the test profile.
 
 ```sh
 nvim --headless --noplugin -u NONE -l tests/run.lua tests/git_review_session_spec.lua
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/git_review_restore_spec.lua
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/git_review_replacement_spec.lua
 nvim --headless --noplugin -u NONE -l tests/run.lua tests/git_review_handoff_spec.lua
 ```
 

@@ -562,7 +562,11 @@ that same checkout. In a scratch buffer containing `one two three`, pause
 after `2d`, then type `w`. Only `three` should remain. Undo and try `d`,
 Ctrl-C, then `w`. The cursor should move to `two` with the line intact.
 
-For review saves and restores, run `tests/git_review_session_spec.lua`.
+Run `tests/git_review_session_spec.lua` for saves, deletions and legacy files,
+`tests/git_review_restore_spec.lua` for tab layouts and autosaves, and
+`tests/git_review_replacement_spec.lua` for replaced or failed writes.
+Each spec has its own editor process budget so a slow restart does not
+consume the time for every round trip.
 For restarts and competing editors, run `tests/git_review_handoff_spec.lua`.
 For interactive Git reviews, run `tests/git_review_spec.lua` with the host runner below.
 It creates its own commits, conflicts and linked worktree. The shared
