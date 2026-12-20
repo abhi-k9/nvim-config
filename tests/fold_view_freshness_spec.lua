@@ -39,6 +39,17 @@ describe("fold view freshness", function()
     assert.are.equal(-1, vim.fn.foldclosed(2))
   end)
 
+  it("respects a manual open before idle even without a folding provider", function()
+    require("ufo").detach(buf)
+    vim.api.nvim_exec_autocmds("BufWinEnter", { buf = buf, group = "user_fold_persistence" })
+    assert.equals(2, vim.fn.foldclosed(2))
+    vim.cmd("normal! 2Gzo")
+    assert.equals(-1, vim.fn.foldclosed(2))
+    vim.api.nvim_exec_autocmds("CursorHold", { buf = buf, group = "user_fold_persistence" })
+    assert.equals(-1, vim.fn.foldclosed(2))
+    assert.equals(1, vim.fn.foldlevel(2))
+  end)
+
   it("does not reapply line numbers after an edit before the first idle event", function()
     vim.api.nvim_exec_autocmds("BufWinEnter", { buf = buf, group = "user_fold_persistence" })
     assert.equals(2, vim.fn.foldclosed(2))
@@ -72,7 +83,7 @@ describe("fold view freshness", function()
     assert.same(contents, vim.fn.readfile(view))
   end)
 
-  it("reasserts saved folds independently in two windows showing the same file", function()
+  it("keeps independent fold choices in splits restored from the same view", function()
     local first = vim.api.nvim_get_current_win()
     vim.cmd("split")
     local second = vim.api.nvim_get_current_win()
@@ -80,12 +91,14 @@ describe("fold view freshness", function()
       for _, win in ipairs({ first, second }) do
         vim.api.nvim_set_current_win(win)
         vim.api.nvim_exec_autocmds("BufWinEnter", { buf = buf, group = "user_fold_persistence" })
-        vim.cmd("normal! zE")
+        assert.equals(2, vim.fn.foldclosed(2))
+        if win == first then vim.cmd("normal! zE") end
       end
       for _, win in ipairs({ first, second }) do
         vim.api.nvim_set_current_win(win)
         vim.api.nvim_exec_autocmds("CursorHold", { buf = buf, group = "user_fold_persistence" })
-        assert.equals(2, vim.fn.foldclosed(2))
+        assert.equals(win == first and -1 or 2, vim.fn.foldclosed(2))
+        assert.equals(win == first and 0 or 1, vim.fn.foldlevel(2))
       end
     end)
     vim.api.nvim_win_close(second, true)

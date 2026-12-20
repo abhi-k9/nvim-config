@@ -80,9 +80,11 @@ local views = {}
 for i, win in ipairs(wins) do
   api.nvim_win_call(win, function()
     vim.fn.winrestview({ lnum = 40 + i, col = 2, topline = 30 + i })
+    assert(vim.fn.foldclosedend(2) == 10, "fold was not ready before idle")
+    if i == 1 then vim.cmd("silent 2foldopen") end
     views[win] = vim.fn.winsaveview()
     api.nvim_exec_autocmds("CursorHold", { group = "user_fold_persistence", buf = buf })
-    assert(vim.fn.foldclosedend(2) == 10, "missing restored fold in split " .. i)
+    assert(vim.fn.foldclosedend(2) == (i == 1 and -1 or 10), "idle changed split " .. i)
     assert(vim.fn.foldclosedend(15) == 18, "missing manual fold in split " .. i)
   end)
 end
@@ -93,17 +95,14 @@ reply(nil, { { startLine = 1, endLine = 9 }, { startLine = 19, endLine = 23 } })
 assert(vim.wait(3000, function()
   return vim.fn.foldlevel(20) == 1
 end))
-for _, win in ipairs(wins) do
+for i, win in ipairs(wins) do
   api.nvim_win_call(win, function()
-    assert(vim.fn.foldclosedend(2) == 10 and vim.fn.foldclosedend(15) == 18)
+    assert(vim.fn.foldclosedend(2) == (i == 1 and -1 or 10) and vim.fn.foldclosedend(15) == 18)
   end)
 end
 
 -- A subsequent update can now match the old provider endpoint. Keep the
 -- independent open state and the unrelated manual range in both windows.
-api.nvim_win_call(wins[1], function()
-  vim.cmd("2foldopen")
-end)
 reply = nil
 vim.cmd("silent write")
 assert(vim.wait(3000, function()
