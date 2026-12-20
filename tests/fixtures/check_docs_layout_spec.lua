@@ -24,6 +24,12 @@ describe("repository layout guard in a source archive", function()
     for _, name in ipairs({
       "nvim.log",
       ".env",
+      ".env.local",
+      ".nvim-offline.lock",
+      "diagnostic_20261220_000000_42.txt",
+      "diagnostic-share_20261220_000000.txt",
+      "local.lua.old",
+      "local.json.bak.1",
       "local.lua.bak",
       "local.json.bak",
       "nvim-offline-seed_linux-x64_lock-12345678.tar.gz",

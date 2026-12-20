@@ -1,13 +1,19 @@
 # Private settings, backups and environment values.
 /local.lua
 /local.json
-/local.lua.bak
-/local.json.bak
+/local.lua.*
+/local.json.*
+/diagnostic_*.txt
+/diagnostic-share_*.txt
 /.env
 /.env.*
 !/.env.example
 
 # Offline kits and archives may contain local paths and installed tools.
+/nvim-offline/
+/.nvim-offline.lock
+/nvim-offline-removed-*/
+/nvim-offline-failed-*/
 /nvim-core-*-????????/
 /nvim-cpp-*-????????/
 /nvim-full-*-????????/

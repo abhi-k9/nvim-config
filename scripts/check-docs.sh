@@ -73,7 +73,9 @@ awk '
     [ -f "$f" ] || continue
     case "$f" in
       .git | nvim.log | *.sw? | *~ | .DS_Store | *.pyc) continue ;;
-      .env | local.lua | local.json | local.lua.bak | local.json.bak) continue ;;
+      .env.example) ;; # A tracked sample, if present, belongs in the layout.
+      .env | .env.* | local.lua | local.json | local.lua.* | local.json.*) continue ;;
+      diagnostic_*.txt | diagnostic-share_*.txt | .nvim-offline.lock) continue ;;
       nvim-offline-seed_*.tar.gz | nvim-offline-seed_*.zip) continue ;;
       nvim-offline-seed_*.tar.gz.sha256 | nvim-offline-seed_*.zip.sha256) continue ;;
     esac
