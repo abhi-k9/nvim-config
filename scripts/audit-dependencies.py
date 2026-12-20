@@ -14,6 +14,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
 OWNER = "abhi-k9"
+RESPONSE_LIMIT = 4_000_000
 EXCEPTIONS = {
     "diffview-plus.nvim": "deliberately upstream, review branches only",
     "blink.cmp": "release tags, branch distance is advisory",
@@ -120,14 +121,18 @@ class GitHub:
             headers["Authorization"] = "Bearer " + token
         try:
             with self.open(Request("https://api.github.com/" + path, headers=headers), timeout=10) as response:
-                return json.loads(response.read(4000000))
+                # A truncated prefix can itself be valid JSON.
+                data = response.read(RESPONSE_LIMIT + 1)
+                if len(data) > RESPONSE_LIMIT:
+                    raise Unavailable("oversized GitHub response")
+                return json.loads(data)
         except HTTPError as exc:
             if exc.code in (403, 429) and (exc.code == 429 or exc.headers.get("X-RateLimit-Remaining") == "0"
                                           or exc.headers.get("Retry-After")):
                 self.remaining = 0
                 raise Unavailable("rate limited, retry later or supply GH_TOKEN") from None
             raise Unavailable(f"HTTP {exc.code}") from None
-        except (OSError, ValueError, HTTPException):
+        except (OSError, ValueError, HTTPException, RecursionError):
             raise Unavailable("network or response error") from None
 
 
@@ -135,6 +140,8 @@ def forks(get, rows):
     used = {row["repo"] for row in rows}
     for page in range(1, 11):
         repos = get(f"users/{OWNER}/repos?type=owner&per_page=100&page={page}")
+        if not isinstance(repos, list):
+            raise Unavailable("expected a list of repositories")
         for repo in repos:
             slug = repo["full_name"]
             if slug in used or not repo["fork"]:
@@ -154,11 +161,15 @@ def compare(get, repo, base, head):
 
 
 def inspect_remote(get, rows, mode, warnings):
+    # Missing or mistyped fields are advisory. Keep checking independent
+    # repositories without copying response bodies into the CI summary.
     if mode != "updates":
         try:
             forks(get, rows)
         except Unavailable as exc:
             warnings.append(f"fork discovery incomplete: {exc}")
+        except (AttributeError, KeyError, TypeError):
+            warnings.append("fork discovery incomplete: invalid repository metadata")
     used = {r["repo"] for r in rows if not r.get("unused")}
     for row in rows:
         repo = row["repo"]
@@ -197,6 +208,8 @@ def inspect_remote(get, rows, mode, warnings):
                                relation=diff["status"])
                 else:
                     row["standalone"] = True
+        except (AttributeError, KeyError, TypeError):
+            warnings.append(f"{repo}: invalid repository metadata")
         except Unavailable as exc:
             warnings.append(f"{repo}: {exc}")
             if not getattr(get, "remaining", 1):
