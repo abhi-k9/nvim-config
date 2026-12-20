@@ -12,6 +12,35 @@ walkthrough of your first change, start with [Contributing](contributing.md).
 | Compare performance | [Startup measurements](#paired-editor-measurements) · [Bufferline](#measure-bufferline-redraws-under-diagnostic-load) · [Scoper](#measure-scoper-explorer-filtering) |
 | Maintain CI or cut a release | [CI and pre-commit checks](#enforcement-ci--pre-commit-hook) · [Action pins](#update-github-actions) · [Release packaging](#package-a-release) |
 
+## Stabilization checklist
+
+Use `git ls-files` to inventory tracked sources, including hidden files.
+Use `git status --short` to catch new files. Keep generated outputs in
+sync with their sources and leave private profiles, logs, seeds and build
+caches out of the review.
+
+- [ ] **Startup and plugins**
+  Compare `init.lua`, `lua/config/`, `lua/plugins/`
+  and the lockfile. Check the [dependency audit](#dependency-audit), explicit
+  commits and version constraints before testing a clean install.
+- [ ] **Input and UI**
+  Exercise local and global mappings with and without
+  the owning plugin loaded. Check [fork integrations](#changing-a-fork-integration),
+  cancellation, focus changes, tab switches and hidden buffers.
+- [ ] **Guides and templates**
+  Follow the README and help links. Check
+  `doc/`, `docs/` and templates against the actual commands. Regenerate
+  the shortcut index and run `make check-docs`.
+- [ ] **Privacy and automation**
+  Review offline packaging, diagnostic output,
+  ignore rules, hooks and workflow permissions. Verify [action pins](#update-github-actions)
+  and [diagnostic privacy](#check-diagnostic-privacy) with synthetic data.
+- [ ] **Tests and fixtures**
+  Run the affected specs, `make ci` and
+  `python3 scripts/portable-smoke.py --stress --cycles 100` in isolated
+  profiles. Record native-only checks separately. Compare the final diff
+  with current upstream changes, especially other lockfile updates.
+
 ## Testing
 
 Start with a single spec, a Lua file containing related tests. This command
@@ -193,7 +222,7 @@ dedicated cache and verifies the result against the same source lock.
   For language tools, repeat the [kit guide](../workflows/offline-install.md)
   with a disposable user account and open a C++ file offline. Check clangd
   hover, formatting and parser highlighting before exercising rollback.
-- [Scoper](https://github.com/abhi-k9/scoper-lua/blob/8650f189ddd623da1305b0828ca8091d8521f3e8/docs/neovim.md#testing)
+- [Scoper](https://github.com/abhi-k9/scoper-lua/blob/87a344ced2f096fc8409b3f0b9d462764a0184b6/docs/neovim.md#testing)
   tests state, paths, picker backends, per-project clangd restarts,
   `:Scoper*` commands and directory changes. Windows case-insensitivity
   tests run on every OS. The launcher uses a detached checkout under
@@ -492,7 +521,7 @@ spec pins alongside the lockfile using the
 | --- | --- | --- |
 | Saved breakpoints | The fork validates prompt targets and owns the store. Exercise the host mappings during a real workspace restore, with a hidden sidebar and after debugger termination. Check the installed fork and DAP revisions against the lockfile. | `tests/breakpoint_workspace_spec.lua`, `tests/breakpoint_lifecycle_spec.lua`, `tests/debug_first_launch_spec.lua` |
 | Trouble paths, diagnostics and references | The fork preserves literal paths, matches buffer IDs and converts URIs. The host maps `<leader>xX` to the current buffer, focuses the panel and keeps a single `gr` result open. | `tests/trouble_paths_spec.lua`, `tests/trouble_buffers_spec.lua`, `tests/trouble_navigation_spec.lua`, `tests/trouble_lifecycle_spec.lua`, `tests/trouble_fallback_spec.lua` |
-| Which-key mode triggers | The fork schedules input after `ModeChanged`. The host supplies popup labels, local help and guarded Git review actions. | `tests/which_key_layout_spec.lua`, `tests/keymap_picker_spec.lua`, `tests/context_help_spec.lua`, `tests/git_review_keys_spec.lua` |
+| Which-key mode triggers | The fork schedules input after `ModeChanged` and identifies prefix callbacks with `is_trigger(map)`. The host filters these out of local help and search while preserving user bindings and Git review actions. | `tests/which_key_layout_spec.lua`, `tests/keymap_picker_spec.lua`, `tests/context_help_spec.lua`, `tests/git_review_keys_spec.lua` |
 | Directory launches | Restart attached editors after closing the last split beside Neo-tree. Check the active file, both Scope groups, a failed save, scrolling floats, the real buffer picker and empty-session cleanup. | `tests/directory_launch_spec.lua` |
 | Scope tab membership | The fork handles session groups and repair. The host selects file buffers, drafts and Git exclusions. Exercise real auto-session and background reads after updating the Scope lock entry. | `tests/session_scope_spec.lua`, `tests/session_nested_restore_b09_spec.lua`, `tests/session_draft_b09_spec.lua` |
 | Bufferline diagnostic cache | The host enables the fork’s cache. Check a silent diagnostic change on a reused buffer, then fire `SessionLoadPost` and check the count again. | `tests/bufferline_diagnostics_spec.lua` |

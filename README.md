@@ -98,6 +98,7 @@ npm. You can start Neovim without either. See
 | Preview earlier edits | `Space u`, browse with `j` / `k`, then `q` to leave or Enter to apply a state |
 | Edit, save and quit | `i` to edit, Esc to finish, Ctrl-s to save, `:qa` to quit |
 | Visit, move or share a buffer between tabs | `Space b o` opens the [tab overview](docs/configuration/editing-ui-configuration.md#tab-and-buffer-overview) |
+| See shortcuts for the current buffer or panel | F1 opens context help. `Space ?` lists local mappings or opens Neovim help. |
 | Check active shortcuts and overrides by mode | `Space f k` or `:ConfigHelp keymaps` |
 | Find guide headings or recover work | `:ConfigHelp search [words]` or `:ConfigHelp recovery` |
 | Read a guide or load a plugin help topic | `:ConfigHelp` or `:ConfigHelp dap-adapter` |

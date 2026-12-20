@@ -187,7 +187,7 @@ return {
   -- -------------------------------------------------------------------------
   {
     "abhi-k9/bufferline.nvim",
-    commit = "116765912e1207404ce3d8dc0f1e2f8545b1af5f",
+    commit = "caa528c943c3b6321a65420da02daf70aab65385",
     -- Register the SessionLoadPost handlers for pins and buffer order
     -- before AutoSession restores a session during VimEnter.
     lazy = false,

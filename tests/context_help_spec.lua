@@ -81,6 +81,37 @@ describe("context keymap help", function()
     assert.is_truthy(vim.api.nvim_buf_get_name(0):match("help%.txt$"))
   end)
 
+  it("falls back to help when the buffer has only WhichKey triggers", function()
+    require("lazy").load({ plugins = { "which-key.nvim" } })
+    local triggers = require("which-key.triggers")
+    local prefix = { keys = ";", buf = bufnr, mode = "n" }
+    assert.is_true(triggers.add(prefix))
+    local called = false
+    local wk = require("which-key")
+    local show = wk.show
+    wk.show = function()
+      called = true
+    end
+    local ok, err = pcall(mapping("<F1>")[2])
+    wk.show = show
+    triggers.del(prefix)
+    if not ok then error(err) end
+    assert.is_false(called)
+    assert.equals("help", vim.bo.buftype)
+  end)
+
+  it("keeps user callbacks whose descriptions look like internal triggers", function()
+    local called = false
+    package.loaded["which-key"] = {
+      show = function()
+        called = true
+      end,
+    }
+    vim.keymap.set("n", "zx", function() end, { buf = bufnr, desc = "which-key-trigger" })
+    mapping("<leader>?")[2]()
+    assert.is_true(called)
+  end)
+
   it("lets native buffer-local F1 help override the normal-mode fallback", function()
     local native, fallback = 0, 0
     package.loaded["which-key"] = {

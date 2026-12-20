@@ -9,7 +9,8 @@ local icon_options = { mappings = require("config.settings").get("ui.icons", tru
 -- Buffer-local F1 mappings supplied by a plugin take precedence over this
 -- normal-mode fallback. Prompts and running terminal programs keep their keys.
 local function context_keymaps()
-  if #vim.api.nvim_buf_get_keymap(0, "n") == 0 then
+  local maps = require("config.mapping_owner").actions(vim.api.nvim_buf_get_keymap(0, "n"))
+  if #maps == 0 then
     vim.cmd.help()
     return
   end

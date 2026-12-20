@@ -466,7 +466,7 @@
       clangd clients. Build selection is independent of search scope; explicit <code>selected</code>, <code>native</code> and
       <code>disabled</code> modes provide other policies. Filtering build entries does not sandbox headers or files you open.
       Startup preparation can be immediate or wait-before-start according to policy.
-      See the <a href="https://github.com/abhi-k9/scoper-lua/blob/8650f189ddd623da1305b0828ca8091d8521f3e8/docs/neovim.md">full command/API reference</a> and
+      See the <a href="https://github.com/abhi-k9/scoper-lua/blob/87a344ced2f096fc8409b3f0b9d462764a0184b6/docs/neovim.md">full command/API reference</a> and
       <a href="../scoper/scoper-integration-notes.md">integration guide</a>.</td></tr>
   </table>
 </div>
@@ -630,7 +630,7 @@
     </tr>
     <tr>
       <td><b>auto-session</b></td><td>The maintained fork replaces each saved file atomically. An empty exit can remove your active layout. Run <code>:AutoSession disable</code> before quitting to keep it. Start <code>nvim</code> without file arguments to restore a directory layout. By default, automatic sessions are suppressed in <code>~</code>, <code>~/Downloads</code>, the temp dir (<code>$TEMP</code>/<code>$TMP</code>/<code>$TMPDIR</code>) or the drive root (<code>C:\</code> on Windows; <code>/tmp</code>, <code>/</code> elsewhere). Set <code>sessions.suppressed_dirs = {}</code> to clear this list. <code>:AutoSession save|restore|delete|search</code>; browse sessions with <kbd class="lavender">&lt;leader&gt;wf</kbd> (Telescope picker).</td>
-      <td><b>which-key</b></td><td>Popup appears after which-key's own <code>delay</code> (200 ms; instantly for marks, registers and spelling). <code>'timeoutlen'</code> (400 ms) only decides when an ambiguous mapping fires. <kbd class="lavender">&lt;F1&gt;</kbd> (Normal mode) or <kbd class="lavender">&lt;leader&gt;?</kbd> shows buffer-local mappings; empty contexts or missing which-key open Neovim help. Native panel/picker F1 mappings take precedence. <code>:WhichKey</code> shows everything.</td>
+      <td><b>which-key</b></td><td>Pause after a prefix for 200 ms. Marks, registers and spelling open immediately. <code>'timeoutlen'</code> (400 ms) controls ambiguous mappings. <kbd class="lavender">F1</kbd> or <kbd class="lavender">&lt;leader&gt;?</kbd> shows local mappings in Normal mode, falling back to Neovim help. Panels can override F1. Use <code>:WhichKey</code> for Normal mode or <kbd>&lt;leader&gt;fk</kbd> to search across modes.</td>
     </tr>
   </table>
 </div>
