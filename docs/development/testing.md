@@ -245,12 +245,22 @@ Plenary revision. When testing a revision that exposes numeric PIDs, use a
 disposable editor with a logging shell that intercepts `kill` and `taskkill`.
 A successful suite alone cannot prove that a saved PID is safe to signal.
 
-Hold a synthetic search open until a test barrier, then replace it. The
-old callback must never cancel the new search. Cancellation belongs to
-the code that selected the search. It needs to check the current request
-and use its process handle. Plenary's `job:shutdown()` finishes callbacks
-and closes pipes without signalling the child. The exit watcher collects
-that child when it exits. See the [Job guide](https://github.com/abhi-k9/plenary.nvim#plenaryjob).
+Check both cases before removing the
+[search warning](../configuration/search-session-configuration.md#roots-and-visibility).
+
+- **Cancellation.** Neo-tree `0375b1b` treats Plenary's `job.pid` method as
+  a number. Hold one search open, replace it, and check that the first
+  callback cannot cancel the second search or a search in another tab.
+  Plenary's [`job:shutdown()`](https://github.com/abhi-k9/plenary.nvim#plenaryjob)
+  closes pipes and finishes callbacks. Its exit watcher collects the child
+  when it exits. Signalling a saved PID afterwards can affect a different
+  process. Leave cancellation to the search owner.
+- **Late completion.** Hold the filesystem search's `on_exit` callback after
+  `fd` returns a match. Clear the filter, close the sidebar, then release
+  the callback. Repeat with the callback delivered before closing and
+  again with it discarded. In all three cases, check that clearing the
+  filter succeeds, the tree stays closed, focus stays in the source
+  window, and both the draft and original file contents survive.
 
 ### Verify Ruff initialization
 
