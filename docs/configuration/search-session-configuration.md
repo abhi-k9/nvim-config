@@ -127,15 +127,14 @@ For Neo-tree, `exclude_dirs` supplies `hide_by_name`: it hides matching files as
 well as directories. These are filtered entries, not `never_show` entries, so
 Neo-tree's `H` toggle can reveal them. They do not limit replacement operations.
 
-If you hide dotfiles, Neo-tree's external search now honors explicit
-`always_show` names. Repeating or cancelling a search can still report
+If you hide dotfiles, Neo-tree's external search honors explicit
+`always_show` names. Clearing or repeating a search can still report
 `attempt to compare number with function` in `filter_external.lua`.
-Use `<leader>ff` to repeat a file search with Telescope. Plenary now
-collects child processes that exit after shutdown. Neo-tree still reads
-a method as a numeric process ID. Its next step would signal that ID after
-shutdown. A process ID can already belong to a different command by then.
-[Cancellation checks](../development/testing.md#verify-neo-tree-external-search)
-explain what to verify before removing this warning.
+A late result can also reopen a closed sidebar and take focus. If that
+happens, return to your editing split before typing. For repeated file
+searches, use Telescope with `<leader>ff`. [Neo-tree #2132](https://github.com/nvim-neo-tree/neo-tree.nvim/pull/2132)
+tracks both issues. See the [cancellation checks](../development/testing.md#verify-neo-tree-external-search)
+when updating Neo-tree.
 
 Both file pickers can use extended fzf operators such as `!test cpp$` with
 the optional compiled Telescope sorter. It works without the `fzf` executable.
