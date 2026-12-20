@@ -1,5 +1,5 @@
--- Prepare debugger settings for :DiagnosticDump. Redaction matches key
--- names and cannot identify credentials embedded in arbitrary text.
+-- Prepare debugger settings for :DiagnosticDump. Redaction covers known
+-- fields and credential formats. Free-form text can still be sensitive.
 -- Limit the work and output even for cyclic or shared Lua tables.
 local SECRET = {
   "token",
@@ -54,6 +54,13 @@ local function sensitive_argument(list, key, value)
   return sensitive_flag(rawget(list, key - 1), true) or sensitive_flag(value, false)
 end
 
+-- A standalone header, assignment or URL can appear anywhere in a launch
+-- configuration, including a shared argument list. Inspect only budgeted text.
+local function sensitive_text(text)
+  local key = text:match("^%s*([%w_.%-]+)%s*[:=]")
+  return (key and secret_key(key)) or text:find("://[^%s/?#@]+@")
+end
+
 -- Cache only subgraphs whose result cannot depend on the entry point.
 -- A self-edge is always a cycle. For longer cycles, propagate the depth of
 -- the earliest ancestor reached. Sharing is safe again above that ancestor.
@@ -70,6 +77,7 @@ local function snapshot(value, raw, redact_all, ancestors)
       if type(input) == "string" then
         bytes = bytes - #input
         if bytes < 0 then return "<truncated>" end
+        if not raw and sensitive_text(input) then return "<redacted>" end
       end
       return input
     end

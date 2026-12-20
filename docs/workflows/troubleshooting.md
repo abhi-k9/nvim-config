@@ -374,8 +374,10 @@ Writes a timestamped report to `stdpath('log')` containing:
   ignores case and separators.
   Launch argument lists hide values after flags such as `--password`,
   `--pass` and `/api-key`, and inline values such as `--api-key=...` and
-  `/PASSWORD:...`. Single-string launch
-  arguments are hidden because shell quoting can obscure value boundaries.
+  `/PASSWORD:...`. The dump also masks strings with URL user information
+  or a leading sensitive assignment or header such as `ACCESS_TOKEN=...`
+  or `Authorization: ...`. It hides single-string launch arguments
+  because shell quoting can obscure value boundaries.
   Other arguments and field names can still contain private text.
   A failed debugger inspection omits the error text.
   `:DiagnosticDump!` skips value redaction. Review either report locally.
