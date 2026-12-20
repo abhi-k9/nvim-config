@@ -211,6 +211,7 @@
     <tr><td><kbd class="blue">&lt;leader&gt;fr</kbd></td><td>Recent files</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fb</kbd></td><td>Open buffers <span class="note">(this tab — scope.nvim)</span></td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fB</kbd></td><td>Open buffers — all tabs</td></tr>
+    <tr><td colspan="2" class="note">Already opened a file under <code>node_modules</code>? The buffer and diagnostic pickers still show it even when <kbd>&lt;leader&gt;ff</kbd> skips it.</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;f/</kbd></td><td>Search in current buffer</td></tr>
     <tr class="divider"><td colspan="2">Alternate visibility</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;fvf</kbd></td><td>Find files (filename first)</td></tr>
@@ -521,7 +522,7 @@
     <tr><td><kbd class="sapphire">zM</kbd></td><td>Close all folds</td></tr>
     <tr><td><kbd class="sapphire">zr</kbd></td><td>Open folds (all by default)</td></tr>
     <tr><td><kbd class="sapphire">za</kbd></td><td>Toggle one fold</td></tr>
-    <tr><td><kbd class="sapphire">zc</kbd> <kbd class="sapphire">zo</kbd></td><td>Close / open one fold</td></tr>
+    <tr><td><kbd class="sapphire">zc</kbd> <kbd class="sapphire">zo</kbd></td><td>Close / open one fold <span class="note">Each split keeps its choice after a restore, even when you pause.</span></td></tr>
     <tr><td><kbd class="sapphire">K</kbd></td><td>Peek folded text (if on a closed fold), else LSP hover, else <code>'keywordprg'</code></td></tr>
     <tr><td colspan="2" class="note"><kbd>zr</kbd> works like <kbd>zR</kbd> by default. With <code>close_fold_kinds_for_ft</code> configured, <kbd>zr</kbd> closes matching kinds again.</td></tr>
     <tr class="divider"><td colspan="2">Providers</td></tr>

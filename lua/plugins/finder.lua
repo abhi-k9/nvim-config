@@ -44,7 +44,9 @@ end
 -- Keep each jump's original index when a picker filters the list.
 -- Neovim records zero-based byte columns. Add one only for display.
 local function history_picker(jumps, title, results_title)
-  local entries = {}
+  -- Resolve each display path once. A later picker may have a different
+  -- working directory or a renamed buffer, so keep this cache local.
+  local entries, paths = {}, {}
   for index = #jumps, 1, -1 do
     local jump = jumps[index]
     if
@@ -56,15 +58,22 @@ local function history_picker(jumps, title, results_title)
         or jump.lnum <= vim.api.nvim_buf_line_count(jump.bufnr)
       )
     then
-      local filename = vim.api.nvim_buf_get_name(jump.bufnr)
+      local path = paths[jump.bufnr]
+      if not path then
+        local name = vim.api.nvim_buf_get_name(jump.bufnr)
+        path = {
+          filename = name,
+          display = name ~= "" and vim.fn.fnamemodify(name, ":.") or "[No Name]",
+        }
+        paths[jump.bufnr] = path
+      end
       local text = vim.api.nvim_buf_get_lines(jump.bufnr, jump.lnum - 1, jump.lnum, false)[1] or ""
-      local path = filename ~= "" and vim.fn.fnamemodify(filename, ":.") or "[No Name]"
-      local location = ("%s:%d:%d"):format(path, jump.lnum, jump.col + 1)
+      local location = ("%s:%d:%d"):format(path.display, jump.lnum, jump.col + 1)
       entries[#entries + 1] = {
         value = jump,
         display = ("#%d  %s  %s"):format(jump.history_index or index, location, text),
         ordinal = location .. " " .. text,
-        filename = filename,
+        filename = path.filename,
         bufnr = jump.bufnr,
         lnum = jump.lnum,
         col = jump.col,
@@ -256,8 +265,6 @@ return {
     },
     opts = function()
       local actions = require("telescope.actions")
-      local search = require("config.search")
-      local visibility = search.visibility("telescope", "find")
       local buffer_action = require("config.buffer_picker").action
       local close = telescope_action(buffer_action("close"), "Close buffers (keep windows)")
       local buffer_maps = {
@@ -348,19 +355,11 @@ return {
               ["g?"] = telescope_action(actions.which_key, "Show picker shortcuts"),
             },
           },
-          -- Telescope matches Lua patterns anywhere in a path. Match whole
-          -- directory names so excluding "build" still allows "rebuild".
-          file_ignore_patterns = search.component_patterns(visibility.exclude_dirs),
         },
+        -- Only telescope_search supplies directory filters and finder commands.
+        -- Global filters also drop open buffers and diagnostics. A find_files
+        -- command here would prune Scoper's roots before it sees the results.
         pickers = {
-          -- When available, fd or ripgrep skips excluded directories before
-          -- walking them. A nil command leaves discovery to Telescope.
-          find_files = {
-            hidden = visibility.hidden,
-            no_ignore = not visibility.respect_gitignore,
-            follow = visibility.follow_links,
-            find_command = search.find_command(visibility, "find"),
-          },
           buffers = {
             results_title = "F1: keys | Tab: mark | Ctrl-d: close | Alt-s: save | Alt-r: discard",
             -- Route both deletion keys through the same split-preserving

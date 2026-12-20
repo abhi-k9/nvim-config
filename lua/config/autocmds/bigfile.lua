@@ -36,14 +36,55 @@ vim.api.nvim_create_autocmd("BufReadPre", {
   end,
 })
 
-vim.api.nvim_create_autocmd("BufReadPost", {
+-- WinNew follows WinLeave. A new tab has no previous window of its own,
+-- so :tab split inherits from the active window of the previous tab.
+local function split_source()
+  local previous = vim.fn.win_getid(vim.fn.winnr("#"))
+  if previous ~= 0 then return previous end
+  local tab = vim.fn.tabpagenr("#")
+  if tab > 0 then return vim.fn.win_getid(vim.fn.tabpagewinnr(tab), tab) end
+end
+
+-- Neovim remembers local options for each (window, buffer) pair, even
+-- while that window shows another file. Keep its originals with the buffer
+-- and restore only options still set to the values we installed.
+local function update_windows(buf, event)
+  local large, saved = vim.b[buf].big_file, vim.b[buf].big_file_windows
+  if not large and not saved then return end
+  saved = saved or {}
+  local wins = event == "BufReadPost" and vim.fn.win_findbuf(buf)
+    or { vim.api.nvim_get_current_win() }
+  -- A new split inherits the source window's already limited options.
+  local parent = event == "WinNew" and saved[tostring(split_source())]
+  for _, win in ipairs(wins) do
+    if vim.api.nvim_win_get_buf(win) == buf and vim.api.nvim_win_get_config(win).relative == "" then
+      local id, wo = tostring(win), vim.wo[win][0]
+      local before = saved[id]
+      if large and not before then
+        saved[id] = {
+          foldmethod = parent and wo.foldmethod == "manual" and parent.foldmethod or wo.foldmethod,
+          spell = wo.spell or (parent and parent.spell) or false,
+        }
+        wo.foldmethod, wo.spell = "manual", false
+      elseif not large and before then
+        if wo.foldmethod == "manual" then wo.foldmethod = before.foldmethod end
+        if not wo.spell then wo.spell = before.spell end
+        saved[id] = nil
+      end
+    end
+  end
+  for id in pairs(saved) do
+    if not vim.api.nvim_win_is_valid(tonumber(id)) then saved[id] = nil end
+  end
+  vim.b[buf].big_file_windows = next(saved) and saved or nil
+end
+
+vim.api.nvim_create_autocmd({ "BufReadPost", "BufWinEnter", "WinNew" }, {
   group = augroup("big_file_apply"),
   callback = function(args)
-    if not vim.b[args.buf].big_file then return end
+    update_windows(args.buf, args.event)
+    if args.event ~= "BufReadPost" or not vim.b[args.buf].big_file then return end
     recovery.watch(args.buf)
-    -- Keep these changes local to the window displaying the large file.
-    vim.opt_local.foldmethod = "manual"
-    vim.opt_local.spell = false
     vim.notify(
       ("big_file mode: %s (%.1f MiB)"):format(
         vim.fn.fnamemodify(vim.api.nvim_buf_get_name(args.buf), ":t"),

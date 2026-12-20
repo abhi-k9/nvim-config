@@ -96,7 +96,9 @@ Run `:ScoperExplain` on the current file or pass a path relative to the
 project root. For example, `:ScoperExplain src/generated/a.cpp` shows
 which rule excluded the file even when `src` is included. If the file
 is in scope but missing from search, check the picker's hidden-file and
-ignore settings. [Search settings](../configuration/search-session-configuration.md)
+ignore settings. The host's `search.telescope.exclude_dirs` applies to its
+ordinary search shortcuts. Scoper has a separate exclusion list, which
+includes `**/node_modules/**` by default. [Search settings](../configuration/search-session-configuration.md)
 
 `ScoperAdd` completes ordinary file/directory prefixes from the loaded project,
 including after a window-local directory change. Its no-argument directory prompt

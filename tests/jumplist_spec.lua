@@ -96,6 +96,43 @@ describe("jumplist picker presentation", function()
     assert.is_true(ok, tostring(err))
   end)
 
+  it("formats each history path once per request, including after a rename", function()
+    require("lazy.core.loader").load("telescope.nvim", { cmd = "history test" })
+    local api = vim.api
+    local previous, buf = api.nvim_get_current_buf(), api.nvim_create_buf(true, false)
+    api.nvim_set_current_buf(buf)
+    local changes, modify = vim.fn.getchangelist, vim.fn.fnamemodify
+    local pickers = require("telescope.pickers")
+    local new, entries = pickers.new
+    -- Stop before preview or rendering adds unrelated path lookups.
+    pickers.new = function(_, spec)
+      entries = spec.finder.results
+      return { find = function() end }
+    end
+    vim.fn.getchangelist = function()
+      return { { { lnum = 1, col = 0 }, { lnum = 1, col = 1 } }, 2 }
+    end
+    local ok, err = pcall(function()
+      for _ = 1, 2 do
+        api.nvim_buf_set_name(buf, vim.fn.tempname())
+        local name, count = api.nvim_buf_get_name(buf), 0
+        vim.fn.fnamemodify = function(path, mod)
+          if path == name and mod == ":." then count = count + 1 end
+          return modify(path, mod)
+        end
+        vim.cmd.normal(vim.g.mapleader .. "fC")
+        assert.equals(2, #entries)
+        assert.equals(name, entries[1].filename)
+        assert.equals(name, entries[2].filename)
+        assert.equals(1, count)
+      end
+    end)
+    vim.fn.getchangelist, vim.fn.fnamemodify, pickers.new = changes, modify, new
+    api.nvim_set_current_buf(previous)
+    api.nvim_buf_delete(buf, { force = true })
+    assert.is_true(ok, tostring(err))
+  end)
+
   it("searches current-buffer changes and opens the exact byte column", function()
     require("lazy.core.loader").load("telescope.nvim", { cmd = "jumplist test" })
     local previous, getchangelist = vim.api.nvim_get_current_win(), vim.fn.getchangelist

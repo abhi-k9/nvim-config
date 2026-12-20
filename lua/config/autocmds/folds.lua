@@ -1,9 +1,8 @@
 -- Persist folds per file with :mkview and :loadview. Sessions save the
 -- window layout separately. The restore path also works without nvim-ufo.
 --
--- UFO can finish computing folds after the buffer appears. Restore on
--- entry and try once more at the first CursorHold if the text and saved
--- view still match. A slow provider can finish after that retry.
+-- The pinned UFO preserves per-window open state when provider ranges arrive.
+-- Replaying the view on idle would undo a user's zo, zc or zE in the meantime.
 
 local util = require("config.util")
 local augroup = util.augroup
@@ -56,11 +55,10 @@ local function load_fold_view(buf)
     return
   end
   -- Fold commands move the cursor even when viewoptions saves only folds.
-  -- Preserve the current scroll position and any jump made before the retry.
+  -- Preserve the current scroll position and cursor.
   local view = vim.fn.winsaveview()
-  local loaded = pcall(vim.cmd, "silent loadview")
+  pcall(vim.cmd, "silent loadview")
   pcall(vim.fn.winrestview, view)
-  return loaded
 end
 
 -- Save from a real window displaying the file. During :qa the current
@@ -87,68 +85,30 @@ vim.api.nvim_create_autocmd({ "BufWinLeave", "BufWritePost" }, {
     if not win then return end
     pcall(vim.api.nvim_win_call, win, function()
       vim.cmd("silent mkview")
-      -- All splits share this file. An older entry must not reassert the
-      -- layout just saved by a different window.
-      vim.b[args.buf].fold_view_revision = (vim.b[args.buf].fold_view_revision or 0) + 1
     end)
   end,
 })
 
-local function restore_fold_view(buf)
-  vim.w.fold_view_pending = nil
-  if fold_view_eligible(buf) and load_fold_view(buf) then
-    vim.w.fold_view_pending = {
-      buf = buf,
-      revision = vim.b[buf].fold_view_revision or 0,
-      tick = vim.api.nvim_buf_get_changedtick(buf),
-    }
-  end
-end
-
 vim.api.nvim_create_autocmd("BufWinEnter", {
   group = fold_persistence,
   callback = function(args)
-    restore_fold_view(args.buf)
+    if vim.g.SessionLoad ~= 1 and fold_view_eligible(args.buf) then load_fold_view(args.buf) end
   end,
 })
 
--- A session can split a window without another BufWinEnter for the same
--- file. :doautoall sends SessionLoadPost per buffer, sometimes from a
--- temporary window. Initialize only the missing views in the final layout.
+-- Native sessions create splits without a BufWinEnter for each one. Wait for
+-- the final layout and restore all real windows once per :doautoall buffer.
 vim.api.nvim_create_autocmd("SessionLoadPost", {
   group = fold_persistence,
   callback = function(args)
     local buf = args.buf
     if not fold_view_eligible(buf) then return end
     for _, win in ipairs(vim.fn.win_findbuf(buf)) do
-      local pending = vim.w[win].fold_view_pending
-      if
-        (not pending or pending.buf ~= buf) and vim.api.nvim_win_get_config(win).relative == ""
-      then
+      if vim.api.nvim_win_get_config(win).relative == "" then
         vim.api.nvim_win_call(win, function()
-          restore_fold_view(buf)
+          load_fold_view(buf)
         end)
       end
-    end
-  end,
-})
-
--- Give ufo one idle interval to apply its folds. Consume the pending restore
--- even on a mismatch. Edits (including undo), a different buffer or a newer
--- saved view invalidate the ranges captured on entry.
-vim.api.nvim_create_autocmd("CursorHold", {
-  group = fold_persistence,
-  callback = function(args)
-    local pending = vim.w.fold_view_pending
-    if not pending then return end
-    vim.w.fold_view_pending = nil
-    if
-      pending.buf == args.buf
-      and pending.tick == vim.api.nvim_buf_get_changedtick(args.buf)
-      and pending.revision == (vim.b[args.buf].fold_view_revision or 0)
-      and fold_view_eligible(args.buf)
-    then
-      load_fold_view(args.buf)
     end
   end,
 })

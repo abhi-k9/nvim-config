@@ -105,6 +105,28 @@ describe("portable UI policies", function()
     end
   )
 
+  it("updates every split when an unnamed file gets a name without changing focus", function()
+    local api = vim.api
+    local original = api.nvim_get_current_buf()
+    vim.cmd.enew()
+    local buf, first = api.nvim_get_current_buf(), api.nvim_get_current_win()
+    vim.cmd.vsplit()
+    local second = api.nvim_get_current_win()
+    local ok, err = pcall(function()
+      vim.cmd.file(vim.fn.fnameescape(vim.fn.tempname()))
+      assert.equals(second, api.nvim_get_current_win())
+      assert.equals("%=%t %m", vim.wo[first][0].winbar)
+      assert.equals(vim.wo[first][0].winbar, vim.wo[second][0].winbar)
+      vim.wo[first][0].winbar = "Custom"
+      vim.cmd.file(vim.fn.fnameescape(vim.fn.tempname()))
+      assert.equals("Custom", vim.wo[first][0].winbar)
+    end)
+    api.nvim_win_close(second, true)
+    api.nvim_win_set_buf(first, original)
+    if api.nvim_buf_is_valid(buf) then api.nvim_buf_delete(buf, { force = true }) end
+    assert.is_true(ok, tostring(err))
+  end)
+
   it("labels file splits without claiming floats, panels or a custom winbar", function()
     local api = vim.api
     local buf = api.nvim_create_buf(true, false)

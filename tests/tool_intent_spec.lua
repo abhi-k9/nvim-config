@@ -40,6 +40,32 @@ describe("declared tool intent", function()
     end
   )
 
+  it("reads one fresh server policy per package resolution", function()
+    local root = vim.fn.getcwd(-1, -1)
+    settings.configure({ lsp = { servers = { clangd = false } } })
+    settings.for_project(root, { lsp = { servers = { lua_ls = false } } })
+    local get, reads = settings.get, 0
+    settings.get = function(path, ...)
+      if path:match("^lsp%.servers") then reads = reads + 1 end
+      return get(path, ...)
+    end
+    local ok, err = pcall(function()
+      local servers = { "clangd", "lua_ls@3", "pyright" }
+      local wanted = intent.packages(servers, {}, {})
+      assert.is_false(wanted.clangd.enabled)
+      assert.is_false(wanted.lua_ls.enabled)
+      assert.is_true(wanted.pyright.enabled)
+      assert.equals(1, reads)
+      settings.for_project(root, { lsp = { servers = { lua_ls = {} } } })
+      assert.is_true(intent.packages(servers, {}, {}).lua_ls.enabled)
+      assert.equals(2, reads)
+      intent.packages({}, { "stylua" }, {})
+      assert.equals(2, reads)
+    end)
+    settings.get = get
+    assert.is_true(ok, tostring(err))
+  end)
+
   it("checks actual installed versions and refuses incompatible pins", function()
     local wanted = intent.packages({ "lua_ls@3.13.5" }, {})
     local version = "3.13.4"

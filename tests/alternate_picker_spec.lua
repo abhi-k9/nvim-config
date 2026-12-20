@@ -96,6 +96,34 @@ describe("alternate Telescope shortcuts", function()
     assert.same({ "needle" }, api.nvim_buf_get_lines(source, 0, -1, false))
   end)
 
+  it("keeps listed files in both buffer pickers regardless of search exclusions", function()
+    api.nvim_buf_set_name(source, root .. "/[ab]/node_modules/live.txt")
+    for _, keys in ipairs({ "fb", "fB" }) do
+      local picker = open(keys)
+      local found = false
+      for item in picker.manager:iter() do
+        if item.bufnr == source then found = true end
+      end
+      assert.is_true(found, keys)
+      close()
+    end
+  end)
+
+  it("still prunes excluded directories during primary file and text search", function()
+    vim.fn.writefile({ "needle" }, root .. "/[ab]/ordinary.txt")
+    for _, keys in ipairs({ "ff", "fg" }) do
+      local picker = open(keys, keys == "fg" and "needle" or nil)
+      local found = false
+      for item in picker.manager:iter() do
+        local path = item.filename or item.value
+        assert.is_nil(path:find("node_modules", 1, true))
+        if path:find("ordinary.txt", 1, true) then found = true end
+      end
+      assert.is_true(found, keys)
+      close()
+    end
+  end)
+
   it("restricts fD to the current buffer while fd includes other buffers", function()
     local function issue(buf, message)
       vim.diagnostic.set(
@@ -105,6 +133,7 @@ describe("alternate Telescope shortcuts", function()
       )
     end
     other = api.nvim_create_buf(true, false)
+    api.nvim_buf_set_name(source, root .. "/[ab]/node_modules/live.txt")
     issue(source, "local problem")
     issue(other, "elsewhere")
     local current = open("fD")

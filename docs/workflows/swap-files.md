@@ -49,6 +49,12 @@ when the first unprotected edit warns you. It enables local swap, runs
 original file or turn highlighting, LSP, automatic folding, saved fold views
 or parser installation back on.
 
+When a reread crosses the size limit, each file split switches to manual
+folding and turns off spelling. A split created while the file is large
+inherits those limits. After the file shrinks, rereading it restores each
+split's previous options. An option you changed to another value stays as
+you set it. A window showing a different buffer updates when you return.
+
 To apply a policy to future reads, merge this into [local.json](../configuration/customization.md)
 and restart Neovim. The Lua equivalent is `big_file = { recovery = "on_edit" }`
 inside the table returned by `local.lua`.

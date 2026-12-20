@@ -21,6 +21,13 @@ for older changes.
 
 - **TOML** uses Tombi. Replace Taplo in custom server lists and
   [port project rules](docs/configuration/tooling-configuration.md#upgrading-from-taplo).
+- **Picker visibility** now applies directory exclusions only to the mapped
+  file and text searches. Open buffers, diagnostics and Scoper results can
+  include paths hidden from `<leader>ff`. Raw Telescope commands use their
+  own options. [Search profiles](docs/configuration/search-session-configuration.md#roots-and-visibility)
+- **Splits** keep independent fold choices after a restore. Naming a draft
+  updates its filename in each split. Large-file mode now manages spelling
+  and folding in every file window and restores prior settings on shrink.
 - **Search and navigation** use Telescope. Check the
   [shortcut and settings changes](docs/configuration/search-session-configuration.md#moving-from-fzf-lua).
   If TODO results use the old plugin, [check the loaded checkout](docs/workflows/install-update-uninstall.md#upgrading-todo-search).

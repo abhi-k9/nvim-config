@@ -104,6 +104,17 @@ The default search profiles differ as follows.
 | `<leader>fvg`, `<leader>fvw` | Hidden | Hidden | `.git`, `.jj` |
 | Neo-tree | Shown | Shown | `.DS_Store`, `thumbs.db`, `node_modules` |
 
+The search profiles above apply to the listed shortcuts. Raw commands such
+as `:Telescope find_files` use Telescope's own options. If you open a file
+under `node_modules`, use `<leader>fb` in its tab or `<leader>fB` across
+tabs to return to it. The directory exclusion also leaves its diagnostics
+visible in `<leader>fd` and `<leader>fD`.
+
+`:ScoperFind` and `:ScoperGrep` use Scoper's own rules. For an explicitly
+included directory, check `:ScoperExplain path/to/file` first. A Scoper
+exclusion still wins over an include, and the search backend can still
+skip hidden or ignored files.
+
 To find a generated file, use `<leader>fa`. It includes ignored files for one
 Telescope search using the same root, hidden-file setting, link policy and
 directory exclusions as `<leader>ff`.
