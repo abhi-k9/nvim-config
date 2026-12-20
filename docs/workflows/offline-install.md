@@ -99,7 +99,10 @@ default location.
 
 Look for **Verified**. You can now remove the transfer drive. Add a file
 name to the start command to open it. Plain `nvim` still opens your usual
-profile. Run `:checkhealth config` inside the offline editor. Install Git
+profile. The kit ignores `VIMINIT`, `EXINIT` and `NVIM_RPLUGIN_MANIFEST`
+from the calling shell. Explicit tool and project overrides such as
+`SCOPER_STATE_DIR` still apply. Unset it to keep scopes inside the kit.
+Run `:checkhealth config` inside the offline editor. Install Git
 locally for Git workflows and ripgrep for project searches. Compilers,
 SDKs and project dependencies stay separate.
 

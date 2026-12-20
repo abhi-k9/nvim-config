@@ -1552,6 +1552,7 @@ class KitPreflightTests(unittest.TestCase):
 
     def test_environment_is_process_local(self):
         with mock.patch.dict(os.environ, dict(VIMINIT="unsafe", NVIM="parent", NVIM_APPNAME="custom",
+                                              NVIM_RPLUGIN_MANIFEST="personal.vim",
                                               XDG_CONFIG_HOME="regular", NVIM_OFFLINE="1")):
             env = K.environment(ROOT)
             self.assertEqual(env["NVIM_APPNAME"], "nvim")
@@ -1559,7 +1560,11 @@ class KitPreflightTests(unittest.TestCase):
             self.assertNotIn("VIMINIT", env)
             self.assertNotIn("NVIM", env)
             self.assertEqual(env["NVIM_OFFLINE"], "1")
-            self.assertNotIn("NVIM_OFFLINE", K.environment(ROOT, offline=False))
+            builder = K.environment(ROOT, offline=False)
+            self.assertNotIn("NVIM_OFFLINE", builder)
+            for child in (builder, env):
+                self.assertNotIn("NVIM_RPLUGIN_MANIFEST", child)
+            self.assertEqual(os.environ["NVIM_RPLUGIN_MANIFEST"], "personal.vim")
             self.assertEqual(os.environ["XDG_CONFIG_HOME"], "regular")
 
 
