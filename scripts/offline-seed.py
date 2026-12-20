@@ -240,6 +240,36 @@ def plugin_problem(path, expected):
     return None
 
 
+# Git still needs objects, refs, the index and origin after installation.
+# Never transfer a builder's hooks, local activity or in-progress edits.
+LOCAL_GIT_STATE = {"hooks", "logs", "fetch_head", "orig_head", "commit_editmsg",
+                   "merge_msg", "rebase-apply", "rebase-merge", "worktrees"}
+
+
+def local_git_state(rel):
+    parts = rel.parts
+    return any(part.lower() == ".git" and parts[i + 1].lower() in LOCAL_GIT_STATE
+               for i, part in enumerate(parts[:-1]))
+
+
+def check_plugin_config(plugin):
+    # Run even without Git and before invoking git status. Revision overrides
+    # never authorize copying local identities or embedded credentials.
+    metadata = plugin / ".git"
+    if metadata.is_file() or metadata.is_symlink():
+        fail(f"{plugin.name}: build from a standalone checkout, not linked Git metadata")
+    config = metadata / "config"
+    if config.is_symlink():
+        fail(f"{plugin.name}: linked Git config is not portable")
+    if not config.is_file():
+        return
+    raw = config.read_bytes().replace(b"\\\r\n", b"").replace(b"\\\n", b"")
+    if re.search(rb"(?im)^\s*(?:\[\s*(?:user|credential|include(?:if)?)\b|"
+                 rb"(?:extraheader|hookspath|sshcommand|askpass|cookiefile)\s*=)|"
+                 rb"https?://[^\s/]*@", raw):
+        fail(f"{plugin.name}: private Git settings detected. Build from a clean checkout.")
+
+
 def collect(data_dir, parts, lock, allow_mismatch):
     paths, summary, mismatches = [], [], []
     if "lazy" in parts:
@@ -250,6 +280,7 @@ def collect(data_dir, parts, lock, allow_mismatch):
             if not d.is_dir():
                 missing.append(name)
                 continue
+            check_plugin_config(d)
             if have_git:
                 problem = plugin_problem(d, lock[name]["commit"])
                 if problem:
@@ -312,6 +343,8 @@ def write_zip(out, data_dir, paths, manifest):
             source = source.resolve(strict=True)
             if source not in selected and selected.isdisjoint(source.parents):
                 fail(f"ZIP link outside the selected folders: {name}")
+            if local_git_state(source.relative_to(data_dir)):
+                fail(f"ZIP link to private Git metadata: {name}")
         z.write(source, name)
 
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, allowZip64=True, compresslevel=6) as z:
@@ -328,6 +361,9 @@ def write_zip(out, data_dir, paths, manifest):
             for root, dirs, files in os.walk(top):
                 root_p = Path(root)
                 relative = rel / root_p.relative_to(top)
+                if relative.name.lower() == ".git":
+                    dirs[:] = [d for d in dirs if d.lower() not in LOCAL_GIT_STATE]
+                    files = [f for f in files if f.lower() not in LOCAL_GIT_STATE]
                 if relative == Path("site/queries"):
                     for name in dirs.copy():
                         query = bundled_query(data_dir, relative / name)
@@ -347,9 +383,14 @@ def write_zip(out, data_dir, paths, manifest):
 
 
 def write_tgz(out, data_dir, paths, manifest):
-    def portable_query(member):
+    def portable_member(member):
+        rel = Path(member.name)
+        if local_git_state(rel):
+            return None
+        # tar otherwise records the builder's local account and group.
+        member.uname = member.gname = ""
+        member.uid = member.gid = 0
         if member.issym():
-            rel = Path(member.name)
             query = bundled_query(data_dir, rel)
             if query is not None:
                 member.linkname = posixpath.relpath(query.relative_to(data_dir).as_posix(), rel.parent.as_posix())
@@ -361,7 +402,7 @@ def write_tgz(out, data_dir, paths, manifest):
         info.size, info.mtime, info.mode = len(data), int(time.time()), 0o644
         t.addfile(info, io.BytesIO(data))
         for rel in paths:
-            t.add(data_dir / rel, rel.as_posix(), recursive=True, filter=portable_query)
+            t.add(data_dir / rel, rel.as_posix(), recursive=True, filter=portable_member)
 
 
 @contextmanager

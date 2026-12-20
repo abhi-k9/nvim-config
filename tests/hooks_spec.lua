@@ -25,6 +25,16 @@ local function check(path, staged, working, broken_export)
     vim.uv.fs_copyfile("scripts/audit-dependencies.py", dir .. "/scripts/audit-dependencies.py")
   )
   write("lua/config/lazy.lua", "")
+  -- Keep this fixture independent of the Mason defaults in the real plugin spec.
+  write(
+    "scripts/audit-node-requirements.py",
+    [[
+import pathlib, sys
+assert sys.argv[1:] == ["offline", "--check-docs", "--actionable"]
+assert pathlib.Path("node.txt").read_text().strip() == "current"
+]]
+  )
+  write("node.txt", "current")
   write("lua/plugins/example.lua", 'return { "example/repo" }')
   write("docs/configuration/config-reference.md", "| `example/repo` | example |")
   write("lazy-lock.json", vim.json.encode({ repo = { branch = "main", commit = ("a"):rep(40) } }))
@@ -93,6 +103,12 @@ describe("pre-commit staged file handling", function()
     assert.equals(1, rejected.code)
     assert.is_truthy(rejected.stderr:find("undeclared plugin example/repo", 1, true))
     assert.equals(0, check(file, valid, stale).code)
+  end)
+
+  it("checks the staged Node inventory even when the guide has been repaired", function()
+    local file, valid = "node.txt", "current"
+    assert.equals(1, check(file, "stale", valid).code)
+    assert.equals(0, check(file, valid, "stale").code)
   end)
 
   it("propagates a failed index checkout", function()

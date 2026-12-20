@@ -72,7 +72,7 @@ nvim/
 ├── .gitignore               machine-local settings stay untracked
 ├── .luacheckrc               luacheck config
 ├── stylua.toml               stylua config
-├── .githooks/                tracked git hooks (pre-commit → luacheck + stylua + doc-sync)
+├── .githooks/                tracked git hooks (pre-commit → Lua, docs and offline inventories)
 ├── .github/workflows/dependencies.yml  Weekly read-only dependency report
 ├── .github/workflows/release.yml  Package and verify a tagged draft release
 ├── .github/workflows/ci.yml  lint, docs and tests on Neovim 0.13.0, including Scoper on Windows

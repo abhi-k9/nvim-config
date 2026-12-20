@@ -666,6 +666,48 @@ class PluginRevisions(Base):
     def git(self, *args):
         return subprocess.check_output(["git", "-C", str(self.plugin), *args], text=True).strip()
 
+    def test_both_formats_drop_local_git_state_but_keep_a_working_checkout(self):
+        private = ("hooks/post-checkout", "logs/HEAD", "FETCH_HEAD", "COMMIT_EDITMSG", "ORIG_HEAD")
+        for name in private:
+            path = self.plugin / ".git" / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(b"private fixture")
+        for writer, suffix in ((S.write_tgz, ".tar.gz"), (S.write_zip, ".zip")):
+            seed = self.tmp / ("seed" + suffix)
+            writer(seed, self.data, [Path("lazy/test-plugin")], manifest().decode())
+            if suffix == ".tar.gz":
+                with tarfile.open(seed) as archive:
+                    for member in archive:
+                        self.assertEqual(("", "", 0, 0), (member.uname, member.gname, member.uid, member.gid))
+            original = self.data
+            self.data = self.tmp / ("restored" + suffix)
+            try:
+                self.assertEqual(0, self.install(seed, no_verify=True))
+                restored = self.data / "lazy/test-plugin"
+                for name in private:
+                    self.assertFalse((restored / ".git" / name).exists(), name)
+                    self.assertTrue((self.plugin / ".git" / name).exists())
+                self.assertIsNone(S.plugin_problem(restored, self.lock["test-plugin"]["commit"]))
+            finally:
+                self.data = original
+
+    def test_zip_rejects_indirect_references_to_private_git_state(self):
+        if not can_symlink(str(self.tmp)):
+            self.skipTest("no symlink privilege")
+        (self.plugin / "alias").symlink_to(self.plugin / ".git/COMMIT_EDITMSG")
+        with self.assertRaisesRegex(SystemExit, "private Git metadata"):
+            S.write_zip(self.tmp / "seed.zip", self.data, [Path("lazy/test-plugin")], manifest())
+
+    def test_private_git_settings_block_build_even_with_revision_override(self):
+        for key, value in (("remote.origin.url", "https://fixture@example.org/repo"),
+                           ("http.https://example.org/.extraHeader", "Authorization: fixture"),
+                           ("user.email", "fixture@example.org")):
+            self.git("config", key, value)
+            with self.assertRaisesRegex(SystemExit, "private Git settings") as error:
+                S.collect(self.data, ["lazy"], self.lock, True)
+            self.assertNotIn("fixture", str(error.exception))
+            self.git("config", "--unset", key)
+
     def test_fresh_kit_restores_only_tracked_help_indexes(self):
         tags = self.plugin / "doc/tags"
         tags.parent.mkdir()
