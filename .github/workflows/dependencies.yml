@@ -35,9 +35,11 @@ jobs:
       - name: Compare reviewed Node minimums with Mason-selected npm releases
         shell: bash
         run: |
-          echo '## Node requirements' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Review drift before changing evidence. See docs/development/testing.md under Verify Node requirements.' >> "$GITHUB_STEP_SUMMARY"
-          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo '## Node requirements'
+            echo 'Review drift before changing evidence. See docs/development/testing.md under Verify Node requirements.'
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
           python3 scripts/audit-node-requirements.py check --check-docs \
             --json-out "$RUNNER_TEMP/node-requirements.json" | tee -a "$GITHUB_STEP_SUMMARY"
           echo '~~~' >> "$GITHUB_STEP_SUMMARY"

@@ -49,6 +49,22 @@ local function count_tables(root)
   return vim.tbl_count(seen)
 end
 
+describe("debugger launch arguments", function()
+  it(
+    "hides inline secrets and values after sensitive flags without changing shared lists",
+    function()
+      local args = { "--log", "--api-key", "private-value", "--auth=Bearer abc", "--verbose" }
+      local input = { args = args, labels = args, nested = { runtimeArgs = { "--token=abc" } } }
+      local copy = redact(input)
+      assert.same({ "--log", "--api-key", "<redacted>", "<redacted>", "--verbose" }, copy.args)
+      assert.same({ "<redacted>" }, copy.nested.runtimeArgs)
+      assert.same(copy.args, copy.labels)
+      assert.equals("<redacted>", redact({ args = "run --token xyz" }).args)
+      assert.equals("private-value", args[3])
+    end
+  )
+end)
+
 describe("bounded diagnostic redaction", function()
   it("copies each distinct table in a layered configuration once", function()
     local input = layered()

@@ -281,6 +281,11 @@ through a `file:` URI keeps your unsaved edits.
 
 Inline values require a loaded buffer, a parser and a locals query. Run
 `:checkhealth nvim-dap-virtual-text` in the source buffer to check them.
+Use `<leader>dv` to toggle values. On an annotated name, run
+`:DapVirtualTextInspect` to see the full value. For a direct Python
+attribute or PHP property, put the cursor on the member and run
+`:DapVirtualTextShowMember` while paused.
+
 For remote debugging, configure the adapter's source mapping. A positive
 `sourceReference` identifies content in the debugger session, even if
 the adapter supplies a path that also exists locally.
@@ -289,9 +294,8 @@ the adapter supplies a path that also exists locally.
 
 The config uses [abhi-k9/nvim-dap-ui](https://github.com/abhi-k9/nvim-dap-ui),
 tracking its `master` branch with the tested revision recorded in `lazy-lock.json`.
-The pinned fork fixes control-panel callback accumulation directly in the plugin.
-It also retires old client listeners during repeated setup and gives floating
-windows their own close callbacks.
+The plugin owns the toolbar and its window callbacks. If a script wipes
+the toolbar buffer, call `require("dapui").open()` to restore it.
 
 In Scopes, press `<CR>` to expand or collapse a scope. Scopes marked expensive
 by the adapter start closed. For example, if Registers starts closed, expand it
@@ -304,37 +308,12 @@ reopens only the panels you had visible. Restoring the saved editor session
 doesn't start a debugger or carry these choices into the next launch.
 Keeping the console open after exit with `<leader>dU` still works.
 
-The earlier upstream revision registered more `WinClosed`/`BufWinLeave` handlers
-on repeated opens: the `DAPUIControls` group grew from 4 to 30 entries over 25
-cycles. The fork's [control lifecycle fix](https://github.com/abhi-k9/nvim-dap-ui/commit/a1bbef8)
-refreshes the current buffer window without registering handlers on re-entry.
-The plugin now owns the lifecycle; the temporary local adapter has been removed.
-The separate fixed-width guard below remains in place.
-
-If a script wipes the toolbar buffer, it can call `require("dapui").open()`
-immediately to restore the controls.
-
-After pulling this config, start Neovim and run:
-
-```vim
-:Lazy restore nvim-dap-ui nvim-dap-virtual-text
-```
-
-Then restart Neovim to load the new plugin code. This targeted restore switches
-an existing checkout from the old origin to the fork and checks out the lockfile
-revision. The same command resolves Lazy's "Origin has changed" message after
-this source change. Fresh installations use the fork automatically.
-
-Remove `debug.controls_lifecycle_fix` from an existing `local.lua` if you added
-it; the setting is retired and has no effect. For deliberate future updates,
-use `:Lazy update nvim-dap-ui`; it follows the fork's `master` branch and updates
-the lockfile. See the [review and rollback workflow](../workflows/install-update-uninstall.md#update-and-share-plugin-versions-git-checkout).
-
-Once upstream includes the fixes, change the repository in `lua/plugins/dap.lua`
-back to `rcarriga/nvim-dap-ui`, update the lockfile to a fixed upstream revision,
-and run the [short native lifecycle check](../development/ci-troubleshooting.md#manual-native-smoke-and-stress-checks).
-Keep that regression: it checks toolbar presence, buffer recreation and stable
-`DAPUIControls` handler counts without a local controls wrapper.
+To restore the tested versions or correct an outdated plugin origin, run
+`:Lazy restore nvim-dap-ui nvim-dap-virtual-text` and restart Neovim.
+Remove the obsolete `debug.controls_lifecycle_fix` from local settings.
+For a deliberate plugin upgrade, follow the
+[review and rollback workflow](../workflows/install-update-uninstall.md#update-and-share-plugin-versions-git-checkout)
+and [native lifecycle check](../development/ci-troubleshooting.md#manual-native-smoke-and-stress-checks).
 
 ## Fixed window widths during debugging
 

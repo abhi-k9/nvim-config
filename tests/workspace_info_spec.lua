@@ -57,6 +57,23 @@ describe("workspace context inspection", function()
     assert.is_nil(package.loaded.dap)
     assert.equals(root, vim.fn.getcwd(-1, -1))
   end)
+  it("passes a decoded local file URI to Scoper exactly once", function()
+    local file = root .. "/literal # %23 [1].cpp"
+    vim.api.nvim_buf_set_name(buf, vim.uri.from_fname(file))
+    local checked
+    package.loaded.scoper = {
+      status_snapshot = function()
+        return { root = root, enabled = true }
+      end,
+      explain = function(path)
+        checked = path
+        return { matched = true }
+      end,
+    }
+    local result = module.snapshot(current)
+    assert.is_nil(result.membership_error)
+    assert.equals(file, vim.fs.normalize(checked, { plain = true }))
+  end)
   it("uses one public scope snapshot for all three search actions and the status report", function()
     settings.configure({ search = { root = "scope" } })
     local reads = 0

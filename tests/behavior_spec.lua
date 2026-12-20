@@ -312,22 +312,37 @@ describe("Windows tar shim (forced branch)", function()
     local system_tar = write(root .. "/System32/tar.exe", { "bsdtar stand-in" })
     local dir = root .. "/shim"
     local saved = vim.env.PATH
-    local util = require("config.util")
+    local tar = require("config.windows_tar")
 
-    local got = util.windows_tar_shim({ is_win = true, system_tar = system_tar, dir = dir })
+    local got = tar.prepare({ is_win = true, system_tar = system_tar, dir = dir })
     assert.are.equal(dir, got)
     assert.is_truthy(vim.uv.fs_stat(dir .. "/tar.exe"), "system tar not copied")
     assert.is_truthy(vim.startswith(vim.env.PATH, dir .. ";"))
     -- idempotent: a second call doesn't prepend again
-    util.windows_tar_shim({ is_win = true, system_tar = system_tar, dir = dir })
+    tar.prepare({ is_win = true, system_tar = system_tar, dir = dir })
     assert.are.equal(1, select(2, vim.env.PATH:gsub(vim.pesc(dir), "")))
 
     vim.env.PATH = saved
-    assert.is_nil(util.windows_tar_shim({ is_win = false, system_tar = system_tar, dir = dir }))
+    assert.is_nil(tar.prepare({ is_win = false, system_tar = system_tar, dir = dir }))
     vim.g.windows_tar_shim = false
-    assert.is_nil(util.windows_tar_shim({ is_win = true, system_tar = system_tar, dir = dir }))
+    assert.is_nil(tar.prepare({ is_win = true, system_tar = system_tar, dir = dir }))
     vim.g.windows_tar_shim = nil
     assert.are.equal(saved, vim.env.PATH)
+  end)
+
+  it("keeps shared and ambiguous tar directories off PATH", function()
+    local root = tmpdir()
+    local system = write(root .. "/tar.exe", { "bsdtar" })
+    local tar = require("config.windows_tar")
+    local saved = vim.env.PATH
+    local dir = root .. "/shared"
+    vim.fn.mkdir(dir, "p")
+    write(dir .. "/extra.exe", { "unrelated" })
+    for _, name in ipairs({ dir, root .. "/bad;path" }) do
+      assert.is_nil(tar.prepare({ is_win = true, system_tar = system, dir = name }))
+      assert.equals(saved, vim.env.PATH)
+      assert.is_nil(vim.uv.fs_stat(name .. "/tar.exe"))
+    end
   end)
 
   it("keeps overlapping shim preparations on separate temporary files", function()
@@ -340,16 +355,34 @@ describe("Windows tar shim (forced branch)", function()
       local ok, err = copy(...)
       if not nested then
         nested = true
-        assert.equals(opts.dir, require("config.util").windows_tar_shim(opts))
+        assert.equals(opts.dir, require("config.windows_tar").prepare(opts))
       end
       return ok, err
     end
-    local ok, result = pcall(require("config.util").windows_tar_shim, opts)
+    local ok, result = pcall(require("config.windows_tar").prepare, opts)
     vim.uv.fs_copyfile, vim.env.PATH = copy, path
     assert.is_true(ok, result)
     assert.equals(opts.dir, result)
     assert.same({ "bsdtar" }, vim.fn.readfile(opts.dir .. "/tar.exe"))
     assert.same({}, vim.fn.glob(opts.dir .. "/*.tmp*", false, true))
+  end)
+
+  it("repairs a different executable even when its timestamp and size match", function()
+    local root = tmpdir()
+    local system = write(root .. "/tar.exe", { "original" })
+    local opts = { is_win = true, system_tar = system, dir = root .. "/shim" }
+    local saved, tar = vim.env.PATH, require("config.windows_tar")
+    tar.prepare(opts)
+    local shim = opts.dir .. "/tar.exe"
+    write(shim, { "replaced" })
+    local stat = vim.uv.fs_stat(system)
+    assert(vim.uv.fs_utime(shim, stat.atime.sec, stat.mtime.sec))
+    assert.is_false(tar.is_system_tar(shim, opts))
+    assert.same({ "replaced" }, vim.fn.readfile(shim))
+    tar.prepare(opts)
+    vim.env.PATH = saved
+    assert.is_true(tar.is_system_tar(shim, opts))
+    assert.same({ "original" }, vim.fn.readfile(shim))
   end)
 
   it("refreshes the copy when the system tar changes but keeps its size", function()
@@ -358,12 +391,12 @@ describe("Windows tar shim (forced branch)", function()
     local system_tar = write(root .. "/System32/tar.exe", { "bsdtar version A" })
     local dir = root .. "/shim"
     local saved = vim.env.PATH
-    local util = require("config.util")
-    util.windows_tar_shim({ is_win = true, system_tar = system_tar, dir = dir })
+    local tar = require("config.windows_tar")
+    tar.prepare({ is_win = true, system_tar = system_tar, dir = dir })
     write(system_tar, { "bsdtar version B" })
     local later = os.time() + 60
     vim.uv.fs_utime(system_tar, later, later)
-    util.windows_tar_shim({ is_win = true, system_tar = system_tar, dir = dir })
+    tar.prepare({ is_win = true, system_tar = system_tar, dir = dir })
     vim.env.PATH = saved
     assert.are.same({ "bsdtar version B" }, vim.fn.readfile(dir .. "/tar.exe"))
     assert.is_nil(vim.uv.fs_stat(dir .. "/tar.exe.tmp"), "temp copy left behind")

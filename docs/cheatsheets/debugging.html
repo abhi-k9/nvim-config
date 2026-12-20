@@ -112,8 +112,11 @@
       evaluators below accept works here. Native function calls execute debuggee code and may run again on each refresh;
       prefer formatted variable access when a call is unnecessary.</td></tr>
     <tr class="divider"><td colspan="2">Inline values</td></tr>
-    <tr><td colspan="2" class="note">nvim-dap-virtual-text paints each variable's value at end-of-line while
-      stopped — the VS "inline values" equivalent.</td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dv</kbd></td><td>Toggle end-of-line values for variables matched in the paused frame’s loaded source.</td></tr>
+    <tr><td><code>:DapVirtualTextInspect</code></td><td>Show the full value under the cursor.</td></tr>
+    <tr><td><code>:DapVirtualTextShowMember</code></td><td>Fetch a direct Python attribute or PHP property at the cursor.</td></tr>
+    <tr><td colspan="2" class="note">Missing values? Open the frame in Stacks and run
+      <code>:checkhealth nvim-dap-virtual-text</code> in its source buffer.</td></tr>
   </table>
 </div>
 

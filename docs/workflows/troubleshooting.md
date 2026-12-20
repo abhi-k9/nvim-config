@@ -296,7 +296,7 @@ If you know which feature is affected, try the corresponding action first.
     reopens. Quitting still terminates the debuggee.
 - **shada** (marks, registers, command history) — delete
   `main.shada` in the `shada` folder of `stdpath('state')`
-  (`%LOCALAPPDATA%\nvim-data\shada\`, `~/.local/state/nvim/shada/`)
+  (`%LOCALAPPDATA%\nvim-data\shada`, `~/.local/state/nvim/shada/`)
 
 ### What clearing does and doesn't fix
 
@@ -370,8 +370,12 @@ Writes a timestamped report to `stdpath('log')` containing:
   compile_commands filter result and how the last background run ended
 - DAP session state with values under `env`, `environment`, headers and
   sensitive keys such as `api_key` redacted regardless of case or separators.
-  Field names remain visible. A failed debugger inspection omits the error
-  text. `:DiagnosticDump!` skips value redaction. Review either report locally.
+  Launch argument lists also hide values after flags such as `--password`
+  and inline assignments such as `--api-key=...`. Single-string launch
+  arguments are hidden because shell quoting can obscure value boundaries.
+  Other arguments and field names can still contain private text.
+  A failed debugger inspection omits the error text.
+  `:DiagnosticDump!` skips value redaction. Review either report locally.
 - plugin list from lazy.nvim
 - up to 64 KiB from the end of each available current and previous LSP log
 
@@ -452,7 +456,7 @@ nvim
 |---|---|---|
 | Hang when opening a specific file | huge file + treesitter | open the file with `nvim --clean <file>` to confirm |
 | Completion slow or absent | Server/runtime availability, project setup or completion configuration | `:checkhealth vim.lsp`, inspect attached clients and logs; an asynchronous LSP request alone does not establish why the whole UI froze |
-| Windows: Mason install fails with "tar: unrecognized option --no-same-owner" | Another tool's `tar` (Git/MSYS, vendor shells) is first on PATH | Handled automatically: when Mason loads, System32's `tar.exe` is copied to `stdpath("data")/tar-shim` and put first on PATH for Neovim (`vim.g.windows_tar_shim = false` to opt out). `:checkhealth config` shows which tar is used; then `:MasonInstall <pkg>` again |
+| Windows: Mason install fails with "tar: unrecognized option --no-same-owner" | Another tool's `tar` (Git/MSYS, vendor shells) is first on PATH | When Mason loads, Neovim checks its cached copy of System32’s `tar.exe` before putting it first on PATH. Keep `stdpath("data")/tar-shim` free of other files and directory links. Run `:checkhealth config` to check the selected tool. Set `vim.g.windows_tar_shim = false` to opt out. |
 | Hang on `:wq` after a long session | Saving a layout with many buffers | Check `:lua print(#vim.api.nvim_list_bufs())` before quitting. Use `:ls!` to see which buffers accumulated. |
 | Sluggish typing | treesitter on a huge buffer | check `:DiagnosticDump`'s buffer table for big files with `ts=true` and `big_file=false` (the big-file guard isn't catching it) |
 | Slow Git operation in a large repository | Untracked files or a large history | Use `:DiffviewOpen -uno` or `:DiffviewFileHistory --max-count=50`. See [Git review troubleshooting](git-review.md#troubleshooting). |

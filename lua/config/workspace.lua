@@ -51,7 +51,7 @@ local function search_roots(data)
 end
 
 local function scope_membership(scoper, path)
-  if path:match("^file://") then path = vim.uri_to_fname(path) end
+  if path:match("^file://") then path = vim.uri.to_fname(path) end
   local decision = scoper.explain(path)
   local reason = decision.include and "include " .. decision.include
     or (decision.matched and "no include restriction" or "no matching include")
