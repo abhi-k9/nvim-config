@@ -525,7 +525,7 @@ spec pins alongside the lockfile using the
 | Trouble paths, diagnostics and references | The fork preserves literal paths, matches buffer IDs and converts URIs. The host maps `<leader>xX` to the current buffer, focuses the panel and keeps a single `gr` result open. | `tests/trouble_paths_spec.lua`, `tests/trouble_buffers_spec.lua`, `tests/trouble_navigation_spec.lua`, `tests/trouble_lifecycle_spec.lua`, `tests/trouble_fallback_spec.lua` |
 | Which-key mode triggers | The fork schedules input after `ModeChanged` and identifies prefix callbacks with `is_trigger(map)`. The host filters these out of local help and search while preserving user bindings and Git review actions. | `tests/which_key_layout_spec.lua`, `tests/keymap_picker_spec.lua`, `tests/context_help_spec.lua`, `tests/git_review_keys_spec.lua` |
 | Directory launches | Restart attached editors after closing the last split beside Neo-tree. Check the active file, both Scope groups, a failed save, scrolling floats, the real buffer picker and empty-session cleanup. | `tests/directory_launch_spec.lua` |
-| Scope tab membership | The fork handles groups and repair. The host selects file buffers, drafts and Git exclusions. Check that AutoSession applies the map once on a verified restart and never on a skipped restore. Test hidden files in inactive tabs and background reads. | `tests/session_scope_spec.lua`, `tests/session_nested_restore_b09_spec.lua`, `tests/session_draft_b09_spec.lua`, `tests/git_review_handoff_spec.lua` |
+| Scope tab membership | The fork handles groups and repair. The host selects file buffers, drafts and Git exclusions. Check that AutoSession applies the map once on a verified restart and never on a skipped restore. Test hidden files in inactive tabs and background reads. | `tests/session_scope_spec.lua`, `tests/session_nested_restore_spec.lua`, `tests/session_draft_spec.lua`, `tests/git_review_handoff_spec.lua` |
 | Bufferline diagnostic cache | The host enables the fork’s cache. Check a silent diagnostic change on a reused buffer, then fire `SessionLoadPost` and check the count again. | `tests/bufferline_diagnostics_spec.lua` |
 | Closing shared buffers | Check window contents and the Scope snapshot before changing tabs. Then check listing and Bufferline entries in each tab and repeat after a session restore. The native smoke runs `<leader>bd` in the real UI. | `tests/scoped_buffer_close_spec.lua`, `tests/buffer_lifecycle_spec.lua`, `tests/picker_help_spec.lua`, `tests/manual/portable_smoke.lua` |
 | Bufferline pins and ordering | Bufferline stores and resolves pins and order. The single `config.session.restore_buffers` hook waits for Scope to restore hidden buffers and reconcile membership. AutoSession isolates hook failures, so only independent work such as breakpoint loading belongs in a separate hook. | `tests/session_scope_spec.lua` |
@@ -616,7 +616,7 @@ without `promise-async`. Its unindented Lua functions need Tree-sitter to
 supply ranges, including the one added after opening the file.
 Run `tests/fold_interaction_spec.lua` for Python block headers, manual ranges,
 `zM`, `zR`, `zr` and nested `K` previews. Run `tests/fold_view_freshness_spec.lua`
-and `tests/fold_split_write_b04_spec.lua` for saved views and split ownership.
+and `tests/fold_split_write_spec.lua` for saved views and split ownership.
 `tests/fold_session_spec.lua` restores two splits in a fresh editor and
 opens one of the restored folds in just one split, then delivers a delayed
 LSP response after `CursorHold`. Check that the two windows still disagree
@@ -806,7 +806,7 @@ a new plugin cache. The directory must have enough room for the locked plugins.
   Diffview metadata destinations.
   `git_review_session_spec.lua` checks real ShaDa, commands and review bytes through
   named and file-level deletion.
-- `session_ui_visibility_spec.lua`, `session_debug_owner_b09_spec.lua` and
+- `session_ui_visibility_spec.lua`, `session_debug_owner_spec.lua` and
   `session_explorer_spec.lua` exercise vetoes, failures, changing debugger
   identity and panel visibility. Run the full suite for draft, Scope, filetype,
   pin and breakpoint reconciliation.
