@@ -44,7 +44,9 @@ end
 -- Keep each jump's original index when a picker filters the list.
 -- Neovim records zero-based byte columns. Add one only for display.
 local function history_picker(jumps, title, results_title)
-  local entries = {}
+  -- Resolve each display path once. A later picker may have a different
+  -- working directory or a renamed buffer, so keep this cache local.
+  local entries, paths = {}, {}
   for index = #jumps, 1, -1 do
     local jump = jumps[index]
     if
@@ -56,15 +58,22 @@ local function history_picker(jumps, title, results_title)
         or jump.lnum <= vim.api.nvim_buf_line_count(jump.bufnr)
       )
     then
-      local filename = vim.api.nvim_buf_get_name(jump.bufnr)
+      local path = paths[jump.bufnr]
+      if not path then
+        local name = vim.api.nvim_buf_get_name(jump.bufnr)
+        path = {
+          filename = name,
+          display = name ~= "" and vim.fn.fnamemodify(name, ":.") or "[No Name]",
+        }
+        paths[jump.bufnr] = path
+      end
       local text = vim.api.nvim_buf_get_lines(jump.bufnr, jump.lnum - 1, jump.lnum, false)[1] or ""
-      local path = filename ~= "" and vim.fn.fnamemodify(filename, ":.") or "[No Name]"
-      local location = ("%s:%d:%d"):format(path, jump.lnum, jump.col + 1)
+      local location = ("%s:%d:%d"):format(path.display, jump.lnum, jump.col + 1)
       entries[#entries + 1] = {
         value = jump,
         display = ("#%d  %s  %s"):format(jump.history_index or index, location, text),
         ordinal = location .. " " .. text,
-        filename = filename,
+        filename = path.filename,
         bufnr = jump.bufnr,
         lnum = jump.lnum,
         col = jump.col,
