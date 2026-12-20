@@ -235,6 +235,10 @@ their usual tools.
    | 1 | Read each `missing` line. Use `:Lazy install`, `:MasonToolsInstall` or `:TSInstall <lang>` to fill the gaps, then check again. |
    | 2 | The check failed. Verify that `nvim` is on PATH, runs without errors and produces a report within five minutes. |
 
+   Run this only from a trusted config. The check loads its `init.lua` and
+   local settings with the selected data directory. It ignores shell startup
+   overrides, disables ShaDa and uses temporary state, cache and log paths.
+
    The check reads server aliases from the local Mason registry and uses
    built-in names for the default servers. It does not start the LSP bridge
    to discover package names. Refresh stale metadata with `:MasonUpdate`

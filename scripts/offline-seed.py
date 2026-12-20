@@ -131,6 +131,10 @@ def nvim_env(data_dir):
     if data_dir.name != data_dir_name():
         return None
     env = dict(os.environ)
+    # The invoking shell may belong to another Neovim profile. Keep its
+    # startup overrides, RPC endpoint and remote plugins out of this check.
+    for name in ("NVIM", "VIMINIT", "EXINIT", "NVIM_LISTEN_ADDRESS", "NVIM_RPLUGIN_MANIFEST"):
+        env.pop(name, None)
     env["XDG_CONFIG_HOME"] = str(CONFIG_DIR.parent)
     if app_name() != "nvim":
         env["NVIM_APPNAME"] = app_name()
@@ -156,27 +160,27 @@ def run_check(data_dir):
     env = nvim_env(data_dir)
     if env is None:
         raise CheckFailed(f"the data dir must be named '{data_dir_name()}' for Neovim to use it")
-    fd, out = tempfile.mkstemp(prefix="nvim-seed-check-", suffix=".json")
-    os.close(fd)
     # Inspection must not bootstrap or repair the installation being inspected.
     env["NVIM_OFFLINE"] = "1"
     env["OFFLINE_SEED_CHECK_SCRIPT"] = str(CHECK_LUA)
-    env["OFFLINE_SEED_CHECK_OUT"] = out
-    try:
+    # Load the selected profile's settings and data, but never its history.
+    with tempfile.TemporaryDirectory(prefix="nvim-seed-check-") as temp:
+        out = Path(temp) / "report.json"
+        env.update(OFFLINE_SEED_CHECK_OUT=str(out), NVIM_LOG_FILE=str(Path(temp) / "nvim.log"),
+                   XDG_STATE_HOME=str(Path(temp) / "state"), XDG_CACHE_HOME=str(Path(temp) / "cache"))
         try:
             res = subprocess.run(
-                [nvim, "--headless", "+lua dofile(vim.env.OFFLINE_SEED_CHECK_SCRIPT)"],
+                [nvim, "--headless", "-i", "NONE", "-u", str(CONFIG_DIR / "init.lua"),
+                 "+lua dofile(vim.env.OFFLINE_SEED_CHECK_SCRIPT)"],
                 cwd=CONFIG_DIR, env=env, stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=CHECK_TIMEOUT,
             )
         except subprocess.TimeoutExpired:
             raise CheckFailed(f"Neovim didn't finish within {CHECK_TIMEOUT} s") from None
         try:
-            report = json.loads(Path(out).read_text(encoding="utf-8") or "null")
-        except ValueError:
+            report = json.loads(out.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
             report = None
-    finally:
-        Path(out).unlink(missing_ok=True)
     if not isinstance(report, dict) or report.get("version") != 1:
         raise CheckFailed(f"Neovim exited {res.returncode} without writing a check report")
     if "error" in report:

@@ -772,6 +772,23 @@ class CompletenessCheck(Base):
         with mock.patch.dict(os.environ, {"FAKE_NVIM_MODE": mode}):
             return S.run_check(self.data)
 
+    def test_inspection_uses_only_the_selected_profile_and_disposable_history(self):
+        inherited = ("VIMINIT", "EXINIT", "NVIM", "NVIM_LISTEN_ADDRESS", "NVIM_RPLUGIN_MANIFEST")
+        with mock.patch.dict(os.environ, dict.fromkeys(inherited, "parent")), \
+                mock.patch.object(S.subprocess, "run", wraps=subprocess.run) as run:
+            self.assertEqual(self.check("complete"), [])
+            command = run.call_args.args[0]
+            env = run.call_args.kwargs["env"]
+            self.assertEqual(command[command.index("-i") + 1], "NONE")
+            self.assertEqual(Path(command[command.index("-u") + 1]), S.CONFIG_DIR / "init.lua")
+            self.assertEqual(Path(env["XDG_DATA_HOME"]), self.data.parent)
+            self.assertFalse(set(inherited).intersection(env))
+            self.assertEqual(os.environ["VIMINIT"], "parent")
+            root = Path(env["OFFLINE_SEED_CHECK_OUT"]).parent
+            for key in ("XDG_STATE_HOME", "XDG_CACHE_HOME", "NVIM_LOG_FILE"):
+                self.assertEqual(Path(env[key]).parent, root)
+            self.assertFalse(root.exists())
+
     def test_failures_never_read_as_complete(self):
         for mode, words in (("crash", "without writing"), ("silent", "without writing"),
                             ("partial", "without writing"), ("error", "boom"), ("wrongtype", "malformed")):
