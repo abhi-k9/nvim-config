@@ -222,7 +222,8 @@ presence of a Code Action menu.
 `<leader>cf` runs Conform's configured formatter with LSP fallback. Select
 characters with `v` or lines with `V` for a range where supported. Ctrl-v blocks
 stay selected and unchanged. `<leader>lf` formats the whole buffer through LSP.
-A project's `.clang-format` or formatter-specific configuration controls style.
+A project's `.clang-format` controls the default style. To use an external file
+with Conform, [select it with `:ClangFormatFile`](../configuration/tooling-configuration.md#external-clang-files-per-project).
 Different formatter versions can produce different output.
 
 Format-on-save is off by default. Set `editing.format_on_save = true` to
@@ -337,6 +338,8 @@ Clangd diagnostics are not the authoritative build result. Clangd uses a Clang
 frontend even when the project's compiler is MSVC or GCC; supported diagnostics,
 extensions and refactorings can differ. Its integrated clang-tidy checks and the
 standalone `clang-tidy` command also have different configuration boundaries.
+Use `:ClangTidyFile` to choose standalone rules, `:ClangTidy` to check the
+saved file and `:lopen` to inspect results.
 Use the [C++ template guide](../templates/cpp/README.md) and
 [diagnostic reference](../cheatsheets/cpp-diagnostics.html) for placement, suppression
 and version-specific settings.

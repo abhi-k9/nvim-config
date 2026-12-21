@@ -4,6 +4,31 @@
 vim.api.nvim_create_user_command("FormatInfo", function()
   require("config.format_info").show()
 end, { desc = "Inspect formatters, save policy and LSP fallback for this file" })
+-- Show actionable input errors without a Lua traceback in :messages.
+local function clang_command(action, ...)
+  local ok, err = pcall(action, ...)
+  if not ok then vim.notify(tostring(err):gsub("^.-%.lua:%d+: ", ""), vim.log.levels.ERROR) end
+end
+
+vim.api.nvim_create_user_command("ClangFormatFile", function(opts)
+  clang_command(require("config.clang_policy").select, "format", opts)
+end, {
+  nargs = "?",
+  complete = "file",
+  bang = true,
+  desc = "Show or set project clang-format file (! clears)",
+})
+vim.api.nvim_create_user_command("ClangTidyFile", function(opts)
+  clang_command(require("config.clang_policy").select, "tidy", opts)
+end, {
+  nargs = "?",
+  complete = "file",
+  bang = true,
+  desc = "Show or set project clang-tidy file (! clears)",
+})
+vim.api.nvim_create_user_command("ClangTidy", function()
+  clang_command(require("config.clang_tidy").run)
+end, { desc = "Check the saved C/C++ file with clang-tidy and populate the location list" })
 vim.api.nvim_create_user_command("WorkspaceInfo", function()
   require("config.workspace").show()
 end, { desc = "Inspect roots, scope, tools, formatting, recovery and debugging" })

@@ -15,6 +15,7 @@ rotates large LSP logs at startup and cleans up old fold views on exit.
 | Sessions | `%LOCALAPPDATA%\nvim-data\sessions\` | `~/.local/share/nvim/sessions/` | the window layout restored per project |
 | Breakpoints | `%LOCALAPPDATA%\nvim-data\nvim_checkpoints\` | `~/.local/share/nvim/nvim_checkpoints/` | saved DAP breakpoints |
 | Scoper | `%LOCALAPPDATA%\nvim-data\scoper\` | `~/.local/share/nvim/scoper/` | named scopes, filter status and build selection |
+| External Clang files | `%LOCALAPPDATA%\nvim-data\clang-policies\` | `~/.local/state/nvim/clang-policies/` | local paths to formatting and analysis rules |
 | Fold views | `%LOCALAPPDATA%\nvim-data\view\` | `~/.local/state/nvim/view/` | saved fold state |
 | Logs | `%LOCALAPPDATA%\nvim-data\logs\*.log` | `~/.local/state/nvim/logs/*.log` | troubleshooting evidence |
 
@@ -251,6 +252,12 @@ neither your scope definitions nor a backup of your build selection.
 [Resolve unsaved changes](../scoper/scoper-core-notes.md#persistence-and-conflict-recovery)
 
 ## Other saved state
+
+- [External Clang selections](../configuration/tooling-configuration.md#external-clang-files-per-project)
+  live under `stdpath('state')/clang-policies/`. Each record contains an
+  absolute path and can reveal private directory names. Use `:ClangFormatFile!`
+  or `:ClangTidyFile!` in the project to remove a selection. Back up the
+  external files themselves separately.
 
 - Fold views live under `viewdir` and contain folds only in this config.
   Modified buffers skip view saves and restores. See

@@ -58,6 +58,13 @@ local function register_save_policy(plugin)
   })
 end
 
+-- Conform prepends these arguments to both whole-buffer and range commands.
+-- Leave clang-format's own discovery intact until the user selects a file.
+local function clang_args(_, ctx)
+  local style = require("config.clang_policy").style(ctx.filename)
+  return style and { "--style=file:" .. style } or {}
+end
+
 return {
   {
     "stevearc/conform.nvim",
@@ -95,7 +102,7 @@ return {
       formatters_by_ft = require("config.tooling").formatters({
         lua = { "stylua" },
         -- Conform calls this formatter clang_format. Mason installs the
-        -- clang-format binary. Both the binary and clangd read .clang-format.
+        -- clang-format binary. Direct LSP formatting uses clangd's own style.
         -- stylua: ignore start
         c          = { "clang_format" },
         cpp        = { "clang_format" },
@@ -125,6 +132,8 @@ return {
       }),
 
       formatters = {
+        clang_format = { prepend_args = clang_args },
+        ["clang-format"] = { prepend_args = clang_args },
         prettierd = { condition = policy.has_node },
         prettier = { condition = policy.has_node },
         -- Use the same local schemas as the server. A cold schema download

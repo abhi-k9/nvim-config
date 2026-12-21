@@ -19,6 +19,11 @@ for older changes.
 
 ## Settings to review
 
+- **C and C++** can use [external Clang files](docs/configuration/tooling-configuration.md#external-clang-files-per-project)
+  per project. `:ClangFormatFile` selects a style for Conform and
+  `:ClangTidyFile` selects rules for the new standalone `:ClangTidy` command.
+  Existing projects keep automatic discovery until you select a file.
+
 - **TOML** uses Tombi. Replace Taplo in custom server lists and
   [port project rules](docs/configuration/tooling-configuration.md#upgrading-from-taplo).
 - **Picker visibility** now applies directory exclusions only to the mapped

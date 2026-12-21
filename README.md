@@ -59,7 +59,7 @@ remove the active layout. Use `:AutoSession disable` to keep it. See
 | --- | --- |
 | Learn the editor | [Everyday workflows](docs/getting-started/quick-start.md) · [Coming from Visual Studio](docs/getting-started/visual-studio-migration.md) · [Printable cheatsheets](docs/README.md#reference) |
 | Work on a project | [Search and replace](docs/getting-started/quick-start.md#find-files-text-and-symbols) · [Git reviews and conflicts](docs/workflows/git-review.md) · [Debugging](docs/getting-started/quick-start.md#build-and-debug) |
-| Set up a language | [Tool selection](docs/configuration/tooling-configuration.md) · [C++ builds and project scopes](docs/README.md#scoper-and-large-projects) |
+| Set up a language | [Tool selection](docs/configuration/tooling-configuration.md) · [External Clang files](docs/configuration/tooling-configuration.md#external-clang-files-per-project) · [C++ builds and project scopes](docs/README.md#scoper-and-large-projects) |
 | Customize the editor | [Personal and project settings](docs/configuration/customization.md) · [Feature guides](docs/README.md#configuration) |
 | Find out why something happened | `:WorkspaceInfo` for project paths, `:FormatInfo` for saves or `:ConfigValidate` for settings. [Troubleshooting](docs/workflows/troubleshooting.md) |
 | Recover or maintain this installation | [Unsaved edits](docs/workflows/swap-files.md#recover-unsaved-work) · [Housekeeping](docs/workflows/maintenance.md) · [Uninstall](docs/workflows/maintenance.md#uninstall) |

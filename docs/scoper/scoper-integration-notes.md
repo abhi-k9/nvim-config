@@ -132,6 +132,11 @@ effective source. Both reports are snapshots.
 `:ScoperDatabase!` clears the saved choice and resumes configured discovery.
 It leaves the original file intact.
 
+The host also supports [external Clang files](../configuration/tooling-configuration.md#external-clang-files-per-project)
+per project. `:ClangFormatFile` and `:ClangTidyFile` keep their own selections
+when the build changes. `:ClangTidy` uses the original build for a standalone
+check. These commands belong to this Neovim config.
+
 Resolution order is the persisted explicit build selection (if any), then a
 configured resolver/path, then candidates:
 
