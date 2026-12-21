@@ -121,6 +121,7 @@ relative to `lua/plugins/`. Open `:Lazy` to see the full plugin list.
 | `abhi-k9/flash.nvim` | Jump to a label with `s` or select a syntax node with `S`. | `editor.lua` |
 | `nvim-mini/mini.surround` | Add, delete or replace surrounding pairs. For example, `gzaiw"` wraps a word in double quotes. | `editor.lua` |
 | `nvim-mini/mini.align` | Select lines and press `ga=` to align on `=`. | `editor.lua` |
+| `nvim-mini/mini.splitjoin` | `gS` splits or joins arguments on demand. | `editor.lua` |
 | `saghen/blink.indent` | Scope guides and `[i` / `]i` jumps. In Visual mode or after an operator, `iI` selects the block and `aI` includes its borders. Tree-sitter keeps `ii` / `ai` for conditionals. | `editor.lua` |
 | `abhi-k9/todo-comments.nvim`      | Highlights and jumps to comment markers. Ripgrep also searches strings.          | `editor.lua`      |
 | `rafamadriz/friendly-snippets` | VS Code snippets for Blink and Neovim’s built-in snippet engine. | `completion.lua` |

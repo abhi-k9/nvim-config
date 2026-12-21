@@ -158,6 +158,27 @@ return {
   },
 
   -- -------------------------------------------------------------------------
+  {
+    "nvim-mini/mini.splitjoin",
+    keys = {
+      {
+        "gS",
+        function()
+          require("config.splitjoin")(false)
+        end,
+        desc = "Split or join arguments",
+      },
+      {
+        "gS",
+        ":<C-u>lua require('config.splitjoin')(true)<CR>",
+        mode = "x",
+        desc = "Split or join selected arguments",
+      },
+    },
+    opts = { mappings = { toggle = "" } },
+  },
+
+  -- -------------------------------------------------------------------------
   -- mini.align adds alignment on demand. Select lines and press ga= to
   -- align assignments, or use gaip= for the current paragraph. gA previews
   -- the result. Use :ascii for the character information normally on ga.

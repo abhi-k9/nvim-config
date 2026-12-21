@@ -79,6 +79,7 @@ local help_plugins = {
   ["diffview-conflict-versions"] = "diffview-plus.nvim",
   ["gitsigns"] = "gitsigns.nvim",
   ["MiniAlign-modifiers-builtin"] = "mini.align",
+  ["mini.splitjoin"] = "mini.splitjoin",
   ["flash.nvim.txt"] = "flash.nvim",
   ["todo-comments.nvim.txt"] = "todo-comments.nvim",
   ["blink-cmp.txt"] = "blink.cmp",

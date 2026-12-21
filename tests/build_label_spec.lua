@@ -41,9 +41,10 @@ describe("Scoper build indicator", function()
       return require("scoper").snapshot().root:find("empty$") ~= nil
     end))
     expect("")
-    assert.equals(
-      1,
-      #api.nvim_get_autocmds({ group = "config_build_label", event = "User", pattern = "ScoperChanged" })
-    )
+    assert.equals(1, #api.nvim_get_autocmds({
+      group = "config_build_label",
+      event = "User",
+      pattern = "ScoperChanged",
+    }))
   end)
 end)
