@@ -468,6 +468,19 @@ file; Windows may refuse the rename while a writer has it open.
 
 ## Validation and references
 
+If you tried the `ui` example at the top, restart and check the result
+in an ordinary file.
+
+- [ ] Run `:ConfigValidate`. Check the selected personal file and resolve
+  any new warnings. `:ConfigInfo ui.icons` should show `false`.
+- [ ] Run `:echo g:colors_name`. Expect `habamax` with that example.
+  If a different theme loads, check the active project and theme overrides.
+- [ ] Open a file longer than the window. With the default overview enabled,
+  the right edge shows the visible region. Toggle `<leader>wb` twice to
+  see it disappear and return.
+
+### Regression coverage
+
 `tests/editing_policy_spec.lua` exercises false/empty/predicate policies,
 background-buffer writes, EditorConfig and safety guards, comment continuation,
 preservation of independent prose mappings, and filesystem versus virtual write

@@ -20,10 +20,16 @@ The formatting and tidy examples use the same settings as their dotfiles.
 The clangd example adds warning flags, indexing, diagnostics and inlay
 hints. Review these additions before using it as your `.clangd`.
 
-Try formatting a small C++ file with `<leader>cf` and review the diff.
-Use `:ConformInfo` to check the selected formatter. If clangd reports
-missing headers or incorrect language features, inspect the active
-[compilation database](../../scoper/scoper-integration-notes.md) first.
+- [ ] **Check the filename.** Show hidden files in the project root.
+  Confirm the file you chose has its leading dot and no `.example`
+  or `.txt` suffix.
+- [ ] **For formatting**, check `:ConformInfo` for clang-format. Try
+  `<leader>cf` in a small practice file. Compare indentation and braces
+  with the chosen style before saving.
+- [ ] **For clangd**, reopen a C++ file and check `:checkhealth vim.lsp`
+  for an attached client. Check that a known project include resolves.
+  For missing headers or unexpected language features, [verify the build](../../scoper/scoper-integration-notes.md#inspect-and-verify)
+  before changing flags.
 
 ## clang-tidy note
 

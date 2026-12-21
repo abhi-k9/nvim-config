@@ -103,6 +103,15 @@ Use `:ConfigHelp search` for the full outline. Move to a result with `/`
 or the cursor keys and press Enter or `gf` to read the section. For example,
 `:ConfigHelp search project-root templates` finds the [C++ templates](../templates/cpp/README.md).
 
+Try following a checklist in the editor.
+
+- [ ] Run `:ConfigHelp search first launch`. Select **First launch** in the
+  setup reference and press Enter. The guide opens at the checklist.
+- [ ] Place the cursor on the **profile and folder layout** link and
+  press `gf`. You should land on **Where things live**.
+- [ ] Press Ctrl-o. The cursor returns to the link. Press `q` to return
+  to editing. The boxes are reminders in this read-only view.
+
 The reader opens a read-only copy without starting a language server or
 installing parsers. Use `/` to search and Ctrl-d / Ctrl-u to scroll.
 In a guide, `gf` follows a relative Markdown link inside `docs/`. Use
@@ -134,13 +143,13 @@ for Diffview+.
 If a search or launch uses the wrong directory, press `<leader>wi` or run
 `:WorkspaceInfo` in the affected window.
 
-1. Compare the working directory of that window with the tab and global
-   directories. Check which folders Find, Grep and Replace use.
-2. Compare the Neo-tree roots, attached language servers and debugger
-   settings. Under Scoper, check the selected build and the rule that
-   includes or excludes this file.
-3. Press `r` to refresh the original window's report, `h` for the directory
-   guide, or `q` / Esc to close the report.
+- [ ] Compare the window, tab and global directories. Check the actual
+  Find, Grep and Replace roots against your intended folders.
+- [ ] Check the Neo-tree roots, attached servers and debugger settings.
+  Under Scoper, look for the expected build and the rule that includes
+  or excludes this file.
+- [ ] Press `r` to refresh. You should still see the original window’s
+  details. Press `h` for the directory guide or `q` / Esc to close.
 
 The report reads loaded plugins only. It lists missing information without
 changing directories or starting a debugger. If a topic picker fails,

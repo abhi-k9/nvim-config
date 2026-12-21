@@ -113,10 +113,18 @@ Git review. Keep the matching files together. Restore only trusted scripts.
 
 ### Interrupted saves and restores
 
-After a crash, try `:AutoSession restore` (or `:AutoSession restore NAME`
-for a named layout). The last complete `.vim` script survives an interrupted
-overwrite. This protects the layout only. For unsaved text, follow
-[swap recovery](swap-files.md#recover-unsaved-work).
+The last complete `.vim` script survives an interrupted overwrite.
+Check the result before allowing another save.
+
+- [ ] **Recover text first.** Check for [unsaved work](swap-files.md#recover-unsaved-work)
+  and save any recovered files. A layout only records which files to open.
+- [ ] **Choose the layout.** In `<leader>wf` check the exact name or
+  directory. Use `:AutoSession restore` for the directory or
+  `:AutoSession restore NAME` for a named layout.
+- [ ] **Check what returned.** Look for the expected files, splits and
+  tabs. Check `:messages` for restore errors and `:ls!` for hidden drafts.
+  If the layout is incomplete, keep the backup and inspect the errors
+  before overwriting the saved session.
 
 AutoSession cancels the restore before closing windows if the script is
 empty, stops partway through the standard `let SessionLoad = 1` header or

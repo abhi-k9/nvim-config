@@ -25,7 +25,8 @@ in `:Mason`. For a failed job, inspect `:MasonLog`.
 
 - Compare `:echo exepath('lua-language-server')` with
   `command -v lua-language-server` in a Unix shell or
-  `Get-Command lua-language-server -All` in PowerShell. Mason usually adds
+  `Get-Command lua-language-server -All` in PowerShell or
+  `where lua-language-server` in Command Prompt. Mason usually adds
   its own bin directory to the editor's PATH. A GUI can also inherit a
   different PATH from the one in your terminal.
 - For `EBADENGINE` or a skipped npm tool, compare `:echo exepath('node')`
@@ -198,14 +199,15 @@ arguments and writes a local text file. No diagnostic command uploads a
 report or copies it to the clipboard. For this guide inside Neovim, use
 `:ConfigHelp diagnostics`.
 
-1. Find the exact file named in the notification. If you missed it,
+1. [ ] **Identify the summary.** Find the exact file named in the notification. If you missed it,
    use `:messages` locally. Look for **`diagnostic-share_`** in
    `:echo stdpath('log')`. A name starting with `diagnostic_` is a
    detailed dump and can contain private text.
-2. Read the summary before sending it. Language choices, tool availability,
+2. [ ] **Review the contents.** Read the summary before sending it. Language choices, tool availability,
    versions and counts can still identify a setup. Remove anything you
    would prefer to keep private. The filename includes a local timestamp.
-3. Share only the relevant lines with a short description of what happened.
+3. [ ] **Check the excerpt.** Include only the relevant lines with a short
+   description of what happened. Confirm no private paths or logs remain.
    Keep the notification, its local path and the log directory private.
    [Delete old reports](state-files.md) when you no longer need them.
 
@@ -283,20 +285,25 @@ once the editor responds again.
 
 ### When nvim is *fully* hung
 
-`:DiagnosticDump` can't run if nvim isn't taking input. The workflow:
+`:DiagnosticDump` needs an editor that accepts input. Stop as soon as
+you regain control.
 
-1. **Try `<C-c>` first** — interrupts whatever's blocking. If it
-   unhangs, immediately run `:DiagnosticDump` while you can.
-2. **Open Task Manager / Process Explorer** and look at `nvim.exe`:
-   - high CPU → investigate active computation such as parsing or an autocmd loop
-   - low CPU → investigate waits or I/O; this alone does not identify the cause
-3. **Force-kill nvim**, then restart in the same project.
-4. **Run `:DiagnosticDump`** in the fresh nvim. This describes the new process;
-   old LSP messages may remain in `lsp.log` or its rotated `lsp.log.old`, but
-   startup rotation can replace the older generation. Preserve logs before
-   repeated restarts if they matter to the investigation.
-5. Share a reviewed summary with a note about the trigger. Mention that
-   you restarted Neovim. Keep full reports and logs private.
+- [ ] **Try Ctrl-c.** If the editor responds, save your work and run
+  `:DiagnosticDump`. Check `:messages` for the saved report path.
+- [ ] **Identify the stuck process.** Use Task Manager or Process Explorer
+  on Windows, Activity Monitor on macOS or `top` on Linux. Confirm the
+  process belongs to the frozen editor. High CPU may indicate a loop.
+  Low CPU can mean a wait. Neither reading identifies the cause by itself.
+- [ ] **Protect unsaved work.** Force quitting can lose edits. If you must
+  terminate the editor, stop only that process, confirm it exited and
+  [check for recoverable work](swap-files.md#recover-unsaved-work).
+- [ ] **Check the new session.** Restart in the same project. A new
+  `:DiagnosticDump` describes the restarted editor. Earlier messages may
+  remain in `lsp.log` or `lsp.log.old`. Preserve them before further
+  restarts can rotate them away.
+- [ ] **Review before sharing.** Check that your [summary](#share-diagnostics)
+  describes the trigger and mentions the restart. Keep full reports
+  and logs private.
 
 For especially nasty hangs on Windows, [ProcDump](https://learn.microsoft.com/sysinternals/downloads/procdump)
 captures a memory snapshot of the still-frozen process so the call

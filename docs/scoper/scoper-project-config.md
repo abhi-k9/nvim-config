@@ -8,11 +8,18 @@ file without searching parent directories or executing project-local Lua.
 
 ## Quick start
 
-1. Run `:ScoperShow` and check the project directory, scope and selected build.
-2. Run `:ScoperConfigExport` to write the current settings and scopes into
-   `.scoper.json`. The command stops if that file already exists.
-3. Review the exported paths before sharing the file. Replace any
+1. [ ] Run `:ScoperShow`. Check that **Project**, the scope and the selected
+   build match the project you plan to share. Press `q` to return.
+2. [ ] Run `:ScoperConfigExport` to write the current settings and scopes into
+   `.scoper.json`. Look for the file directly under **Project**. If it
+   already exists, the command stops. Review it before editing.
+3. [ ] Review the exported paths before sharing the file. Replace any
    machine-specific build directories with paths your team can use.
+   Check that the file contains only the scopes you intend to share.
+4. [ ] After saving, run `:ScoperConfigReload`. Check for [validation errors](#failure-handling)
+   in `:messages` and the effective build in `:ScoperShow`. An ordinary
+   reload preserves [personal scope selections](#commands-and-ownership).
+   To check initial scopes, open the project in a fresh profile.
 
 This example gives a new project one C++ scope and a build database under
 `build/`. The scope omits generated code.

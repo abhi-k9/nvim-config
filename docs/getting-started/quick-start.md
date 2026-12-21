@@ -15,17 +15,25 @@ try opening, editing and saving one file.
 
 ## First session
 
-1. In your shell, change to the project directory and run `nvim .`. If a
-   build needs an SDK, use the same shell you build from. On the first
-   launch, wait for plugin installation to finish.
-2. Press `<leader>ff`, type part of a filename and press Enter to open it.
-3. Press `i` to insert text, then Esc to return to Normal mode. Try `u` to
-   undo and Ctrl-r to redo. Press Ctrl-s or use `:w` to save the current file.
-4. Put the cursor on a symbol. With a language server attached, `gd` jumps to
-   its definition and Ctrl-o takes you back. If nothing happens, check
-   `:checkhealth vim.lsp` in that file.
-5. Use `:confirm qall` to quit and review any unsaved changes. If you want
-   to save all edited files first, use `:wa`.
+Use a practice project with a file you can safely change. On first launch,
+[finish setup](setup-reference.md#first-launch) before trying shortcuts.
+
+- [ ] **Open the project.** In your usual build shell, change to the project
+  directory and run `nvim .`. In `:WorkspaceInfo` check that **Global cwd**
+  is that directory. Press `q` to return.
+- [ ] **Find a file.** Press `<leader>ff`, type part of a filename and press
+  Enter. `:echo expand('%:p')` should show the file you chose.
+- [ ] **Try an edit.** Press `i`, add some text, then press Esc. Press `u`
+  to see it disappear and Ctrl-r to bring it back.
+- [ ] **Save.** Press Ctrl-s or run `:w`. Check `:set modified?`. Expect
+  `nomodified`. If writing failed, keep the buffer open and fix the error.
+- [ ] **Quit and reopen.** Use `:confirm qall` to review unsaved changes
+  (`:wa` writes all changed files with writable destinations). Reopen the
+  same file. Check that your saved text is there.
+
+With a language server attached, try `gd` on a reference. It should open
+the definition. Ctrl-o takes you back. If nothing happens, check
+`:checkhealth vim.lsp` in that file.
 
 ## Discover actions inside a feature
 
@@ -89,8 +97,9 @@ use `:WorkspaceInfo` to compare the [directories used by each feature](../config
 - **TODOs** — Search saved files with `<leader>xt` or `<leader>fT`.
   For a draft, use `:TodoLocList current_buffer_only=true`.
   See [TODO searches](../configuration/config-reference.md#todo-markers).
-- **Replace text** — Save your edits first. `<leader>sf` searches the current
-  saved file and `<leader>sr` opens a project search. Review the paths and
+- **Replace text** — [Check the target and save your edits](../configuration/search-session-configuration.md#check-a-project-replacement) first.
+  `<leader>sf` searches the current saved file and `<leader>sr` opens
+  a project search. Review the paths and
   preview before pressing `\r` (backslash, then `r`) in grug-far's Normal mode.
   This applies the Replace field to all matches. For manual changes, wait for
   the search to finish and edit within the result line (for example, `ciw`).
@@ -115,13 +124,22 @@ configured in `out/debug`. Press Esc twice to leave shell input and `i` to
 resume it. Use `<leader>ts` or `:TermSelect` to focus or reopen a terminal
 by name. Hidden helpers such as LazyGit stay out of this list.
 
-1. Build with debug information. Adapt the [launch template](../templates/dap/launch.json.example)
-   in your project's `.vscode/launch.json`. Set the executable (`program`) and
-   the working directory the program should run in (`cwd`).
-2. Validate the launch file with `<leader>dL` and inspect the launch settings
-   with `<leader>dI`. In a source file, press F9 on an
-   executable line and F5 to choose a configuration and start debugging.
-3. F10 steps over, F11 steps into and F5 continues. Use `<leader>dt` to stop.
+For a first launch, start with no active debug session.
+
+- [ ] **Build** with debug information. Confirm the build succeeded and
+  locate the executable it produced.
+- [ ] **Configure** the [launch template](../templates/dap/launch.json.example)
+  in your project's `.vscode/launch.json`. Check `program` against that
+  executable and `cwd` against its intended working directory.
+- [ ] **Preview** with `<leader>dL`. Look for `launch.json OK` and your
+  launch name. In the source file, `<leader>dI` should list your choice
+  and show the expected adapter. Resolve missing commands before launching.
+- [ ] **Stop at a breakpoint.** Press F9 on a line the program will reach.
+  A marker should appear. Press F5 and confirm the configuration. Expect
+  execution to pause on the line and the debugger to show a stack frame.
+- [ ] **Step and finish.** F10 steps over and F11 steps into a call.
+  Watch the current line change. Continue with F5 or stop with `<leader>dt`.
+  After the program exits, inspect its output.
 
 For adapter setup, program input or slow CodeLLDB launches, see
 [debugging and terminals](../configuration/debug-terminal-configuration.md).
@@ -161,10 +179,14 @@ at a time. Choose an unused name and substitute your own source directory.
 :ScoperStatus
 ```
 
-`:ScoperNew` selects the new scope. If the status reads **OFF**, run
-`:ScoperToggle` once. Try `:ScoperFind` or `:ScoperGrep`. Files under
-`src/generated/` should be absent. The usual `<leader>ff` and `<leader>fg`
-still follow your ordinary search settings.
+- [ ] `:ScoperStatus` should name `render`. If the status reads **OFF**,
+  run `:ScoperToggle` once. Check for **ON** before testing the rules.
+- [ ] Use `:ScoperExplain` with a source path and a generated path.
+  Expect `In scope` for an ordinary file in `src` and `Out of scope` for
+  one in `src/generated/`. Check the reported rule if a path surprises you.
+- [ ] Try `:ScoperFind` or `:ScoperGrep`. Look for a known visible file
+  under `src` and check that generated files are absent. `<leader>ff`
+  and `<leader>fg` still follow your ordinary search settings.
 
 Press `<leader>wp` for `:ScoperShow`. Read the current file decision first.
 Press `s` to switch scopes, `a` to add paths, `d` to remove includes or

@@ -12,14 +12,23 @@ because Neovim executes the saved script.
 
 ## Return to a project
 
-1. Open a project with `nvim .` in its directory. Open the files and arrange
-   the splits and tabs you want to use again.
-2. Save your files, then use `<leader>wS` for an explicit snapshot. By default,
-   [AutoSession](https://github.com/abhi-k9/auto-session) saves an eligible
-   layout on exit.
-3. Start `nvim .` or `nvim` in the same directory. If the layout does not
-   return, check [automatic session settings](#control-automatic-sessions)
-   or choose a saved layout with `<leader>wf`.
+By default [AutoSession](https://github.com/abhi-k9/auto-session) saves
+eligible layouts on exit. Try this where [automatic sessions](#control-automatic-sessions)
+are enabled. If you already have a layout you want to keep, use a
+[separate name](#work-with-a-named-layout) for the trial.
+
+- [ ] **Choose a directory.** Start `nvim .` there. In `:WorkspaceInfo`
+  check **Global cwd**. You should see the project directory. Press `q`.
+- [ ] **Prepare a layout.** Open two ordinary files in separate splits.
+  Save changes and check `:ls!` for any drafts or modified buffers (`+`).
+- [ ] **Save and check.** Press `<leader>wS` for the active layout. For a
+  separate trial use `:AutoSession save trial` with an unused name instead.
+  Press `<leader>wf`. Check that the picker lists the directory or name,
+  then press Esc. If it’s missing, check `:messages` before quitting.
+- [ ] **Reopen.** Leave the files open and quit with `:qa`. Start `nvim .`
+  or `nvim` in the same directory. For a named layout choose it with
+  `<leader>wf`. Both files and the splits should return. If they don’t,
+  [check the saved layout](state-files.md#sessions) before saving over it.
 
 The directory layout uses the **global** working directory. See
 [which directory each feature uses](../configuration/search-session-configuration.md#changing-directories-after-startup).

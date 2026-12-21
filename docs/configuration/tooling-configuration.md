@@ -153,16 +153,17 @@ PATH, `:!tombi lint %:p:S` does this for the current file on disk.
 
 ### Upgrading from Taplo
 
-1. The default profile requests Tombi automatically. If you maintain a custom
+1. [ ] The default profile requests Tombi automatically. If you maintain a custom
    `tools.servers` list, replace `"taplo"` with `"tombi"`. Remove old Taplo
    entries from `tools.packages`, `tools.formatters.toml` and `lsp.servers`.
-2. Tombi ignores `.taplo.toml` and `taplo.toml`. Port any project rules to
+2. [ ] Tombi ignores `.taplo.toml` and `taplo.toml`. Port any project rules to
    [Tombi's configuration](https://tombi-toml.github.io/tombi/docs/configuration/)
    and review the first format diff.
-3. If needed, run `:MasonInstall tombi` online and restart Neovim. Verify
+3. [ ] If needed, run `:MasonInstall tombi` online and restart Neovim. Verify
    Tombi in `:WorkspaceInfo` and `:FormatInfo` with a TOML file open.
-4. Run `:MasonUninstall taplo` to remove an old Mason installation if
-   nothing else uses it. Refresh full offline kits after cleanup.
+4. [ ] Run `:MasonUninstall taplo` to remove an old Mason installation if
+   nothing else uses it. Confirm `:Mason` still lists Tombi as installed
+   if you use its package. Refresh full offline kits after cleanup.
 
 The default Mason configuration blocks automatic activation of leftover
 Taplo installations, even if you request no server installs. Upgrading
@@ -253,6 +254,22 @@ diff-filetype and large-file buffers. Try `:ConformInfo` to check the formatter 
 
 [Trailing-whitespace cleanup](editing-ui-configuration.md#content-and-navigation)
 runs independently. EditorConfig can also request trimming.
+
+### Check a formatted save
+
+Use a small, disposable source file in the project. Choose a language
+with a formatter you have installed.
+
+- [ ] Run `:FormatInfo`. Check **On save**, eligibility and the two pause
+  flags. The selected formatter or LSP client should be available. If the
+  plan is uncertain, check `:ConformInfo` after the first save.
+- [ ] Change spacing **inside** a statement in a way your formatter normally
+  corrects. Save with `:w`. Expect the spacing to match the project style.
+  Trimming trailing spaces alone cannot confirm formatting ran.
+- [ ] Reopen the file. Confirm the formatting reached disk. If it didn’t,
+  check `:messages` and [inspect the plan](#inspect-formatting-for-this-file)
+  from that file. Custom or [asynchronous hooks](#asynchronous-lsp-formatting)
+  can have different timing.
 
 ### Custom save callbacks
 

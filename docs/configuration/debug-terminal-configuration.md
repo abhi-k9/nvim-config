@@ -444,6 +444,23 @@ available even when you open LazyGit first.
 
 ## Verification
 
+Before launching an unfamiliar project, review the command and arguments
+it will run. For a first session, follow the [build and debug checklist](../getting-started/quick-start.md#build-and-debug).
+
+- [ ] In the source file, run `:WorkspaceInfo`. Confirm the next debug
+  root and launch file belong to this project. Close the report with `q`.
+- [ ] For a project launch file, run `:DapLoadLaunchJSON`. Expect
+  `launch.json OK` and the intended name, type and request. A successful
+  parse alone cannot confirm the program exists.
+- [ ] Run `:DapLaunchInfo` from the source file. Check the adapter command,
+  program and working directory. Investigate an unavailable adapter before
+  using F5. If a session is already running, F5 continues it.
+- [ ] For terminal tasks, open `<leader>th`. Run `pwd` in Bash, Zsh or Fish,
+  `Get-Location` in PowerShell or `cd` in Command Prompt. Check the
+  directory before running a build. Press Esc twice to return to Normal mode.
+
+### Regression coverage
+
 `tests/debug_policy_spec.lua` covers pre-set choices, repeated setup, adapter
 disablement, exact lists, custom launch discovery, workspace substitution,
 callable input configurations and provider ownership. `tests/debug_activation_spec.lua`

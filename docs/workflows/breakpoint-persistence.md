@@ -79,17 +79,21 @@ retained owner. F9, `<leader>db`, the prompted mappings and `<leader>dX` are
 blocked. The same rule applies to commands and Lua calls. Clear reports
 success only after the owned store accepts the empty list.
 
-1. Run `:pwd` in the source window. `:PBList` shows A's retained snapshot and
+1. [ ] Run `:pwd` in the source window. `:PBList` shows A's retained snapshot and
    `:PBDiff` compares it with A's saved data. Use `:PBExport {new-file}` to
-   keep a recovery copy before closing the editor.
-2. Return to A to keep working there. Review direct DAP edits before leaving.
+   keep a recovery copy before closing the editor. Confirm the export
+   exists and contains A’s expected paths and breakpoint conditions.
+2. [ ] Return to A to keep working there. Review direct DAP edits before leaving.
    To include untracked files with live signs, run
    `:lua require("persistent-breakpoints.api").store_breakpoints()` in A.
-3. To enter B, resolve the reported problem first. Back up damaged JSON
+   Check `:PBDiff` for any changes still waiting to be saved.
+3. [ ] To enter B, resolve the reported problem first. Back up damaged JSON
    before repairing it. For a concurrent edit in A, follow the conflict
    instructions below. In B, retry with
    `:lua require("persistent-breakpoints.api").load_breakpoints()`.
-   A directory or session refresh also retries the switch.
+   A directory or session refresh also retries the switch. Run `:PBList`
+   again. Expect B’s snapshot, possibly empty. If the warning still names
+   A, keep the recovery copy and leave both stores intact.
 
 ## Storage and migration
 
