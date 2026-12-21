@@ -7,10 +7,24 @@
 <link rel="stylesheet" href="layout.css">
 </head>
 <body class="migration">
-<header>
+<header id="top">
   <h1>Visual Studio &nbsp;→&nbsp; Neovim</h1>
   <span class="meta">"I'd press X in VS — what's the equivalent here?" &nbsp;·&nbsp; assumes default VS keybindings (General profile)</span>
 </header>
+<nav aria-label="Jump to section">
+  <a href="workflows.html#sheets">All sheets</a>
+  <a href="#modes">Modes</a>
+  <a href="#projects">Projects</a>
+  <a href="#navigation">Navigation</a>
+  <a href="#editing">Editing</a>
+  <a href="#refactoring">Refactoring</a>
+  <a href="#debug">Debug</a>
+  <a href="#layout">Layout</a>
+  <a href="#errors">Errors</a>
+  <a href="#git">Git</a>
+  <a href="#build">Build</a>
+  <a href="#search">Search</a>
+</nav>
 <div class="grid">
 
 <div class="card col-full">
@@ -22,7 +36,7 @@
 
 <!-- ═══════════════════ ORIENTATION ═══════════════════ -->
 <div class="card col-full">
-  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>How Vim is different from Visual Studio <span class="note">read this first</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2 id="modes">How Vim is different from Visual Studio <span class="note">read this first</span></h2></div>
   <table>
     <tr><td colspan="3" class="col-what" style="padding:8px 10px">
       <strong>Modes.</strong> Most shortcuts below start in Normal mode, where keys run commands. Press <kbd class="green">i</kbd> to enter Insert mode and type, or <kbd class="green">v</kbd> to select text in Visual mode. Press <kbd class="green">&lt;Esc&gt;</kbd> to return to Normal mode.
@@ -41,7 +55,7 @@
 
 <!-- ═══════════════════ FILES / PROJECT ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--blue)"></div><h2>Files &amp; project</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--blue)"></div><h2 id="projects">Files &amp; project</h2></div>
   <table>
     <tr><th>Visual Studio</th><th>Action</th><th>This config</th></tr>
     <tr>
@@ -108,7 +122,7 @@
 
 <!-- ═══════════════════ CODE NAVIGATION ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2>Navigate code (LSP)</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2 id="navigation">Navigate code (LSP)</h2></div>
   <table>
     <tr><th>Visual Studio</th><th>Action</th><th>This config</th></tr>
     <tr>
@@ -176,7 +190,7 @@
 
 <!-- ═══════════════════ EDITING ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2>Editing</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2 id="editing">Editing</h2></div>
   <table>
     <tr><th>Visual Studio</th><th>Action</th><th>This config</th></tr>
     <tr>
@@ -259,7 +273,7 @@
 
 <!-- ═══════════════════ REFACTOR ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2>Refactor &amp; quick fix</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2 id="refactoring">Refactor &amp; quick fix</h2></div>
   <table>
     <tr><th>Visual Studio</th><th>Action</th><th>This config</th></tr>
     <tr>
@@ -297,7 +311,7 @@
 
 <!-- ═══════════════════ DEBUGGING ═══════════════════ -->
 <div class="card col-2">
-  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2>Debugging (DAP)</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2 id="debug">Debugging (DAP)</h2></div>
   <table>
     <tr><th>Visual Studio</th><th>Action</th><th>This config</th></tr>
     <tr><td colspan="3" class="note">The plain F-keys work as in Visual Studio: <kbd class="mauve">&lt;F5&gt;</kbd> continue,
@@ -389,7 +403,7 @@
 
 <!-- ═══════════════════ WINDOWS / LAYOUT ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2>Windows &amp; layout</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2 id="layout">Windows &amp; layout</h2></div>
   <table>
     <tr><th>Visual Studio</th><th>Action</th><th>This config</th></tr>
     <tr>
@@ -448,7 +462,7 @@
 
 <!-- ═══════════════════ ERRORS / DIAGNOSTICS ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2>Errors &amp; diagnostics</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2 id="errors">Errors &amp; diagnostics</h2></div>
   <table>
     <tr><th>Visual Studio</th><th>Action</th><th>This config</th></tr>
     <tr>
@@ -496,7 +510,7 @@
 
 <!-- ═══════════════════ GIT ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2>Git <span class="note">vs the "Git Changes" window</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2 id="git">Git <span class="note">vs the "Git Changes" window</span></h2></div>
   <table>
     <tr><th>Visual Studio</th><th>Action</th><th>This config</th></tr>
     <tr>
@@ -619,7 +633,7 @@
 
 <!-- ═══════════════════ TERMINAL / BUILD ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2>Terminal &amp; build</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2 id="build">Terminal &amp; build</h2></div>
   <table>
     <tr><th>Visual Studio</th><th>Action</th><th>This config</th></tr>
     <tr>
@@ -648,7 +662,7 @@
 
 <!-- ═══════════════════ SEARCH IN BUFFER ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2>Search in current file</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2 id="search">Search in current file</h2></div>
   <table>
     <tr><th>Visual Studio</th><th>Action</th><th>This config</th></tr>
     <tr>
@@ -787,6 +801,7 @@
 
 </div>
 <footer>
+  <a href="#top">Back to top</a>
   <span>Visual Studio shortcuts follow the <a href="https://learn.microsoft.com/visualstudio/ide/default-keyboard-shortcuts-in-visual-studio">General-profile reference</a>; language and profile overrides can differ. Nvim bindings reflect this config (see <code>lua/config/keymaps.lua</code>).</span>
   <span>Discover any binding: press <kbd class="lavender">&lt;leader&gt;</kbd> and wait</span>
 </footer>

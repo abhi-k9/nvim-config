@@ -13,6 +13,8 @@
 | Generated files seem stale after an update | [Review the reset options](#clearing-caches) before deleting anything. |
 | Someone asks for diagnostics | [Choose a local report and review it](#share-diagnostics). |
 | Neovim stopped responding | [Collect evidence and recover](#troubleshooting-hangs). |
+| A saved layout or Git review is missing | [Check the session files](state-files.md#sessions) and [automatic session settings](sessions.md#control-automatic-sessions). |
+| Searches operate in the wrong project | [Compare directories in WorkspaceInfo](../configuration/search-session-configuration.md#read-workspaceinfo) before changing roots. |
 | You lost unsaved edits | [Check swap files](swap-files.md#recover-unsaved-work) before clearing any state. |
 
 ## A selected tool is missing

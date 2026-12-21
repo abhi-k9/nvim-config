@@ -7,15 +7,25 @@
 <link rel="stylesheet" href="layout.css">
 </head>
 <body class="cpp">
-<header>
+<header id="top">
   <h1>C++ Diagnostic Suppression</h1>
   <span class="meta">clang-format · clang-tidy · clangd &nbsp;·&nbsp; suppression comments and pragmas</span>
 </header>
+<nav aria-label="Jump to section">
+  <a href="workflows.html#sheets">All sheets</a>
+  <a href="#sources">Sources</a>
+  <a href="#formatting">Formatting</a>
+  <a href="#nolint">NOLINT</a>
+  <a href="#compiler">Compiler</a>
+  <a href="#project-rules">Project rules</a>
+  <a href="#decision-tree">Decision tree</a>
+  <a href="#inspect-in-neovim">Inspect in Neovim</a>
+</nav>
 <div class="grid">
 
 <!-- ═══════════════════ ORIENTATION ═══════════════════ -->
 <div class="card col-full">
-  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>Which tool reported the problem?</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2 id="sources">Which tool reported the problem?</h2></div>
   <table>
     <tr><td class="desc">
       Check the diagnostic code before suppressing a warning. clangd reports compiler warnings, clang-tidy checks and include problems in the same editor.<br>
@@ -32,7 +42,7 @@
 
 <!-- ═══════════════════ CLANG-FORMAT ═══════════════════ -->
 <div class="card col-2">
-  <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2>clang-format <span class="note">disable formatting on a region</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2 id="formatting">clang-format <span class="note">disable formatting on a region</span></h2></div>
   <table>
     <tr><td class="code">// clang-format off<br>// clang-format on</td>
         <td class="desc">Skip a region of lines entirely. There is no single-line form: a lone <code>// clang-format off</code> (even at the end of a line) switches formatting off until the next <code>// clang-format on</code> or the end of the file.</td></tr>
@@ -51,7 +61,7 @@
 
 <!-- ═══════════════════ NOLINT FORMS ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2>clang-tidy NOLINT <span class="note">forms</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2 id="nolint">clang-tidy NOLINT <span class="note">forms</span></h2></div>
   <table>
     <tr><td class="code-y">// NOLINT</td>
         <td class="desc">All checks, this line only. <strong style="color:var(--red)">Avoid</strong> — silences future warnings too.</td></tr>
@@ -90,7 +100,7 @@ Foo* c = <span class="key">new</span> Foo();
 
 <!-- ═══════════════════ COMPILER PRAGMAS ═══════════════════ -->
 <div class="card col-2">
-  <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2>Compiler warnings <span class="note">-Wxxx flags — pragma push/pop</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2 id="compiler">Compiler warnings <span class="note">-Wxxx flags — pragma push/pop</span></h2></div>
   <table>
     <tr class="divider"><td colspan="2">Clang &nbsp;·&nbsp; clangd uses this on every platform</td></tr>
     <tr><td colspan="2"><pre><span class="key">#pragma</span> clang diagnostic push
@@ -112,7 +122,7 @@ Foo* c = <span class="key">new</span> Foo();
 
 <!-- ═══════════════════ PROJECT-LEVEL ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2>Project-level <span class="note">.clangd</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2 id="project-rules">Project-level <span class="note">.clangd</span></h2></div>
   <div class="note">Suppress consistently-wrong diagnostics everywhere rather than littering source with comments.</div>
   <pre><span class="ty">Diagnostics</span>:
   <span class="cmt"># silence specific clangd-level diags</span>
@@ -139,7 +149,7 @@ Foo* c = <span class="key">new</span> Foo();
 
 <!-- ═══════════════════ DECISION TREE ═══════════════════ -->
 <div class="card col-2">
-  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2>Decision tree <span class="note">"where should this suppression live?"</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2 id="decision-tree">Decision tree <span class="note">"where should this suppression live?"</span></h2></div>
   <table>
     <tr><td class="desc"><span style="color:var(--green)">▸</span> A clang-tidy check flags <strong>one line</strong></td>
         <td class="code-y" style="white-space:normal">Append <code>// NOLINT(check-name)</code> on the flagged line.</td></tr>
@@ -171,7 +181,7 @@ Foo* c = <span class="key">new</span> Foo();
 
 <!-- ═══════════════════ NVIM-SIDE ═══════════════════ -->
 <div class="card col-full">
-  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2>Diagnosing from inside nvim <span class="note">find the right check name without leaving the file</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2 id="inspect-in-neovim">Diagnosing from inside nvim <span class="note">find the right check name without leaving the file</span></h2></div>
   <table>
     <tr><td class="code-s" style="width:24%"><kbd>&lt;leader&gt;ld</kbd></td>
         <td class="desc">Open the line's diagnostics in a float. Each message ends with its code in brackets — a tidy check name, compiler diagnostic code or include-check name; the source (clangd / clang-tidy) is added when several sources report in the buffer.</td></tr>
@@ -188,6 +198,7 @@ Foo* c = <span class="key">new</span> Foo();
 
 </div>
 <footer>
+  <a href="#top">Back to top</a>
   <span>Feature versions: OneLineFormatOffRegex needs clang-format 21+ &nbsp;·&nbsp; NOLINTBEGIN / NOLINTEND are documented in clang-tidy 14</span>
   <span>Companion: <a href="../templates/cpp/clang-format.example">clang-format template</a> &nbsp;·&nbsp; <a href="../templates/cpp/clangd.example">clangd template</a></span>
 </footer>

@@ -6,7 +6,9 @@ example changes several defaults. For a first change, try just the `ui`
 table if your terminal displays boxes in place of icons.
 
 [Editing](#content-and-navigation) · [Appearance](#themes-fonts-and-motion) ·
-[Tabs and buffers](#tab-and-buffer-overview) · [Folds](#fold-persistence-and-split-sizing) ·
+[Scrolling](#scrolling) · [Change markers](#overview-scrollbar) ·
+[Tabs and buffers](#tab-and-buffer-overview) · [Diagnostic counts](#bufferline-diagnostic-counts) ·
+[Folds](#fold-persistence-and-split-sizing) ·
 [Cleanup](#retention)
 
 ```lua
@@ -165,7 +167,7 @@ LSP progress follows the servers attached to the current buffer. A spinner
 beside a server name means work is in progress. A check mark or `done` means
 the server finished reporting work. Switching colorschemes during active
 work can reset these indicators. A server may still be busy even when its
-spinner disappears. See the [reproduction notes](../development/testing.md#checking-lualine-progress-after-a-theme-change).
+spinner disappears. See the [reproduction notes](../development/integration-checks.md#checking-lualine-progress-after-a-theme-change).
 
 Theme, icon, motion, global/tab buffer ownership and navigation-map decisions are
 startup settings. Restart Neovim after changing them; registering a trusted
@@ -301,10 +303,10 @@ tabs keep it. Edits remain shared.
 Use `<leader>fb` for this tab’s buffers and `<leader>fB` for all tabs.
 In either picker, press Tab to mark buffers. Ctrl-d or Alt-d closes clean
 buffers, Alt-s saves, Alt-x saves and closes, and Alt-r discards edits by
-reloading from disk. Press F1 for the [buffer actions and confirmation
-choices](search-session-configuration.md#context-help-and-buffer-actions).
-In the all-tabs picker, Enter follows
-the owner and Ctrl-W opens the file here too. Reopen the picker if tabs
+reloading from disk. Press F1 for the available actions. See
+[batch confirmations](search-session-configuration.md#context-help-and-buffer-actions).
+In the all-tabs picker, Enter follows the owner and Ctrl-W opens the file
+here too. Reopen the picker if tabs
 change or a session loads before you select a file. Scope ignores stale
 selections. The overview and its mapping are disabled in
 `sessions.global_buffers` mode.
@@ -476,10 +478,10 @@ also starts the full configuration with a real override file, a stock scheme,
 no icons, reduced motion and global buffers, then loads the deferred UI plugins.
 
 The underlying contracts are documented in Neovim's
-[`formatoptions`](https://neovim.io/doc/user/change.html#fo-table),
-[`EditorConfig`](https://neovim.io/doc/user/editorconfig.html),
-[`viewdir`](https://neovim.io/doc/user/options.html#'viewdir') and
-[`nvim_buf_call`](https://neovim.io/doc/user/api.html#nvim_buf_call()) references,
+[`formatoptions`](https://neovim.io/doc/user/change/#fo-table),
+[`EditorConfig`](https://neovim.io/doc/user/editorconfig/),
+[`viewdir`](https://neovim.io/doc/user/options/#'viewdir') and
+[`nvim_buf_call`](https://neovim.io/doc/user/api/#nvim_buf_call()) references,
 and the [lualine](https://github.com/nvim-lualine/lualine.nvim),
 [bufferline](https://github.com/abhi-k9/bufferline.nvim) and
 [which-key](https://github.com/abhi-k9/which-key.nvim) configuration documentation.

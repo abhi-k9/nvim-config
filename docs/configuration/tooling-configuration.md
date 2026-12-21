@@ -1,5 +1,10 @@
 # Language tools and executable policies
 
+[Choose tools](#selection-and-merge-rules) · [TOML](#toml-with-tombi) ·
+[Python](#python-provider-coordination) · [Inspect formatting](#inspect-formatting-for-this-file) ·
+[Format on save](#opt-into-format-on-save) · [Compilers](#compiler-and-runtime-discovery) ·
+[Node.js](#nodejs-requirements) · [Missing tools](#reading-the-mason-health-report)
+
 Choose the tools this machine should install in [`local.lua`](customization.md).
 Use these three lists together.
 
@@ -113,10 +118,15 @@ it automatically, include `{ "package-name", condition = false }` in your
 existing `tools.packages` list. An empty list for both servers and tools
 leaves every registered global package eligible for removal.
 
-The existing `globals = { treesitter_auto_install = false }` opt-out also
-removes parser build prerequisites and offline parser requirements, even if a
-nonempty parser list remains configured. If you keep automatic builds enabled but lack a compiler or download tools,
-the offline seed still requires the requested parsers.
+With automatic builds enabled, a failed on-demand parser build can retry
+when you open another buffer for that language after five minutes. A
+missing tool can be detected as soon as it is on PATH. To retry manually,
+run `:TSInstall LANG`.
+
+Set `globals = { treesitter_auto_install = false }` to skip parser build
+prerequisites and offline parser requirements even with a nonempty list.
+With automatic builds enabled, an offline seed still needs the selected
+parsers even if the machine lacks a compiler or download tools.
 
 Selecting a language does not infer every formatter/debugger/parser package.
 Keep the three lists coherent. Ruff's server and Conform formatters share one
@@ -337,7 +347,7 @@ required. No third-party discovery implementation is patched.
 Use **Node.js 24 LTS** with npm for the default selection. Each release
 sets its own support policy. These are the minimums declared in the
 published npm packages for the reviewed Mason releases. A different
-release needs [fresh evidence](../development/testing.md#verify-node-requirements).
+release needs [fresh evidence](../development/plugin-updates.md#verify-node-requirements).
 
 | Mason package | npm release | Node.js minimum |
 | --- | --- | --- |
@@ -451,5 +461,5 @@ Relevant upstream contracts:
 - [Mason's Python discovery](https://github.com/mason-org/mason.nvim/blob/main/lua/mason-core/installer/managers/pypi.lua)
 - [CMake compiler selection](https://cmake.org/cmake/help/latest/variable/CMAKE_LANG_COMPILER.html)
 - [Telescope native sorter's Makefile](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/main/Makefile)
-- [Neovim LSP configuration](https://neovim.io/doc/user/lsp.html#vim.lsp.config())
+- [Neovim LSP configuration](https://neovim.io/doc/user/lsp/#vim.lsp.config())
 - [Lazy plugin specification and options](https://lazy.folke.io/spec)

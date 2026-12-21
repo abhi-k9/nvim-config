@@ -7,16 +7,26 @@
 <link rel="stylesheet" href="layout.css">
 </head>
 <body class="cpp">
-<header>
+<header id="top">
   <h1>C/C++ Tooling</h1>
   <span class="meta">.clangd · .clang-format · .clang-tidy — project-root files</span>
 </header>
+<nav aria-label="Jump to section">
+  <a href="workflows.html#sheets">All sheets</a>
+  <a href="#choose-a-tool">Choose a tool</a>
+  <a href="#files">Files</a>
+  <a href="#clangd">clangd</a>
+  <a href="#cpp-version">C++ version</a>
+  <a href="#formatting">Formatting</a>
+  <a href="#checks">Checks</a>
+  <a href="#troubleshoot">Troubleshoot</a>
+</nav>
 
 <div class="grid">
 
   <!-- ═══════════════ WHO DOES WHAT ═══════════════ -->
   <div class="card col-full">
-    <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2>Which tool should I check?</h2></div>
+    <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2 id="choose-a-tool">Which tool should I check?</h2></div>
     <table class="wide">
       <tr><td><b class="k">clangd</b></td>
         <td>The <b class="k">language server</b> provides code navigation, hover, completion and diagnostics. Check the compile flags in <code>compile_commands.json</code> if headers are missing or valid syntax looks wrong.</td></tr>
@@ -29,7 +39,7 @@
 
   <!-- ═══════════════ FILE → TOOL → PLACEMENT ═══════════════ -->
   <div class="card col-2">
-    <div class="card-header"><div class="dot" style="background:var(--blue)"></div><h2>Project files <span class="note">Start with the templates in docs/templates/cpp/</span></h2></div>
+    <div class="card-header"><div class="dot" style="background:var(--blue)"></div><h2 id="files">Project files <span class="note">Start with the templates in docs/templates/cpp/</span></h2></div>
     <table class="wide">
       <tr class="divider"><td colspan="2">Tools search the current file’s directory and its parents</td></tr>
       <tr><td><code>.clangd</code></td><td>Configures clangd. The supplied template overrides the database’s <code>-std</code> flag for matching files.</td></tr>
@@ -42,7 +52,7 @@
 
   <!-- ═══════════════ CLANGD QUICK USE ═══════════════ -->
   <div class="card">
-    <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2>clangd in-editor</h2></div>
+    <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2 id="clangd">clangd in-editor</h2></div>
     <table>
       <tr><td><kbd class="sky">gd</kbd></td><td>Definition</td></tr>
       <tr><td><kbd class="sky">gr</kbd></td><td>References</td></tr>
@@ -56,7 +66,7 @@
 
   <!-- ═══════════════ THE C++98 / HEADER PROBLEM ═══════════════ -->
   <div class="card col-full">
-    <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2>"C++98 doesn't have…" on a header <span class="note">the most common clangd confusion</span></h2></div>
+    <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2 id="cpp-version">"C++98 doesn't have…" on a header <span class="note">the most common clangd confusion</span></h2></div>
     <table class="wide">
       <tr><td><b class="k">Why</b></td>
         <td>Most build systems omit header entries from <code>compile_commands.json</code>. clangd borrows an opened including source's flags, otherwise infers a command from similar database filenames, or uses a fallback if no database is found. A wrong borrowed/default standard, include path or macro can produce false errors. Folder and filename layout can affect the inference heuristic; Scoper filtering may also remove useful source entries.</td></tr>
@@ -70,7 +80,7 @@
 
   <!-- ═══════════════ CLANG-FORMAT KEY OPTIONS ═══════════════ -->
   <div class="card col-2">
-    <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2>.clang-format — key knobs <span class="note">override on BasedOnStyle</span></h2></div>
+    <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2 id="formatting">.clang-format — key knobs <span class="note">override on BasedOnStyle</span></h2></div>
     <table class="wide">
       <tr><td><code>BasedOnStyle</code></td><td>LLVM / Google / Mozilla / WebKit / Microsoft — start here, override the rest.</td></tr>
       <tr><td><code>ColumnLimit</code></td><td>Line width (the template chooses 100; 0 = no limit).</td></tr>
@@ -86,7 +96,7 @@
 
   <!-- ═══════════════ CLANG-TIDY CHECK FAMILIES ═══════════════ -->
   <div class="card">
-    <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2>.clang-tidy — families</h2></div>
+    <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2 id="checks">.clang-tidy — families</h2></div>
     <table>
       <tr><td><code>bugprone-*</code></td><td>likely bugs</td></tr>
       <tr><td><code>modernize-*</code></td><td>C++11→latest idioms</td></tr>
@@ -100,7 +110,7 @@
 
   <!-- ═══════════════ TIDY GOTCHAS ═══════════════ -->
   <div class="card col-full">
-    <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2>clang-tidy gotchas <span class="note">things that fail silently</span></h2></div>
+    <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2 id="troubleshoot">clang-tidy gotchas <span class="note">things that fail silently</span></h2></div>
     <table class="wide">
       <tr><td><b class="k">No "brace-init everywhere" check</b></td>
         <td>clang-tidy won't blanket-rewrite <code>=</code>/<code>()</code> init to <code>{}</code>. Closest: <code>modernize-use-default-member-init</code> with <code>UseAssignment: false</code> → produces <code>int n{5};</code> for member init it understands.</td></tr>
@@ -126,6 +136,7 @@
 </div>
 
 <footer>
+  <a href="#top">Back to top</a>
   <span>Catppuccin Mocha</span>
   <span><a href="clang-settings-reference.html">Template settings</a> · <a href="cpp-diagnostics.html">Diagnostic sources and suppressions</a></span>
 </footer>

@@ -105,7 +105,7 @@ Before upgrading, back up the complete sessions directory,
 including any `.vim.diffview.json`, `x.vim` and `.shada` companions. Close
 other editors using it. Preserve local plugin edits and run
 `:Lazy restore auto-session`, then restart. The directory and session names
-stay the same for current layouts. Check the [legacy migration guidance](state-files.md#sessions)
+stay the same for current layouts. Check the [legacy migration guidance](state-files.md#missing-or-conflicting-names)
 before restoring older filenames. Check for exactly one runtime copy with
 `:lua =vim.api.nvim_get_runtime_file("lua/auto-session/init.lua", true)`.
 Verify the file actually in use with

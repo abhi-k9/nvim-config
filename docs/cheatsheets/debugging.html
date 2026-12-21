@@ -7,15 +7,27 @@
 <link rel="stylesheet" href="layout.css">
 </head>
 <body>
-<header>
+<header id="top">
   <h1>Neovim — Debugging</h1>
   <span class="meta">nvim-dap + dap-ui + codelldb (LLDB) &nbsp;·&nbsp; DEBUG CONSOLE is in 'commands' mode → prefix expressions with <code>?</code></span>
 </header>
+<nav aria-label="Jump to section">
+  <a href="workflows.html#sheets">All sheets</a>
+  <a href="#start">Start</a>
+  <a href="#breakpoints">Breakpoints</a>
+  <a href="#panels">Panels</a>
+  <a href="#console">Console</a>
+  <a href="#watches">Watches</a>
+  <a href="#python">Python</a>
+  <a href="#variables">Variables</a>
+  <a href="#lldb">LLDB</a>
+  <a href="#launch-settings">Launch settings</a>
+</nav>
 <div class="grid">
 
 <!-- ═══════════════════ SESSION & FLOW ═══════════════════ -->
 <div class="card col-2">
-  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2>Session &amp; flow <span class="note">leader = &lt;Space&gt;</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2 id="start">Session &amp; flow <span class="note">leader = &lt;Space&gt;</span></h2></div>
   <table>
     <tr class="divider"><td colspan="2">Start / stop</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dc</kbd></td><td>Continue a session, or choose a launch if none is running. <span class="note">The picker includes project settings and generated <code>‹fallback›</code> entries. Press Esc to cancel.</span></td></tr>
@@ -55,7 +67,7 @@
 
 <!-- ═══════════════════ BREAKPOINTS ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2>Breakpoints <span class="note">file and line breakpoints persist</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2 id="breakpoints">Breakpoints <span class="note">file and line breakpoints persist</span></h2></div>
   <table>
     <tr><td><kbd class="mauve">F9</kbd> or <kbd class="mauve">&lt;leader&gt;db</kbd></td><td>Toggle</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dB</kbd></td><td>Conditional / hit-count <span class="note">asks for a condition, then a hit count (<code>5</code>, <code>&gt;= 5</code>); leave both empty to cancel</span></td></tr>
@@ -89,7 +101,7 @@
 
 <!-- ═══════════════════ DAP-UI PANELS ═══════════════════ -->
 <div class="card col-2">
-  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2>dap-ui panels &amp; inline values</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2 id="panels">dap-ui panels &amp; inline values</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Inside Scopes / Watches</td></tr>
     <tr><td><kbd class="green">&lt;CR&gt;</kbd></td><td>Expand / collapse the variable (children)</td></tr>
@@ -122,7 +134,7 @@
 
 <!-- ═══════════════════ REPL & EVALUATORS ═══════════════════ -->
 <div class="card col-full">
-  <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2>REPL / DEBUG CONSOLE &amp; the three evaluators</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2 id="console">REPL / DEBUG CONSOLE &amp; the three evaluators</h2></div>
   <table class="wide">
     <tr>
       <td><code>?</code><i>expr</i></td><td>Evaluate an expression (console is in <strong>commands</strong> mode, so bare input = LLDB command)</td>
@@ -146,7 +158,7 @@
 
 <!-- ═══════════════════ WATCH / FORMAT ═══════════════════ -->
 <div class="card col-full">
-  <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2>Watch expressions &amp; format specifiers <span class="note">codelldb</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2 id="watches">Watch expressions &amp; format specifiers <span class="note">codelldb</span></h2></div>
   <table class="wide">
     <tr>
       <td><code>vec[12345]</code></td><td>Index a container (simple evaluator)</td>
@@ -169,7 +181,7 @@
 
 <!-- ═══════════════════ PYTHON EVALUATOR ═══════════════════ -->
 <div class="card col-full">
-  <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2>Python evaluator <span class="note">/py — the power tool</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2 id="python">Python evaluator <span class="note">/py — the power tool</span></h2></div>
   <table class="wide">
     <tr><td colspan="4" class="note">In the DEBUG CONSOLE (commands mode) prefix with <code>?</code> — e.g. <code>?/py len($vec)</code>; the evaluator prefix stacks on the <code>?</code>. In the WATCH panel input is already an expression, so bare <code>/py …</code> works (but don't put side-effecting code like the file dump in a watch — it re-runs every step).</td></tr>
     <tr>
@@ -215,7 +227,7 @@
 
 <!-- ═══════════════════ LARGE CONTAINERS ═══════════════════ -->
 <div class="card col-2">
-  <div class="card-header"><div class="dot" style="background:var(--pink)"></div><h2>Large variables <span class="note">the 20k-vector problem</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--pink)"></div><h2 id="variables">Large variables <span class="note">the 20k-vector problem</span></h2></div>
   <table>
     <tr><td colspan="2" class="note">dap-ui / LLDB cap how many children are shown
       (<code>target.max-children-count</code>, a few hundred). Options, cheapest first:</td></tr>
@@ -232,7 +244,7 @@
 
 <!-- ═══════════════════ LLDB QUICK-REF ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>LLDB commands <span class="note">type bare in REPL</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2 id="lldb">LLDB commands <span class="note">type bare in REPL</span></h2></div>
   <table>
     <tr><td><code>v</code> / <code>frame variable</code></td><td>Locals</td></tr>
     <tr><td><code>bt</code></td><td>Backtrace</td></tr>
@@ -247,7 +259,7 @@
 
 <!-- ═══════════════════ LAUNCH.JSON ═══════════════════ -->
 <div class="card col-full">
-  <div class="card-header"><div class="dot" style="background:var(--flamingo)"></div><h2>launch.json — codelldb essentials <span class="note">codelldb ≠ cppdbg field names</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--flamingo)"></div><h2 id="launch-settings">launch.json — codelldb essentials <span class="note">codelldb ≠ cppdbg field names</span></h2></div>
   <table class="wide">
     <tr>
       <td><code>"type": "codelldb"</code></td><td>LLDB-based; cross-platform</td>
@@ -273,6 +285,7 @@
 
 </div>
 <footer>
+  <a href="#top">Back to top</a>
   <span>Catppuccin Mocha</span>
   <span>nvim-dap + dap-ui + nvim-dap-virtual-text · codelldb (LLDB) · ? = evaluate · /py = Python</span>
 </footer>

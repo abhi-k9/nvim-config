@@ -13,6 +13,9 @@ original database intact.
    refresh. If clangd needs the whole build while you search a smaller
    scope, [set the integration mode](#configure-the-integration) to `selected`.
 
+[Choose a mode](#configure-the-integration) · [Refresh a build](#refresh-startup-and-ownership) ·
+[Inspect the result](#inspect-and-verify) · [Restart recovery](#slow-clangd-shutdown-and-restart-recovery)
+
 ## Configure the integration
 
 Lazy loads [scoper-lua](https://github.com/abhi-k9/scoper-lua) at startup.
@@ -112,8 +115,8 @@ A missing or invalid receipt leaves later PATH entries eligible. A running
 client keeps its executable until restart. Use `:ScoperLspReload` after a
 package change, including an upgrade from another editor.
 
-For **no trusted clangd on PATH**, [check the plugin revision and server
-PATH](../workflows/troubleshooting.md#scoper-after-an-update). Keep
+For **no trusted clangd on PATH**, check the
+[plugin revision and server path](../workflows/troubleshooting.md#scoper-after-an-update). Keep
 `query_drivers` empty unless you intend to authorize compiler queries separately.
 
 ## Choose the source database
@@ -253,10 +256,10 @@ restart behavior.
 
 Primary interface references:
 
-- [clangd compilation databases](https://clangd.llvm.org/compilation-database.html)
+- [clangd compilation databases](https://clangd.llvm.org/design/compile-commands#compilation-databases)
 - [clangd compile-command design](https://clangd.llvm.org/design/compile-commands)
 - [clangd system headers and query-driver trust](https://clangd.llvm.org/guides/system-headers)
-- [Neovim asynchronous LSP roots](https://neovim.io/doc/user/lsp.html#lsp-root_dir())
+- [Neovim asynchronous LSP roots](https://neovim.io/doc/user/lsp/#lsp-root_dir())
 - [libuv filesystem-event caveats](https://docs.libuv.org/en/v1.x/fs_event.html)
 
 ### Concurrent database requests

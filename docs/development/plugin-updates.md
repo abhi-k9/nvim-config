@@ -4,6 +4,10 @@ For maintainers changing the tested plugin versions in `lazy-lock.json`.
 To use a published version, follow the [normal update instructions](../workflows/install-update-uninstall.md#update-an-installed-git-checkout).
 To undo an update, [recover the desired lockfile first](../workflows/install-update-uninstall.md#roll-back).
 
+[Test an update](#review-and-test-the-change) · [Publish pins](#publish-the-reviewed-pins) ·
+[Explicit pins and fork checks](#forks-and-compatibility-checks) ·
+[Dependency audit](#dependency-audit) · [Node requirements](#verify-node-requirements)
+
 ## Review and test the change
 
 1. Save local work and close Neovim. Check `git status`. Preserve any
@@ -11,7 +15,7 @@ To undo an update, [recover the desired lockfile first](../workflows/install-upd
    [resolve conflicts](../workflows/update-recovery.md) first.
 2. From a clean `main` tracking the project, run `git pull --ff-only`,
    then `git switch -c update-plugin-lock` with an unused branch name.
-   Check [dependency drift](testing.md#dependency-audit) and the
+   Check [dependency drift](#dependency-audit) and the
    [compatibility checks](#forks-and-compatibility-checks) below.
 3. In Neovim, prefer a targeted update such as `:Lazy update snacks.nvim`.
    Use `:Lazy update` for a planned refresh of all eligible dependencies.
@@ -71,18 +75,139 @@ The standalone Scoper suite manages its own Plenary revision.
 
 | Dependency | Contract to verify before switching source or removing a workaround |
 |---|---|
-| auto-session fork | [Check the fork writer and host hooks](testing.md#checking-an-auto-session-upgrade), retry a failed deletion in Telescope and restore an active review after restart. |
-| Scope fork | Check `:ScopeList!` with a shared file and a modified draft. Verify the [session integration](../configuration/search-session-configuration.md#sessions-and-global-buffers) restores hidden files and leaves global-buffer mode alone. |
+| auto-session fork | [Check the fork writer and host hooks](integration-checks.md#checking-an-auto-session-upgrade), retry a failed deletion in Telescope and restore an active review after restart. |
+| Scope fork | Check `:ScopeList!` with a shared file and a modified draft. Verify the [session integration](../workflows/sessions.md#tabs-and-panels) restores hidden files and leaves global-buffer mode alone. |
 | Bufferline fork | Check numeric labels against jump targets after pinning, `is_pinned(bufnr)`, diagnostic caching, and compact rendering. Restore a session with hidden buffers, a custom order and a pinned filename containing a comma. [Migration and rollback](../configuration/editing-ui-configuration.md#migrating-saved-pins) |
-| TODO comments fork | Check timestamps, comment jumps and [location-list ownership](testing.md#checking-todo-marker-matches). |
+| TODO comments fork | Check timestamps, comment jumps and [location-list ownership](integration-checks.md#checking-todo-marker-matches). |
 | Plenary fork | Run [the Telescope path spec](../../tests/plenary_filesystem_spec.lua) with the [host runner](testing.md#install-the-test-runner), then run `make ci`. It checks real file entries and preview contents, including POSIX symlinks and literal punctuation. |
 | scoper-lua | Run `make test` and `make test-scoper`. Check scoped search, build selection and clangd reloads. |
 | nvim-ufo fork | Open a folded buffer and peek a fold with `K`. |
-| which-key fork | Press Space and check the leader groups. Pause after `v` and verify the statusline changes before you move. Check [mode triggers and contextual help](testing.md#changing-a-fork-integration). |
+| which-key fork | Press Space and check the leader groups. Pause after `v` and verify the statusline changes before you move. Check [mode triggers and contextual help](integration-checks.md#changing-a-fork-integration). |
 | DAP UI fork | Verify repeated open/close, immediate reopen after a control-buffer wipe and floating-window cleanup. Test the separate fixed-width guard independently. [Lifecycle checks](../configuration/debug-terminal-configuration.md#dap-ui-fork-and-toolbar-lifecycle) |
 | DAP virtual text fork | Check current-frame inline values and the optional all-frames mode. Deliver a delayed variables response after switching sessions and verify the focused session’s values stay visible. |
 | Persistent breakpoints fork | Before switching, verify that the candidate reads existing project stores, preserves all breakpoint fields, rejects stale writes, exports pending edits with `:PBExport`, and reports failed clears. Back up the stores before a trial. [Storage and recovery](../workflows/breakpoint-persistence.md) |
-| Toggleterm fork | Start `:3TermFocus` from a one-line buffer before loading Toggleterm. Check `<leader>tp` in a linked worktree, `<leader>tm` with one shell, and [terminal lifecycle tests](testing.md#checking-terminal-integration). |
+| Toggleterm fork | Start `:3TermFocus` from a one-line buffer before loading Toggleterm. Check `<leader>tp` in a linked worktree, `<leader>tm` with one shell, and [terminal lifecycle tests](integration-checks.md#checking-terminal-integration). |
 | Diffview+ | Check working-copy pinning, worktree overview, selected-line history and merge help. Reopen a saved review in a fresh editor and verify the index pane contains the staged text. |
 | Trouble fork | Run the Trouble lifecycle spec. Check that a single reference stays visible, closing the source window allows reopening the panel, and a late result leaves the reopened list intact. |
 | Neo-tree | The optional Scoper filter wraps the renderer’s `show_nodes`. Replace the wrapper when a supported filter hook can preserve mixed directories, nested files and toggle restoration. Run the Scoper explorer spec against the candidate. |
+
+## Dependency audit
+
+Run from the checkout without starting Neovim. The default mode only reads
+shipped files. It checks literal Lazy repository names, aliases, adjacent
+branch and commit fields and the bootstrap against the lock. Keep identity
+fields at the start of a spec. Dynamic declarations and whether a dependency
+is still used at runtime need human review.
+
+```sh
+make check-dependencies
+python3 scripts/audit-dependencies.py offline --json
+python3 scripts/audit-dependencies.py offline --cache-key
+python3 scripts/audit-dependencies.py offline --resolve scope.nvim
+python3 scripts/audit-dependencies.py all
+python3 scripts/audit-dependencies.py maintained
+python3 scripts/audit-dependencies.py forks
+python3 scripts/audit-dependencies.py updates --json
+```
+
+Both `make check-docs` and `make check-dependencies` run `make check-inventory`.
+This checks the documented plugin sources against the lock and the
+[Node release table](#verify-node-requirements) against runtime evidence.
+Run both targets in one Make invocation to share the check.
+
+Use `--resolve NAME` with a lockfile key to print the GitHub repository
+and full commit for one plugin. The native Diffview+, Mason and Scope fixtures
+use this lookup so a fork change also changes their checkout source.
+An unknown name or any inventory error stops the fetch.
+
+The online modes use public GitHub metadata. Set `GH_TOKEN` or `GITHUB_TOKEN`
+in the environment for larger scans. The weekly **Dependency report** workflow
+also accepts manual runs. It uses a read-only token. The scan stops at 250
+requests, ten pages of public repositories or a rate limit. Check warnings
+before interpreting an empty updates list. Incomplete remote evidence stays
+advisory. Local integrity errors fail the check.
+
+- `new` counts locked-branch commits absent from the lock. `lock_only` counts
+  the reverse. Review branch mismatches, archives, renames and explicit pins
+  before considering a change. Blink completion tracks releases.
+- `fork_only` and `upstream_only` compare default branches. Both positive
+  indicates divergence. Inspect the commits for equivalent patches. A count
+  alone cannot establish a missing fix.
+- Unused candidates include public Lua forks, matching repository names
+  and known exceptions. Diffview+ deliberately uses upstream. Scoper Lua
+  is standalone. Review branches are outside this scan.
+
+The report never edits a checkout or authorizes an upgrade. Check the
+maintained repository's CI, test a candidate against the host and review the
+pin and any matching source links together.
+
+## Verify Node requirements
+
+Run `nvim --headless --noplugin -u NONE -l tests/run.lua tests/node_runtime_spec.lua`
+and repeat with `tests/mason_installer_spec.lua`. Keep the version probe
+behind the installer's pending-work check. Count launches with an executable
+shim on PATH. Expect zero at startup and on current installs, one per short
+burst of known pending releases and one fresh check per selected health run.
+
+The weekly **Dependency report** runs a separate read-only Node job on
+Mondays at 08:23 UTC and on manual dispatch. Read its job summary or
+download the `node-requirements` JSON artifact within 30 days. The job uses
+public metadata without credentials. It cannot install tools, edit policy
+or open a PR. The ordinary CI checks use only local data and test fixtures.
+
+```sh
+make check-dependencies
+python3 scripts/audit-node-requirements.py offline --check-docs
+python3 scripts/audit-node-requirements.py check
+python3 scripts/audit-node-requirements.py check --actionable
+python3 scripts/audit-node-requirements.py check --json
+python3 scripts/audit-node-requirements.py check --package prettierd
+```
+
+The script reads the literal installer lists in [mason.lua](../../lua/plugins/mason.lua),
+server aliases in [tool_intent.lua](../../lua/config/tool_intent.lua) and
+the reviewed sources in [tooling.lua](../../lua/config/tooling.lua).
+Keep one literal per line and all `review_npm` calls together. The last
+arguments name the Mason consumers of that distribution. Use `false` for
+a reviewed release with no declared minimum. The editor uses these same
+rows directly. The audit never executes Lua or examines a personal install.
+
+In `check` mode the script reads the public Mason registry release archive,
+then requests each exact npm manifest once, including extra packages.
+It uses at most 32 metadata requests with a ten-second socket timeout,
+no retries and stops after a rate limit. Treat a service failure as a gap
+in coverage. Check again when the service recovers.
+
+| Finding | What to do |
+| --- | --- |
+| LOCAL | Offline evidence only. Run the live check to confirm currency. |
+| VERIFIED | Both the exact source and declared minimum match. |
+| REVIEW REQUIRED | Inspect a changed source, alias, missing package or stricter extra dependency. Even an unchanged minimum expires on a new release. |
+| REQUIREMENT CHANGED | Recheck a changed or removed declaration on the same release. |
+| NEW CONSUMER / OBSOLETE | Review installer and runtime needs for an addition or removal. |
+| UNSUPPORTED EXPRESSION | Interpret complex ranges manually. Keep unknown compatibility advisory. |
+| UNDECLARED / RUNTIME ONLY | Leave the shared web servers without a floor. Test the VSIX debugger separately. |
+| ADDITIONAL | The extra package fits the primary minimum. Check project TypeScript and Prettier separately. |
+| UNAVAILABLE | Retry or inspect incomplete remote metadata manually. |
+| INTEGRITY ERROR | Repair local evidence, literal structure or documentation. This fails the check. |
+
+`--actionable` omits local, verified and expected informational rows.
+Remote findings exit zero. Bad local evidence exits one. Invalid command
+arguments exit two. The default inventory excludes user overrides and
+cannot identify arbitrary wrapper scripts.
+
+To refresh evidence, inspect Mason's `source.id` and `extra_packages`.
+Read `npm view @fsouza/prettierd@0.29.0 engines --json` with the exact
+selected name and version. Confirm the published archive's `package.json`.
+Use isolated runtimes immediately below and at the minimum. Launch the
+real client or format a sample file and check its output. A successful
+launch alone cannot establish declared support. Replace the distribution's
+one reviewed row, update the [release table](../configuration/tooling-configuration.md#nodejs-requirements)
+and retest old pins, ranges and unknown releases. Avoid accumulating old
+floors. The installed copy has its own manifest.
+
+Mason receipts identify installed versions but omit npm engines. Health
+reads the installed distribution under the package root. Missing or complex
+constraints stay unknown. The installer never fetches engine data. The LSP
+bridge has no pending-only hook after registry refresh, so avoid probing
+from its FileType setup.

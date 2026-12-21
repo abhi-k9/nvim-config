@@ -1,4 +1,4 @@
-# Search, selection and session policy
+# Search roots, pickers and the file tree
 
 Run `:WorkspaceInfo` in the file you're working on. Compare **Window cwd**
 (the working directory for this window), **Global cwd**, **Configured project
@@ -9,12 +9,14 @@ root** and **Ordinary search roots**. Use `q` to return to the file.
 - If a file is missing from Neo-tree, check [visibility settings](#roots-and-visibility)
   and the [optional scope filter](#optional-scoped-only-neo-tree-view).
 - For tab membership, autosave or restoring your layout, see
-  [sessions and global buffers](#sessions-and-global-buffers).
+  [save and restore sessions](../workflows/sessions.md).
+- For batch actions, see [the buffer picker](#context-help-and-buffer-actions).
+  For slow searches, see [picker settings](#picker-responsiveness).
+- To revisit changes, [search edit locations](#search-edit-locations-without-git).
 
-The example below changes the defaults. It searches for files from the
-project root, greps from the current directory, turns off automatic session
-saves and restores, and shares buffers across tabs. Copy only the fields
-you need into [local.lua](customization.md), then restart Neovim.
+The example below searches for files from the project root, greps from
+the current directory and keeps the file tree closed at startup. Copy
+only the fields you need into [local.lua](customization.md), then restart.
 
 ```lua
 return {
@@ -30,11 +32,6 @@ return {
     explorer = { respect_gitignore = false },
   },
   explorer = { auto_open = false },
-  sessions = {
-    auto_save = false,
-    auto_restore = false,
-    global_buffers = true,
-  },
 }
 ```
 
@@ -133,7 +130,7 @@ If you hide dotfiles, Neo-tree's external search honors explicit
 A late result can also reopen a closed sidebar and take focus. If that
 happens, return to your editing split before typing. For repeated file
 searches, use Telescope with `<leader>ff`. [Neo-tree #2132](https://github.com/nvim-neo-tree/neo-tree.nvim/pull/2132)
-tracks both issues. See the [cancellation checks](../development/testing.md#verify-neo-tree-external-search)
+tracks both issues. See the [cancellation checks](../development/integration-checks.md#verify-neo-tree-external-search)
 when updating Neo-tree.
 
 Both file pickers can use extended fzf operators such as `!test cpp$` with
@@ -153,6 +150,12 @@ the name and target another file. Use Grug-far's own options to filter
 replacements. The file and grep visibility settings apply only to searches.
 
 ## Changing directories after startup
+
+[Read WorkspaceInfo](#read-workspaceinfo) · [What changes after cd](#what-changes-after-cd) ·
+[Resume a layout](../workflows/sessions.md#return-to-a-project)
+
+Check the global directory before saving a layout. A local window or tab
+can search somewhere else.
 
 Use `:cd` to switch the global working directory after `nvim .`. For example:
 
@@ -185,50 +188,34 @@ If a custom root resolver depends on something else that changed, run
 `:ScoperReload` to resolve it again. Verify the project with `:ScoperShow`
 before changing a build.
 
-`<leader>wi` / `:WorkspaceInfo` reports the source file, window, tab and global
-working directories, configured project root and visible Neo-tree roots.
-It also shows Scoper's filter state, selected build, resolved clangd database,
-preparation status, attached LSP roots and debugging context.
-The report also shows unsaved edits, swap status, large-file restrictions,
-Tree-sitter highlighting and a [formatting summary](tooling-configuration.md#inspect-formatting-for-this-file).
-A requested swap may have no open file yet. If the report says **swap path
-unavailable**, save your edits to a new file with `:write {new path}` before
-closing the buffer. Even an active swap may lack your latest edits.
-See [swap recovery](../workflows/swap-files.md).
-Client methods describe current buffer capabilities. Scoper database preparation
-and a live clangd attachment are separate checks. For example, a prepared
-database can coexist with disabled automatic activation.
-It flags different configured and active project directories. Separate root
-overrides can make this intentional. With filtering enabled, the Scoper
-section also explains whether the source file is in scope. An exclusion
-takes precedence over a matching include.
-Use `:ScoperExplain <path>` to check another file without opening it.
-For ordinary Find, Grep and Replace, the report shows the configured root policy
-and resolved path. Actions using the `scope` policy share the same Scoper
-snapshot as the build details. The root can differ from the window's
-working directory. A search-root callback appears as `computed on invocation`
-and runs when you use the command. If the resolved Replace root differs from
-the window cwd, the report tells you to change cwd before opening grug-far.
-Custom project, debug-root and launch-file callbacks are labeled as computed
-when needed. Refresh with `r` after switching the global directory or changing
-the file. A closed or replaced source window requires a new report.
-Debug context includes the next launch root/file and the active session's name,
-type, program and cwd; environment/argument tables are not dumped.
-Window cwd and the default debug root are resolved for the original window,
-including when it is inactive or in another tab. The report does not substitute
-the focused report/picker window's directory for that source context.
+### Read WorkspaceInfo
 
-Press `r` to refresh the original source window, `h` to read this guide, or
-`q` / Esc to close just the report. An unavailable plugin/API is named instead
-of failing the whole report. Closed trees' saved roots are deliberately not
-queried because asking Neo-tree for fresh state could create it. The report
-does not load optional plugins, change cwd or start a debugger. Reading
-Scoper status can pick up a pending global directory change and apply the
-new project's LSP policy. Keep custom root and launch-file resolvers safe
-to call during inspection.
-Use `:ScoperShow` and `:checkhealth config` for deeper state and tooling details.
+Press `<leader>wi` or run `:WorkspaceInfo` in the affected file. Press
+`r` to refresh from that same split, `h` for this guide and `q` or Esc
+to close. If the window closed or now shows another buffer, open a new
+report in the file you want to inspect.
 
-With default root policies, the components respond as follows:
+| Question | What to compare |
+| --- | --- |
+| Why did a search move? | Compare **Window cwd**, **Tab cwd**, **Global cwd**, the configured root and visible Neo-tree roots. Closed trees stay closed. |
+| Why is Replace unavailable? | Under **Ordinary search roots**, compare the Replace path with **Window cwd**. Change to the intended directory before opening grug-far. |
+| Why is a path missing? | Check the Scoper project, scope and rule for this file. An exclusion wins over an include. Use `:ScoperExplain <path>` for another file. |
+| Is clangd using the selected build? | Compare the selected database and preparation status with attached servers and their roots. A database can be ready while server activation is off. |
+| What happens on save? | Check the filetype, Tree-sitter state, large-file restrictions and [formatting summary](tooling-configuration.md#inspect-formatting-for-this-file). |
+| Which program will run? | Compare the next debug root and launch file with the active session's name, adapter, program and working directory. Arguments and environment tables stay private. |
+
+If **Recovery** says **swap path unavailable**, save your edits to a new
+file with `:write {new path}` before closing. Even an active swap may lack
+the latest edits. See [swap recovery](../workflows/swap-files.md).
+
+The report leaves optional plugins unloaded. It defers custom search,
+project and debugger callbacks to the action that uses them. A value
+marked `computed on invocation` can change when you start the command.
+Reading Scoper status can pick up a pending global directory change and
+apply the new project's LSP policy. Use `:ScoperShow` and `:checkhealth config`
+for more detail.
+
+### What changes after cd
 
 | Component | Effect of changing global cwd |
 | --- | --- |
@@ -238,7 +225,7 @@ With default root policies, the components respond as follows:
 | Language servers | Discover roots independently for files. A cwd change does not turn an existing client into a client for another project; old buffers can retain old clients. |
 | Debugger | Newly selected launches use the new default debug root/launch file. Active sessions and Run Last retain their captured configuration. |
 | Terminal/lazygit | New jobs start at invocation cwd. Existing jobs retain their cwd/environment; the default lazygit handle is reused across projects. |
-| Sessions | A directory change does not automatically save one layout and restore another: auto-session's `cwd_change_handling` is off by default. Existing buffers/windows remain. |
+| Sessions | AutoSession leaves the layout alone by default (`cwd_change_handling` is off). Save or restore a layout explicitly. |
 
 These are defaults, not a universal root override. `project.root`,
 `scoper.project.root`, search/debug root settings and ordinary plugin overrides
@@ -554,221 +541,10 @@ Like markers, this preference belongs in local settings, not `.scoper.json`.
 
 ## Sessions and global buffers
 
-Save file contents separately before quitting. Restore only trusted sessions
-because Neovim executes the saved script.
-
-| Shortcut | Target |
-| --- | --- |
-| `<leader>wS` | Save the active named layout, otherwise the global directory layout. |
-| `<leader>wr` | Restore the global directory layout. |
-| `<leader>wD` | Delete the global directory layout, even while a named layout is active. |
-| `ZR` | Save once and [restart into the exact layout](../workflows/state-files.md#sessions). Requires eligible autosave and no unsaved edits. |
-| `<leader>wf` | Choose a saved layout. Check the highlighted row before pressing `<C-d>` to delete it. |
-
-For a named layout, include the name in the command. For example,
-`:AutoSession save weekly notes` makes `weekly notes` the target of subsequent
-saves. `:AutoSession delete weekly notes` deletes it.
-
-| I want to… | Setting in `local.lua` |
-| --- | --- |
-| Save and restore sessions manually | Set `sessions.auto_save` and `sessions.auto_restore` to `false`. |
-| Exclude directories from automatic sessions | Set `sessions.suppressed_dirs` or supply a `sessions.suppress` function. |
-| Change when saving starts after launching with filenames | Adjust `sessions.min_files` and `sessions.min_tabs`. Meeting either threshold is sufficient. |
-| Share the buffer list across tabs | Set `sessions.global_buffers` to `true` and restart Neovim. |
-
-[AutoSession](https://github.com/abhi-k9/auto-session) is the only writer for
-`:AutoSession save`, `<leader>wS`, the Lua API and automatic saves. It saves
-the argument lists without changing the current argument or window-local
-lists. A restored argument list can reopen files you previously closed.
-
-The fork stages the layout beside the destination, checks the generated
-header and closing command, then rechecks the destination under a shared
-lock. It refuses symlinks, hard links, special files and read-only targets.
-A failed rename leaves the old layout available. When two editors save the
-same name, the last successful layout rename wins. A superseded writer
-reports failure and discards its pending updates. Extra commands and
-optional per-session ShaDa each have their own atomic rename. A later
-failure can leave a new layout with older companions.
-
-Use the saved spelling in commands, even on a case-insensitive drive.
-For example, saving `one two` creates `one%20two.vim`. Saving the literal
-name `one%20two` creates `one%2520two.vim`. AutoSession checks the exact
-name first and rejects ambiguous older spellings. Leave encoding, lookup
-and migration to the fork. The config registers the review suffix so the
-script and matching review follow the same decision.
-
-Avoid naming two layouts `Layout` and `Layoutx`. Neovim automatically sources
-`Layoutx.vim` as extra commands for `Layout.vim`. AutoSession blocks a save
-or restore when it detects a second session in that slot. See
-[session files and recovery](../workflows/state-files.md#sessions) for
-resolving a conflict or recovering after a crash.
-
-A manual save temporarily closes debugger panels without stopping the
-debuggee. On success, failure or a late autosave veto, the visible layouts
-return to their original tabs and focus returns to the editor or panel you
-were using. This includes panels left open after debugging. Hidden layouts
-stay hidden. Recovery stops during shutdown, when another debug session
-takes over or when DAP UI rebuilds its layouts. After a layout change,
-use `<leader>du` to toggle the current panels.
-
-`sessions.auto_save` and `auto_restore` default to `true`. Set both to `false`
-for manual sessions. Use JSON booleans without quotes. A string such as
-`"false"` or a JSON `null` warns and disables the affected automatic action.
-Invalid `sessions.global_buffers` values keep tab-local buffers.
-`:AutoSession save`, `restore`, `search` and `delete` still work.
-AutoSession uses the global working directory to name sessions. Changing
-ordinary search roots or Scoper settings leaves those names unchanged.
-
-By default the exact home, Downloads, configured temporary directory paths and
-filesystem root are suppressed. Their subdirectories are not automatically
-suppressed. Set `sessions.suppressed_dirs` to a list of non-empty path strings
-to replace these defaults. Use `{}` in Lua or `[]` in JSON to clear them.
-An invalid list warns and retains the defaults.
-The config anchors relative entries to the global working directory. It
-expands a leading `~` or environment variable first and resolves existing
-aliases such as short temporary paths. On POSIX, a path like
-`alias/../project/**` follows the symlink before stepping up to its parent.
-AutoSession normalizes separators
-and matches the entire path. A single `*` stays within one component.
-Use `$PROJECT_ROOT/**` for descendants and list `$PROJECT_ROOT` separately
-to suppress the root too. The matcher does not walk the directory tree.
-Use `sessions.suppress` for literal comparisons when a name contains
-environment or glob syntax.
-
-Define `sessions.suppress` in `local.lua` to skip automatic saves,
-empty-session cleanup and automatic restore. Return exactly `true` to
-suppress an operation. Keep the function free of side effects. For example,
-to manage a named layout manually, add this to your settings table.
-
-```lua
-sessions = {
-  suppress = function(ctx)
-    return ctx.session_name == "weekly notes"
-  end,
-},
-```
-
-Explicit save, delete and restore commands remain available.
-
-- `ctx.cwd` is the current window or tab's working directory.
-- For an automatic save or empty cleanup, `ctx.session_name` is `nil` for
-  a directory session or the logical name for a named session.
-- Automatic restore supplies the session's display name.
-
-If you close all files and quit with only blank, unmodified, unnamed
-listed buffers, AutoSession can remove the active layout. It must still
-match the path and file version this editor saved or restored. A bare
-`:cd` cannot authorize deletion of the next directory's session, and a
-newer save by another editor survives an empty exit. To keep the previous
-layout for this run, use `:AutoSession disable` before quitting.
-
-Use `:AutoSession save weekly notes` to create a named layout. Further
-unnamed saves follow that name. Use `:AutoSession restore weekly notes`
-or `:AutoSession delete weekly notes` to address it explicitly. Bare restore
-and delete target the directory session. Deleting the active layout clears
-its name and disables autosave, even if autosave was already off.
-
-AutoSession runs the [session hooks](../development/testing.md#checking-an-auto-session-upgrade)
-in this order.
-
-1. `should_autosave` applies the host policy before automatic writes or
-   empty cleanup. A filtered request leaves windows untouched and runs
-   no save, completion or delete hooks.
-2. Before an automatic write, AutoSession keeps modified buffers, terminals,
-   readable files and ordinary windows. The host exempts individual Diffview,
-   Neo-tree and debugger panes. Both save modes then close unmodified
-   `checkhealth` windows. The host's `pre_save_cmds` closes Neo-tree and
-   debugger panels and records Scope membership. A preparation error stops
-   the save.
-3. AutoSession publishes the script. `SessionWritePost` sees its final path,
-   even inside an exit or directory-change callback. Diffview+ updates its
-   review while AutoSession checks ownership. ShaDa and extra commands
-   follow. Collectors receive the logical name, including spaces.
-4. After success or failure hooks, `save_complete_cmds` runs once to restore
-   panels. A failed companion update leaves the published layout in place.
-   Filtered requests and recursive saves never start a second cleanup.
-
-A veto or failure during a mid-session save restores the Neo-tree sources
-and debugger layouts the save closed. Each `:Neotree current` view returns
-to its own split, even if a save hook moved focus. If a hook closed the
-split or put another buffer there, recovery leaves that change alone.
-On success the active tab's explorer
-stays closed and explorers in other tabs reopen. Panels stay closed on exit.
-
-The command and picker check the selected script and its companions across
-pre-delete hooks. If another editor replaced the script, review the new
-layout before retrying. A failed deletion leaves the row available for
-another Ctrl-D in the same picker. Picker copies create only the layout.
-Choose a new name if the destination has extra commands, ShaDa or a
-Diffview review beside it.
-
-AutoSession rejects empty scripts and generated sessions missing
-their closing command before closing windows. It rechecks the layout and
-adjacent commands after preparation and around sourcing. If a file changes
-after teardown starts, inspect the partial layout and save your edits
-before using `:AutoSession enable` to resume autosaving. Automatic restore still
-uses the backend's pre-restore hook for policy. Explicit saves retain
-debugger and explorer cleanup and scope serialization.
-
-Restoring a different session in the same editor keeps modified buffers,
-including hidden ones. During restore with unsaved edits AutoSession temporarily
-disables `'confirm'` so a silent session script cannot accept a write prompt.
-If the script tries to re-edit a modified file, Neovim may report E37 and
-auto-session may disable autosave after restoring only part of the layout.
-Check `:ls!` and resolve the draft before retrying. Save edited contents
-before quitting or keep the swap file for recovery.
-
-When launched with file arguments, automatic saving defaults to a minimum of
-two listed ordinary named file buffers (including new files) **or** two tabs.
-Set `sessions.min_files` and `sessions.min_tabs` to finite numbers of at least
-one, or use `false` to disable either condition. An invalid threshold warns and
-disables that condition. Both `false` prevent file-argument autosaves.
-Normal directory launches retain auto-session's own automatic save rules.
-
-`sessions.global_buffers=true` disables scope.nvim at startup and skips the
-scope-specific save/restore adapter. Shared buffers remain visible across tabs;
-the all-tabs buffer picker falls back to the ordinary buffer picker. Existing
-tab-scoped session metadata is ignored rather than applied as a global buffer
-map. Change this setting before startup and restart Neovim. The DAP panel/layout
-save protections and dirty-buffer protections remain in effect in either mode.
-
-After switching from the upstream plugin, run `:Lazy restore scope.nvim` and
-restart Neovim to load the pinned fork.
-
-The config uses the public session API from the
-[pinned Scope fork](https://github.com/abhi-k9/scope.nvim/blob/381e03a8c1c97e0486c434a5dcba2304affd86c7/doc/scope.txt).
-Existing `ScopeState` JSON remains readable. Scope loads at startup with
-`restore_state = false`. AutoSession applies the map once after rebuilding
-the tabs, including on a verified `ZR` restart.
-
-1. On save, `scope.session.serialize_state()` records ordinary named files in
-   visual tab order, including hidden files in inactive tabs. The filter
-   checks file type and name without requiring `buflisted`, which describes
-   only the active tab. The host resets `last_tab` to zero and leaves every
-   live visibility flag alone.
-2. After auto-session recreates the windows, `deserialize_state()` validates
-   every group, skips old terminal URIs through the host filter and resolves
-   literal names. Spaces, Unicode, brackets, `%`, `#`, `$` and legal Ex
-   separators survive. A background read leaves the file in its owning tab.
-3. Even without a saved map, `scope.reconcile()` repairs missing memberships.
-   A visible file joins every tab displaying it, once per tab. A hidden file
-   without an owner joins the active tab. The host includes preserved unnamed
-   drafts and skips one-shot Git messages. Bufferline pins and order are
-   restored after this step.
-
-A tab change or nested session can interrupt a restore. If Scope cancels
-or raises an error, the config skips the remaining membership and Bufferline
-steps. If restoring pins changes the session, the old buffer order is
-discarded. Saved breakpoints still refresh independently. Scope keeps edits
-made during an interrupted lookup reachable and avoids relisting files
-that keep their tab membership.
-Malformed metadata warns before changing visibility. Inspect
-the layout with `:ScopeList` and save it with `:AutoSession save` once it
-looks correct. When Scope is unavailable, ordinary sessions still work and
-the next save clears stale metadata.
-
-If you move a file outside Neovim, rename the open buffer too before
-saving the layout.
+Use the [session guide](../workflows/sessions.md) to choose a named layout,
+[control autosave](../workflows/sessions.md#control-automatic-sessions) or
+[share buffers across tabs](../workflows/sessions.md#tabs-and-panels).
+If a session is missing after a move, [check its saved name](../workflows/state-files.md#missing-or-conflicting-names).
 
 ## Verification
 
@@ -779,17 +555,5 @@ uses real Telescope jobs for file/glob includes. Scoper's
 `tests/picker_query_spec.lua` verifies native results and captured fzf predicates;
 the existing picker suite covers cwd confinement, quoting and replacement refusal.
 
-`tests/session_scope_spec.lua` covers literal names, invalid metadata, moved tabs,
-reentrant tab changes and missing scope.nvim. The native filesystem fixture
-uses the pinned fork to restore real files with literal names and check their
-contents and tab visibility. It also runs in Windows CI.
-[Scope filename lookup](https://github.com/abhi-k9/scope.nvim/blob/381e03a8c1c97e0486c434a5dcba2304affd86c7/lua/scope/utils.lua)
-
-Backend contracts were checked against the installed locked sources:
-[Telescope](https://github.com/nvim-telescope/telescope.nvim),
-[Neo-tree](https://github.com/nvim-neo-tree/neo-tree.nvim),
-[auto-session](https://github.com/abhi-k9/auto-session), and
-[grug-far](https://github.com/MagicDuck/grug-far.nvim).
-The pinned [session path matcher](https://github.com/abhi-k9/auto-session/blob/cee6fd085950542feb5dbaac687f58eca6f181ed/lua/auto-session/lib.lua#L620) and
-[native fzf syntax](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/b25b749b9db64d375d782094e2b9dce53ad53a40/README.md)
-explain the matching boundaries described above.
+See the [native sorter syntax](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/b25b749b9db64d375d782094e2b9dce53ad53a40/README.md)
+and [search backend checks](../development/integration-checks.md#checking-search-backends).

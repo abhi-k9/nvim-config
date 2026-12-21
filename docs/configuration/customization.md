@@ -1,5 +1,9 @@
 # Customize this configuration
 
+[First change](#make-your-first-change) · [Inspect a setting](#inspect-a-setting) ·
+[Which value wins](#load-order-and-override-rules) · [Project overrides](#project-context-and-trust) ·
+[Feature guides](#feature-guides-and-inspection)
+
 ## Make your first change
 
 1. Find the directory that contains the `init.lua` you started with. For a
@@ -132,10 +136,12 @@ On Windows, Neovim 0.13 resets existing project trust decisions when upgrading
 from 0.12. Review the project file again before granting trust.
 
 The settings loader reads only the personal file described above. Neovim
-can also discover project files such as `.nvim.lua` if you opt in with
-`options.exrc = true`. The default is off unless you explicitly set it before
-startup. **Review each file before trusting it.** Trusted files run with all
-the permissions of your editor. The project settings below work with `exrc` off.
+looks for `.nvim.lua`, `.nvimrc` and `.exrc` in the working directory and
+its parents if you opt in with `options.exrc = true`. The default is off
+unless you explicitly set it before startup. **Review each file before
+trusting it.** Trusted files run with all the permissions of your editor.
+Use `:trust ++remove` in the file to clear its trust decision. The project
+settings below work with `exrc` off.
 
 Lazy independently looks for a project plugin spec named `.lazy.lua` in the
 working directory or its ancestors. It uses Neovim's secure file reader to
@@ -212,7 +218,8 @@ continues to mean the **global** working directory, as described above.
 - [Tool selection, executables, LSP and offline completeness](tooling-configuration.md)
 - [Scoper state, matching and persistence](../scoper/scoper-core-notes.md)
 - [Scoper compilation databases and clangd modes](../scoper/scoper-integration-notes.md)
-- [Search, selector, explorer and sessions](search-session-configuration.md)
+- [Search, pickers and the file tree](search-session-configuration.md)
+- [Automatic sessions and shared buffers](../workflows/sessions.md#control-automatic-sessions)
 - [Debug adapters, launch files and terminals](debug-terminal-configuration.md)
 - [Large-file swap recovery](../workflows/swap-files.md#editing-large-files)
 - [Editing, UI and retention](editing-ui-configuration.md)
@@ -231,9 +238,10 @@ can contain sensitive data.
 
 Existing `vim.g` controls (large files, health reminders, swap/tar safeguards,
 parser auto-install) remain supported; put them under `globals` in `local.lua`.
-Use `:Lazy update` or `:Lazy restore` for plugins,
-Mason's update commands for selected tools, and the explicit CI action updater
-for immutable action pins.
+For [ordinary updates](../workflows/install-update-uninstall.md#update-an-installed-git-checkout),
+use `:Lazy restore` after pulling the config. [Changing the tested pins](../development/plugin-updates.md)
+and [updating tools and parsers](../workflows/install-update-uninstall.md#update-tools-and-parsers)
+are separate tasks.
 
 For implementation details, see the upstream references on
 [Neovim project trust](https://github.com/neovim/neovim/blob/v0.13.0/runtime/doc/options.txt),

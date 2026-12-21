@@ -38,65 +38,32 @@ can wait until you need them.
    Press it and pause to see available shortcuts. In the guides,
    `<leader>ff` means press Space, then `f` twice.
 
-| I want to… | Keys or command |
+| First actions | Keys or command |
 | --- | --- |
-| Find a file by name | `Space f f`, type part of the name, then Enter |
-| Jump to a match on screen | `s`, type part of the match, then its label. Use Ctrl-s during `/` or `?` to [show labels](docs/configuration/config-reference.md#jump-labels-and-editing-keys). |
-| Find text across the project | `Space f g` (requires ripgrep) |
-| Review diagnostics in Trouble | `Space x x` for the workspace or `Space x X` for the current buffer. Press `?` in the list for its keys. |
-| Find TODOs in saved files | `Space x t` for Trouble or quickfix, `Space f T` for Telescope (requires ripgrep) |
-| Search a draft for TODOs | `:TodoLocList current_buffer_only=true` or [collect results in the background](docs/configuration/config-reference.md#todo-markers) |
-| Select an open buffer, including off-screen entries | `Space b s` or click a hidden count on the buffer line |
-| [Save, close or reload several buffers](docs/configuration/search-session-configuration.md#context-help-and-buffer-actions) | `Space f b` for this tab or `Space f B` for all tabs. Mark rows with Tab and press F1 for actions. |
-| Toggle the file tree | `Space e` |
-| Preview earlier edits | `Space u`, browse with `j` / `k`, then `q` to leave or Enter to apply a state |
-| Edit, save and quit | `i` to edit, Esc to finish, Ctrl-s to save, `:qa` to quit |
-| Visit, move or share a buffer between tabs | `Space b o` opens the [tab overview](docs/configuration/editing-ui-configuration.md#tab-and-buffer-overview) |
-| See shortcuts for the current buffer or panel | F1 opens context help. `Space ?` lists local mappings or opens Neovim help. |
-| Check active shortcuts and overrides by mode | `Space f k` or `:ConfigHelp keymaps` |
-| Find guide headings or recover work | `:ConfigHelp search [words]` or `:ConfigHelp recovery` |
-| Read a guide or load a plugin help topic | `:ConfigHelp` or `:ConfigHelp dap-adapter` |
-| Find out why formatting did or didn't run | `:FormatInfo` in the source buffer · [Formatting decisions](docs/configuration/tooling-configuration.md#inspect-formatting-for-this-file) |
-| Move through a long file | Use Ctrl-d or Ctrl-u for a [centered half page](docs/configuration/editing-ui-configuration.md#scrolling), or `zt`, `zz` and `zb` to reposition the current line |
-| Locate changes across a file | `Space w b` toggles the [overview scrollbar](docs/configuration/editing-ui-configuration.md#overview-scrollbar) for Git hunks, standalone edits and the latest change |
-| Check where Find, Grep or Replace will operate | `:WorkspaceInfo` from the file you're working in |
+| Find a file or search project text | `Space f f` or `Space f g` (text search needs ripgrep) |
+| Toggle the file tree or switch buffers | `Space e` or `Space f b` |
+| Edit, save and quit | `i` to edit, Esc to finish, Ctrl-s to save, `:confirm qall` to review unsaved changes before quitting |
+| See diagnostics for this file or the workspace | `Space x X` or `Space x x`. Press `?` inside the list. |
+| Get help | F1 for this panel, `Space f k` to search shortcuts or `:ConfigHelp` to read a guide |
 
-**Save your work and your layout separately.** Use Ctrl-s to write the
-current file, `Space w S` to save the layout and `Space w f` to find a saved
-session. Closing every file before quitting can cause
-[AutoSession](https://github.com/abhi-k9/auto-session) to remove the active
-layout. Use `:AutoSession disable` to preserve the saved layout.
-`Space w D` deletes the **directory** layout even while a named layout is
-active. To delete a named layout, use `:AutoSession delete NAME`.
-Use the saved spelling, including spaces. For example,
-`:AutoSession restore one two` and `:AutoSession restore one%20two` request
-different layouts. See [session recovery](docs/workflows/state-files.md#sessions).
-
-Save edits before pressing `ZR`. It runs `:AutoSession restart` to reopen
-the exact named or directory layout. A skipped or failed save leaves the
-current editor open. For a native restart without AutoSession, use `:restart`.
+**Save edits before saving a layout.** `Space w S` saves the layout and
+`Space w f` finds saved sessions. Closing every file before quitting can
+remove the active layout. Use `:AutoSession disable` to keep it. See
+[named sessions, restarts and recovery](docs/workflows/sessions.md).
 
 ## Guides by task
 
-| Task | Where to go |
+| I want to… | Start here |
 | --- | --- |
-| Learn the editing, Git and debug workflows | [Everyday workflows](docs/getting-started/quick-start.md) · [Coming from Visual Studio](docs/getting-started/visual-studio-migration.md) |
-| Review Git changes and resolve conflicts | [Diffview+ workflows](docs/workflows/git-review.md) · `:ConfigHelp git` |
-| Select tools separately from formatter and server settings | [Tool selection](docs/configuration/tooling-configuration.md) · [Mason defaults](lua/plugins/mason.lua) · [Offline checks](docs/workflows/offline-install.md) |
-| Set up a language or build parsers | [Prerequisites and platform recipes](docs/getting-started/setup-reference.md) · [Installing the tree-sitter CLI](docs/getting-started/setup-reference.md#installing-the-tree-sitter-cli) · [Language tools](docs/configuration/tooling-configuration.md) |
-| Inspect scope membership, edit rules or choose a C++ build | `<leader>wp` opens `:ScoperShow` · `<leader>wi` opens `:WorkspaceInfo` |
-| Limit search to part of a project | [Try a named scope](docs/getting-started/quick-start.md#scope-a-large-project) · [Share project defaults](docs/scoper/scoper-project-config.md) |
-| Work in a large C++ project | [Build database selection](docs/scoper/scoper-integration-notes.md) · [Debugging and terminals](docs/configuration/debug-terminal-configuration.md) |
-| Check a local setting or project override | `:ConfigValidate` finds likely mistakes. `:ConfigInfo editing.trim_whitespace` shows which setting wins. |
-| Change settings on this machine | [Personal and project settings](docs/configuration/customization.md) · [Search roots and sessions](docs/configuration/search-session-configuration.md) |
-| Edit a large file safely | [Choose swap recovery or use `:BigFileSwap` for one buffer](docs/workflows/swap-files.md#editing-large-files) |
-| Ask for troubleshooting help | Run [`:DiagnosticShare`](docs/workflows/troubleshooting.md#share-diagnostics) and review the local summary before sending it. Use `:ConfigHelp diagnostics` for the report options. |
-| Maintain or remove this setup | [Update](#upgrading-an-older-checkout) · [Housekeeping](docs/workflows/maintenance.md) · [Uninstall](docs/workflows/maintenance.md#uninstall) |
-| Recover work or undo an update | [Recover unsaved edits](docs/workflows/swap-files.md#recover-unsaved-work) · [Roll back](docs/workflows/install-update-uninstall.md#roll-back) · [Troubleshooting](docs/workflows/troubleshooting.md) |
-| Make a first change | [Trace a shortcut and run its test](docs/development/contributing.md) · [Layout, plugins and keymaps](docs/configuration/config-reference.md) |
-| Maintain a plugin integration | [Integration ownership](docs/development/testing.md#integration-ownership) · [Dependency audit](docs/development/testing.md#dependency-audit) · [Node requirements audit](docs/development/testing.md#verify-node-requirements) · [Benchmarks](docs/development/testing.md#paired-editor-measurements) |
+| Learn the editor | [Everyday workflows](docs/getting-started/quick-start.md) · [Coming from Visual Studio](docs/getting-started/visual-studio-migration.md) · [Printable cheatsheets](docs/README.md#reference) |
+| Work on a project | [Search and replace](docs/getting-started/quick-start.md#find-files-text-and-symbols) · [Git reviews and conflicts](docs/workflows/git-review.md) · [Debugging](docs/getting-started/quick-start.md#build-and-debug) |
+| Set up a language | [Tool selection](docs/configuration/tooling-configuration.md) · [C++ builds and project scopes](docs/README.md#scoper-and-large-projects) |
+| Customize the editor | [Personal and project settings](docs/configuration/customization.md) · [Feature guides](docs/README.md#configuration) |
+| Find out why something happened | `:WorkspaceInfo` for project paths, `:FormatInfo` for saves or `:ConfigValidate` for settings. [Troubleshooting](docs/workflows/troubleshooting.md) |
+| Recover or maintain this installation | [Unsaved edits](docs/workflows/swap-files.md#recover-unsaved-work) · [Housekeeping](docs/workflows/maintenance.md) · [Uninstall](docs/workflows/maintenance.md#uninstall) |
+| Make a change to this repository | [First contribution](docs/development/contributing.md) · [Development guides](docs/README.md#development) |
 
-[Browse all guides](docs/README.md)
+[Browse all guides](docs/README.md) or type `:ConfigHelp search` in Neovim.
 
 ## Upgrading an older checkout
 

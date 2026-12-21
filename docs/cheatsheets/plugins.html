@@ -7,15 +7,32 @@
 <link rel="stylesheet" href="layout.css">
 </head>
 <body>
-<header>
+<header id="top">
   <h1>Neovim — Plugins</h1>
   <span class="meta">Press Space for &lt;leader&gt; · Use <code>:ConfigHelp</code> for guides and <code>:checkhealth config</code> for setup problems.</span>
 </header>
+<nav aria-label="Jump to section">
+  <a href="workflows.html#sheets">All sheets</a>
+  <a href="#lazy">Lazy</a>
+  <a href="#mason">Mason</a>
+  <a href="#lsp">LSP</a>
+  <a href="#completion">Completion</a>
+  <a href="#formatting">Formatting</a>
+  <a href="#debug">Debug</a>
+  <a href="#git">Git</a>
+  <a href="#telescope">Telescope</a>
+  <a href="#scoper">Scoper</a>
+  <a href="#appearance">Appearance</a>
+  <a href="#explorer">Explorer</a>
+  <a href="#terminal">Terminal</a>
+  <a href="#health">Health</a>
+  <a href="#swap">Swap</a>
+</nav>
 <div class="grid">
 
 <!-- ═══════════════════ LAZY / MASON ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>lazy.nvim <span class="note">plugin manager</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2 id="lazy">lazy.nvim <span class="note">plugin manager</span></h2></div>
   <table>
     <tr><td><code>:Lazy</code></td><td>Open dashboard</td></tr>
     <tr><td><code>:Lazy sync</code></td><td>Install missing plugins, update versions and remove unused checkouts</td></tr>
@@ -43,7 +60,7 @@
 </div>
 
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2>mason.nvim <span class="note">LSP / DAP / formatter installer</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2 id="mason">mason.nvim <span class="note">LSP / DAP / formatter installer</span></h2></div>
   <table>
     <tr><td><code>:Mason</code></td><td>Open package manager UI. Check tool and parser requirements together with <code>:checkhealth config</code>.</td></tr>
     <tr><td><code>:MasonToolsInstall</code></td><td>Install missing tools and enforce pins. For skipped npm packages check <code>:checkhealth config</code> → Language runtimes and the Mason package row</td></tr>
@@ -61,12 +78,12 @@
     <tr><td><kbd class="peach">g?</kbd></td><td>Help</td></tr>
     <tr class="divider"><td colspan="2">Companions</td></tr>
     <tr><td colspan="2" class="note">mason-lspconfig (<code>mason.lua</code>) installs selected LSP servers when their prerequisites are available. Ruff and Tombi also serve Conform, so they have one installer owner.</td></tr>
-    <tr><td colspan="2" class="note">mason-tool-installer (<code>mason.lua</code>) queues selected formatters, linters and debug adapters when supported. Missing prerequisites suppress repeated install attempts; <code>:checkhealth config</code> and the configurable monthly reminder still report gaps. Existing tools on PATH can work without installation. See <a href="../configuration/tooling-configuration.md">tool selection</a> and <a href="../getting-started/limited-environments.md">limited environments</a>.</td></tr>
+    <tr><td colspan="2" class="note">mason-tool-installer (<code>mason.lua</code>) queues selected formatters, linters and debug adapters when supported. Missing prerequisites suppress repeated install attempts; <code>:checkhealth config</code> reports gaps. The periodic reminder prompts you to run that check. Existing tools on PATH can work without installation. See <a href="../configuration/tooling-configuration.md">tool selection</a> and <a href="../getting-started/limited-environments.md">limited environments</a>.</td></tr>
   </table>
 </div>
 
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2>LSP <span class="note">nvim-lspconfig + Lualine</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2 id="lsp">LSP <span class="note">nvim-lspconfig + Lualine</span></h2></div>
   <table>
     <tr class="divider"><td colspan="2">Built-in LSP commands</td></tr>
     <tr><td><code>:checkhealth vim.lsp</code></td><td>Inspect active clients and enabled configurations</td></tr>
@@ -162,7 +179,7 @@
 
 <!-- ═══════════════════ COMPLETION ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--pink)"></div><h2>blink.cmp <span class="note">completion</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--pink)"></div><h2 id="completion">blink.cmp <span class="note">completion</span></h2></div>
   <table>
     <tr class="divider"><td colspan="2">Sources (default order)</td></tr>
     <tr><td><code>lazydev</code></td><td>Lua config: <code>vim.*</code> API + <code>require</code> module paths <span class="note">Lua buffers only — added per filetype, so it never loads anywhere else</span></td></tr>
@@ -201,7 +218,7 @@
 
 <!-- ═══════════════════ FORMAT ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--sapphire)"></div><h2>conform.nvim <span class="note">format runner</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--sapphire)"></div><h2 id="formatting">conform.nvim <span class="note">format runner</span></h2></div>
   <table>
     <tr><td><code>:FormatInfo</code></td><td>Inspect save gates, formatter order, LSP fallback and trim rules. <kbd>r</kbd> refreshes the source file.</td></tr>
     <tr><td><code>:ConformInfo</code></td><td>Per-buffer formatter status</td></tr>
@@ -209,11 +226,11 @@
     <tr class="divider"><td colspan="2">Formatters by filetype</td></tr>
     <tr><td>lua</td><td>stylua</td></tr>
     <tr><td>c / cpp</td><td>clang-format <span class="note">the Mason binary; reads the project's <code>.clang-format</code></span></td></tr>
-    <tr><td>python</td><td>ruff (format + organize imports)</td></tr>
-    <tr><td>js / ts / json / yaml / md / html / css</td><td>prettierd → prettier <span class="note">prettierd auto-installed by Mason</span></td></tr>
-    <tr><td>go</td><td>goimports → gofmt</td></tr>
+    <tr><td>python</td><td>Ruff formats first. It also organizes imports when selected as the <a href="../configuration/tooling-configuration.md#python-provider-coordination">import provider</a>.</td></tr>
+    <tr><td>JS / JSX / TS / TSX / JSON / JSONC / YAML / Markdown / HTML / CSS</td><td>First available of <code>prettierd</code> and <code>prettier</code>. Mason requests <code>prettierd</code> by default.</td></tr>
+    <tr><td>go</td><td>Run available tools in order, <code>goimports</code> then <code>gofmt</code></td></tr>
     <tr><td>rust</td><td>rustfmt (LSP fallback)</td></tr>
-    <tr><td>sh / bash</td><td>shfmt <span class="note">follows the project's <code>.editorconfig</code> when there is one, else <code>-i &lt;shiftwidth&gt; -ci</code>; diagnostics: bashls + shellcheck</span></td></tr>
+    <tr><td>sh / bash</td><td>shfmt <span class="note">uses the project’s <code>.editorconfig</code> when present. Otherwise it uses <code>-ci</code> and adds <code>-i &lt;shiftwidth&gt;</code> only with <code>expandtab</code>. For diagnostics check bashls and ShellCheck.</span></td></tr>
     <tr><td>toml</td><td>tombi (local and cached schemas)</td></tr>
     <tr><td>(other)</td><td>LSP formatting when a server offers it (e.g. cssls for scss/less), else trim_whitespace</td></tr>
     <tr><td colspan="2" class="note">A filetype whose formatter isn't installed falls back to LSP formatting too.</td></tr>
@@ -226,7 +243,7 @@
 
 <!-- ═══════════════════ DAP ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2>nvim-dap <span class="note">debugger</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2 id="debug">nvim-dap <span class="note">debugger</span></h2></div>
   <table>
     <tr class="divider"><td colspan="2">Default requested adapters <span class="note">installed when supported</span></td></tr>
     <tr><td>python</td><td>debugpy</td></tr>
@@ -321,7 +338,7 @@
 
 <!-- ═══════════════════ GIT ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2>gitsigns <span class="note">+ diffview+</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2 id="git">gitsigns <span class="note">+ diffview+</span></h2></div>
   <table>
     <tr><td><kbd class="red">&lt;leader&gt;wb</kbd></td><td>Toggle nvim-scrollview. The right edge shows Git hunks or edits since reading or saving outside Git (+/~/-), the latest edit (*), errors (E), warnings (W) and search matches (=). Give an unnamed draft a missing path with <code>:file notes.txt</code> to see additions before saving. Renaming a file clears its comparison until a read or save. Writing a copy leaves it alone. Use <code>:ScrollViewNext saved</code> outside Git. See <code>:ConfigHelp scrollbar</code>.</td></tr>
     <tr class="divider"><td colspan="2">gitsigns features</td></tr>
@@ -356,7 +373,7 @@
     <tr><td><kbd class="red">H</kbd></td><td>Hide / show the reviewed files</td></tr>
     <tr><td><kbd class="red">C</kbd></td><td>Clear all marks</td></tr>
     <tr><td colspan="2" class="note">Marks last for the session only (<code>persist_selections</code> is off).
-      Keep <code>&lt;session&gt;.vim.diffview.json</code> beside the <a href="../workflows/state-files.md#sessions">session script</a>
+      Keep <code>&lt;session&gt;.vim.diffview.json</code> beside the <a href="../workflows/state-files.md#git-reviews">session script</a>
       to reopen saved Git comparisons. Save any index edits separately.</td></tr>
     <tr class="divider"><td colspan="2">Merge view</td></tr>
     <tr><td colspan="2" class="note">During a merge conflict, <code>:DiffviewOpen</code> shows OURS | THEIRS
@@ -398,7 +415,7 @@
 
 <!-- ═══════════════════ FINDERS ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--blue)"></div><h2>Telescope <span class="note">file and text search</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--blue)"></div><h2 id="telescope">Telescope <span class="note">file and text search</span></h2></div>
   <table>
     <tr class="divider"><td colspan="2">Telescope</td></tr>
     <tr><td><code>:Telescope</code></td><td>Pick a picker</td></tr>
@@ -428,7 +445,7 @@
 
 <!-- ═══════════════════ SCOPER ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2>scoper-lua <span class="note">scoped search &amp; clangd</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2 id="scoper">scoper-lua <span class="note">scoped search &amp; clangd</span></h2></div>
   <table>
     <tr><td colspan="2" class="note">Narrow file finding and grep
       to a subset of the project — useful in monorepos. Each scope is a named set of
@@ -477,7 +494,7 @@
 
 <!-- ═══════════════════ UI SUITE ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2>UI Suite</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2 id="appearance">UI Suite</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Statusline (lualine)</td></tr>
     <tr><td colspan="2" class="note">Global statusline (<code>laststatus=3</code>). Below 80 columns, look for mode,
@@ -578,7 +595,7 @@
 </div>
 
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--rosewater)"></div><h2>neo-tree <span class="note">explorer</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--rosewater)"></div><h2 id="explorer">neo-tree <span class="note">explorer</span></h2></div>
   <table>
     <tr><td><code>:Neotree</code></td><td>Open at default position</td></tr>
     <tr><td><code>:Neotree toggle</code></td><td>Show / hide</td></tr>
@@ -602,7 +619,7 @@
 </div>
 
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2>toggleterm</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2 id="terminal">toggleterm</h2></div>
   <table>
     <tr><td><code>:ToggleTerm</code></td><td>Default direction (float)</td></tr>
     <tr><td><code>:ToggleTerm size=15 direction=horizontal</code></td><td>Custom split</td></tr>
@@ -641,7 +658,7 @@
       Run <code>:AutoSession disable</code> before quitting to keep it.
       Use <kbd class="lavender">&lt;leader&gt;wf</kbd> to select a layout.
       <kbd class="lavender">&lt;leader&gt;wD</kbd> deletes the directory session.
-      See <a href="../configuration/search-session-configuration.md#sessions-and-global-buffers">session commands and automatic exclusions</a>.</td>
+      See <a href="../workflows/sessions.md">session commands and automatic exclusions</a>.</td>
       <td><b>which-key</b></td><td>Pause after a prefix for 200 ms. Marks, registers and spelling open immediately. <code>'timeoutlen'</code> (400 ms) controls ambiguous mappings. <kbd class="lavender">F1</kbd> or <kbd class="lavender">&lt;leader&gt;?</kbd> shows local mappings in Normal mode, falling back to Neovim help. Panels can override F1. Use <code>:WhichKey</code> for Normal mode or <kbd>&lt;leader&gt;fk</kbd> to search across modes.</td>
     </tr>
   </table>
@@ -649,7 +666,7 @@
 
 <!-- ═══════════════════ HEALTH / DIAG ═══════════════════ -->
 <div class="card col-full">
-  <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2>Health Checks</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2 id="health">Health Checks</h2></div>
   <table class="wide">
     <tr>
       <td><code>:checkhealth config</code></td><td>This config's own check: external toolchain + writable swap/undo state dirs</td>
@@ -708,7 +725,7 @@
 
 <!-- ═══════════════════ SWAP FILES / CRASH RECOVERY ═══════════════════ -->
 <div class="card col-full">
-  <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2>Swap files <span class="note">collisions &amp; crash recovery</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2 id="swap">Swap files <span class="note">collisions &amp; crash recovery</span></h2></div>
   <table class="wide">
     <tr>
       <td colspan="4" class="note"><code>'swapfile'</code> is <b>on</b>. Opening a file that already has a
@@ -779,6 +796,7 @@
 
 </div>
 <footer>
+  <a href="#top">Back to top</a>
   <span>Catppuccin Mocha</span>
   <span>Plugin specs live in <code>lua/plugins/</code> of the config dir — <code>%LOCALAPPDATA%\nvim</code> (Windows), <code>~/.config/nvim</code> (Linux/macOS)</span>
 </footer>

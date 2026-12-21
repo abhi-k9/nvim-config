@@ -7,14 +7,36 @@
 <link rel="stylesheet" href="layout.css">
 </head>
 <body>
-<header>
+<header id="top">
   <h1>Neovim — Workflows &amp; Recipes</h1>
   <span class="meta">"I want to do X" → step-by-step &nbsp;·&nbsp; tailored to this config</span>
 </header>
+<nav aria-label="Jump to section">
+  <a href="#sheets">All sheets</a>
+  <a href="#navigate">Navigate</a>
+  <a href="#edit">Edit</a>
+  <a href="#git">Git</a>
+  <a href="#debug">Debug</a>
+  <a href="#sessions">Sessions</a>
+  <a href="#search">Search</a>
+  <a href="#customize">Customize</a>
+  <a href="#setup">Setup</a>
+  <a href="#updates">Updates</a>
+  <a href="#troubleshoot">Troubleshoot</a>
+</nav>
 <div class="grid">
 
 <div class="card col-full">
-  <div class="card-header"><h2>Reading these recipes</h2></div>
+  <div class="card-header"><h2 id="sheets">All cheatsheets</h2></div>
+  <nav aria-label="Other cheatsheets">
+    <a href="keymaps.html">Keymaps</a>
+    <a href="plugins.html">Plugins</a>
+    <a href="debugging.html">Debugging</a>
+    <a href="vs-to-nvim.html">Visual Studio to Neovim</a>
+    <a href="clang-tools.html">Clang tools</a>
+    <a href="clang-settings-reference.html">Template settings</a>
+    <a href="cpp-diagnostics.html">C++ diagnostics</a>
+  </nav>
   <table><tr><td class="note">Try the <a href="../getting-started/quick-start.md">quick start</a> for a first session or the <a href="../getting-started/visual-studio-migration.md">Visual Studio migration guide</a> for project setup. These recipes use the shipped defaults. Save your own settings in <code>local.lua</code> or <code>local.json</code> beside <code>init.lua</code>. See <a href="../configuration/customization.md">customization</a> for examples and how to replace a default list.</td></tr></table>
 </div>
 
@@ -30,7 +52,7 @@
 
 <!-- ═══════════════════ NAVIGATION ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--blue)"></div><h2>Navigate code</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--blue)"></div><h2 id="navigate">Navigate code</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Open a file</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;ff</kbd></td><td>Fuzzy-find by name (Telescope)</td></tr>
@@ -55,7 +77,7 @@
 
 <!-- ═══════════════════ EDITING ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2>Edit code</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2 id="edit">Edit code</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Refactor across project</td></tr>
     <tr><td><span class="step">1</span><kbd class="green">&lt;leader&gt;lr</kbd></td><td>LSP rename (all references at once)</td></tr>
@@ -81,7 +103,7 @@
 
 <!-- ═══════════════════ GIT WORKFLOW ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2>Review &amp; commit</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2 id="git">Review &amp; commit</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Inspect a hunk</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;wb</kbd></td><td>Show or hide the right-hand overview of hunk locations. Saving leaves unstaged changes visible.</td></tr>
@@ -114,7 +136,7 @@
 
 <!-- ═══════════════════ DEBUG WORKFLOW ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2>Debug a program</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2 id="debug">Debug a program</h2></div>
   <table>
     <tr class="divider"><td colspan="2">First time only — per project</td></tr>
     <tr><td><span class="step">1</span><code>:Mason</code></td><td>Confirm the adapter is installed for your language</td></tr>
@@ -165,7 +187,7 @@
 
 <!-- ═══════════════════ SESSION / EXPLORER ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--rosewater)"></div><h2>Files &amp; sessions</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--rosewater)"></div><h2 id="sessions">Files &amp; sessions</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Create / rename / delete</td></tr>
     <tr><td><span class="step">1</span><kbd class="rosewater">&lt;leader&gt;e</kbd></td><td>Open neo-tree</td></tr>
@@ -182,18 +204,16 @@
     <tr><td colspan="2" class="note">Zoom temporarily clears the focused window's fixed-size flags. If splits were opened, closed or exchanged while zoomed, restoration equalizes the current layout instead of replaying sizes onto different windows. Unzoom restores previously enabled flags only while the original window still displays the same buffer. Flags enabled during zoom stay enabled.</td></tr>
     <tr class="divider"><td colspan="2">Sessions per directory</td></tr>
     <tr><td colspan="2" class="note">Run <code>nvim</code> without file arguments to restore this directory’s session.<br>
-      By default, saved when Neovim exits. <code>nvim foo.c</code> skips automatic restore and saves only once 2+ listed named file buffers or 2+ tabs exist.
-      The exact home, Downloads, temp paths and filesystem root are suppressed by default; descendants are not automatically suppressed.
-      Directory sessions follow the global working directory. Save edits separately. Running jobs cannot be recovered.
-      If a save fails, <code>:Neotree current</code> returns to its original split unless the split closed or its buffer changed.
-      Browse with <kbd class="rosewater">&lt;leader&gt;wf</kbd>; see <a href="../configuration/search-session-configuration.md#sessions-and-global-buffers">manual sessions, suppression and thresholds</a>.</td></tr>
+      Save edits first. Use <kbd class="rosewater">&lt;leader&gt;wS</kbd> to save the active named or directory layout.
+      Press <kbd class="rosewater">&lt;leader&gt;wf</kbd> to choose a saved layout or <kbd class="rosewater">&lt;leader&gt;wr</kbd> to restore the global directory layout.
+      See <a href="../workflows/sessions.md#control-automatic-sessions">when automatic saves and restores run</a>.</td></tr>
     <tr><td><kbd class="rosewater">&lt;leader&gt;wD</kbd></td><td>Delete the directory session. For a named layout use <code>:AutoSession delete NAME</code>.</td></tr>
   </table>
 </div>
 
 <!-- ═══════════════════ SEARCH OPERATORS ═══════════════════ -->
 <div class="card col-2">
-  <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2>Refine a search <span class="note">AND · OR · exclude · by directory</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2 id="search">Refine a search <span class="note">AND · OR · exclude · by directory</span></h2></div>
   <table class="wide">
     <tr><td colspan="4" class="note">
       Two different query languages, depending on what you're searching. <b>Finding files</b>
@@ -267,7 +287,7 @@
 
 <!-- ═══════════════════ CUSTOMIZE ═══════════════════ -->
 <div class="card col-2">
-  <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2>Customize this config <span class="note">where do I edit X?</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2 id="customize">Customize this config <span class="note">where do I edit X?</span></h2></div>
   <table class="wide">
     <tr><td>Start local settings</td><td>Copy <a href="../templates/nvim/local.lua.example"><code>local.lua.example</code></a> to <code>local.lua</code> beside <code>init.lua</code>, then restart. Merge into an existing file instead of overwriting it.</td></tr>
     <tr><td>Check overrides</td><td>Restart, run <code>:ConfigValidate</code>, then <code>:ConfigInfo editing.trim_whitespace</code> to <a href="../configuration/customization.md#inspect-a-setting">check precedence</a>. Search with <kbd>/</kbd> and close with <kbd>q</kbd>.</td></tr>
@@ -311,7 +331,7 @@
 
 <!-- ═══════════════════ INITIAL SETUP ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>Initial setup</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2 id="setup">Initial setup</h2></div>
   <table>
     <tr><td><span class="step">0</span></td><td>Have Neovim ≥ 0.13.0 and Git for an online install. Native parser builds additionally need a C compiler and tree-sitter CLI ≥ 0.26.1 (not npm); download/extraction tools and language runtimes depend on the selected packages.</td></tr>
     <tr><td><span class="step">1</span></td><td>Already use Neovim? <a href="../workflows/install-update-uninstall.md#try-it-next-to-your-current-config">Try a separate profile</a>. <a href="../workflows/install-update-uninstall.md#clone-directly-into-neovims-config-folder">Clone with Git</a> or <a href="../workflows/release-archives.md">verify the ZIP</a>. Put <code>init.lua</code> directly in the config folder.</td></tr>
@@ -326,7 +346,7 @@
 
 <!-- ═══════════════════ UPDATE / UNINSTALL ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>Update, clean up or uninstall</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2 id="updates">Update, clean up or uninstall</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Save work, close editors and back up the profile first</td></tr>
     <tr><td><a href="../workflows/install-update-uninstall.md#update-an-installed-git-checkout">Git</a></td><td>In the config folder check <code>git status</code>. Save local changes, record <code>git rev-parse HEAD</code>, then <code>git pull --ff-only</code>.</td></tr>
@@ -342,7 +362,7 @@
 
 <!-- ═══════════════════ TROUBLESHOOTING ═══════════════════ -->
 <div class="card col-2">
-  <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2>Troubleshoot</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2 id="troubleshoot">Troubleshoot</h2></div>
   <table class="wide">
     <tr>
       <td>LSP not attaching</td>
@@ -426,8 +446,9 @@
 
 </div>
 <footer>
+  <a href="#top">Back to top</a>
   <span>Catppuccin Mocha</span>
-  <span><a href="keymaps.html">Keymaps</a> · <a href="plugins.html">Plugin inventory</a> · <a href="../README.md">Guide index</a></span>
+  <span><a href="../README.md">Guide index</a></span>
 </footer>
 </body>
 </html>

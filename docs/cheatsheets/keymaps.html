@@ -7,11 +7,26 @@
 <link rel="stylesheet" href="layout.css">
 </head>
 <body>
-<header>
+<header id="top">
   <h1>Neovim — Keymaps</h1>
   <p>Press <kbd>Esc</kbd> for Normal mode. To find a file with <kbd>&lt;leader&gt;ff</kbd>, press <kbd>Space</kbd>, then <kbd>f</kbd> twice. Pause after Space to see more shortcuts.</p>
   <span class="meta">&lt;C-s&gt; = Ctrl + s · &lt;A-j&gt; = Alt + j · &lt;CR&gt; = Enter · <a href="../getting-started/context-help.md">Help by context</a></span>
 </header>
+<nav aria-label="Jump to section">
+  <a href="workflows.html#sheets">All sheets</a>
+  <a href="#help">Help</a>
+  <a href="#editing">Editing</a>
+  <a href="#buffers">Buffers</a>
+  <a href="#text-objects">Text objects</a>
+  <a href="#search">Search</a>
+  <a href="#lsp">LSP</a>
+  <a href="#git">Git</a>
+  <a href="#debug">Debug</a>
+  <a href="#diagnostics">Diagnostics</a>
+  <a href="#terminal">Terminal</a>
+  <a href="#sessions">Sessions</a>
+  <a href="#folding">Folding</a>
+</nav>
 <div class="grid">
 
 <!-- ═══════════════════ LEADER NAMESPACES ═══════════════════ -->
@@ -55,7 +70,7 @@
 </div>
 
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>ConfigHelp guides</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2 id="help">ConfigHelp guides</h2></div>
   <table>
     <tr><td><kbd class="lavender">/</kbd></td><td>Search the current guide or outline</td></tr>
     <tr><td><kbd class="lavender">&lt;CR&gt;</kbd></td><td>Open the selected heading in <code>:ConfigHelp search</code></td></tr>
@@ -69,7 +84,7 @@
 
 <!-- ═══════════════════ QOL / EDITING ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2>QoL Editing</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2 id="editing">QoL Editing</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Movement</td></tr>
     <tr><td><kbd class="peach">j</kbd> <kbd class="peach">k</kbd></td><td>Move by screen line. A count such as <kbd>3j</kbd> moves by file line.</td></tr>
@@ -90,7 +105,7 @@
 
 <!-- ═══════════════════ WINDOWS & BUFFERS ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2>Windows &amp; Buffers</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2 id="buffers">Windows &amp; Buffers</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Move between splits</td></tr>
     <tr><td><kbd class="sky">&lt;C-h&gt;</kbd> <kbd class="sky">&lt;C-j&gt;</kbd> <kbd class="sky">&lt;C-k&gt;</kbd> <kbd class="sky">&lt;C-l&gt;</kbd></td><td>Left / down / up / right</td></tr>
@@ -167,7 +182,7 @@
 
 <!-- ═══════════════════ TEXT OBJECTS ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2>Text Objects <span class="note">v / d / c + these</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2 id="text-objects">Text Objects <span class="note">v / d / c + these</span></h2></div>
   <table>
     <tr class="divider"><td colspan="2">Treesitter</td></tr>
     <tr><td><kbd class="green">af</kbd> <kbd class="green">if</kbd></td><td>A / inner function</td></tr>
@@ -200,7 +215,7 @@
 
 <!-- ═══════════════════ TELESCOPE (find) ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--blue)"></div><h2>Find — Telescope</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--blue)"></div><h2 id="search">Find — Telescope</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Files / text</td></tr>
     <tr><td><kbd class="blue">&lt;leader&gt;ff</kbd></td><td>Find files</td></tr>
@@ -255,7 +270,7 @@
 
 <!-- ═══════════════════ LSP ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2>LSP <span class="note">LSP maps are buffer-local. Feature toggles follow server support. Conform and Mason also work without a server.</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2 id="lsp">LSP <span class="note">LSP maps are buffer-local. Feature toggles follow server support. Conform and Mason also work without a server.</span></h2></div>
   <table>
     <tr class="divider"><td colspan="2">Navigate</td></tr>
     <tr><td><kbd class="teal">gd</kbd></td><td>Go to definition</td></tr>
@@ -308,7 +323,7 @@
 
 <!-- ═══════════════════ GIT ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2>Git (gitsigns + diffview+)</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2 id="git">Git (gitsigns + diffview+)</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Hunk navigation</td></tr>
     <tr><td><kbd class="red">]h</kbd> <kbd class="red">[h</kbd></td><td>Next / prev hunk</td></tr>
@@ -364,7 +379,7 @@
 
 <!-- ═══════════════════ DAP ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2>Debug (DAP)</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2 id="debug">Debug (DAP)</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Session control</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dc</kbd></td><td>Continue / choose launch <span class="note">new choices show program, cwd and adapter command presence; continuing a session does not reload it</span></td></tr>
@@ -419,7 +434,7 @@
 
 <!-- ═══════════════════ DIAGNOSTICS / TROUBLE ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2>Diagnostics — Trouble</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2 id="diagnostics">Diagnostics — Trouble</h2></div>
   <table>
     <tr><td><kbd class="peach">&lt;leader&gt;xx</kbd></td><td>Toggle workspace diagnostics; press again to close</td></tr>
     <tr><td><kbd class="peach">&lt;leader&gt;xX</kbd></td><td>Toggle diagnostics for the current file or unnamed draft</td></tr>
@@ -470,7 +485,7 @@
 
 <!-- ═══════════════════ TERMINAL ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2>Terminal (toggleterm)</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2 id="terminal">Terminal (toggleterm)</h2></div>
   <table>
     <tr><td><kbd class="green">&lt;C-\&gt;</kbd></td><td>Toggle floating terminal</td></tr>
     <tr><td><kbd class="green">&lt;leader&gt;tt</kbd></td><td>Float</td></tr>
@@ -490,7 +505,7 @@
 
 <!-- ═══════════════════ EXPLORER / SESSION ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--rosewater)"></div><h2>Explorer &amp; Session</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--rosewater)"></div><h2 id="sessions">Explorer &amp; Session</h2></div>
   <table>
     <tr><td><code>:ScoperMarkersToggle</code></td><td>Toggle scope markers in Neo-tree <span class="note">temporary; no default keybinding; does not change search scope</span></td></tr>
     <tr><td><code>:ScoperFilterToggle</code></td><td>Toggle the included-minus-excluded Neo-tree view; independent of markers. Keeps ancestors/uncertain folders. Off by default; set <code>explorer.scope_filter=true</code> for startup. <a href="../configuration/search-session-configuration.md#optional-scoped-only-neo-tree-view">Details</a>.</td></tr>
@@ -521,13 +536,13 @@
     <tr><td><kbd class="rosewater">&lt;leader&gt;wr</kbd></td><td>Restore directory session <span class="note"><code>:AutoSession restore</code></span></td></tr>
     <tr><td><kbd class="rosewater">&lt;leader&gt;wD</kbd></td><td>Delete directory session <span class="note">For a named layout use <code>:AutoSession delete NAME</code></span></td></tr>
     <tr><td><kbd class="rosewater">ZR</kbd></td><td>Restart Neovim with AutoSession <span class="note">Runs <code>:AutoSession restart</code>. Save edits first. A skipped or failed save keeps this editor open. <kbd>9ZR</kbd> can discard edits.</span></td></tr>
-    <tr><td colspan="2" class="note">Start <code>nvim</code> without file arguments to restore a directory’s saved layout. Run <code>:AutoSession disable</code> before quitting an empty session to keep its previous layout. See <a href="../configuration/search-session-configuration.md">session defaults and excluded directories</a>.</td></tr>
+    <tr><td colspan="2" class="note">Start <code>nvim</code> without file arguments to restore a directory’s saved layout. Run <code>:AutoSession disable</code> before quitting an empty session to keep its previous layout. See <a href="../workflows/sessions.md#control-automatic-sessions">session defaults and excluded directories</a>.</td></tr>
   </table>
 </div>
 
 <!-- ═══════════════════ FOLDING (UFO) ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--sapphire)"></div><h2>Folding (ufo)</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--sapphire)"></div><h2 id="folding">Folding (ufo)</h2></div>
   <table>
     <tr><td><kbd class="sapphire">zR</kbd></td><td>Open all folds</td></tr>
     <tr><td><kbd class="sapphire">zM</kbd></td><td>Close all folds</td></tr>
@@ -578,6 +593,7 @@
 
 </div>
 <footer>
+  <a href="#top">Back to top</a>
   <span>Catppuccin Mocha</span>
   <span>which-key delay 200 ms · timeoutlen 400 ms · leader = &lt;Space&gt;</span>
 </footer>

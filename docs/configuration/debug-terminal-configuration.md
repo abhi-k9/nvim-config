@@ -2,9 +2,14 @@
 
 For your first launch, open the source file, run `:WorkspaceInfo` and check
 where Neovim expects the launch file. Use `:DapEditLaunch` to edit it and
-`:DapLaunchInfo` to inspect available configurations. See
-[choosing a launch](#selecting-a-launch-and-choosing-program-inputoutput)
-or jump to [shell settings](#shell-and-lazygit-policies).
+`:DapLaunchInfo` to inspect available configurations. Press F9 on an executable
+line to set a breakpoint, then F5 to start.
+
+[Launch and program I/O](#selecting-a-launch-and-choosing-program-inputoutput) ·
+[Adapters](#debug-defaults-and-extension-points) · [Breakpoints](#saved-breakpoints) ·
+[Slow launches](#codelldb-symbol-loading-for-slow-launches) ·
+[Source paths](#debugger-source-paths) · [Panel widths](#fixed-window-widths-during-debugging) ·
+[Shells](#shell-and-lazygit-policies) · [Manage terminals](#find-and-manage-terminals)
 
 The Debug Adapter Protocol (DAP) connects Neovim to a debugger. An
 **adapter** starts or connects to that debugger. A **launch configuration**
@@ -92,7 +97,7 @@ response still reaches nvim-dap. Use `:messages` for the panel error.
 Saving a layout while debugging temporarily closes visible panels. If you
 switch debug sessions or a resize replaces the layouts during that save,
 the config leaves the new panels alone. Use `<leader>du` to toggle them.
-See [session behavior](search-session-configuration.md#sessions-and-global-buffers).
+See [session behavior](../workflows/sessions.md#tabs-and-panels).
 
 Pre-set pause/auto-close globals win so existing configuration keeps working.
 Set the corresponding settings before DAP loads. Changing the global later also
@@ -447,7 +452,7 @@ and Windows adapter tests remain in place. `tests/terminal_policy_spec.lua`
 covers shell resolution, project filters and stale LazyGit handles.
 `tests/terminal_literal_cwd_spec.lua` checks shell destinations, failed
 numbered sends, window-local directories and the cwd of a LazyGit fixture.
-The [native test instructions](../development/testing.md#checking-terminal-integration)
+The [native test instructions](../development/integration-checks.md#checking-terminal-integration)
 cover first-use counts, repeated toggles and session restoration.
 The opt-in native smoke runner checks real DAP UI toolbar presence, buffer
 recreation and stable control-handler counts; it does not require launching a
