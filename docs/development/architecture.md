@@ -1,0 +1,217 @@
+# Where to change the configuration
+
+Start with the [first change walkthrough](contributing.md) if you're new to
+the repository. For a plugin upgrade, check the [integration tests](integration-checks.md)
+before changing which side handles an action.
+
+[Module owners](#integration-ownership) · [Settings](#adding-a-setting) ·
+[Shortcuts](#adding-a-discoverable-shortcut) · [Keymap help](#updating-keymap-help) ·
+[Plugin loading](#plugin-manager-boundaries) · [Swap files](#swap-file-ownership)
+
+## Finding the code behind a feature
+
+Start in [init.lua](../../init.lua) for the load order. Each spec in
+`lua/plugins/` names the dependency, its load triggers, mappings and setup
+options. Follow its `require("config.…")` calls into `lua/config/` for the
+behavior the host supplies. The [repository layout](../configuration/config-reference.md#layout)
+lists the host entry points. [Scoper's Lazy spec](../../lua/plugins/scoper.lua)
+configures the external [scoper-lua plugin](https://github.com/abhi-k9/scoper-lua).
+
+## Integration ownership
+
+Start with the plugin spec for load triggers and public options. Keep a
+temporary action with the feature that knows when it ends. Use a shared
+helper only for decisions that must stay identical across consumers.
+
+| Entry point | Owner | Lifetime |
+|---|---|---|
+| Right-click or `<leader>bm` | [Buffer menu](../../lua/config/buffer_menu.lua) | Loaded on first use. Both inputs share one current request. Rebuilding Bufferline options leaves it alone. |
+| Buffer placement and closing | [Bufferline adapter](../../lua/config/bufferline.lua) | Resolves the current editor window and close policy when the action runs. Safe deletion stays in `config.util`. |
+| Centered undo preview | [Atone spec](../../lua/plugins/atone.lua) | After plugin setup, a displayed float can borrow an unmapped `q`. `config.mapping_owner` releases it on hide and preserves later remaps. |
+| `[q` and `]q` | [Trouble spec](../../lua/plugins/trouble.lua) | Register during `init` so quickfix navigation can run before Trouble loads. An open list takes precedence in its own tab. |
+| Search roots and Scoper status | [Workspace report](../../lua/config/workspace.lua) | One public `status_snapshot()` supplies the scope root and clangd details. Ordinary actions read `snapshot()` when invoked. Neither needs to load Scoper. |
+| Tool provisioning | [Mason specs](../../lua/plugins/mason.lua) | The tool installer runs its deferred check even in an empty editor. Only the LSP bridge needs both Mason and the client settings before it can enable servers. |
+| Tool requirements | [Tool intent](../../lua/config/tool_intent.lua) | Health and seed checks read the same declarations. Seed checks require readable local metadata. Neither formatter execution nor client configuration starts the installers. |
+| Explorer display | [Scoper adapter](../../lua/config/scoper_explorer.lua) | Markers use a name component. Only the opt-in filter borrows the renderer and releases it when switched off. |
+| Save recovery | [Session panels](../../lua/config/session_panels.lua) | Sidebars belong to a tab. An in-place tree can return only to the same split and fallback buffer. |
+| DAP UI visibility | [Layout adapter](../../lua/config/dap_ui_layout.lua) | The pinned UI lacks a public visibility query. Keep layout access here and discard saved indices when the UI replaces its layout list. |
+| Statusline | [UI spec](../../lua/plugins/ui.lua) | Read Git counts from the buffer, Trouble mode from the window and the active scope from an already loaded Scoper. A redraw must never start a plugin. |
+| Format inspection | [Save and trim policy](../../lua/config/format_policy.lua) and [report](../../lua/config/format_info.lua) | Share write exclusions and the direct LSP candidate lookup. Keep formatter selection in Conform. |
+| LSP attach and format-on-save | [Buffer predicates](../../lua/config/util.lua) | Both accept ordinary drafts and skip large or virtual buffers. Formatting adds write checks. Named-file consumers keep their own size and draft rules. |
+
+For deferred work, capture the target separately from the source window.
+Check both again after changing focus because window hooks can change the
+layout. For an example, run `tests/buffer_menu_split_spec.lua` with the
+[single-spec command](testing.md#testing). It pauses a selection, opens another menu and
+then resumes the stale callback.
+
+## Adding a setting
+
+Check how the setting behaves with local and project overrides. Then run the inspection checks.
+
+```sh
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/settings_inspection_spec.lua
+```
+
+The consumer owns runtime defaults and invalid-value behavior. Keep the
+on-demand [inventory](../../lua/config/settings_schema.lua) in sync when
+adding a setting. Record the accepted shape, a safe default description,
+read timing and any inherited key. Prefer a pure consumer helper for
+derived defaults, as with search visibility. The spec checks literal
+settings readers, simple defaults and both shipped templates. Add explicit
+examples for dynamic keys and precedence.
+
+[Settings](../../lua/config/settings.lua) owns matching and merging.
+[Validation](../../lua/config/settings_validate.lua) checks the loaded layers
+and static conflicts. The [report](../../lua/config/settings_report.lua)
+only formats safe summaries. Never run user code to improve a preview or
+print raw errors, environment values or plugin data. Exercise new extension
+points with a callback that records calls and a synthetic private value.
+
+## Adding a discoverable shortcut
+
+Put the full action name in the mapping's `desc` where the key is registered.
+For a plugin-owned panel, pass it through the plugin's mapping API so the
+panel's own help can read it. Add contextual shortcuts to the keymap cheat
+sheet when users should be able to find them with the panel closed.
+
+`lua/config/keymap_picker.lua` combines live mappings with those guide rows
+for both keymap search and `:ConfigHelp keymaps`. Keep short popup labels in
+`lua/plugins/which-key.lua`. To check a change, open its buffer, search for
+the full action with `<leader>fk`, and inspect the hint in the popup.
+`tests/keymap_picker_spec.lua` selects real Telescope entries and checks
+overrides by mode, lazy loading and changes to the source window or binding.
+Read live mappings afresh on each invocation. Only the static guide index
+can be cached across calls. Keep compact labels inside which-key.
+`tests/picker_help_spec.lua` drives both live buffer pickers and scripts the
+answers to `confirm()`. Check disk bytes, in-memory edits, the modified flag
+and tab membership separately. In particular, a failed read can empty the
+buffer and a write hook can edit it again before the write command returns.
+A throwing post-write hook can prevent later observers from running. Check
+that a second close still protects the newer text after such a failure.
+For Alt-r, compare raw bytes before the read and after writing the recovered
+draft. Reading lines alone hides a lost BOM, CRLF, missing final newline or
+DOS Ctrl-Z. Test both `BufReadPre` and `BufReadPost` errors. A post-read hook
+can leave newer text marked clean. Check that it survives, stays modified
+and keeps its own write options. Include a hidden buffer in another tab and
+check the highlighted row after the results have redrawn.
+
+For a manual check, mark two disposable edits with Tab, press Alt-r, answer
+Yes then Cancel, and verify both edits remain. Repeat with All remaining to
+verify the reload. F1 lists the mappings. For Alt-x, let the second write
+rename the first buffer. Both files should be saved under their approved
+names and the renamed buffer should stay open. `tests/buffer_lifecycle_spec.lua`
+also checks renames during window replacement.
+
+`tests/help_navigation_spec.lua` checks local link boundaries, outline
+search, view history and resizing. `tests/transient_close_spec.lua` covers
+closing the last help window and preserving edits and native handlers.
+`tests/scrollbar_spec.lua` attaches a UI and reads the rightmost cells in a
+temporary repository and a standalone file. ScrollView owns the viewport,
+search, diagnostics and latest change mark. `lua/plugins/scrollbar.lua`
+keeps a decoded snapshot for eligible files and drops it when Gitsigns
+reports the buffer, the file changes names or the buffer unloads.
+
+Test both `:edit missing.txt` and `:enew` followed by `:file missing.txt`.
+Only the first fires `BufNewFile`. For the second, pair `BufFilePre` with
+`BufFilePost` by buffer because `:saveas` can rename two buffers. Check
+the rendered `+` after naming an edited draft without moving the cursor.
+Both paths require `ENOENT` from `fs_lstat` for an empty comparison. A
+dangling link still has a directory entry. Repeating a name with `:file %`
+should preserve later hunks. Test a copy write from a clean renamed buffer
+too. Its `modified` flag alone cannot identify the write destination.
+
+For a late UI, run the file commands before `nvim_ui_attach`. The startup
+listener records only the source of the comparison. The UI can snapshot
+an unmodified read or save, or check a new path once. ScrollView sets its
+default limits on a timer. Keep the startup limits in sync with the pinned
+`autoload/scrollview.vim`. Shrinking an oversized startup file should never
+reveal a deletion mark from an out-of-bounds snapshot.
+
+Keep path checks out of redraws and run `vim.text.diff` only after an edit
+settles. Test undo across a write, writing a copy and switching splits with
+unsaved changes in both buffers.
+Keep the equal-count move case when changing this integration. A hunk can
+move without a new status summary. Check the idle refresh as well as the
+Git event, and avoid building patches during ordinary scrolling.
+
+`tests/which_key_layout_spec.lua` renders the real popup at 100 columns.
+The docs guard compares complete quoted leader chords to keycaps, including
+punctuation in `<leader>f/` and `<leader>f:`. Keep each chord in one keycap.
+
+Use `lua/config/mapping_owner.lua` for temporary buffer mappings. Keep one
+owner per attachment lifetime and release it on detach. LSP clients share
+one owner per buffer. `lua/config/lsp_bindings.lua` refreshes only affected
+methods after Neovim processes a capability change. Test changes against
+`tests/lsp_lifecycle_spec.lua`, including two clients and late registration.
+
+Document plugin help with `:ConfigHelp <tag>` and add the exact tag and lazy
+plugin name in `lua/config/guides.lua`. Verify the provider opens from a
+fresh editor in `tests/workflow_guides_spec.lua`. A manually populated cache
+can match every commit and still [lack generated help tags](../getting-started/context-help.md#read-a-guide-or-inspect-the-workspace).
+Let Lazy prepare the test cache before copying it between profiles.
+
+## Updating keymap help
+
+Edit the key and description cells in [the printable guide](../cheatsheets/keymaps.html),
+then run `python3 scripts/keymap-index.py` and commit the generated
+`docs/cheatsheets/keymaps.json` alongside it. `make check-docs` checks the index.
+The picker and `:ConfigHelp keymaps` read this data without parsing HTML at
+runtime. Live descriptions still come from the mappings themselves. Put
+abbreviations in the which-key display rules only.
+
+Keep printable styles in [layout.css](../cheatsheets/layout.css). Use local
+fonts and avoid remote resources. Check narrow and wide windows, keyboard
+focus on links and print preview. The local asset guard runs with `make check-docs`.
+
+## Plugin manager boundaries
+
+Keep Lazy's private installation flags and merged option lookup in
+`config.plugin_spec`. Run `tests/plugin_spec_spec.lua` and
+`tests/lock_upgrade_spec.lua`. The latter and native smoke use local Git
+remotes. Verify that automatic installation preserves pulled pins, an
+immediate restore reads those pins and an explicit update can write the lock.
+
+Check inherited options and functions before setup. Seed preflight must
+fail if it cannot inspect plugins. Each `config.tool_intent.resolved()`
+inventory reads a fresh plugin list. Each Mason installer uses its own
+resolved options and checks the other installer for conflicts. A broken
+parser override must leave both installers usable.
+
+## Swap file ownership
+
+For swaps, `lua/config/autocmds/swap.lua` handles collisions at open time.
+`lua/config/swap.lua` reads headers and classifies entries for both cleanup and
+diagnostics. `lua/config/swap_commands.lua` owns explicit confirmation and
+rechecks the approved header and owner. The final removal belongs to
+`lua/config/swap_ownership.lua`. Run the process regression on a disposable
+profile from the checkout root.
+
+```sh
+nvim --headless --noplugin -u NONE -i NONE -l tests/fixtures/swap_ownership.lua
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/swap_ownership_spec.lua
+```
+
+The fixture replaces an approved swap with a real writer, checkpoints later
+edits, stops that writer and recovers the new text with `nvim -r`. It runs in
+Linux and Windows CI and the manual Windows and macOS smoke jobs. The Linux
+spec also kills child cleaners after each filesystem transition on both
+the deletion and restoration paths.
+
+A final stat cannot bind a pathname unlink to the approved file. On Linux
+`renameat2(RENAME_EXCHANGE)` and on macOS `renamex_np(RENAME_SWAP)` exchange
+the current entry and an empty directory in one operation. Exclusive
+`mkdir` reserves a private workspace. An open descriptor pins the inode.
+After checking the acquired entry, cleanup either exchanges it back or
+releases the public name with `rmdir` and unlinks only the private file.
+A plain rename would let a third editor claim the name and lose its swap
+when the displaced writer exits. On Windows `CreateFileW` denies concurrent
+write and delete sharing during validation. `SetFileInformationByHandle`
+marks that handle's file for deletion.
+
+This requires LuaJIT FFI, native filesystem support and a trusted swap
+directory. It protects against concurrent editors and cleaners, assumes
+other programs leave the private directory and guard alone, and does
+not ensure power-loss durability or serialize writes through existing
+descriptors. Keep the [interrupted cleanup procedure](../workflows/swap-files.md#if-cleanup-was-interrupted)
+in sync with changes to staging.

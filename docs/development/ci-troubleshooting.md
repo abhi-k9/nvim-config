@@ -70,7 +70,7 @@ gh run download RUN_ID --pattern 'performance-*' --dir PATH_TO_RESULTS
 Each job writes tables to its summary. The `performance-*` artifacts retain
 `lifecycle.json` and, when requested, `benchmark.json` for 30 days. Only
 completed reports are uploaded. Keep platforms and runner architectures
-separate when comparing results. See [paired editor measurements](testing.md#paired-editor-measurements)
+separate when comparing results. See [paired editor measurements](performance.md#paired-editor-measurements)
 for units, comparison commands and profile limitations. Save runs at milestones
 or before and after a suspected change. Scheduled collection is left off
 because hosted hardware and images vary and repeated native installs cost

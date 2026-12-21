@@ -447,7 +447,7 @@ and Windows adapter tests remain in place. `tests/terminal_policy_spec.lua`
 covers shell resolution, project filters and stale LazyGit handles.
 `tests/terminal_literal_cwd_spec.lua` checks shell destinations, failed
 numbered sends, window-local directories and the cwd of a LazyGit fixture.
-The [native test instructions](../development/testing.md#checking-terminal-integration)
+The [native test instructions](../development/integration-checks.md#checking-terminal-integration)
 cover first-use counts, repeated toggles and session restoration.
 The opt-in native smoke runner checks real DAP UI toolbar presence, buffer
 recreation and stable control-handler counts; it does not require launching a

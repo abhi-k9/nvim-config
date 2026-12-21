@@ -94,7 +94,7 @@ current editor open. For a native restart without AutoSession, use `:restart`.
 | Maintain or remove this setup | [Update](#upgrading-an-older-checkout) · [Housekeeping](docs/workflows/maintenance.md) · [Uninstall](docs/workflows/maintenance.md#uninstall) |
 | Recover work or undo an update | [Recover unsaved edits](docs/workflows/swap-files.md#recover-unsaved-work) · [Roll back](docs/workflows/install-update-uninstall.md#roll-back) · [Troubleshooting](docs/workflows/troubleshooting.md) |
 | Make a first change | [Trace a shortcut and run its test](docs/development/contributing.md) · [Layout, plugins and keymaps](docs/configuration/config-reference.md) |
-| Maintain a plugin integration | [Integration ownership](docs/development/testing.md#integration-ownership) · [Dependency audit](docs/development/testing.md#dependency-audit) · [Node requirements audit](docs/development/testing.md#verify-node-requirements) · [Benchmarks](docs/development/testing.md#paired-editor-measurements) |
+| Maintain a plugin integration | [Integration ownership](docs/development/architecture.md#integration-ownership) · [Dependency audit](docs/development/plugin-updates.md#dependency-audit) · [Node requirements audit](docs/development/plugin-updates.md#verify-node-requirements) · [Benchmarks](docs/development/performance.md#paired-editor-measurements) |
 
 [Browse all guides](docs/README.md)
 

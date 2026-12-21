@@ -54,8 +54,8 @@ beside them when copying them offline.
 
 ## Development
 
-- [Find the code behind a feature, fork integration or shortcut](development/testing.md#finding-the-code-behind-a-feature)
+- [Find the code behind a feature, fork integration or shortcut](development/architecture.md#finding-the-code-behind-a-feature)
 - [Run tests, lint and formatting checks](development/testing.md#testing)
-- [Check plugin sources and pinned revisions](development/testing.md#dependency-audit) or [share a tested plugin update](development/plugin-updates.md)
+- [Check plugin sources and pinned revisions](development/plugin-updates.md#dependency-audit) or [share a tested plugin update](development/plugin-updates.md)
 - [Reproduce Diffview+ integration issues](development/diffview-notes.md)
 - [Diagnose a CI failure or run native smoke checks](development/ci-troubleshooting.md)

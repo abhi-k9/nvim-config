@@ -337,7 +337,7 @@ required. No third-party discovery implementation is patched.
 Use **Node.js 24 LTS** with npm for the default selection. Each release
 sets its own support policy. These are the minimums declared in the
 published npm packages for the reviewed Mason releases. A different
-release needs [fresh evidence](../development/testing.md#verify-node-requirements).
+release needs [fresh evidence](../development/plugin-updates.md#verify-node-requirements).
 
 | Mason package | npm release | Node.js minimum |
 | --- | --- | --- |

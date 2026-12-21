@@ -1,0 +1,180 @@
+# Measuring editor performance
+
+Use a paired run to compare revisions. Use a focused probe to investigate
+one operation. For persistent resource growth, see the [native stress tests](ci-troubleshooting.md#manual-native-smoke-and-stress-checks).
+
+[Paired runs](#paired-editor-measurements) · [Reading the results](#interpret-the-measurements) ·
+[Bufferline](#measure-bufferline-redraws-under-diagnostic-load) ·
+[Scoper filtering](#measure-scoper-explorer-filtering) ·
+[Worktrees](#check-scoper-with-two-worktrees-and-live-clangd-clients) ·
+[Mason](#measure-mason-provisioning)
+
+## Paired editor measurements
+
+Use Git, Neovim 0.13+ and Python 3 with `msgpack==1.2.1` installed.
+From the checkout root, compare the working tree with a trusted parent
+revision that has **the same lockfile**. Both revisions execute Lua code.
+Choose an unused sibling folder in place of `../nvim-bench`. These paths
+work in Bash, Zsh, Fish, PowerShell and cmd. Substitute `python` for
+`python3` if needed.
+
+```sh
+git worktree add --detach ../nvim-bench/base HEAD~1
+python3 scripts/portable-smoke.py --bench 10 --data-home ../nvim-bench/data --config-root ../nvim-bench/base --json-out ../nvim-bench/before.json
+python3 scripts/portable-smoke.py --bench 10 --data-home ../nvim-bench/data --json-out ../nvim-bench/after.json
+python3 scripts/performance.py ../nvim-bench/before.json ../nvim-bench/after.json
+git worktree remove ../nvim-bench/base
+```
+
+Use `python3 scripts/portable-smoke.py --bench 10` for a single run or pass
+one saved report to `scripts/performance.py` to print its tables. Keep
+`--data-home` separate from your personal Neovim data. Preparation can
+download or restore checkouts there. The default uses temporary directories.
+Save the JSON files you want and remove the disposable directory afterwards.
+
+### Compare like workloads
+
+Use the **same runner** for both revisions. It copies the selected config,
+ignores private preferences and verifies the source lock before timing.
+`--config-root` requires identical plugin pins. Each sample runs a separate
+editor with a 180 × 60 attached UI, fresh home, state and project data.
+The verified plugin paths stay fixed. One unmeasured process primes the
+warm XDG cache. Each cold sample starts with an empty XDG cache. The order
+alternates between pairs. OS filesystem caches and compiled artifacts may
+stay warm. The profile uses reduced motion. Language servers, Mason registry
+refresh, automatic provisioning, parser downloads and native sorter builds
+stay off. Available bundled parsers vary by platform.
+
+The versioned JSON includes UTC, config revision and modification flag,
+workload and lock fingerprints, environment, cache policy, units, raw rows
+and summaries. Each metric reports count, median, nearest-rank P90 and
+maximum. The last stdout JSON omits the individual rows. Keep the full
+`--json-out` files for comparisons. The comparison rejects differing
+harnesses, profiles, sample counts, toolchains, locks, parser availability
+and sorter availability. Even matching metadata cannot establish identical
+hardware, CPU load or power settings.
+
+Timing rows appear in descending order of median increase. A positive
+delta means slower. Inspect the absolute difference and raw spread before
+investigating a large percentage on a sub-millisecond operation. With five
+samples P90 equals the maximum. Confirm a suspected slowdown locally with
+more pairs, reverse the order of the two revisions and check the first
+affected operation. Keep CI timing informational. Fail on broken behavior
+or deterministic counts such as duplicate handlers and unexpected probes.
+
+### Interpret the measurements
+
+- `init_to_enter` spans the pre-init command through VimEnter.
+  `process_to_redraw` includes process creation, UI attachment and receipt
+  of a scheduled redraw acknowledgement. Both measure an empty editor.
+  `git_process` separately measures a local Git invocation.
+- `first_file` opens a small text file. Lua, Python, C++ and a 1.21 MB Lua
+  comment file follow in that order. Edit and redraw precede parser checks.
+  Parser availability, highlighting and large-file flags are 0/1 values.
+  `fold_ready` waits for a Lua fold after switching back.
+- Buffer switching, hidden buffer closes, split and tab operations,
+  statusline evaluation, redraws and a 200-diagnostic tabline workload use
+  the batch sizes in the metric names. The two keymap measurements build
+  the live reference with a cold and warm static guide index.
+- `telescope_buffers` includes construction, first results, filtering and
+  close. The construction and result-wait metrics are parts of this total.
+  Neo-tree measurements separate the open and refresh calls from waiting
+  for actual filenames. Session restore verifies the contents of two saved
+  splits after replacing the layout. A delayed sidebar draw cannot satisfy
+  that check. The terminal command waits for a file written by the shell.
+  Waits measure the remaining delay after a call returns.
+- Debugger UI, Git review and Scoper use real plugins. Scoper switches two
+  small projects with empty databases. For large databases with clangd use
+  `tests/manual/scoper_worktrees.lua`. A separate editor builds 22 local
+  Mason receipts outside the timed intervals. The setup, installed check
+  and update must finish without a Python prerequisite probe.
+- Startup and end snapshots report plugin, module, buffer, window and
+  autocommand counts, Lua heap and RSS when available. These endpoints
+  include first-use initialization. Use the [warmed stress checks](ci-troubleshooting.md#manual-native-smoke-and-stress-checks)
+  to investigate retained resources.
+
+## Measure Bufferline redraws under diagnostic load
+
+In a disposable terminal UI, start `nvim -u NONE -i NONE --noplugin` from
+this checkout. Supply the absolute plugin path and run the probe once. Use `cached` for
+this config's default. Repeat in a new editor with `native` for the live
+scan used when `ui.bufferline_diagnostic_cache` is false.
+
+```vim
+:lua arg = { "cached", "/path/to/bufferline.nvim", "500" }
+:lua vim.print(dofile("tests/manual/bufferline_compare.lua"))
+:qa!
+```
+
+Use a new process at the same screen size for each count (default 100,
+range 2–1,000). Each buffer owns 100 diagnostics. The probe measures 25
+tabline generations after three warm-ups. It then checks the per-buffer
+summaries and reports calls to `get`, `count` and `is_enabled` for one
+separate redraw. A dense live scan can use `count` alone, so zero `get`
+calls do not establish a cache hit. Timings exclude drawing and file reads.
+
+## Measure Scoper explorer filtering
+
+Use a trusted earlier adapter from this repository. The comparison runs both
+versions with the same pinned Scoper matcher and a disposable project.
+
+```sh
+baseline=$(mktemp)
+git show v2026.12.12:lua/config/scoper_explorer.lua > "$baseline"
+nvim --headless --noplugin -u NONE -i NONE -l tests/manual/scoper_explorer.lua "$baseline"
+rm "$baseline"
+```
+
+The fixture compares all 4,501 retained rows from 5,001 directory entries.
+Append `files` after the baseline path to exercise repeated file decisions
+over the same tree.
+After six warm-ups, 40 paired runs alternate the order and report median,
+p95, range and normalization calls. Timings exclude plugin installation,
+directory scans and screen drawing.
+
+To check cache turnover, use `git show 20ca4c3:lua/config/scoper_explorer.lua`
+as the baseline above and pass `switch` after its path. This fills 8,192 file
+decisions, changes the tree without changing scope and redraws 1,000 other
+files, retaining 900. It also reports the total time to filter 32 batches of
+1,000 new paths. Keep that last number separate from warm redraw latency.
+
+The host retains up to 8,192 decisions in insertion order. Each scan admits
+at most its first 8,192 file rows, including nested children. Later rows still
+use the matcher on a miss. This keeps an oversized scan from evicting its own
+first rows. On a scope change the host discards the entire cache.
+
+## Check Scoper with two worktrees and live clangd clients
+
+Run from the repository root with Git, Neovim and clangd on PATH. The probe
+uses the pinned Scoper test checkout and creates a temporary Git repository,
+two worktrees with spaces in their names and four compilation databases.
+
+```sh
+nvim --headless --noplugin -u NONE -i NONE -l tests/manual/scoper_worktrees.lua 10000
+```
+
+The argument is rows per database (3 by default, up to 500000). Allow room
+for all four source files. Each retains two commands for the same file.
+The probe promotes a tab-local directory directly to global cwd, even when
+Neovim omits `DirChanged`. With file watching disabled, it switches builds
+in each project and checks the filtered flags, both client roots and the
+other client's ID. This fixture tests isolation with sparse matches.
+
+## Measure Mason provisioning
+
+`tests/mason_installer_spec.lua` uses isolated child editors with a local
+Lua registry and disposable receipts. It tests a release published between
+checks, all 22 default packages, the 13 server protections, Node and Python launch
+counts and cleanup of an unrelated tool. Its offline preflight cases use
+real receipts and local aliases without the LSP bridge and reject unreadable
+metadata. For a local provisioning sample,
+set `P` to the disposable Lazy plugin root and run
+
+```sh
+nvim --headless --noplugin -u NONE -i NONE -l tests/mason_installer_spec.lua offline-registry bench "$P/mason.nvim" "$P/mason-tool-installer.nvim"
+```
+
+The last JSON line gives setup, first startup-policy check and explicit update
+in milliseconds plus Python launches. Receipt creation precedes timing. The
+check models the work deferred from VimEnter. It excludes the UI and network.
+Never run an uninstall test against a personal Mason directory.

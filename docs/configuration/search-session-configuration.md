@@ -133,7 +133,7 @@ If you hide dotfiles, Neo-tree's external search honors explicit
 A late result can also reopen a closed sidebar and take focus. If that
 happens, return to your editing split before typing. For repeated file
 searches, use Telescope with `<leader>ff`. [Neo-tree #2132](https://github.com/nvim-neo-tree/neo-tree.nvim/pull/2132)
-tracks both issues. See the [cancellation checks](../development/testing.md#verify-neo-tree-external-search)
+tracks both issues. See the [cancellation checks](../development/integration-checks.md#verify-neo-tree-external-search)
 when updating Neo-tree.
 
 Both file pickers can use extended fzf operators such as `!test cpp$` with
@@ -668,7 +668,7 @@ or `:AutoSession delete weekly notes` to address it explicitly. Bare restore
 and delete target the directory session. Deleting the active layout clears
 its name and disables autosave, even if autosave was already off.
 
-AutoSession runs the [session hooks](../development/testing.md#checking-an-auto-session-upgrade)
+AutoSession runs the [session hooks](../development/integration-checks.md#checking-an-auto-session-upgrade)
 in this order.
 
 1. `should_autosave` applies the host policy before automatic writes or
