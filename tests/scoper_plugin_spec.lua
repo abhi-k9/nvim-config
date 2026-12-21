@@ -78,6 +78,29 @@ describe("Scoper integration", function()
     vim.fn.maparg("q", "n", false, true).callback()
   end)
 
+  it("inspects another literal path from the command line shortcut", function()
+    local dir = vim.fn.tempname()
+    local cwd = vim.fn.getcwd(-1, -1)
+    local file = "other source.cpp"
+    vim.fn.mkdir(dir, "p")
+    local ok, err = pcall(function()
+      local rows = { { file = file, directory = dir, arguments = { "fixture", "-DOTHER_UNIT" } } }
+      vim.fn.writefile({ vim.json.encode(rows) }, dir .. "/compile_commands.json")
+      vim.cmd.cd(vim.fn.fnameescape(dir))
+      local keys = vim.keycode([[<Space>cIother\ source.cpp<CR>]])
+      vim.api.nvim_feedkeys(keys, "mx", false)
+      assert.equals("scoper", vim.bo.filetype)
+      assert(vim.wait(5000, function()
+        local text = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+        return text:find("OTHER_UNIT", 1, true) ~= nil
+      end))
+    end)
+    if vim.bo.filetype == "scoper" then vim.fn.maparg("q", "n", false, true).callback() end
+    vim.cmd.cd(vim.fn.fnameescape(cwd))
+    vim.fn.delete(dir, "rf")
+    assert(ok, err)
+  end)
+
   it("inspects database records privately, independent of clangd and the source draft", function()
     local api = vim.api
     local function lines()

@@ -471,10 +471,10 @@
     <tr><td><code>:ScoperUse &lt;name&gt;</code></td><td>Switch active scope</td></tr>
     <tr><td><code>:ScoperAdd</code> / <code>:ScoperRemove</code></td><td>With no arguments, Add prompts for one path at a time (empty input finishes). Remove opens a multi-select list of current includes.</td></tr>
     <tr><td><code>:ScoperExclude</code> / <code>:ScoperRemoveExclude</code></td><td>Add/remove a deny glob (add with no args → prompts for one; remove with no args → multi-select picker) <span class="note">invalid globs are refused with a warning</span></td></tr>
-    <tr><td><code>:ScoperShow</code></td><td><kbd>&lt;leader&gt;wp</kbd> opens file membership, scope rules and build status. At 100+ columns, <code>dir:</code> shows a database directory hint.
+    <tr><td><code>:ScoperShow</code></td><td><kbd>&lt;leader&gt;wp</kbd> opens file membership, scope rules and build status. At 100+ columns, left-click the <a href="../scoper/scoper-integration-notes.md#choose-the-source-database">scope or build</a> to open the panel. Right-click to inspect this file.
       Use <kbd>s</kbd> to switch, <kbd>a</kbd> to add, <kbd>d</kbd> to remove, <kbd>e</kbd> to exclude,
-      <kbd>b</kbd> for builds, <kbd>r</kbd> to refresh or <kbd>x</kbd> to cancel running preparation</td></tr>
-    <tr><td><code>:ScoperCompileInfo [path]</code></td><td>Inspect recorded commands. Press <kbd>]c</kbd> / <kbd>[c</kbd> to compare, <kbd>r</kbd> to refresh and <kbd>q</kbd> to close. Keep flags private.</td></tr>
+      <kbd>b</kbd> for builds, <kbd>i</kbd> to inspect, <kbd>r</kbd> to refresh or <kbd>x</kbd> to cancel running preparation</td></tr>
+    <tr><td><code>:ScoperCompileInfo [path]</code></td><td><kbd>&lt;leader&gt;ci</kbd> inspects this file, <kbd>&lt;leader&gt;cI</kbd> prompts for a path. Use <kbd>]c</kbd> / <kbd>[c</kbd> to compare, <kbd>/</kbd> to search, <kbd>r</kbd> to refresh and <kbd>q</kbd> to close. <kbd>yc</kbd> copies the invocation. Keep flags private.</td></tr>
     <tr><td><code>:ScoperExplain [path]</code></td><td>Show why the current file or a project-relative path is in or out of scope</td></tr>
     <tr><td><code>:ScoperClear</code></td><td>Empty the active scope (keeps the excludes)</td></tr>
     <tr><td><code>:ScoperScopes</code></td><td>List all scopes for this project</td></tr>
