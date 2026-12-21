@@ -140,7 +140,7 @@ return {
       -- A separate hook lets breakpoints load even if tab grouping fails.
       function()
         -- Include files Scope restored after SessionLoadPost. Keep DAP lazy.
-        local persistence = package.loaded["persistent-breakpoints.api"]
+        local persistence = require("config.dap").loaded_breakpoints()
         if persistence then persistence.load_breakpoints() end
       end,
     },

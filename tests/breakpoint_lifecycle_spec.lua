@@ -9,14 +9,14 @@ describe("persistent breakpoint lifecycle", function()
     vim.api.nvim_set_current_buf(buf)
     return buf
   end
-  local function reset()
+  local function reset(defer_api)
     pcall(vim.api.nvim_del_augroup_by_name, "persistent_breakpoints")
     -- Views and mappings must share the same project after each simulated restart.
     for _, module in ipairs({ "core", "views", "api" }) do
       package.loaded["persistent-breakpoints." .. module] = nil
     end
     require("persistent-breakpoints").setup({ save_dir = root .. "/store" })
-    api = require("persistent-breakpoints.api")
+    if not defer_api then api = require("persistent-breakpoints.api") end
   end
   before_each(function()
     pcall(vim.api.nvim_del_augroup_by_name, "persistent_breakpoints")
@@ -137,6 +137,33 @@ describe("persistent breakpoint lifecycle", function()
     keys["<leader>dX"]()
     restart()
     assert.equals(0, #points(buf))
+  end)
+
+  it("restores a named profile after a missed read before the first breakpoint command", function()
+    local file = root .. "/restored.txt"
+    vim.fn.writefile({ "one", "two" }, file)
+    assert(api.create_profile("Early startup"))
+    assert(api.use_profile("Early startup"))
+    vim.cmd.edit("restored.txt")
+    local buf = vim.api.nvim_get_current_buf()
+    buffers[#buffers + 1] = buf
+    api.set_breakpoint({ condition = "probe_condition" })
+    assert.equals(1, #points(buf))
+    vim.cmd.bwipeout()
+    -- A fresh BufReadPost sets up persistence without importing the command API.
+    dap.clear_breakpoints()
+    reset(true)
+    assert.is_nil(package.loaded["persistent-breakpoints.api"])
+    vim.cmd("noautocmd edit restored.txt")
+    buf = vim.api.nvim_get_current_buf()
+    buffers[#buffers + 1] = buf
+    assert.equals(0, #points(buf))
+    local hooks = dofile(cwd .. "/lua/plugins/session.lua").opts.post_restore_cmds
+    for _, hook in ipairs(hooks) do
+      hook()
+    end
+    assert.equals(1, #points(buf))
+    assert.equals("probe_condition", points(buf)[1].condition)
   end)
 
   it("never announces a clear when DAP keeps the selected profile's signs", function()
