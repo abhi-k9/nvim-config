@@ -474,6 +474,7 @@
     <tr><td><code>:ScoperShow</code></td><td><kbd>&lt;leader&gt;wp</kbd> opens file membership, scope rules and build status. At 100+ columns, <code>dir:</code> shows a database directory hint.
       Use <kbd>s</kbd> to switch, <kbd>a</kbd> to add, <kbd>d</kbd> to remove, <kbd>e</kbd> to exclude,
       <kbd>b</kbd> for builds, <kbd>r</kbd> to refresh or <kbd>x</kbd> to cancel running preparation</td></tr>
+    <tr><td><code>:ScoperCompileInfo [path]</code></td><td>Inspect recorded commands. Press <kbd>]c</kbd> / <kbd>[c</kbd> to compare, <kbd>r</kbd> to refresh and <kbd>q</kbd> to close. Keep flags private.</td></tr>
     <tr><td><code>:ScoperExplain [path]</code></td><td>Show why the current file or a project-relative path is in or out of scope</td></tr>
     <tr><td><code>:ScoperClear</code></td><td>Empty the active scope (keeps the excludes)</td></tr>
     <tr><td><code>:ScoperScopes</code></td><td>List all scopes for this project</td></tr>
@@ -492,7 +493,7 @@
       clangd clients. Build selection is independent of search scope; explicit <code>selected</code>, <code>native</code> and
       <code>disabled</code> modes provide other policies. Filtering build entries does not sandbox headers or files you open.
       Startup preparation can be immediate or wait-before-start according to policy.
-      See the <a href="https://github.com/abhi-k9/scoper-lua/blob/87a344ced2f096fc8409b3f0b9d462764a0184b6/docs/neovim.md">full command/API reference</a> and
+      See the <a href="https://github.com/abhi-k9/scoper-lua/blob/c16c78d8e993b5c07effee595d1c6e20939419eb/docs/neovim.md">full command/API reference</a> and
       <a href="../scoper/scoper-integration-notes.md">integration guide</a>.</td></tr>
   </table>
 </div>

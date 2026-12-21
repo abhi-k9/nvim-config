@@ -136,6 +136,7 @@
   {"keys": "gI", "desc": "Implementation", "context": "LSP / Navigate"},
   {"keys": "gy", "desc": "Type definition", "context": "LSP / Navigate"},
   {"keys": "K", "desc": "Peek a closed fold, else LSP hover", "context": "LSP / Hover / info"},
+  {"keys": "<leader>ci", "desc": "Inspect recorded compile commands (:ClangCompileInfo)", "context": "LSP / Clangd"},
   {"keys": "<leader>ch", "desc": "Switch header and source (clangd attached)", "context": "LSP / Clangd"},
   {"keys": "<leader>lS", "desc": "Show symbol and container (clangd attached)", "context": "LSP / Clangd"},
   {"keys": "<leader>lk", "desc": "Signature help", "context": "LSP / Signature help"},

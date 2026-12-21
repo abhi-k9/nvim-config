@@ -78,6 +78,75 @@ describe("Scoper integration", function()
     vim.fn.maparg("q", "n", false, true).callback()
   end)
 
+  it("inspects database records privately, independent of clangd and the source draft", function()
+    local api = vim.api
+    local function lines()
+      return table.concat(api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+    end
+    local function keys(input)
+      api.nvim_feedkeys(input, "mx", false)
+    end
+    local original, cwd = api.nvim_get_current_buf(), vim.fn.getcwd(-1, -1)
+    local dir = vim.fn.tempname()
+    vim.fn.mkdir(dir, "p")
+    local source = api.nvim_create_buf(true, false)
+    local view, summary
+    local ok, err = pcall(function()
+      local name = "unit [1].cpp"
+      local records = {}
+      for _, flag in ipairs({ "-DTEST_CANARY_ONE", "-DTEST_CANARY_TWO" }) do
+        table.insert(records, {
+          directory = dir,
+          file = name,
+          arguments = { "fixture-compiler", flag, "-c", name },
+        })
+      end
+      vim.fn.writefile({ vim.json.encode(records) }, dir .. "/compile_commands.json")
+      vim.cmd.cd(vim.fn.fnameescape(dir))
+      api.nvim_buf_set_name(source, dir .. "/" .. name)
+      api.nvim_set_current_buf(source)
+      api.nvim_set_current_line("draft")
+      local workspace = require("config.workspace")
+      local report = table.concat(workspace.lines(workspace.snapshot()), "\n")
+      assert.matches(":ClangCompileInfo", report)
+      assert.is_nil(report:find("TEST_CANARY"))
+      keys(" ci")
+      view = api.nvim_get_current_buf()
+      assert.is_not.equals(source, view)
+      assert(
+        vim.wait(5000, function()
+          return lines():find("TEST_CANARY_ONE", 1, true) ~= nil
+        end),
+        lines()
+      )
+      assert.is_true(vim.bo.readonly)
+      keys("]c")
+      assert.matches("TEST_CANARY_TWO", lines())
+      -- Exercise the real report writer with sensitive text in the focused float.
+      summary = assert(require("config.diagnostics").share())
+      local shared = table.concat(vim.fn.readfile(summary), "\n")
+      assert.matches("Neovim:", shared)
+      assert.is_nil(shared:find("TEST_CANARY"))
+      assert.is_nil(shared:find(name, 1, true))
+      keys("[c")
+      assert.matches("TEST_CANARY_ONE", lines())
+      keys("q")
+      assert.equals(source, api.nvim_get_current_buf())
+      assert.is_false(api.nvim_buf_is_valid(view))
+      assert.equals("draft", api.nvim_get_current_line())
+      assert.is_true(vim.bo.modified)
+    end)
+    if summary then vim.fn.delete(summary) end
+    if view and view ~= source and api.nvim_buf_is_valid(view) then
+      api.nvim_buf_delete(view, { force = true })
+    end
+    api.nvim_set_current_buf(original)
+    api.nvim_buf_delete(source, { force = true })
+    vim.cmd.cd(vim.fn.fnameescape(cwd))
+    vim.fn.delete(dir, "rf")
+    if not ok then error(err) end
+  end)
+
   it("registers exactly the Scoper commands advertised on the plugin sheet", function()
     local sheet = table.concat(vim.fn.readfile("docs/cheatsheets/plugins.html"), "\n")
     local documented, registered = {}, {}

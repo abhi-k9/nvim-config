@@ -374,6 +374,9 @@ function M.lines(data)
       local worker = lsp.worker
       lines[#lines + 1] = "  Worker: " .. text(worker.outcome) .. " (" .. text(worker.ms) .. " ms)"
     end
+    if selection.path and vim.fn.exists(":ScoperCompileInfo") == 2 then
+      lines[#lines + 1] = "  In the source buffer, use :ClangCompileInfo for recorded commands."
+    end
     if scope.unsaved then
       lines[#lines + 1] = "  Unsaved scope edits. Preserve them before :ScoperReload!."
     end

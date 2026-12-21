@@ -162,6 +162,10 @@ If the package or its receipt is damaged, reinstall clangd through Mason
 and run `:ScoperLspReload`. An offline installation needs the matching
 plugin and tool data in its seed. See [clangd discovery](../scoper/scoper-integration-notes.md).
 
+**No exact compile command.** Run `:WorkspaceInfo` to verify the selected build.
+Try `:ClangCompileInfo` from a source file that includes the header. After
+regenerating the database, press `r` in the view. See `:ConfigHelp compile`.
+
 **A saved scope looks empty.** Check **Project** under **Scoper** in
 `:WorkspaceInfo`. Return to the original project with `:cd /path/to/project` if needed.
 Run `:ScoperScopes` to list saved names. Press `q`, then use `:ScoperUse` to pick one.

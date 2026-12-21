@@ -18,6 +18,7 @@ for examples, precedence and project settings.
 | `:ClangFormatFile [path]` · `:ClangTidyFile [path]` | [Show or select external rules](tooling-configuration.md#external-clang-files-per-project) for the active project. Append `!` without a path to clear one choice. |
 | `:ClangTidy` | Run standalone clang-tidy on the saved C or C++ file. Open its location list with `:lopen`. |
 | `:FormatInfo` | [Save decisions and formatter availability](tooling-configuration.md#inspect-formatting-for-this-file) for the source buffer. |
+| `:ClangCompileInfo` | [Inspect recorded commands](../scoper/scoper-integration-notes.md#inspect-compilation-commands) for this file. Use `:ScoperCompileInfo [path]` for another source. |
 | `:WorkspaceInfo` | [Directories and build state](search-session-configuration.md#changing-directories-after-startup), attached servers, tools and swap recovery. |
 | `:ConfigInfo [section or key]` | Current source order, selected values, defaults, timing and warnings. Try `:ConfigInfo search.grep_root`. |
 | `:DiagnosticShare` | A local [summary for review](../workflows/troubleshooting.md#share-diagnostics). Use `:ConfigHelp diagnostics` for the differences from `:DiagnosticDump` and `:DiagnosticDump!`. |

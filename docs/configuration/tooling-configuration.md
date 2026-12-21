@@ -196,6 +196,12 @@ If you have no editor settings, omit the override. An empty Lua table
 (`settings = {}`) can reach Ruff as a JSON list (`[]`), which it rejects.
 Restart Neovim after changing local settings.
 
+## Inspect build flags
+
+Use `<leader>ci` or `:ClangCompileInfo` to [inspect the recorded commands](../scoper/scoper-integration-notes.md#inspect-compilation-commands)
+for a file. This reads the selected database without building, running
+clang-tidy or changing clangd. Keep compiler definitions private.
+
 ## External Clang files per project
 
 For C, C++, Objective-C, Objective-C++ and CUDA files with clangd attached,

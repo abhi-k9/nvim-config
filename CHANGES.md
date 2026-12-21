@@ -27,6 +27,8 @@ Back up the whole checkpoint directory before downgrading.
 
 - Restore the new `mini.splitjoin` checkout for `gS` and update Neoscroll for
   animated Ctrl-f and Ctrl-b with native destinations. Rebuild offline seeds.
+- Use `<leader>ci` or `:ClangCompileInfo` to read recorded compiler flags.
+  See `:ConfigHelp compile` for comparing entries and handling sensitive data.
 - With clangd attached, use `<leader>ch` for the matching header or source
   and `<leader>lS` for symbol details. Wide statuslines show Scoper's
   [database selection](docs/scoper/scoper-integration-notes.md#choose-the-source-database).

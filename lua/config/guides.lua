@@ -41,6 +41,12 @@ local topics = {
     "configuration/tooling-configuration.md",
     "## Inspect formatting for this file",
   },
+  {
+    "compile",
+    "Inspect recorded compilation commands",
+    "scoper/scoper-integration-notes.md",
+    "## Inspect compilation commands",
+  },
   { "git", "Git reviews and conflicts", "workflows/git-review.md" },
   { "keymaps", "Keymaps by mode and context" },
   { "search", "Search guide titles and headings" },
