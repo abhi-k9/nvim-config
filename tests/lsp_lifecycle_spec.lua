@@ -422,6 +422,56 @@ describe("LSP buffer and capability lifecycle", function()
     assert.are.same({ { true, one.id }, { false, one.id }, { false, two.id } }, linked)
   end)
 
+  it(
+    "switches literal headers once, keeping a modified source and ignoring late replies",
+    function()
+      local path = vim.fn.tempname() .. "[1].h"
+      vim.fn.writefile({ "// header" }, path)
+      local buf = buffer(vim.fn.tempname() .. ".cpp", "cpp")
+      vim.api.nvim_set_current_buf(buf)
+      vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "draft" })
+      local c, other = client(), client()
+      c.name = "clangd"
+      local calls, reply = 0
+      c.request = function(_, method, params, cb)
+        assert.equals("textDocument/switchSourceHeader", method)
+        assert.equals(vim.uri_from_bufnr(buf), params.uri)
+        calls, reply = calls + 1, cb
+        return true, 1
+      end
+      attach(buf, other)
+      assert.equals("", vim.fn.maparg("<leader>ch", "n"))
+      attach(buf, c)
+      vim.lsp.get_clients = function()
+        return { c, other }
+      end
+      local function press()
+        vim.api.nvim_feedkeys(" ch", "mx", false)
+      end
+      press()
+      reply(nil, "")
+      assert.equals(buf, vim.api.nvim_get_current_buf())
+      press()
+      vim.api.nvim_set_current_buf(buffer(vim.fn.tempname() .. ".cpp", "cpp"))
+      reply(nil, vim.uri_from_fname(path))
+      assert.is_false(vim.fn.getline(1) == "// header")
+      vim.api.nvim_set_current_buf(buf)
+      press()
+      assert.equals(3, calls)
+      reply(nil, vim.uri_from_fname(path))
+      assert.equals("// header", vim.fn.getline(1))
+      vim.fn.delete(path)
+      table.insert(buffers, vim.api.nvim_get_current_buf())
+      assert.is_true(vim.bo[buf].modified)
+      vim.api.nvim_set_current_buf(buf)
+      vim.api.nvim_exec_autocmds(
+        "LspDetach",
+        { group = "user_lsp_attach", buf = buf, data = { client_id = c.id } }
+      )
+      assert.equals("", vim.fn.maparg("<leader>ch", "n"))
+    end
+  )
+
   describe("Space la", function()
     local api = vim.api
     local line = "  for (int i = 0; i < n; ++i) // π"
