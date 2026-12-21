@@ -8,7 +8,7 @@ walkthrough of your first change, start with [Contributing](contributing.md).
 | Check a change locally | [Run one test or choose a Make target](#testing) · [Run without Make](#run-without-make) |
 | Diagnose a failure | [Test cache and pin mismatches](#verify-test-dependencies-after-a-fork-update) · [CI troubleshooting](ci-troubleshooting.md) |
 | Change a feature | [Find the owning module](#finding-the-code-behind-a-feature) · [Add a shortcut](#adding-a-discoverable-shortcut) |
-| Update a plugin | [Dependency audit](#dependency-audit) · [Fork integrations](#changing-a-fork-integration) · [AutoSession checks](#checking-an-auto-session-upgrade) |
+| Update a plugin | [Share a plugin update](plugin-updates.md) · [Dependency audit](#dependency-audit) · [Fork integrations](#changing-a-fork-integration) · [AutoSession checks](#checking-an-auto-session-upgrade) |
 | Compare performance | [Startup measurements](#paired-editor-measurements) · [Bufferline](#measure-bufferline-redraws-under-diagnostic-load) · [Scoper](#measure-scoper-explorer-filtering) |
 | Maintain CI or cut a release | [CI and pre-commit checks](#enforcement-ci--pre-commit-hook) · [Action pins](#update-github-actions) · [Release packaging](#package-a-release) |
 
@@ -529,7 +529,7 @@ Compare the old and proposed revisions from `lazy-lock.json` in the fork.
 Inspect the implementation behind the API the host calls. A fork may fix how a
 panel closes while the host still decides *when* to close it. Check explicit
 spec pins alongside the lockfile using the
-[fork update guide](../workflows/install-update-uninstall.md#forks-and-compatibility-checks).
+[fork update guide](plugin-updates.md#forks-and-compatibility-checks).
 
 | When changing | Where the behavior belongs | Host regression to run |
 | --- | --- | --- |
@@ -791,7 +791,7 @@ a new plugin cache. The directory must have enough room for the locked plugins.
 ```
 
 - Update the commit in the Lazy spec and lockfile together. Check the
-  [runtime source and pin](../workflows/install-update-uninstall.md) before
+  [runtime source and pin](../workflows/update-recovery.md#autosession) before
   trusting a warm cache. Keep the old adapter and its pin together on rollback.
 - `tests/session_delete_spec.lua` saves `one two` using the installed fork.
   Both delete and restore must reject missing names `one%20two` and
@@ -1355,5 +1355,20 @@ commit SHA as its target. Run **Package draft release** from `main` with
 the tag and the numeric draft ID. The workflow checks that the tag, draft
 target and workflow commit agree, compares the extracted files with Git,
 and uploads the archive and checksum. It leaves publication to the maintainer.
-Verify both downloads using the [installation guide](../workflows/install-update-uninstall.md#install-from-a-zip)
+Verify both downloads using the [release ZIP guide](../workflows/release-archives.md#verify-the-download)
 before publishing. A partial upload needs inspection before retrying.
+
+For a private transfer, run `git archive --format=zip --prefix=nvim/ -o ../nvim-config.zip HEAD`
+from the repository root with an unused output name. Substitute a tested tag
+for `HEAD` if needed. This includes only committed files. From the archive's
+directory, write the matching checksum with `sha256sum nvim-config.zip > nvim-config.zip.sha256`
+on Linux, `shasum -a 256 nvim-config.zip > nvim-config.zip.sha256` on macOS,
+or the following in PowerShell on Windows.
+
+```powershell
+$hash = (Get-FileHash -LiteralPath ./nvim-config.zip -Algorithm SHA256).Hash
+"$hash  nvim-config.zip" | Set-Content -Encoding ascii -LiteralPath ./nvim-config.zip.sha256
+```
+
+Transfer the pair with a [seed built for the same lockfile](../workflows/offline-seed.md#build-a-manual-seed-online)
+when the destination is offline.

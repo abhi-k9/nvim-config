@@ -296,8 +296,8 @@ Flash treats the default register as implicit.
   older lockfile from Git. To undo an update, restore your desired lockfile from
   Git or a backup first, then run `:Lazy restore`. See the
   [rollback steps](../workflows/install-update-uninstall.md#roll-back).
-  To share deliberate updates, use the
-  [review/test/commit/push recipe and lockfile conflict recovery](../workflows/install-update-uninstall.md#update-and-share-plugin-versions-git-checkout).
+  [Resolve local lockfile conflicts](../workflows/update-recovery.md) before
+  [sharing a deliberate update](../development/plugin-updates.md).
   CI's plugin cache is keyed on the lockfile.
 - **DAP UI source**: uses [`abhi-k9/nvim-dap-ui`](https://github.com/abhi-k9/nvim-dap-ui)
   with its native lifecycle fixes. See the [fork migration and update instructions](debug-terminal-configuration.md#dap-ui-fork-and-toolbar-lifecycle).

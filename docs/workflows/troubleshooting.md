@@ -141,7 +141,7 @@ The default installation shows one path ending in
 `:messages` for installation errors. Online, use `:Lazy install scoper-lua`
 for a missing plugin or `:Lazy restore scoper-lua` for an installed copy at
 the wrong revision. Wait for Lazy to finish and restart. Offline, use a
-[matching seed](offline-install.md#keeping-a-seed-current).
+[matching seed](offline-seed.md#keeping-a-seed-current).
 If multiple copies appear, check personal plugin specs and manual
 `runtimepath` additions for an older checkout. Keep a single installation.
 
@@ -172,145 +172,22 @@ persists across scope changes.
 
 ## Clearing caches
 
-If one feature fails, check the [in-editor alternatives](#in-editor-alternatives-surgical-no-shell)
-first. For broader problems after an update, start with level 1. Level 2
-also removes logs and history. Level 3 removes installed tools, sessions
-and recovery data.
+Start with the symptom. Clearing a cache cannot restore a lost file,
+change plugin versions or correct a setting.
 
-Run this inside Neovim to get the exact paths for your profile.
+| Symptom | Try first |
+| --- | --- |
+| One plugin or parser fails | [Repair just that component](maintenance.md#repair-one-component) |
+| Wrong plugin version after updating | [Check the lockfile and plugin source](update-recovery.md#verify-plugin-versions) |
+| Generated files appear stale | [Move the profile cache aside](maintenance.md#clear-generated-caches) and retry |
+| ShaDa error on exit or unexpectedly large logs | [Repair history](state-files.md#shada-marks-registers-history) or [review logs](state-files.md#logs) |
+| Need to free space | [Review unused plugins, tools and old state](maintenance.md#routine-housekeeping) |
+| Need to isolate a persistent problem | [Try a separate profile](install-update-uninstall.md#try-it-next-to-your-current-config) before [resetting the original](maintenance.md#reset-a-profile) |
 
-```vim
-:echo stdpath('cache') . "\n" . stdpath('data') . "\n" . stdpath('state') . "\n" . stdpath('log') . "\n" . stdpath('config')
-```
-
-With no `XDG_*` or `NVIM_APPNAME` overrides they resolve to:
-
-| Path                | Windows                      | Linux and macOS          | Holds                                                 |
-|---------------------|------------------------------|--------------------------|-------------------------------------------------------|
-| `stdpath('config')` | `%LOCALAPPDATA%\nvim`        | `~/.config/nvim`         | Your config. **Never delete this.**                   |
-| `stdpath('data')`   | `%LOCALAPPDATA%\nvim-data`   | `~/.local/share/nvim`    | Plugins (lazy), Mason packages, installed parsers, sessions and breakpoints |
-| `stdpath('state')`  | (same as data)               | `~/.local/state/nvim`    | ShaDa, logs, undo, swap and fold views in this config |
-| `stdpath('cache')`  | `%TEMP%\nvim`                | `~/.cache/nvim`          | luac bytecode cache, parser downloads, scoper's compile_commands copies |
-| `stdpath('log')`    | `%LOCALAPPDATA%\nvim-data\logs` | `~/.local/state/nvim/logs`    | lsp.log and diagnostic reports                        |
-
-The Unix commands below work in bash, zsh and fish. They target the default paths
-in the table: substitute the actual `stdpath()` values if using XDG overrides or
-another `NVIM_APPNAME`. Close all Neovim instances using those paths before any
-reset, including before deleting Scoper caches referenced by running clangd.
-
-### Level 1 — generated caches
-
-This preserves installed plugins, parsers and Mason tools. Generated Lua/cache
-and Scoper files are rebuilt as needed; cached download/build inputs may need
-to be fetched again. It does not select different plugin versions.
-
-```powershell
-# Windows — quit nvim first.
-Remove-Item -Recurse -Force "$env:TEMP\nvim"
-```
-
-```sh
-# Linux / macOS — quit nvim first.
-rm -rf ~/.cache/nvim
-```
-
-### Level 2 — cache, selected logs and ShaDa, keep plugins and recovery data
-
-This additionally loses command/register/mark history and the named logs.
-Preserve diagnostic evidence first. It does not remove undo, swap, views,
-sessions or breakpoints; use the state guide for those individual policies.
-
-```powershell
-Remove-Item -Recurse -Force "$env:TEMP\nvim"
-Remove-Item -Force "$env:LOCALAPPDATA\nvim-data\logs\*.log*" -ErrorAction SilentlyContinue
-Remove-Item -Force "$env:LOCALAPPDATA\nvim-data\shada\*" -ErrorAction SilentlyContinue
-```
-
-```sh
-rm -rf ~/.cache/nvim
-find ~/.local/state/nvim/logs/. ! -name . -prune -type f -name '*.log*' -exec rm -f {} +
-find ~/.local/state/nvim/shada -type f -exec rm -f {} +
-```
-
-The log command prunes child directories, so it only removes direct log files
-and keeps nested undo/swap/view data even when an encoded filename contains
-`.log`. `find` can report a directory that has never been created. The quoted
-filename pattern avoids shell differences when no logs match.
-
-### Level 3 — nuclear: everything except config
-
-**These commands permanently delete plugins, Mason packages, sessions,
-breakpoints, scopes, undo history and swap files.** Back up the data and
-state directories first. Run `nvim --clean -r` and [recover unsaved work](swap-files.md#recover-unsaved-work).
-Check `:echo &directory` in your configured editor if you use custom swap
-locations. Close all editors before deletion.
-
-The next launch needs network access or an [offline seed](offline-install.md)
-to reinstall plugins and tools. Building missing parsers or native extensions
-requires the usual prerequisites. Your config files remain, so errors in
-those files can recur.
-
-```powershell
-Remove-Item -Recurse -Force "$env:LOCALAPPDATA\nvim-data"
-Remove-Item -Recurse -Force "$env:TEMP\nvim" -ErrorAction SilentlyContinue
-```
-
-```sh
-rm -rf ~/.local/share/nvim
-rm -rf ~/.local/state/nvim
-rm -rf ~/.cache/nvim
-```
-
-### In-editor alternatives (surgical, no shell)
-
-If you know which feature is affected, try the corresponding action first.
-
-- **Swap files** — `:SwapClean` deletes the leftovers that hold no
-  unsaved work; see [docs/workflows/swap-files.md](swap-files.md).
-  Undo, ShaDa, sessions and logs have different retention and recovery policies:
-  [docs/workflows/state-files.md](state-files.md).
-
-- **Lazy plugin clean / reinstall** — `:Lazy clean` (removes plugins no
-  spec uses) or `:Lazy restore` (back to the `lazy-lock.json` commits)
-- **Single plugin reinstall** — quit, delete just that plugin's folder
-  (`Remove-Item -Recurse -Force "$env:LOCALAPPDATA\nvim-data\lazy\<plugin>"`,
-  or `rm -rf ~/.local/share/nvim/lazy/<plugin>`), relaunch
-- **Mason packages** — `:Mason` → `X` on a package, or `:MasonUninstallAll`
-- **Treesitter parsers** — `:TSUninstall <lang>` then `:TSInstall <lang>`.
-  Automatic installation can reinstall selected parsers after a restart or a
-  matching file open. To keep one absent, remove it from the startup
-  `tools.parsers` list **and** disable `tools.parsers_on_demand`, or disable all
-  automatic installation as described in the tooling guide.
-- **Sessions** — `:AutoSession delete` for the current project. Behaviours
-  worth knowing:
-  - By default, starting **with file arguments** (`nvim foo.c`) saves only
-    after the work grows to 2+ ordinary file buffers or 2+ tabs. Session policies
-    in `local.lua` can change automatic saving and suppression.
-  - Home, Downloads, temp directories and filesystem roots are suppressed by
-    the shipped policy; see the session guide for pattern/predicate boundaries.
-  - Never-written file buffers are excluded from the saved layout without
-    discarding their in-memory edits. Write important new buffers to disk;
-    session files are not a substitute for saving their contents.
-  - Saving while debugging (`:AutoSession save`, switching sessions)
-    keeps the debug session running; dap-ui closes for the save and
-    reopens. Quitting still terminates the debuggee.
-- **shada** (marks, registers, command history) — delete
-  `main.shada` in the `shada` folder of `stdpath('state')`
-  (`%LOCALAPPDATA%\nvim-data\shada`, `~/.local/state/nvim/shada/`)
-
-### What clearing does and doesn't fix
-
-- **Stale cache** (level 1) fixes weird highlighting after an update,
-  treesitter parsers that won't recompile, post-update Lua oddities.
-- **Wrong plugin code** — inspect `:Lazy` and use `:Lazy restore` for the
-  committed lockfile or an explicit update for a new revision. A targeted
-  reinstall is for a damaged checkout; deleting all runtime data is unnecessary.
-- **Config logic bugs** can't be cache-cleared away. The problem is in
-  `lua/`.
-
-If `Remove-Item` fails with "file in use" on Windows, make sure every
-nvim instance (including ones in VS Code's terminal or in tmux) is
-closed — Mason binaries and the LSP log are held open while nvim runs.
+If Windows reports a file in use, close all editors and terminals using
+that profile, including IDE terminals. Mason executables and the LSP
+log can remain open. [Recover unsaved work](swap-files.md#recover-unsaved-work)
+before moving state.
 
 ## Share diagnostics
 

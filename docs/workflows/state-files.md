@@ -2,8 +2,8 @@
 
 **Recovering work after a crash?** Start with [swap recovery](swap-files.md#recover-unsaved-work)
 for unsaved text. Use [sessions](#sessions) to reopen files and restore
-your window layout. For problems after an update, try
-[clearing generated caches](troubleshooting.md#clearing-caches) first.
+your window layout. For problems after an update, [check the plugin version](update-recovery.md)
+before clearing anything.
 
 Most of the files below stay on disk until you remove them. The config
 rotates large LSP logs at startup and cleans up old fold views on exit.
@@ -25,25 +25,12 @@ change them, including side-by-side installations. To print the actual folders:
 :echo stdpath('state') .. "\n" .. stdpath('data') .. "\n" .. stdpath('log')
 ```
 
-Before using the cleanup commands, quit all interactive instances. In the
-same shell you normally use to run Neovim, run the matching command below.
-It sets a variable for the rest of this guide and prints the state directory
-without loading your config or ShaDa.
-
-```powershell
-$nvimState = & nvim --headless -u NONE -i NONE --cmd 'lua io.write(vim.fn.stdpath([[state]]))' --cmd quit
-$nvimState
-```
-
-```sh
-nvim_state=$(nvim --headless -u NONE -i NONE --cmd 'lua io.write(vim.fn.stdpath([[state]]))' --cmd quit)
-printf '%s\n' "$nvim_state"
-```
-
-Check the printed path before deleting anything. If you override native
-options, inspect `:set undodir? viewdir? shadafile?` in the configured
-editor before quitting. Those options can move individual files outside
-the standard state directory.
+Before cleaning up, check `:set directory? undodir? viewdir? shadafile?`
+in the configured editor. Custom settings can move files. [Back up and
+close the profile](maintenance.md#before-moving-files), then open the
+specific folder in your file manager or terminal. The examples below
+**list files for review**. Move selected items to a private backup before
+deleting them. Skip folders that do not exist.
 
 ## Undo history
 
@@ -55,18 +42,28 @@ persistent undo history, not the source file. A running editor may write the
 history back, so do cleanup after quitting. Undo files can retain earlier source
 text, including text already removed from the saved file.
 
-Delete undo files older than 90 days:
+To review old undo files, open the **undo folder** and sort by date
+modified. Ninety days is an example cutoff. Keep older files for projects
+you may resume. These commands list candidates in the current folder.
 
-```powershell
-# Windows (PowerShell)
-Get-ChildItem -LiteralPath (Join-Path $nvimState 'undo') -File |
-  Where-Object LastWriteTime -lt (Get-Date).AddDays(-90) |
-  ForEach-Object { Remove-Item -LiteralPath $_.FullName }
-```
+**Bash, Zsh or Fish**
 
 ```sh
-# Linux / macOS
-find "${nvim_state:?Resolve the Neovim state directory first}/undo" -type f -mtime +90 -delete
+find . ! -name . -prune -type f -mtime +90 -print
+```
+
+**PowerShell**
+
+```powershell
+Get-ChildItem -LiteralPath . -File |
+  Where-Object LastWriteTime -lt (Get-Date).AddDays(-90) |
+  Format-List LastWriteTime, FullName
+```
+
+**Command Prompt**
+
+```cmd
+forfiles /D -90 /C "cmd /c if @isdir==FALSE echo @path"
 ```
 
 Press `<leader>u` to browse a file's retained undo branches in Atone.
@@ -87,25 +84,17 @@ Neovim writes `shada/main.shada` when it quits. Two problems come up:
   files behind. Quit every Neovim using this state directory. The temporary
   filenames end in one lowercase letter, from `.tmp.a` through `.tmp.z`.
 
-  ```powershell
-  Get-ChildItem -LiteralPath (Join-Path $nvimState 'shada') -Filter 'main.shada.tmp.*' -File |
-    Where-Object { $_.Name -cmatch '^main\.shada\.tmp\.[a-z]$' } |
-    ForEach-Object { Remove-Item -LiteralPath $_.FullName }
-  ```
-
-  ```sh
-  for suffix in a b c d e f g h i j k l m n o p q r s t u v w x y z; do
-    tmp="${nvim_state:?Resolve the Neovim state directory first}/shada/main.shada.tmp.$suffix"
-    if [ -f "$tmp" ] && [ ! -L "$tmp" ]; then rm -f "$tmp"; fi
-  done
-  ```
+  In the profile's `shada` folder, move aside **only** those leftover
+  files. Keep `main.shada` itself. An easy way to review candidates is to
+  sort by name in your file manager, with hidden files visible. Restart
+  and check that `:qa` no longer reports E138.
 
 - **Stale marks, registers or recent files.** Inside Neovim, `:delmarks!`
   clears the current buffer's marks/changelist except A–Z and 0–9;
   `:delmarks A-Z0-9` clears those file marks. `:wshada!` rewrites the file
   from the current in-memory state, without merging the older file. This is
   a mark cleanup, not a register/history reset. For a full reset, quit every
-  Neovim using this state tree and delete `shada/main.shada`. Other running
+  Neovim using this state tree and move `shada/main.shada` aside. Other running
   instances can otherwise repopulate it on exit.
 
 ## Sessions
@@ -248,11 +237,11 @@ backups for power loss and filesystems without atomic rename.
   review, extra commands and optional session ShaDa only after deleting the
   script. If deletion fails, Telescope keeps the session selected. Fix the
   cause and press `<C-d>` again in the same picker.
-- Projects that no longer exist: delete their files from the sessions
-  folder. Each file name contains the project path, so they are easy to
-  spot. A `<name>.vim.diffview.json` next to a session belongs to it
-  (diffview+ keeps the views that were open there); delete it together
-  with the `.vim` file.
+- **Projects that no longer exist.** Prefer the session picker. If you
+  must archive files by hand, quit all editors and copy the **entire**
+  sessions directory first. Keep each layout with its extra commands,
+  ShaDa and Diffview companions. Similar filenames can belong to different
+  sessions.
 
 A stale session can often be repaired by deleting just that session and saving
 a clean layout. Deleting it does not fix a missing plugin or restore a deleted
@@ -356,32 +345,20 @@ default 90-day cutoff is separately configurable through `retention.views_days`.
 See [retention preferences](../configuration/editing-ui-configuration.md#retention) for the
 ownership safeguards and cross-editor limits.
 
-```powershell
-# Windows: quit every Neovim first
-$nvimLogs = & nvim --headless -u NONE -i NONE --cmd 'lua io.write(vim.fn.stdpath([[log]]))' --cmd quit
-Get-ChildItem -LiteralPath $nvimLogs -File |
-  Where-Object { $_.Name -like '*.log' -or $_.Name -eq 'lsp.log.old' -or $_.Name -like 'diagnostic_*.txt' } |
-  ForEach-Object { Remove-Item -LiteralPath $_.FullName }
-```
-
-```sh
-# Linux / macOS: quit every Neovim first
-nvim_logs=$(nvim --headless -u NONE -i NONE --cmd 'lua io.write(vim.fn.stdpath([[log]]))' --cmd quit)
-rm -f "${nvim_logs:?Resolve the Neovim log directory first}"/*.log "$nvim_logs"/lsp.log.old "$nvim_logs"/diagnostic_*.txt
-```
+After closing the editors, open the folder printed by `:echo stdpath('log')`.
+Sort by size or date and remove only the logs and reports you have reviewed.
+Keep troubleshooting evidence until the issue is resolved. Avoid deleting
+the parent state folder or its subdirectories.
 
 ## A periodic tidy-up
 
-Every few months, or before moving to a new machine:
+Use the [housekeeping checklist](maintenance.md#routine-housekeeping) to
+review unused plugins, packages and project state. Skipping cleanup is
+fine if you still need the history.
 
-1. `:SwapClean`, and recover anything it keeps for unsaved changes.
-2. Trim undo files older than 90 days (above).
-3. Delete sessions and breakpoint files of projects that are gone.
-4. Quit Neovim and delete the logs.
-
-Copying your setup to another machine: copy the config folder only.
-Plugins reinstall when online; eligible Mason packages and parsers install only
-when their platform/runtime/compiler prerequisites are available. Use an offline
-seed where networking is unavailable. State files carry absolute paths and are
-rarely useful elsewhere (sessions and
-breakpoints point at paths that may not exist there).
+**Moving machines?** Copy the config and the personal settings you need.
+Review machine-specific paths before opening it. Online, plugins reinstall
+and eligible tools and parsers install when prerequisites are available.
+Offline, use a [kit or seed](offline-install.md). Saved sessions and
+breakpoints contain absolute paths. Keep the originals backed up and
+verify paths before transferring them.

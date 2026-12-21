@@ -1,7 +1,8 @@
 # Using the config without a full development environment
 
 For an online install, start with Neovim 0.13.0 or newer and Git.
-Without network access, prepare an [offline seed](../workflows/offline-install.md)
+Without network access, prepare an [offline kit](../workflows/offline-install.md)
+or [a seed for your existing profile](../workflows/offline-seed.md)
 on another machine. Neovim includes Lua. LuaRocks and Rust are optional.
 
 If a feature is missing, run `:checkhealth config`, look up its

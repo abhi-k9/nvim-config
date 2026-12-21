@@ -1,0 +1,144 @@
+# Housekeeping, cleanup and uninstall
+
+**A working setup needs little maintenance.** Review unused tools after
+an upgrade or when space is tight. Keep undo history and saved layouts
+as long as they are useful.
+
+| Goal | Start here |
+| --- | --- |
+| Tidy an existing installation | [Review unused items](#routine-housekeeping) |
+| Repair a single feature | [Targeted repairs](#repair-one-component) |
+| Rebuild generated files | [Clear the cache](#clear-generated-caches) |
+| Test a fresh setup | [Try a separate profile](install-update-uninstall.md#try-it-next-to-your-current-config) before [resetting](#reset-a-profile) |
+| Stop using this config | [Uninstall](#uninstall) |
+| Recover unsaved work | [Recover swaps first](swap-files.md#recover-unsaved-work) |
+
+## Routine housekeeping
+
+Every few months, or before moving to another machine, review just the
+items you care about. Commands in this section run **inside Neovim**.
+For a managed [offline kit](offline-install.md#update-check-or-undo), use
+the kit installer for updates and repairs. Keep its dependency set intact.
+
+| Item | Review first | Remove only if you agree |
+| --- | --- | --- |
+| Swap files after a crash | `:SwapClean` lists candidates and files it will keep. | Confirm the reviewed list. Recover modified files separately. [Swap safety](swap-files.md#clean-up-leftovers) |
+| Plugins after an update | Open `:Lazy` and check unused checkouts for local edits and disabled plugins you want to keep. | `:Lazy clean` removes unused checkouts. It is optional. |
+| Tools installed by Mason | Run `:MasonToolsClean --dry-run`, then `:messages`. Manually installed tools can appear too. | Press `X` on one package in `:Mason`. Use `:MasonToolsClean` only to remove **all** proposed packages. [Protect a package](../configuration/tooling-configuration.md#preview-cleanup-before-removing-packages) |
+| Project sessions | Press `<leader>wf` and check the selected path or name. | Ctrl-d deletes that layout and its companions. [Session deletion](state-files.md#sessions) |
+| Breakpoints | Check the project and saved conditions. | `<leader>dX` clears the project's breakpoints. Keep the [versioned store](state-files.md#breakpoints) to prevent old entries from returning. |
+
+The config already rotates large LSP logs and prunes old fold views by
+default. There is no automatic undo purge. For optional cleanup while
+Neovim is closed, see [old undo files](state-files.md#undo-history),
+[logs and reports](state-files.md#logs) and [ShaDa history](state-files.md#shada-marks-registers-history).
+
+## Repair one component
+
+- **Wrong plugin version** — Check the [lockfile and loaded plugin](update-recovery.md).
+  After backing up local edits, run `:Lazy restore` or target one plugin,
+  for example `:Lazy restore bufferline.nvim`. Restart after completion.
+- **Damaged plugin** — Find its folder in `:Lazy`. Close Neovim, move
+  only that checkout **outside** the plugin directory, then start online
+  and restore the locked version. [Repair lazy.nvim itself](update-recovery.md#recover-an-incomplete-lazynvim-checkout)
+  if the manager cannot start.
+- **Missing tool** — Read `:checkhealth config` and `:MasonLog`. Fix the
+  reported prerequisite before [retrying the package](troubleshooting.md#a-selected-tool-is-missing).
+- **Broken parser** — With [build tools](../getting-started/setup-reference.md#for-automatic-parser-builds)
+  available, run `:TSInstall! lua` to rebuild the Lua parser, then restart.
+  Substitute your language. To remove one, use `:TSUninstall lua`.
+  To keep it absent, remove it from `tools.parsers` and set
+  `tools.parsers_on_demand = false`, or [disable automatic builds](../configuration/tooling-configuration.md#preview-cleanup-before-removing-packages).
+
+## Before moving files
+
+1. In the affected profile, record the [actual folder paths](install-update-uninstall.md#where-things-live).
+   Check `:set directory? undodir? viewdir? shadafile?` and `:echo $SCOPER_STATE_DIR`
+   for custom locations. Treat shared locations and symlink targets separately.
+2. Save edits, including new files. A session records a layout. It cannot
+   recover an unwritten draft. Close all Neovim instances using these
+   folders, including those in other tabs, IDE terminals and multiplexers.
+   On Windows this also releases files held by Mason tools and the LSP log.
+3. Before moving state, check `nvim --clean -r` and any custom swap
+   directories. [Recover unsaved work](swap-files.md#recover-unsaved-work)
+   and close the recovery editor before continuing.
+4. Copy important folders to a private backup **outside** the profile.
+   Include config (hidden files, `local.lua` or `local.json`), data
+   (the complete sessions folder, breakpoints, scopes and marks) and
+   state (undo, views and history). Include custom stores separately.
+   If data and state share a path, back it up once. Keep the backup
+   until you have verified the result.
+
+### Move a folder aside
+
+Use Explorer, Finder or your file manager to rename a folder in place.
+For the terminal equivalent, open its **parent** directory. These examples
+rename just the folder `nvim`. Substitute the actual folder name, such
+as `nvim-data` on Windows. Check the parent and choose an **unused**
+backup name first. Moving into an existing directory can nest the backup.
+
+| Shell | Show location and hidden entries | Rename one folder |
+| --- | --- | --- |
+| Bash, Zsh or Fish | `pwd` then `ls -la` | `mv -i "nvim" "nvim.before-change"` |
+| PowerShell | `Get-Location` then `Get-ChildItem -Force` | `Rename-Item -LiteralPath ./nvim -NewName nvim.before-change -ErrorAction Stop` |
+| Command Prompt | `cd` then `dir /a` | `ren "nvim" "nvim.before-change"` |
+
+Stop on any error. To reverse a rename, close Neovim and move any newly
+created folder aside under another unused name. Rename the backup to
+its original name. Keep a separate copy of any work created during the trial.
+
+## Clear generated caches
+
+After [closing the editors](#before-moving-files), move **only**
+`stdpath('cache')` aside. Start Neovim and retry the same action.
+This rebuilds generated files, including Scoper's cached databases,
+as needed. Some build inputs may need downloading again. If the issue
+persists, [check the plugin or config](troubleshooting.md) before
+removing anything else.
+
+Keep data and state in place. Clearing cache cannot change plugin versions,
+repair a setting or free space used by installed packages. Reclaim the
+space by deleting the old cache copy only after checking the new one.
+
+## Reset a profile
+
+Use this only if a clean runtime is necessary. Make sure you have
+internet access and build tools or a [matching seed](offline-seed.md)
+to reinstall dependencies. [Back up your work](#before-moving-files).
+
+Keep the **config**. Rename **data**, **state** and **cache** to unused
+backup names. Skip missing folders and move each distinct path only once.
+This temporarily removes access to installed plugins, packages, sessions,
+breakpoints, scopes and recovery history. Leave external stores alone.
+
+Start online and [restore the tested plugins](install-update-uninstall.md#restore-the-tested-plugins)
+or install your seed first. Test the original problem before copying
+back selected [saved state](state-files.md). To undo the reset, close
+Neovim and reverse the renames as a set.
+
+## Uninstall
+
+**Installed with an offline kit?** Use [`kit.py uninstall`](offline-install.md#update-check-or-undo)
+from the transfer folder. It moves the kit aside for review. Leave your
+regular Neovim profile alone.
+
+For a Git, ZIP or manually seeded profile, [back up and close Neovim](#before-moving-files)
+first. Use the [rename commands](#move-a-folder-aside) or your file manager.
+Choose how much to remove.
+
+1. **Stop loading the config.** Rename the config folder. For a trial
+   profile, stop setting `NVIM_APPNAME` in the launch shell or shortcut.
+   If you want to keep the data and state, skip step 2.
+2. **Remove this profile completely.** Also move aside its data, state
+   and cache folders. Check that no other profile needs them. On Windows,
+   data and state usually share `nvim-data`. Avoid removing any XDG parent.
+3. **Verify before deleting.** To return to a previous installation,
+   restore its original folders together first. Open your usual terminal,
+   run `nvim` and check `:echo stdpath('config')` and `:echo $MYVIMRC`. Confirm the
+   expected previous config loads, or that no config loads. Quit. Once
+   satisfied, delete only the unwanted backups using your file manager.
+
+Neovim, Git, Node, fonts and other system tools remain installed. Use
+their original package managers only if nothing else needs them.
+Leave project files such as `.clangd` and `.vscode/launch.json` alone.
+The tree-sitter CLI cache can also be shared with other applications.

@@ -312,7 +312,7 @@ To restore the tested versions or correct an outdated plugin origin, run
 `:Lazy restore nvim-dap-ui nvim-dap-virtual-text` and restart Neovim.
 Remove the obsolete `debug.controls_lifecycle_fix` from local settings.
 For a deliberate plugin upgrade, follow the
-[review and rollback workflow](../workflows/install-update-uninstall.md#update-and-share-plugin-versions-git-checkout)
+[review and rollback workflow](../development/plugin-updates.md)
 and [native lifecycle check](../development/ci-troubleshooting.md#manual-native-smoke-and-stress-checks).
 
 ## Fixed window widths during debugging

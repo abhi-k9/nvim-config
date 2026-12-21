@@ -1,0 +1,151 @@
+# Repair an update
+
+Start with the [normal Git update](install-update-uninstall.md#update-an-installed-git-checkout)
+or [ZIP update](release-archives.md#update-to-a-new-zip). Use this guide
+only for the symptom you see. If the new version is unusable, [roll back](install-update-uninstall.md#roll-back)
+before trying a broader reset.
+
+| Symptom | Next step |
+| --- | --- |
+| Git refuses to pull | [Check for local lockfile edits](#pull-blocked-by-local-lockfile-changes) |
+| Git already started a merge or rebase | [Resolve the lockfile conflict](#resolve-an-existing-lockfile-merge-conflict) |
+| Lazy cannot start | [Repair an interrupted checkout](#recover-an-incomplete-lazynvim-checkout) |
+| A feature changed or disappeared | [Verify plugin versions](#verify-plugin-versions) |
+| An offline installation is incomplete | [Recover a kit](offline-install.md#recover-after-an-interruption) or [restore a seed](offline-seed.md#roll-back-a-seed) |
+
+## Pull blocked by local lockfile changes
+
+Quit Neovim and run these from the config repository in any shell.
+
+```sh
+git status
+git diff HEAD -- lazy-lock.json
+```
+
+Check the branch and upstream. A fast-forward refusal can mean the
+branches have diverged. Save those commits and reconcile them separately.
+Restoring a file cannot resolve diverged history.
+
+If **only the lockfile** is blocking the pull and there is **no merge
+or rebase in progress**, save a copy outside the checkout first. To discard
+both staged and unstaged changes to that file and return to the version
+in `HEAD`, run the following command.
+
+```sh
+git restore --source=HEAD --staged --worktree -- lazy-lock.json
+```
+
+For an update, retry `git pull --ff-only`. For a plugin-only rollback,
+skip the pull. Either way, [restore the plugins](install-update-uninstall.md#restore-the-tested-plugins)
+after confirming the file contains the revisions you want.
+
+## Resolve an existing lockfile merge conflict
+
+Use these steps only when `git status` reports a merge or rebase. Save
+your local choices first. If the fetched `origin/main` contains the
+tested versions you want, take its lockfile explicitly. This avoids the
+different meanings of “ours” and “theirs” during a rebase.
+
+```sh
+git restore --source=origin/main --staged --worktree -- lazy-lock.json
+```
+
+Resolve other conflicts and review the staged result. Use **one** of
+`git merge --continue` or `git rebase --continue` according to `git status`.
+After the operation finishes, confirm the final lockfile, run `:Lazy restore`
+and restart. Reapply [intentional plugin updates](../development/plugin-updates.md)
+separately.
+
+## Recover an incomplete lazy.nvim checkout
+
+If startup reports an incomplete lazy.nvim checkout, close editors using that
+data directory and move the exact checkout named in the message to a backup
+location. Start Neovim again with Git and network access to reinstall the
+manager at its locked revision. On an offline system, restore the manager
+from a compatible [offline seed](offline-seed.md).
+
+## Verify plugin versions
+
+Startup installs missing plugins and preserves the lockfile. An older
+installation may already have saved the wrong commits there. In a Git
+checkout, compare `git diff HEAD -- lazy-lock.json` before restoring.
+In a ZIP installation, compare with the file from the matching release.
+
+Back up plugin edits before running `:Lazy restore`. A changed origin can
+replace a checkout. Wait for completion, restart, then try `<leader>bs`,
+`:ScopeList!` in tab-local mode and `:TermManage`. Check missing commands
+in `:Lazy` before changing mappings. The targeted checks below are for
+specific upgrades. Offline, rebuild the seed online after restoring.
+
+### Scoper
+
+Lazy installs `abhi-k9/scoper-lua`.
+Keep the same project root and Neovim profile. Existing scopes and build
+selections load from `stdpath('data')/scoper` without conversion. Leave
+`SCOPER_STATE_DIR` unset to keep that default. After restarting, check
+the project, scope, and selected database in `:ScoperShow`. For missing
+commands or unexpected defaults, see [Scoper after an update](troubleshooting.md#scoper-after-an-update).
+Offline users need a new [seed](offline-seed.md#keeping-a-seed-current)
+containing the locked plugin.
+
+### Folding
+
+If your checkout still has the older UFO, start Neovim without
+opening a file, run `:Lazy restore nvim-ufo` and restart before opening
+folded files. Check [custom fold captures](../configuration/editing-ui-configuration.md#fold-persistence-and-split-sizing)
+if ranges disappear. UFO works without `promise-async`. If your own plugins
+or settings still import `promise` or `async`, declare their dependency or
+[migrate your fold provider](../configuration/editing-ui-configuration.md#fold-persistence-and-split-sizing)
+before removing the old checkout. Review all entries in `:Lazy` before
+running `:Lazy clean`.
+
+### AutoSession
+
+Before upgrading, back up the complete sessions directory,
+including any `.vim.diffview.json`, `x.vim` and `.shada` companions. Close
+other editors using it. Preserve local plugin edits and run
+`:Lazy restore auto-session`, then restart. The directory and session names
+stay the same for current layouts. Check the [legacy migration guidance](state-files.md#sessions)
+before restoring older filenames. Check for exactly one runtime copy with
+`:lua =vim.api.nvim_get_runtime_file("lua/auto-session/init.lua", true)`.
+Verify the file actually in use with
+`:lua =debug.getinfo(require("auto-session").auto_save_session, "S").source`.
+In that plugin checkout, `git remote get-url origin` should identify
+`abhi-k9/auto-session`. Compare `git rev-parse HEAD` with both
+`lua/plugins/session.lua` and `lazy-lock.json`. Rebuild offline seeds after
+restoring the fork online.
+
+**AutoSession rollback.** Test with a copy of your sessions first. Restore
+the previous config and its matching lockfile together, then run
+`:Lazy restore` and restart. An older plugin alone can lack the callbacks
+that protect sessions during automatic cleanup.
+
+### Neogen, Mason Tool Installer and Plenary
+
+Check the owner in `:Lazy` and any local overrides.
+The config uses `abhi-k9` for Neogen, Mason Tool Installer and Plenary.
+To repair only these checkouts, run
+`:Lazy restore neogen mason-tool-installer.nvim plenary.nvim` and restart.
+Installed Mason tools stay in place. [Preview affected packages](../configuration/tooling-configuration.md#preview-cleanup-before-removing-packages)
+before any separate cleanup. Telescope and the host test runner use the
+locked Plenary. Standalone Scoper manages its own test dependency.
+
+### Bufferline
+
+If it reports `component is not implemented yet` during a restore,
+save your files and quit the editor completely. An open editor can still have
+the previous renderer in memory while loading newly installed modules. If the
+error recurs on a fresh launch, run `:Lazy restore bufferline.nvim`, wait for
+completion and restart. Use `:lua =vim.api.nvim_get_runtime_file("lua/bufferline.lua", true)`
+to check for duplicate installations if it persists.
+
+### Upgrading TODO search
+
+Save any edits in the old plugin checkout first. Lazy replaces the checkout
+when its origin changes. Run `:Lazy restore todo-comments.nvim` and restart.
+After opening a file, use
+`:lua =debug.getinfo(require("todo-comments.search").search, "S").source`
+to locate the loaded search module. In its directory check `git remote get-url origin`
+for `abhi-k9/todo-comments.nvim` and compare `git rev-parse HEAD` with
+`lazy-lock.json`. Rebuild offline seeds online after the restore.
+For [rollback](install-update-uninstall.md#roll-back), keep the config and lockfile together.

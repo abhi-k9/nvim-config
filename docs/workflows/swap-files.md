@@ -282,10 +282,9 @@ pgrep -l nvim                                    # check local instances
 rm -i -- '/exact/reviewed/swap.swp'
 ```
 
-**Before a "nuclear" reset** ([level 3 reset](troubleshooting.md#level-3--nuclear-everything-except-config), which
-deletes the whole state folder): run `nvim --clean -r` first and recover
-anything marked "modified: YES". The reset deletes those changes with
-the rest.
+**Before [resetting or removing a profile](maintenance.md#before-moving-files)**,
+run `nvim --clean -r` and check any custom swap directories. Recover and
+save anything marked "modified: YES" before moving the state folder.
 
 ## Avoid new leftovers
 
