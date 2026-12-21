@@ -60,7 +60,11 @@ Inspect `require("scoper").config` for effective configuration and
 `require("scoper").status_snapshot()` for a copied runtime status. Use
 `:ScoperShow` for a readable panel containing project, revision, persistence and
 database information. The workspace mapping `<leader>wp` opens it. Press
-`s` to switch scope or `b` to choose a build. The `<leader>wi` report shows
+`s` to switch scope, `b` to choose a build or `i` to inspect a command.
+The [statusline](scoper-integration-notes.md#choose-the-source-database) uses
+`require("scoper").build_status()` for the most recently resolved file and
+its compact label. Scope and freshness come from the event-time snapshot.
+The `<leader>wi` report shows
 the source window's inclusion rule and any exclusion that vetoed it.
 The optional Neo-tree filter and markers share up to 8,192 file decisions
 per captured scope. A scope change or toggle discards the cached decisions.
@@ -298,6 +302,7 @@ that need discard protection should use `reload()`.
 | --- | --- |
 | Select a build | `:ScoperDatabase /external/build/compile_commands.json` |
 | Inspect the current selection and integration status | `:ScoperDatabase` |
+| Inspect a source file | `:ScoperCompileInfo [path]` or [use the shortcuts](scoper-integration-notes.md#inspect-compilation-commands) |
 | Clear the saved selection | `:ScoperDatabase!` |
 
 The path is project-wide and persists independently of the named scope. A missing

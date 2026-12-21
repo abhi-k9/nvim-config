@@ -58,7 +58,16 @@ CHECK THE WORKSPACE ~
 <leader>wb              Toggle the overview scrollbar. See :ConfigHelp scrollbar.
 <leader>wi              Inspect search roots and builds with :WorkspaceInfo.
 <leader>wp              Open :ScoperShow. Press s for scopes, b for builds,
-                        f to find, g to grep, r to refresh or q to close.
+                        i to inspect, f to find, g to grep, r to refresh or
+                        q to close.
+<leader>ci              Inspect this file with :ClangCompileInfo.
+<leader>cI              Type a path after :ScoperCompileInfo and press Enter.
+                        Tab completes paths from the project root.
+
+At 100+ columns, left-click the scope or build to open :ScoperShow.
+Right-click to inspect this file. Use [c and ]c to compare commands,
+/ to search, r to refresh and q to return. yc copies the invocation to
+the unnamed register. Flags can contain secrets. See :ConfigHelp compile.
 
 MANAGE BUFFERS AND SHELLS ~
 

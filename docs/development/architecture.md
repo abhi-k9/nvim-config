@@ -38,7 +38,7 @@ helper only for decisions that must stay identical across consumers.
 | Clangd extensions | [Clangd actions](../../lua/config/clang_actions.lua) | LSP mapping ownership follows attachment. Check the client, source window, cursor and revision again before applying a reply. |
 | Permalinks | [Git links](../../lua/config/permalink.lua) | Local Git resolves the commit and literal path. Only sanitized repository URLs reach selection and Snacks formatting. |
 | Diagnostic filters | [Trouble selector](../../lua/config/diagnostic_filter.lua) | Replace this tab's diagnostics view because Trouble reuses the original filter on open. Other publishers and lists stay independent. |
-| Statusline | [UI spec](../../lua/plugins/ui.lua) | Read Git counts from the buffer, Trouble mode from the window and the [cached scope and build label](../../lua/config/build_label.lua) from Scoper lifecycle events. A redraw must never start a plugin. |
+| Statusline | [UI spec](../../lua/plugins/ui.lua) | Read Git counts from the buffer, Trouble mode from the window and the [cached scope and build label](../../lua/config/build_label.lua) from Scoper lifecycle events. Combine `build_status()` with scope and freshness off the redraw path. Only an explicit command or right-click opens the inspector. |
 | Format inspection | [Save and trim policy](../../lua/config/format_policy.lua) and [report](../../lua/config/format_info.lua) | Share write exclusions and the direct LSP candidate lookup. Keep formatter selection in Conform. |
 | LSP attach and format-on-save | [Buffer predicates](../../lua/config/util.lua) | Both accept ordinary drafts and skip large or virtual buffers. Formatting adds write checks. Named-file consumers keep their own size and draft rules. |
 

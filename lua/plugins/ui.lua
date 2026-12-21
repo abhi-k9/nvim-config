@@ -69,6 +69,7 @@ return {
     event = "VeryLazy",
     dependencies = { "nvim-tree/nvim-web-devicons" },
     opts = function()
+      local build = require("config.build_label")
       -- A global bar spans every split. Drop secondary sections before
       -- Neovim truncates the filename and unsaved-change flag in the middle.
       local function full()
@@ -123,15 +124,11 @@ return {
           },
           lualine_x = {
             {
-              require("config.build_label").setup(icons.enabled),
+              build.setup(icons.enabled),
               cond = function()
                 return vim.o.columns >= 100
               end,
-              on_click = function()
-                vim.schedule(function()
-                  vim.cmd.ScoperShow()
-                end)
-              end,
+              on_click = build.on_click,
             },
             -- Show the active recording register.
             {

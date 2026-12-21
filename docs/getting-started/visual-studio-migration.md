@@ -208,7 +208,7 @@ language-server binary alone does not prove it attached to this buffer.
 | File/workspace symbol navigation | `<leader>fs` / `<leader>fS` | Server-provided symbols, not a filename search |
 | Quick Info | `K` | Peeks a closed fold first, then hover; it is not Peek Definition |
 | Rename symbol | `<leader>lr` | Workspace edits produced by the server |
-| Check recorded compiler options for this file | `<leader>ci` or `:ClangCompileInfo` |
+| Check recorded compiler options | `<leader>ci` / `<leader>cI` | [Current file or another path](../scoper/scoper-integration-notes.md#inspect-compilation-commands). Right-click the build label for the current file. |
 | Switch header/source or inspect symbol | `<leader>ch` / `<leader>lS` | Attached clangd in C-family files |
 | Reflow arguments | `gS` | Split or join a bracketed list. Review complex syntax before saving. |
 | Quick Actions/refactoring | `<leader>la` in Normal/Visual mode | Checks the cursor, then the line if empty. Visual mode uses your selection. |

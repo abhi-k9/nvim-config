@@ -207,8 +207,10 @@ Press `<leader>wp` for `:ScoperShow`. Read the current file decision first.
 Press `s` to switch scopes, `a` to add paths, `d` to remove includes or
 `e` to exclude. Press `f` to find files, `g` to grep or `q` to close.
 Use `:ScoperExplain src/generated/viewport.cpp` to check another path.
-The statusline shows the enabled scope on screens at least 100 columns
-wide. Click the label to reopen the panel.
+At 100 columns or more the statusline shows the enabled scope and selected
+build. Left-click the label to reopen the panel. Right-click it or press
+`<leader>ci` to [inspect recorded commands](../scoper/scoper-integration-notes.md#inspect-compilation-commands).
+Use `<leader>cI` to enter another path.
 
 Run `:ScoperUse render` to select this scope again. To stop filtering, use
 `:ScoperToggle` while the scope is enabled. The rules stay saved, and

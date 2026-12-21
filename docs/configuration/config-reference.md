@@ -18,7 +18,7 @@ for examples, precedence and project settings.
 | `:ClangFormatFile [path]` · `:ClangTidyFile [path]` | [Show or select external rules](tooling-configuration.md#external-clang-files-per-project) for the active project. Append `!` without a path to clear one choice. |
 | `:ClangTidy` | Run standalone clang-tidy on the saved C or C++ file. Open its location list with `:lopen`. |
 | `:FormatInfo` | [Save decisions and formatter availability](tooling-configuration.md#inspect-formatting-for-this-file) for the source buffer. |
-| `:ClangCompileInfo` | [Inspect recorded commands](../scoper/scoper-integration-notes.md#inspect-compilation-commands) for this file. Use `:ScoperCompileInfo [path]` for another source. |
+| `:ClangCompileInfo` | [Inspect recorded commands](../scoper/scoper-integration-notes.md#inspect-compilation-commands) for this file. Use `<leader>cI` to start `:ScoperCompileInfo` for another path. |
 | `:WorkspaceInfo` | [Directories and build state](search-session-configuration.md#changing-directories-after-startup), attached servers, tools and swap recovery. |
 | `:ConfigInfo [section or key]` | Current source order, selected values, defaults, timing and warnings. Try `:ConfigInfo search.grep_root`. |
 | `:DiagnosticShare` | A local [summary for review](../workflows/troubleshooting.md#share-diagnostics). Use `:ConfigHelp diagnostics` for the differences from `:DiagnosticDump` and `:DiagnosticDump!`. |
@@ -113,7 +113,7 @@ relative to `lua/plugins/`. Open `:Lazy` to see the full plugin list.
 | `abhi-k9/mason-tool-installer.nvim` | Installs selected non-server packages. Preview cleanup with `:MasonToolsClean --dry-run`. | `mason.lua` |
 | `mason-org/mason-lspconfig.nvim`  | Enables selected LSP configurations after the client defaults load. | `mason.lua` |
 | `dstein64/nvim-scrollview` | [Overview scrollbar](editing-ui-configuration.md#overview-scrollbar) for Git hunks, standalone edits, the latest change, diagnostics and search. Starts on at UI attachment unless `ui.scrollbar = false`. | `scrollbar.lua` |
-| `nvim-lualine/lualine.nvim` | Global statusline with a compact layout below 80 columns, LSP progress at 80+ and the active Scoper scope at 100+. | `ui.lua` |
+| `nvim-lualine/lualine.nvim` | Global statusline with a compact layout below 80 columns, LSP progress at 80+ and the [Scoper scope and build](../scoper/scoper-integration-notes.md#choose-the-source-database) at 100+. | `ui.lua` |
 | `abhi-k9/nvim-ufo` | [Folding and nested previews](editing-ui-configuration.md#fold-persistence-and-split-sizing) with LSP, Tree-sitter or indentation. | `folding.lua` |
 | `abhi-k9/auto-session` | Atomic session writes, validation and restart coordination. [Session settings](../workflows/sessions.md#control-automatic-sessions) | `session.lua` |
 | `abhi-k9/trouble.nvim` | List panels. `[q` / `]q` use the open list in this tab or navigate quickfix without loading Trouble. | `trouble.lua` |

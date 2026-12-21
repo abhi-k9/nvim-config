@@ -1,41 +1,82 @@
--- Scoper owns selection and may probe the project during status_snapshot().
--- A redraw reads only the final string. Coalesce setup, project and LSP events
--- and drop the previous project's label before yielding to the editor.
+-- Scoper resolves the build. Its full snapshot adds scope and diagnostic
+-- information that build_status() deliberately omits. Read both on events
+-- so a redraw needs only the finished string.
 local M = {}
-local cached, pending, owner
+local cached, pending, owner, selected
 
-local function build(snapshot)
+local function path_key(path)
+  if vim.fn.has("win32") == 1 then return path:gsub("\\", "/"):lower() end
+  return path
+end
+
+local function label_for_path(root, path, leaf)
+  path = path:gsub("\\", "/")
+  local directory = vim.fs.dirname(path)
+  local parent = path_key(directory):gsub("/$", "")
+  root = path_key(root:gsub("\\", "/")):gsub("/$", "")
+  if parent ~= root and not vim.startswith(parent, root .. "/") then return "DB:external" end
+
+  -- The conventional filename identifies its directory. Named databases
+  -- can represent different builds side by side in the same folder.
+  local standard = vim.fs.basename(path) == "compile_commands.json"
+  if standard and parent == root then return "DB:root" end
+  leaf = leaf or vim.fs.basename(standard and directory or path)
+  if #leaf > 20 or not leaf:match("^[%w_.+-]+$") or leaf == "." or leaf == ".." then
+    return "DB:selected"
+  end
+  return (standard and "dir:" or "db:") .. leaf
+end
+
+local function build(snapshot, hint)
   local status = snapshot.lsp or {}
   local selection = status.selection or {}
+  local path = selection.path
   if selection.ambiguous then return "DB:?" end
-  if status.reason == "invalid_database" or status.freshness == "stale" then return "DB:!" end
-  if not selection.path then return selection.requested and "DB:!" or "" end
-  -- The selected directory is a hint, not a verified CMake configuration.
-  -- Never expose a project or external directory name, or statusline codes.
-  local parent = vim.fs.dirname(selection.path:gsub("\\", "/"))
-  local root = snapshot.root:gsub("\\", "/"):gsub("/$", "")
-  if parent == root then return "DB:root" end
-  if not vim.startswith(parent, root .. "/") then return "DB:external" end
-  local leaf = vim.fs.basename(parent)
-  if #leaf > 20 or not leaf:match("^[%w_.+-]+$") or leaf == ".." then return "DB:selected" end
-  return "dir:" .. leaf
+  if status.reason == "invalid_database" or status.freshness == "stale" then return "DB:!", path end
+  if not path then return selection.requested and "DB:!" or "", selection.requested end
+  -- A cached hint is safe to display only for the current selection.
+  local leaf = hint and hint.resolved == path and hint.label
+  return label_for_path(snapshot.root, path, leaf), path
+end
+
+local function read_status(scoper)
+  -- The snapshot resolves the selection. Read the cached label afterwards.
+  local snapshot = scoper.status_snapshot()
+  return snapshot, scoper.build_status and scoper.build_status()
 end
 
 local function update()
-  cached, owner = nil, nil
+  cached, owner, selected = nil, nil, nil
   if pending or vim.o.columns < 100 then return end
   pending = true
   vim.schedule(function()
     pending = false
     local scoper = package.loaded.scoper
     if type(scoper) ~= "table" or not scoper.status_snapshot then return end
-    local ok, snapshot = pcall(scoper.status_snapshot)
+    local ok, snapshot, hint = pcall(read_status, scoper)
     if not ok or pending then return end
     local parts = {}
     if snapshot.enabled then table.insert(parts, "◎ " .. snapshot.scope) end
-    local label = build(snapshot)
+    local label, path = build(snapshot, hint)
+    selected = path and path_key(path)
     if label ~= "" then table.insert(parts, label) end
     cached, owner = table.concat(parts, "  "):gsub("%%", "%%%%"), scoper
+  end)
+end
+
+-- Statusline callbacks run under textlock. A delayed click must never open
+-- private commands for a different buffer or steal focus from another tab.
+function M.on_click(_, button)
+  if button ~= "l" and button ~= "r" then return end
+  local api = vim.api
+  local win, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
+  vim.schedule(function()
+    if win ~= api.nvim_get_current_win() or buf ~= api.nvim_get_current_buf() then return end
+    if button == "r" then
+      vim.cmd.ClangCompileInfo()
+    elseif vim.fn.exists(":ScoperShow") == 2 then
+      vim.cmd.ScoperShow()
+    end
   end)
 end
 
@@ -51,7 +92,12 @@ function M.setup(icons)
   on("VimResized", "*", function()
     if not cached then update() end
   end)
-  on("BufWritePost", "compile_commands.json")
+  -- A named database can be selected before it exists. Do not re-run
+  -- discovery for writes to unrelated project settings or lockfiles.
+  on("BufWritePost", "*.json", function(ev)
+    local path = path_key(ev.match)
+    if path == selected or vim.fs.basename(path) == "compile_commands.json" then update() end
+  end)
   on("LspAttach", "*", function(ev)
     local client = vim.lsp.get_client_by_id(ev.data.client_id)
     if client and client.name == "clangd" then update() end

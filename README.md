@@ -46,7 +46,7 @@ For an offline kit, use its [launcher and checks](docs/workflows/offline-install
 | Toggle the file tree or switch buffers | `Space e` or `Space f b` |
 | Edit, save and quit | `i` to edit, Esc to finish, Ctrl-s to save, `:confirm qall` to review unsaved changes before quitting |
 | See diagnostics for this file or the workspace | `Space x X` or `Space x x`. Press `?` inside the list. |
-| Check recorded compiler flags | `Space c i` or `:ClangCompileInfo` · [Compare commands](docs/scoper/scoper-integration-notes.md#inspect-compilation-commands) |
+| Check recorded compiler flags | `Space c i` for this file, `Space c I` for another, or right-click the build label · [Compare commands](docs/scoper/scoper-integration-notes.md#inspect-compilation-commands) |
 | Switch header/source or inspect a symbol with clangd | `Space c h` or `Space l S` |
 | Filter diagnostics or reopen quickfix history | `Space x f` or `Space x h` |
 | Get help | F1 for this panel, `Space f k` to search shortcuts or `:ConfigHelp` to read a guide |

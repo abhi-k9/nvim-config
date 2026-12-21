@@ -121,15 +121,23 @@ For **no trusted clangd on PATH**, check the
 
 ## Choose the source database
 
-At 100 columns or wider, click the statusline scope or build to open
-`:ScoperShow`. A label such as `dir:Debug` is the selected database's
-directory name. It cannot verify the compiler's build type. `DB:root`,
-`DB:external` and `DB:selected` avoid printing full or unsuitable paths.
-`DB:?` means ambiguous discovery and `DB:!` indicates a missing selection
-or reported invalid or stale database. With no selection the build label
-stays blank. The label reflects the last Scoper update, database write
-in the editor or clangd attachment. Use the panel for live status after
-external changes and press `b` to change the build.
+At 100 columns or wider the global statusline shows the enabled scope and
+the selected build independently. Left-click either to open `:ScoperShow`
+and press `b` to choose a build. Right-click to [inspect the active file](#inspect-compilation-commands).
+On a narrow screen use `<leader>wp` and `<leader>ci`.
+
+| Label | Meaning |
+| --- | --- |
+| `dir:Debug` | Scoper selected a `compile_commands.json` inside a directory named `Debug`. The name alone cannot establish the compiler's build type. |
+| `db:release.json` | A named database. Two files in the same folder can represent different builds. |
+| `DB:root` or `DB:external` | The conventional database is at the project root, or the selected file is outside the project. |
+| `DB:selected` | The label is too long or contains characters unsuitable for the statusline. |
+| `DB:?` or `DB:!` | Discovery is ambiguous, or the selection is missing, invalid or stale. Check `:ScoperShow` for details. |
+
+With no selection the build hint stays blank. The label refreshes on Scoper
+changes, writes to `compile_commands.json` or the selected JSON file in
+Neovim, and clangd attachment. After an external change, check the panel
+for current details. Redrawing the bar never reads compiler arguments.
 
 If your build generates `out/debug/compile_commands.json`, run
 `:ScoperDatabase out/debug/compile_commands.json` from Neovim. The path is
@@ -200,16 +208,22 @@ conflicts and the project-state schema.
 
 ## Inspect compilation commands
 
-In a named source buffer press `<leader>ci` or run `:ClangCompileInfo`.
-This calls `:ScoperCompileInfo`. To check a different path, run
-`:ScoperCompileInfo src/main.cpp` relative to the project root. You can
-also press `i` in `:ScoperShow`. No running language server is required.
+In a named source buffer press `<leader>ci`, right-click the statusline
+scope or build, or press `i` in `:ScoperShow`. The current-file command
+`:ClangCompileInfo` delegates to `:ScoperCompileInfo`. No running language
+server is required.
+
+Use `<leader>cI` (capital I) to start `:ScoperCompileInfo` with the cursor
+ready for a path. Press Tab to complete it and Enter to inspect. For example,
+`:ScoperCompileInfo src/main.cpp` checks a project-relative file without
+opening it. Absolute paths work too. Escape spaces with a backslash.
 
 - Use `]c` and `[c` to compare records in database order. Scoper displays
   recorded commands and scope membership. It cannot tell which flags
   clangd applied. A header may use a command inferred from another file.
-- For a missing or ambiguous database, choose a build with `b` in
-  `:ScoperShow`. After a change, refresh with `r`. Close with `q` or Esc.
+- Search the visible entry with `/`. For a missing or ambiguous database,
+  choose a build with `b` in `:ScoperShow`. Refresh the inspector with `r`
+  and return to your source with `q` or Esc.
 - Inspection never runs the commands. **Keep flags and paths private.**
   `yc` copies the invocation to the unnamed register, which can sync to
   your clipboard. `:DiagnosticShare` omits the commands. Review any logs,

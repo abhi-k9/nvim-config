@@ -33,8 +33,9 @@ and back up the [whole checkpoint directory](docs/workflows/state-files.md#break
 
 - Restore the new `mini.splitjoin` checkout for `gS` and update Neoscroll for
   animated Ctrl-f and Ctrl-b with native destinations. Rebuild offline seeds.
-- Use `<leader>ci` or `:ClangCompileInfo` to read recorded compiler flags.
-  See `:ConfigHelp compile` for comparing entries and handling sensitive data.
+- Use `<leader>ci` or `:ClangCompileInfo` for this file and `<leader>cI`
+  for another path. Right-click the statusline build label to inspect this
+  file, or left-click to choose a build. See `:ConfigHelp compile`.
 - With clangd attached, use `<leader>ch` for the matching header or source
   and `<leader>lS` for symbol details. Wide statuslines show Scoper's
   [database selection](docs/scoper/scoper-integration-notes.md#choose-the-source-database).
