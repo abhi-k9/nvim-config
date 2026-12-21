@@ -72,6 +72,12 @@ local function capabilities(buf, client, changed)
     end, "Switch source and header", clang.header)
   end
 
+  if supported(clang.symbol) then
+    k("n", "<leader>lS", function()
+      clang.request(clang.symbol)
+    end, "Clangd symbol information", clang.symbol)
+  end
+
   -- Toggle hints only in this buffer. Remember the preference for
   -- future attachments without changing other open buffers.
   if supported(methods.textDocument_inlayHint) then
@@ -126,6 +132,7 @@ end
 
 local watched = {
   [clang.header] = true,
+  [clang.symbol] = true,
   [methods.textDocument_inlayHint] = true,
   [methods.textDocument_linkedEditingRange] = true,
   [methods.textDocument_documentColor] = true,

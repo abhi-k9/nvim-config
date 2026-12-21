@@ -472,6 +472,51 @@ describe("LSP buffer and capability lifecycle", function()
     end
   )
 
+  it("shows clangd symbol info in a non-focusing preview only for supported filetypes", function()
+    local c = client()
+    c.name = "clangd"
+    local lua = buffer(vim.fn.tempname() .. ".lua", "lua")
+    vim.api.nvim_set_current_buf(lua)
+    attach(lua, c)
+    assert.equals("", vim.fn.maparg("<leader>lS", "n"))
+    local buf = buffer(vim.fn.tempname() .. ".c", "c")
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_set_current_line("int demo;")
+    vim.api.nvim_win_set_cursor(0, { 1, 4 })
+    attach(buf, c)
+    vim.lsp.get_clients = function()
+      return { c }
+    end
+    local reply
+    c.request = function(_, method, params, cb)
+      assert.equals("textDocument/symbolInfo", method)
+      assert.equals(4, params.position.character)
+      reply = cb
+      return true, 1
+    end
+    local win = vim.api.nvim_get_current_win()
+    vim.api.nvim_feedkeys(" lS", "mx", false)
+    reply(nil, {})
+    assert.is_nil(vim.b.lsp_floating_preview)
+    vim.api.nvim_feedkeys(" lS", "mx", false)
+    reply(nil, { { name = "demo", containerName = "sample" } })
+    local preview = vim.b.lsp_floating_preview
+    assert.equals(win, vim.api.nvim_get_current_win())
+    assert.same(
+      { "Name: demo", "Container: sample" },
+      vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(preview), 0, -1, false)
+    )
+    vim.api.nvim_win_close(preview, true)
+    vim.api.nvim_feedkeys(" lS", "mx", false)
+    reply(nil, { { name = "demo", containerName = vim.NIL } })
+    preview = vim.b.lsp_floating_preview
+    assert.same(
+      { "Name: demo" },
+      vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(preview), 0, -1, false)
+    )
+    vim.api.nvim_win_close(preview, true)
+  end)
+
   describe("Space la", function()
     local api = vim.api
     local line = "  for (int i = 0; i < n; ++i) // π"

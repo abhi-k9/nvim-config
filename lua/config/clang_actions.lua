@@ -2,10 +2,10 @@
 -- last attached client and edit the current window when the reply arrives.
 -- Instead, resolve a single live owner and retain the originating window.
 local api = vim.api
-local M = { header = "textDocument/switchSourceHeader" }
+local M = { header = "textDocument/switchSourceHeader", symbol = "textDocument/symbolInfo" }
 
 function M.eligible(client, method, buf)
-  if method == M.header then
+  if method == M.header or method == M.symbol then
     if
       client.name ~= "clangd"
       or not vim.tbl_contains(require("config.tool_intent").clangd_filetypes, vim.bo[buf].filetype)
@@ -32,7 +32,24 @@ local function show_header(uri)
   if not ok then vim.notify("Could not open the corresponding file", vim.log.levels.WARN) end
 end
 
-local latest = {}
+local function show_symbol(result)
+  local symbol = type(result) == "table" and result[1]
+  if type(symbol) ~= "table" or type(symbol.name) ~= "string" then
+    return vim.notify("No clangd symbol at the cursor")
+  end
+  -- clangd returns JSON null (vim.NIL) for a global declaration.
+  local lines = { "Name: " .. symbol.name }
+  if type(symbol.containerName) == "string" and symbol.containerName ~= "" then
+    table.insert(lines, "Container: " .. symbol.containerName)
+  end
+  vim.lsp.util.open_floating_preview(
+    lines,
+    "",
+    { title = "Symbol Info", focusable = false, focus = false }
+  )
+end
+
+local latest
 function M.request(method)
   local win, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
   local clients = vim.lsp.get_clients({ bufnr = buf, name = "clangd" })
@@ -42,7 +59,9 @@ function M.request(method)
   if not client then return vim.notify("No attached clangd supports this action") end
   local cursor = api.nvim_win_get_cursor(win)
   local tick = api.nvim_buf_get_changedtick(buf)
-  local params = vim.lsp.util.make_text_document_params(buf)
+  local params = method == M.symbol
+      and vim.lsp.util.make_position_params(win, client.offset_encoding)
+    or vim.lsp.util.make_text_document_params(buf)
   latest = params
   local sent = client:request(method, params, function(err, result)
     if
@@ -57,7 +76,11 @@ function M.request(method)
       return
     end
     if err then return vim.notify("clangd could not answer this request", vim.log.levels.WARN) end
-    show_header(result)
+    if method == M.symbol then
+      show_symbol(result)
+    else
+      show_header(result)
+    end
   end, buf)
   if not sent then vim.notify("clangd is unavailable", vim.log.levels.WARN) end
 end
