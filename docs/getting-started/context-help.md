@@ -92,7 +92,7 @@ search either report and `q` or Escape to close. See
 | --- | --- |
 | Start using Neovim | `quickstart`, `navigation`, `buffers`, `scrollbar`, `help`, `keymaps` |
 | Set up your environment | `install`, `offline`, `tools`, `migration` |
-| Work on a project | `workspace`, `compile`, `git`, `debugging`, `breakpoints` |
+| Work on a project | `workspace`, `compile`, `git`, `debugging`, `breakpoints`, `profiles` |
 | Compare `:DiagnosticShare` with the detailed dumps | [`diagnostics`](../workflows/troubleshooting.md#share-diagnostics) |
 | Adjust the config | `customization`, `formatting`, `images` |
 | Recover work or diagnose problems | `recovery`, `swap`, `troubleshooting` |

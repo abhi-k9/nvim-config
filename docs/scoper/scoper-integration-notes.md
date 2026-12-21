@@ -132,6 +132,7 @@ On a narrow screen use `<leader>wp` and `<leader>ci`.
 | `db:release.json` | A named database. Two files in the same folder can represent different builds. |
 | `DB:root` or `DB:external` | The conventional database is at the project root, or the selected file is outside the project. |
 | `DB:selected` | The label is too long or contains characters unsuitable for the statusline. |
+| `DB:saved` | In `native` or `disabled` mode, a saved `:ScoperDatabase` choice is available for inspection. Scoper does not verify the file or direct clangd to use it in these modes. |
 | `DB:?` or `DB:!` | Discovery is ambiguous, or the selection is missing, invalid or stale. Check `:ScoperShow` for details. |
 
 With no selection the build hint stays blank. The label refreshes on Scoper

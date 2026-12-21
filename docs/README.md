@@ -40,13 +40,14 @@ setting won, `:WorkspaceInfo` for paths and `:FormatInfo` for saves.
 - **Appearance** · [Themes, fonts and motion](configuration/editing-ui-configuration.md#themes-fonts-and-motion) · [Scrolling](configuration/editing-ui-configuration.md#scrolling) · [Images](configuration/image-previews.md)
 - **Workspace** · [Search and explorer](configuration/search-session-configuration.md) · [Directory changes](configuration/search-session-configuration.md#changing-directories-after-startup) · [Automatic sessions](workflows/sessions.md#control-automatic-sessions)
 - **Tools** · [Servers and parsers](configuration/tooling-configuration.md) · [Format on save](configuration/tooling-configuration.md#opt-into-format-on-save) · [C++ templates](templates/cpp/README.md)
-- **Debugging** · [Adapters](configuration/debug-terminal-configuration.md#debug-defaults-and-extension-points) · [Launch template](templates/dap/launch.json.example) · [Shell settings](configuration/debug-terminal-configuration.md#shell-and-lazygit-policies)
+- **Debugging** · [Breakpoint profiles](workflows/breakpoint-persistence.md#breakpoint-profiles) · [Adapters](configuration/debug-terminal-configuration.md#debug-defaults-and-extension-points) · [Launch template](templates/dap/launch.json.example) · [Shell settings](configuration/debug-terminal-configuration.md#shell-and-lazygit-policies)
 
 ## Scoper and large projects
 
 - [Try a named scope](getting-started/quick-start.md#scope-a-large-project) from the editor with `:ConfigHelp navigation` and `/ScoperNew`.
 - [Choose include and exclude patterns](scoper/glob-cheatsheet.md) or [share defaults in `.scoper.json`](scoper/scoper-project-config.md).
 - [Select a build for clangd](scoper/scoper-integration-notes.md#choose-the-source-database) or [configure the database worker](scoper/scoper-integration-notes.md#configure-the-integration).
+- [Inspect a source file’s recorded compiler flags](scoper/scoper-integration-notes.md#inspect-compilation-commands) with `Space c i` or `Space c I` for another file.
 - [Find missing commands or scopes after an update](workflows/troubleshooting.md#scoper-after-an-update) or [resolve a save conflict](scoper/scoper-core-notes.md#persistence-and-conflict-recovery).
 
 ## Installation and recovery

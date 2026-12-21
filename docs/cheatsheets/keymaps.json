@@ -3,7 +3,7 @@
   {"keys": "<leader>?", "desc": "buffer-local keymaps", "context": "Leader Namespaces / Standalone leader commands"},
   {"keys": "<leader>L", "desc": "Lazy.nvim UI", "context": "Leader Namespaces / Standalone leader commands"},
   {"keys": "<leader>h", "desc": "Workflow guides (:ConfigHelp [topic])", "context": "Leader Namespaces / Standalone leader commands"},
-  {"keys": "<leader>wi", "desc": "Check search roots and the active Scoper build (:WorkspaceInfo)", "context": "Leader Namespaces / Standalone leader commands"},
+  {"keys": "<leader>wi", "desc": "Check search roots, Scoper build and active breakpoint profile (:WorkspaceInfo)", "context": "Leader Namespaces / Standalone leader commands"},
   {"keys": "<leader>wp", "desc": "Scoper panel (:ScoperShow)", "context": "Leader Namespaces / Standalone leader commands"},
   {"keys": "/", "desc": "Search the current guide or outline", "context": "ConfigHelp guides"},
   {"keys": "<CR>", "desc": "Open the selected heading in :ConfigHelp search", "context": "ConfigHelp guides"},

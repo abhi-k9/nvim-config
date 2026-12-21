@@ -20,7 +20,9 @@ for older changes.
 ## Breakpoint profiles
 
 Use `<leader>ds` to manage [breakpoint profiles](docs/workflows/breakpoint-persistence.md#breakpoint-profiles).
-Existing breakpoints remain in Default. After debugging, press `<leader>dS`
+Existing breakpoints remain in Default. `:WorkspaceInfo` shows the active
+profile once persistence loads. Session restore now retries missed file reads
+even before the first breakpoint command. After debugging, press `<leader>dS`
 for the previous profile or `<leader>dD` for Default. Use `<leader>dx` for
 live signs and `<leader>dq` for the active profile, including unopened files.
 
@@ -35,7 +37,8 @@ and back up the [whole checkpoint directory](docs/workflows/state-files.md#break
   animated Ctrl-f and Ctrl-b with native destinations. Rebuild offline seeds.
 - Use `<leader>ci` or `:ClangCompileInfo` for this file and `<leader>cI`
   for another path. Right-click the statusline build label to inspect this
-  file, or left-click to choose a build. See `:ConfigHelp compile`.
+  file, or left-click to choose a build. In native and disabled modes,
+  `DB:saved` marks a choice for inspection only. See `:ConfigHelp compile`.
 - With clangd attached, use `<leader>ch` for the matching header or source
   and `<leader>lS` for symbol details. These shortcuts, Normal-mode code
   actions and manual LSP formatting discard late replies after a rename

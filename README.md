@@ -49,6 +49,7 @@ For an offline kit, use its [launcher and checks](docs/workflows/offline-install
 | Check recorded compiler flags | `Space c i` for this file, `Space c I` for another, or right-click the build label · [Compare commands](docs/scoper/scoper-integration-notes.md#inspect-compilation-commands) |
 | Switch header/source or inspect a symbol with clangd | `Space c h` or `Space l S` |
 | Filter diagnostics or reopen quickfix history | `Space x f` or `Space x h` |
+| Manage [breakpoint profiles](docs/workflows/breakpoint-persistence.md#breakpoint-profiles) | `Space d s` to choose a profile, `Space d q` to list its breakpoints, `:ConfigHelp profiles` for a walkthrough |
 | Get help | F1 for this panel, `Space f k` to search shortcuts or `:ConfigHelp` to read a guide |
 
 **Save edits before saving a layout.** `Space w S` saves the layout and

@@ -30,9 +30,14 @@ for the debugger to restore the original markers before changing breakpoints.
 
 ## Breakpoint profiles
 
-Each project starts with its existing breakpoints in **Default**. Finish
-debugging before switching. In the source window, check `:pwd` and run
-`:PBProfileCurrent` to see the active profile.
+Open this section with `:ConfigHelp profiles`. Each project starts with its
+existing breakpoints in **Default**. Finish debugging before switching.
+In the source window, check `:pwd` and run `:PBProfileCurrent`.
+
+Once persistence loads, `:WorkspaceInfo` shows the active profile under
+**Debugger**. The name comes from the breakpoint plugin. Changing the
+launch root or Scoper build does not select a profile. During a deferred
+project switch the previous project still owns the breakpoints.
 
 1. In Default, press `<leader>ds` and choose **Save active as**. Name the copy
    `Startup`. Press `<leader>ds` again and choose **Create empty** for a
@@ -55,7 +60,7 @@ open, reopen it in the intended directory.
 files. It names the profile only after verifying the clear and saving it.
 `:PBExport` also covers only the active profile. For a damaged index or
 snapshot, back up the entire directory and follow the plugin's
-[profile recovery and downgrade steps](https://github.com/abhi-k9/persistent-breakpoints.nvim/blob/main/doc/reliability.md#profile-recovery-and-downgrade).
+[profile recovery and downgrade steps](https://github.com/abhi-k9/persistent-breakpoints.nvim/blob/814269badac3073c2537c04bdb0d6d1e4f8974a1/doc/reliability.md#profile-recovery-and-downgrade).
 
 ## Inspect and repair breakpoints
 
@@ -77,9 +82,10 @@ snapshot, back up the entire directory and follow the plugin's
 The [debugger spec](../../lua/plugins/dap.lua) loads the plugin on the first
 file read, breakpoint command or mapped edit. Setup restores open files.
 Subsequent reads and session restores pick up newly loaded files. AutoSession
-also refreshes breakpoints after Scope restores hidden buffers. If file-read
-events were skipped or DAP failed to place a sign, the saved entry stays
-pending. Review `<leader>dq`, correct the problem and run
+also refreshes breakpoints after Scope restores hidden buffers, even if you
+have not yet used a breakpoint command. A saved entry stays pending until
+the file loads and DAP can place its sign. If a sign is still missing,
+review `<leader>dq`, correct the problem and run
 `:lua require("persistent-breakpoints.api").load_breakpoints()`. A live sign
 takes precedence over saved fields at the same line. If a replacement failed,
 check the original fields before retrying the edit.
@@ -133,7 +139,7 @@ blocked. The same rule applies to commands and Lua calls.
 Back up `stdpath("data")/nvim_checkpoints/` before migration or rollback.
 Use `<leader>dX` to clear the active profile. Deleting its versioned file
 can expose older legacy entries. See [state files](state-files.md#breakpoints)
-for platform paths and the [plugin's storage guide](https://github.com/abhi-k9/persistent-breakpoints.nvim/blob/main/doc/reliability.md#storage-and-migration)
+for platform paths and the [plugin's storage guide](https://github.com/abhi-k9/persistent-breakpoints.nvim/blob/814269badac3073c2537c04bdb0d6d1e4f8974a1/doc/reliability.md#storage-and-migration)
 for the format, migration and rollback steps.
 
 ## Failure recovery and multiple editors
@@ -158,5 +164,5 @@ with `:lua require("persistent-breakpoints.api").store_breakpoints()`.
   that failed its initial load cannot save over a repaired store.
 - **A lock remains after an interruption.** Close all relevant editors, back
   up the directory and remove only confirmed stale lock or temporary files.
-  Check the [recovery guide](https://github.com/abhi-k9/persistent-breakpoints.nvim/blob/main/doc/reliability.md#failure-recovery-and-multiple-editors)
+  Check the [recovery guide](https://github.com/abhi-k9/persistent-breakpoints.nvim/blob/814269badac3073c2537c04bdb0d6d1e4f8974a1/doc/reliability.md#failure-recovery-and-multiple-editors)
   for details.
