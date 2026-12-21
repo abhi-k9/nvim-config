@@ -237,10 +237,12 @@ survives restarts and follows the project across scope and build changes.
   and the LSP fallback use clangd's own style discovery.
 - **Check** a saved C or C++ file with `:ClangTidy`. Install standalone
   `clang-tidy` on PATH and use trusted builds and rules. The command runs
-  asynchronously with `--config-file=<path>`. Open the window's results
-  with `:lopen` and step through them with `:lnext` and `:lprevious`.
-  It applies no fixes. A new check in that window supersedes the previous
-  one. Save and rerun after editing or switching projects.
+  asynchronously and passes `--config-file=<path>` when you selected rules.
+  It applies no fixes. Use `:lopen` in the original window, then `:lnext`
+  and `:lprevious`. A new check supersedes the previous one in that window.
+  If you edit the file, switch projects or change that window's location
+  list while the check runs, Neovim discards the late results. Save and
+  rerun `:ClangTidy` when ready.
 - **Build flags** come from the original database selected with
   `:ScoperDatabase` or resolved by Scoper, even when clangd uses a
   filtered copy. The `-p` option needs a directory containing a file named

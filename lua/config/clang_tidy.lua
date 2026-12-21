@@ -5,10 +5,8 @@ local api = vim.api
 local policy = require("config.clang_policy")
 local pending = {}
 
-local function database()
-  local scoper = package.loaded.scoper
-  if not scoper or not scoper.status_snapshot then return end
-  local status = scoper.status_snapshot()
+local function database(status)
+  if not status then return end
   -- Use the original build, never a filtered copy meant for clangd.
   local selection = status.lsp and status.lsp.selection or {}
   local path = status.database or selection.path or selection.requested
@@ -31,14 +29,18 @@ end
 
 local function context()
   local file = api.nvim_buf_get_name(0)
-  local root = require("config.settings").resolve("scope")
   assert(vim.bo.filetype == "cpp" or vim.bo.filetype == "c", "Open a C or C++ file first")
   assert(
     vim.bo.buftype == "" and not vim.bo.modified and vim.fn.filereadable(file) == 1,
     "Save the C/C++ file before running :ClangTidy"
   )
+  -- status_snapshot includes the active root. Take a single copy of the
+  -- scope and use the same selection for the working directory and -p.
+  local scoper = package.loaded.scoper
+  local status = scoper and scoper.status_snapshot and scoper.status_snapshot()
+  local root = status and status.root or require("config.settings").resolve("scope")
   assert(policy.contains(root, file), "File is outside the active project. Check :WorkspaceInfo")
-  local config, db = policy.selected(root, "tidy"), database()
+  local config, db = policy.selected(root, "tidy"), database(status)
   return {
     buf = api.nvim_get_current_buf(),
     tick = api.nvim_buf_get_changedtick(0),
@@ -46,6 +48,9 @@ local function context()
     root = root,
     config = config,
     database = db,
+    -- Another command can replace or edit this window's list while we wait.
+    -- Compare its identity and revision without copying any entries.
+    locations = vim.fn.getloclist(0, { id = 0, changedtick = 0 }),
     versions = { source = stamp(file), config = stamp(config), database = stamp(db) },
   }
 end
