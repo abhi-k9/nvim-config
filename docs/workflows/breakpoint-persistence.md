@@ -12,8 +12,8 @@ guide in Neovim with `:ConfigHelp breakpoints`. Use
 | Set a condition, a hit count or both | `<leader>dB` |
 | Log a message when execution reaches this line | `<leader>dP` |
 | List active debugger breakpoints | `<leader>dx` |
-| Inspect the project snapshot, including unopened files | `:PBList` |
-| Save an empty project list and clear live breakpoints | `<leader>dX` |
+| Inspect the active profile, including unopened files | `:PBList` |
+| Clear the active profile and live breakpoints | `<leader>dX` |
 
 Press Esc or Ctrl-C at any prompt to discard all answers. Leaving both
 condition fields empty or submitting an empty log message also cancels.
@@ -21,14 +21,31 @@ In `:PBEdit`, delete a field to clear it. Clear all three fields to keep an
 ordinary breakpoint.
 
 The mappings and prompt commands check the original cursor, window, buffer,
-filename, text, project and breakpoint after each answer. A change cancels
+filename, text, project, profile and breakpoint after each answer. A change cancels
 the edit. Check the location before trying again. During Run to Cursor, wait
 for the debugger to restore the original markers before changing breakpoints.
 
+## Breakpoint profiles
+
+Press `<leader>ds` or run `:PBProfiles` in the source window. Existing
+breakpoints are in **Default**. To try another set, choose **Save active as**
+to copy the collection, or **Create empty** to start fresh. Then select
+the name and **Activate**. Creating a profile leaves the original active.
+
+- `:PBProfileCurrent` shows the selection remembered for this working directory.
+  `:PBProfilePrevious` switches back and `:PBProfileDefault` returns to Default.
+- Finish debugging before switching. If you changed projects while choosing,
+  reopen the picker in the intended directory.
+- `:PBProfileInspect Startup` lists a profile named Startup in quickfix without
+  activating it. `:PBList`, `:PBExport` and `<leader>dX` use the active profile.
+- If the index or a selected snapshot is damaged, keep the files together.
+  Export pending edits privately and follow the plugin's
+  [profile recovery and downgrade steps](https://github.com/abhi-k9/persistent-breakpoints.nvim/blob/main/doc/reliability.md#profile-recovery-and-downgrade).
+
 ## Inspect and repair breakpoints
 
-- `<leader>dx` lists live DAP breakpoints. Use `:PBList` for the project
-  snapshot, including files marked `[unloaded]` and lines marked `[unresolved]`.
+- `<leader>dx` lists live DAP breakpoints. Use `:PBList` for the active
+  profile, including files marked `[unloaded]` and lines marked `[unresolved]`.
 - To move an unresolved breakpoint, open its file, put the cursor at the new
   location and run `:PBEdit 42` if 42 was the saved line. Accept or edit the
   existing fields. Use `:PBRemoveUnresolved 42` to drop that entry instead.
@@ -98,7 +115,7 @@ success only after the owned store accepts the empty list.
 ## Storage and migration
 
 Back up `stdpath("data")/nvim_checkpoints/` before migration or rollback.
-Use `<leader>dX` to clear the current project. Deleting its versioned file
+Use `<leader>dX` to clear the active profile. Deleting its versioned file
 can expose older legacy entries. See [state files](state-files.md#breakpoints)
 for platform paths and the [plugin's storage guide](https://github.com/abhi-k9/persistent-breakpoints.nvim/blob/main/doc/reliability.md#storage-and-migration)
 for the format, migration and rollback steps.

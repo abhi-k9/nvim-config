@@ -216,7 +216,10 @@ intended layout again with the review closed.
 
 The config keeps versioned breakpoint JSON in
 `stdpath("data")/nvim_checkpoints/v1-<sha256-of-canonical-cwd>.json`.
-`<leader>dX` saves an empty map for the owned project before clearing live
+This file holds Default. Named profiles add a sibling index and snapshots.
+Before downgrading, select Default and close all editors. Back up and restore
+the entire directory together. An export covers only the active profile.
+`<leader>dX` saves an empty map for the active profile before clearing live
 markers. A failed clear keeps the markers. Keep stores and recovery exports
 private because they contain source paths, conditions and log messages.
 A debugger root or `launch.json` path does not relocate storage. During an active

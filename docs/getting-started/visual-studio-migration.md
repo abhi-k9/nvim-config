@@ -456,8 +456,9 @@ terminal launching needs client configuration; see the
 | Inspect expression / hover value | `<leader>de` / `<leader>dw` in Normal/Visual mode |
 | Up/down stack frames | `<leader>dk` / `<leader>dj` |
 | List live breakpoints | `<leader>dx` |
-| Inspect the project, including unopened files | `:PBList` |
-| Clear live and saved project breakpoints | `<leader>dX` |
+| Manage breakpoint profiles | `<leader>ds` or `:PBProfiles` |
+| Inspect the active profile, including unopened files | `:PBList` |
+| Clear live and saved breakpoints in the active profile | `<leader>dX` |
 | Exception breakpoint filters | `<leader>dE`, when supported by the adapter |
 
 The UI supplies scopes, stack, breakpoints, watches and console views. Use their

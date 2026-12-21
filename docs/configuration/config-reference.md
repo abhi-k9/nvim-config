@@ -128,7 +128,7 @@ relative to `lua/plugins/`. Open `:Lazy` to see the full plugin list.
 | `dlyongemallo/diffview-plus.nvim` | [Git review](../workflows/git-review.md), file history and conflict resolution. | `git.lua` |
 | `abhi-k9/nvim-dap-virtual-text` | Show variable values at the ends of lines when the debugger stops. | `dap.lua` |
 | `abhi-k9/neogen` | `<leader>cd` documents the nearest supported declaration. C and C++ use Doxygen. Use `:Neogen func` to target a function. | `neogen.lua` |
-| `abhi-k9/persistent-breakpoints.nvim` | Project ownership, prompt validation, atomic saves and legacy import. See [breakpoint recovery](../workflows/breakpoint-persistence.md). | `dap.lua` |
+| `abhi-k9/persistent-breakpoints.nvim` | Project profiles, prompt validation, atomic saves and legacy import. See [breakpoint recovery](../workflows/breakpoint-persistence.md). | `dap.lua` |
 | `XXiaoA/atone.nvim`               | `<leader>u` opens a visual undo-tree pane with TreeSitter-highlighted diff preview and persistent node marks. | `atone.lua`       |
 | `folke/lazydev.nvim` | Load Lua type information for `vim.*` and plugin modules as you edit this configuration. | `lazydev.lua` |
 | `MeanderingProgrammer/render-markdown.nvim` | In-buffer rendering of Markdown (headings, bullets, code blocks, tables). `:RenderMarkdown toggle`. | `editor.lua`      |

@@ -118,10 +118,10 @@ return {
           -- Clear entries for unloaded files too. Report success only
           -- after the persistence plugin verifies the empty store.
           if require("persistent-breakpoints.api").clear_all_breakpoints() then
-            vim.notify("All breakpoints cleared")
+            vim.notify("All breakpoints cleared in the active profile")
           end
         end,
-        desc = "Clear all breakpoints",
+        desc = "Clear breakpoints in the active profile",
       },
       -- stylua: ignore start
       { "<leader>dc", function() require("config.dap_launch").start() end, desc = "Continue / choose launch" },
@@ -337,8 +337,22 @@ return {
   {
     "abhi-k9/persistent-breakpoints.nvim",
     event = "BufReadPost",
+    keys = {
+      { "<leader>ds", "<cmd>PBProfiles<cr>", desc = "Select or manage breakpoint profiles" },
+    },
     -- Recovery commands must also work before the first file is opened.
     cmd = {
+      "PBProfiles",
+      "PBProfileCurrent",
+      "PBProfileInspect",
+      "PBProfileCreate",
+      "PBProfileSaveAs",
+      "PBProfileSave",
+      "PBProfileUse",
+      "PBProfilePrevious",
+      "PBProfileDefault",
+      "PBProfileRename",
+      "PBProfileDelete",
       "PBList",
       "PBDiff",
       "PBExport",

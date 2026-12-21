@@ -17,6 +17,12 @@ for older changes.
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
    An executable on PATH can work locally without being present in a seed.
 
+## Breakpoint profiles
+
+Use `<leader>ds` to manage [breakpoint profiles](docs/workflows/breakpoint-persistence.md#breakpoint-profiles).
+Existing breakpoints remain in Default. Close other editors before upgrading.
+Back up the whole checkpoint directory before downgrading.
+
 ## Editing shortcuts
 
 - Restore the new `mini.splitjoin` checkout for `gS` and update Neoscroll for
