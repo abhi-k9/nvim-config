@@ -31,6 +31,16 @@ body {
   overflow-wrap: anywhere;
 }
 a { color: var(--blue); }
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4em 1.2em;
+  margin: 0 0 14px;
+  font-size: 13px;
+}
+.card nav { margin: 6px 10px; }
+nav a { padding-block: 2px; text-underline-offset: 3px; }
+h2[id] { scroll-margin-top: 1em; }
 a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 header, footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5em 1em; }
 header { align-items: baseline; border-bottom: 1px solid var(--overlay); padding-bottom: 11px; margin-bottom: 18px; }
@@ -140,6 +150,7 @@ pre {
   .grid .wide:has(tr > td:nth-child(6)), .grid .wide:has(tr > td:nth-child(6)) tbody { display: block; }
 }
 @media print {
+  nav, footer > a[href="#top"] { display: none; }
   body { background: white; color: black; padding: 0; font-size: 10pt; }
   .grid { display: block; }
   .grid > .card { margin-block: 8pt; background: white; border-color: #ccc; overflow: visible; }

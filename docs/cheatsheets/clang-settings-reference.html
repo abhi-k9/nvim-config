@@ -7,16 +7,23 @@
 <link rel="stylesheet" href="layout.css">
 </head>
 <body class="cpp">
-<header>
+<header id="top">
   <h1>C/C++ project template settings</h1>
   <span class="meta">Apply a template by copying its dotfile into your C++ project root.</span>
 </header>
+<nav aria-label="Jump to section">
+  <a href="workflows.html#sheets">All sheets</a>
+  <a href="#formatting">Formatting</a>
+  <a href="#clangd">clangd</a>
+  <a href="#enabled-checks">Enabled checks</a>
+  <a href="#check-options">Check options</a>
+</nav>
 
 <div class="grid">
 
   <!-- ═══════════════ .clang-format ═══════════════ -->
   <div class="card col-2">
-    <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2>.clang-format <span class="note">formatting · based on LLVM</span></h2></div>
+    <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2 id="formatting">.clang-format <span class="note">formatting · based on LLVM</span></h2></div>
     <table class="wide">
       <tr><td>BasedOnStyle</td><td><span class="val">LLVM</span> with the overrides below</td></tr>
       <tr><td>ColumnLimit</td><td><span class="val">100</span></td></tr>
@@ -39,7 +46,7 @@
 
   <!-- ═══════════════ .clangd ═══════════════ -->
   <div class="card">
-    <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2>.clangd <span class="note">C++ standard pin</span></h2></div>
+    <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2 id="clangd">.clangd <span class="note">C++ standard pin</span></h2></div>
     <table class="wide">
       <tr><td>If / PathMatch</td><td>Matched extensions (including .h): <span class="val">.cc .cpp .cxx .c++ .h .hh .hpp .hxx .ipp .inl .tpp</span></td></tr>
       <tr><td>CompileFlags.Add</td><td><span class="val">-std=c++20</span></td></tr>
@@ -51,7 +58,7 @@
 
   <!-- ═══════════════ .clang-tidy checks ═══════════════ -->
   <div class="card col-2">
-    <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2>.clang-tidy — enabled families <span class="note">then noisy members subtracted</span></h2></div>
+    <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2 id="enabled-checks">.clang-tidy — enabled families <span class="note">then noisy members subtracted</span></h2></div>
     <table class="wide">
       <tr><td>Enabled</td><td><span class="val">bugprone-* cppcoreguidelines-* modernize-* performance-* readability-* misc-*</span></td></tr>
       <tr><td>Subtracted (noise/style)</td><td><span class="off">use-trailing-return-type · avoid-c-arrays (both the modernize- and cppcoreguidelines- names — they're aliases) · use-nodiscard · identifier-length · magic-numbers · named-parameter · braces-around-statements · function-cognitive-complexity · pro-bounds-pointer-arithmetic · pro-bounds-array-to-pointer-decay · pro-type-vararg · non-private-member-variables · avoid-non-const-global · easily-swappable-parameters · no-recursion</span></td></tr>
@@ -62,7 +69,7 @@
 
   <!-- ═══════════════ .clang-tidy options ═══════════════ -->
   <div class="card col-full">
-    <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2>.clang-tidy — check options &amp; naming <span class="note">this is the part teams customize</span></h2></div>
+    <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2 id="check-options">.clang-tidy — check options &amp; naming <span class="note">this is the part teams customize</span></h2></div>
     <table class="wide">
       <tr class="divider"><td colspan="2">behaviour</td></tr>
       <tr><td>modernize-use-default-member-init.UseAssignment</td><td><span class="off">false</span> → brace member init <code>int n{5};</code> (the "universal init" nudge)</td></tr>
@@ -84,6 +91,7 @@
 </div>
 
 <footer>
+  <a href="#top">Back to top</a>
   <span>Catppuccin Mocha</span>
   <span><a href="../templates/cpp/README.md">C++ templates</a> · <a href="clang-tools.html">How the tools use these settings</a></span>
 </footer>
