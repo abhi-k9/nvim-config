@@ -19,6 +19,8 @@ local SECRET = {
   "connectionstring",
   "envfile",
   "envvars",
+  "environmentfile",
+  "environmentvariables",
 }
 
 local function secret_key(k)
@@ -43,12 +45,12 @@ local function sensitive_flag(arg, preceding)
 end
 
 -- Check every reference to an argument list, even if it also appears
--- under a public key. pairs() may visit a value before the flag it follows.
+-- under a public key. Iteration can visit a value before the flag it follows.
 local function sensitive_argument(list, key, value)
   if type(key) == "string" then
     -- A shell command string has no reliable argument boundaries.
     key = key:lower()
-    return type(value) == "string" and (key:match("args$") or key == "arguments")
+    return type(value) == "string" and (key:match("args$") or key:match("arguments$"))
   end
   if type(key) ~= "number" then return false end
   return sensitive_flag(rawget(list, key - 1), true) or sensitive_flag(value, false)
