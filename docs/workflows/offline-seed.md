@@ -36,10 +36,10 @@ their usual tools.
 
 ## Build a manual seed online
 
-1. Follow the [first-time setup checklist](../getting-started/setup-reference.md#first-time-setup-checklist).
+1. [ ] Follow the [first-time setup checklist](../getting-started/setup-reference.md#first-time-setup-checklist).
    Wait for plugins, Mason tools and parsers to finish installing before
    quitting Neovim. Compiling the `gitcommit` parser can take several minutes.
-2. Check for missing tools from the config folder, usually
+2. [ ] Check for missing tools from the config folder, usually
    `~/.config/nvim` or `%LOCALAPPDATA%\nvim` on Windows.
 
    ```sh
@@ -65,7 +65,7 @@ their usual tools.
    with a valid receipt, recorded files and any requested version.
    `:MasonToolsInstall` handles the non-server list. For a missing server
    use the package name and pin shown in the health report.
-3. Build the archive in a private transfer directory. This example uses
+3. [ ] Build the archive in a private transfer directory. This example uses
    `transfer` beside the config folder. In PowerShell or Command Prompt
    on Windows use `py -3 scripts/offline-seed.py build --out-dir ../transfer`.
 
@@ -73,6 +73,7 @@ their usual tools.
    python3 scripts/offline-seed.py build --out-dir ../transfer
    ```
 
+   Wait for `Done` and a SHA-256 digest. Check for both output files.
    It writes `nvim-offline-seed_<os>-<arch>_lock-<hash>.zip` on Windows and
    `….tar.gz` on Linux and macOS. The tar.gz keeps executable bits and
    Mason's symlinks. For Treesitter's bundled queries, tar archives link to the
@@ -120,9 +121,10 @@ machine and pass it with `--sha256` on the offline one.
 
 ## Install a manual seed offline
 
-1. [Verify and install the config ZIP](release-archives.md#install-from-a-zip).
-   Stop before launching Neovim.
-2. In the shell for the intended profile, run
+1. [ ] [Verify and install the config ZIP](release-archives.md#install-from-a-zip).
+   Confirm `init.lua` and the matching `lazy-lock.json` are directly in
+   the selected config folder. Stop before launching Neovim.
+2. [ ] In the shell for the intended profile, run
    `nvim --headless -u NONE -i NONE -c "echo stdpath('config')" -c qa`.
    This prints the config directory without starting the plugin manager.
    Change to that exact directory in your shell. Its copy of the installer
@@ -139,11 +141,12 @@ machine and pass it with `--sha256` on the offline one.
    py -3 .\scripts\offline-seed.py install "D:\transfer\nvim-offline-seed_windows-x64_lock-60c75712.zip"
    ```
 
-   Verify the reported installation before proceeding. See
+   Expect `Checksum OK`, the intended data directory and a final `Done`.
+   If the installer reports incomplete repairs, keep the backup. See
    [install options](#install-options) for existing packages and
    [installer checks](#installer-checks) for a failed step.
 
-3. Enable offline mode **before starting Neovim** in the installed config.
+3. [ ] Enable offline mode **before starting Neovim** in the installed config.
    If you use `local.json`, set `"nvim_offline": true` inside `"globals"`.
    Creating `local.lua` would shadow that JSON file. With an existing
    `local.lua`, add `nvim_offline = true` to `globals`. For a new profile
@@ -153,8 +156,16 @@ machine and pass it with `--sha256` on the offline one.
    return { globals = { nvim_offline = true } }
    ```
 
-4. Start `nvim` and run `:checkhealth config`. Check the plugin and tool lists
-   with `:Lazy` and `:Mason`.
+4. [ ] **Verify the installed files.** From the same config folder, run
+   `python3 scripts/offline-seed.py check` (`py -3 scripts/offline-seed.py check`
+   on Windows). For a full seed, expect `complete` and the intended data
+   path. For a partial seed, compare each missing item with what you left
+   out. For a standalone kit use [kit verification](offline-install.md#update-check-or-undo)
+   instead, because its launcher sets separate paths.
+5. [ ] **Verify startup.** Start `nvim`. Run `:checkhealth config` and look for
+   `Offline mode is active`. If missing, check which settings file loaded
+   with `:ConfigValidate`. Inspect the plugins in `:Lazy` and packages in
+   `:Mason`. Try the tools you need in a project before deleting backups.
 
 The data folder is `stdpath('data')`:
 
@@ -187,14 +198,16 @@ default database worker uses Neovim, so no Scoper executable is required.
 After installation, run `:ScoperStatus` to check that the plugin loaded.
 The seed excludes [personal scopes and build selections](state-files.md#scoper).
 
-1. [Build a new seed](#build-a-manual-seed-online) on the connected computer.
-2. On the destination, quit all editors in this profile and [back up](maintenance.md#before-moving-files)
+1. [ ] [Build a new seed](#build-a-manual-seed-online) on the connected computer.
+2. [ ] On the destination, quit all editors in this profile and [back up](maintenance.md#before-moving-files)
    the config and data. [Install the matching config](release-archives.md#update-to-a-new-zip)
    without launching it.
-3. Repeat the [seed install](#install-a-manual-seed-offline) with `--force`
+3. [ ] Repeat the [seed install](#install-a-manual-seed-offline) with `--force`
    to replace the included parts. Keep the `offline-seed-backup-*` folder
    until you have checked the plugins, tools and parsers.
-4. Run `:checkhealth config` in the updated profile. If something fails,
+4. [ ] Confirm the final check reports the intended data folder. In
+   `:checkhealth config` check for offline mode and any new tool errors.
+   If something fails,
    [roll back the seed](#roll-back-a-seed).
 
 ### Uninstall a manually seeded profile

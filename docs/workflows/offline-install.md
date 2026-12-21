@@ -39,6 +39,22 @@ git clone https://github.com/abhi-k9/nvim-config.git
 cd nvim-config
 ```
 
+Check `git status` for a clean working tree. Run `git rev-parse HEAD` and
+record the first eight characters to compare with the installed kit.
+
+Use `python` if that is how you start Python 3. In the build command,
+change `cpp` to `core` or `full` as needed. The builder uses an empty
+profile and the committed config. It leaves your installed plugins,
+private settings and projects alone.
+
+- **Include Neovim itself** by adding `--nvim-dir "../nvim-linux-x86_64"`
+  to the build command. Substitute your extracted [Neovim release](https://github.com/neovim/neovim/releases)
+  folder containing `bin` and `share`, such as `../nvim-win64` on Windows.
+- **Skip Blink's native download** by adding `--lua`. Completion still works.
+  Telescope also has a Lua fallback when the native sorter cannot be built.
+
+Run **one** build command for your platform.
+
 **Windows** in PowerShell or Command Prompt
 
 ```powershell
@@ -51,19 +67,15 @@ py -3 scripts/offline-kit.py build --profile cpp --out-dir ../kits
 python3 scripts/offline-kit.py build --profile cpp --out-dir ../kits
 ```
 
-Use `python` if that is how you start Python 3. Change `cpp` to `core` or
-`full` as needed. The builder uses an empty profile and the committed config.
-It leaves your installed plugins, private settings and projects alone.
+### Check the transfer
 
-- **Include Neovim itself** by adding `--nvim-dir "../nvim-linux-x86_64"`
-  to the build command. Substitute your extracted [Neovim release](https://github.com/neovim/neovim/releases)
-  folder containing `bin` and `share`, such as `../nvim-win64` on Windows.
-- **Skip Blink's native download** by adding `--lua`. Completion still works.
-  Telescope also has a Lua fallback when the native sorter cannot be built.
-- Wait for **Copy the entire folder**. The first build can take several minutes.
-  Copy that entire named folder from `kits` to the destination. Preserve
-  executable permissions when transferring a bundled runtime on macOS or
-  Linux. Keep the dependency archive inside the folder compressed.
+- [ ] **Build.** Wait for `Copy the entire folder` and a `SHA256SUMS digest`.
+  The first build can take several minutes. Check the folder name for
+  the chosen profile, OS, CPU architecture and commit.
+- [ ] **Copy.** Transfer that entire folder. At the destination look for
+  `kit.py`, `README.txt`, `SHA256SUMS` and the compressed archive under
+  `dependencies/`. Keep the archive compressed. Preserve executable
+  permissions for a bundled runtime on macOS or Linux.
 
 Use trusted storage. The installer checks the files against `SHA256SUMS` to
 catch copying errors. Anyone who can replace the kit can also replace the
@@ -77,9 +89,8 @@ Check the Python version in `README.txt`. Use the same Python major and minor
 for packaged Python tools. Install Neovim 0.13+ on PATH if the kit omits it.
 For `full` bring a compatible Node runtime too. We recommend Node.js 24
 LTS. Copied launchers use the destination PATH. Running them does not need
-npm. Seed checks validate receipts, pins and links independently of runtime
-support. Run `:checkhealth config` on the destination to compare Node with
-the installed manifests. For missing packages, rebuild the kit on the connected machine.
+npm. For a custom installation path, read **Want a different location?**
+below before running the commands.
 
 | Shell | Install once | Start the offline editor from any directory |
 | --- | --- | --- |
@@ -101,13 +112,27 @@ directory. Add the same `--parent` option to the Python commands below.
 The PowerShell shortcuts and `kit.py run` in the transfer folder use the
 default location.
 
-Look for **Verified**. You can now remove the transfer drive. Add a file
-name to the start command to open it. Plain `nvim` still opens your usual
-profile. The kit ignores `VIMINIT`, `EXINIT` and `NVIM_RPLUGIN_MANIFEST`
+### Verify the offline editor
+
+- [ ] **Install.** Wait for `Verified` followed by your profile, the first
+  eight characters of the commit and a launcher path. If any differ,
+  [check the kit](#if-something-goes-wrong) before continuing.
+- [ ] **Launch from the installed path.** Run `:echo $NVIM_OFFLINE`.
+  Expect `1`. `:echo stdpath('config')` should end in
+  `nvim-offline/app/config/nvim` (backslashes on Windows). Plain `nvim`
+  still selects your usual profile.
+- [ ] **Try a real file.** Run `:checkhealth config`. Look for
+  `Offline mode is active`. Open a file you use and try a feature included
+  in the profile. For `cpp` check `:checkhealth vim.lsp` for clangd in
+  a C++ project. For `full` check the Node version against installed tools
+  in the health report. Core omits extra language servers. If a package
+  is missing, rebuild the kit on the connected machine.
+
+Keep a trusted copy of the transfer folder for maintenance. You can now
+remove the transfer drive. The kit ignores `VIMINIT`, `EXINIT` and `NVIM_RPLUGIN_MANIFEST`
 from the calling shell. Explicit tool and project overrides such as
 `SCOPER_STATE_DIR` still apply. Unset it to keep scopes inside the kit.
-Run `:checkhealth config` inside the offline editor. Install Git
-locally for Git workflows and ripgrep for project searches. Compilers,
+Install Git locally for Git workflows and ripgrep for project searches. Compilers,
 SDKs and project dependencies stay separate.
 
 ### Update, check or undo
@@ -130,11 +155,15 @@ use the default location.
   new kit. Use a fresh output folder if the name already exists.
   Back up local settings before running `update`. It replaces the config,
   bundled runtime, launcher and dependencies. Sessions, breakpoints, scopes
-  and undo stay in place. Reapply your settings and run `verify`.
+  and undo stay in place. Check `Previous version saved under` for the
+  backup location. Reapply your settings and run `verify`. Expect the
+  new profile and revision, then [test the launcher](#verify-the-offline-editor).
 - **Roll back.** Each update saves the previous version in `backup-*`.
-  A second rollback reverses the first.
+  Check that `verify` reports the previous revision and profile. A second
+  rollback reverses the first.
 - **Uninstall.** The installer renames the whole profile to
-  `nvim-offline-removed-*`. Check it for personal files before deleting it.
+  `nvim-offline-removed-*`. Open the folder printed after `Uninstalled`
+  and check for personal files before deleting it.
   Leave your regular Neovim folders alone.
 
 **What does verify check?** New kits record checksums for shipped plugin
@@ -147,15 +176,17 @@ from a new kit.
 
 ### Recover after an interruption
 
-1. Close all offline editors. The new launcher blocks replacement while
+1. [ ] Close all offline editors. The new launcher blocks replacement while
    an editor is open. Older launchers and manually started editors lack this
    protection. Let any installer that is still running finish.
-2. If the installer says **Interrupted operation** or **Rollback incomplete**,
+2. [ ] If the installer says **Interrupted operation** or **Rollback incomplete**,
    fix any disk space or permission problems. Open the **transfer folder**
    and run `python3 kit.py recover` or `py -3 kit.py recover` on Windows.
    Include the original `--parent` if you used one. A second interruption
-   during recovery is safe to retry.
-3. For an interrupted first install, recovery sets the incomplete folder
+   during recovery is safe to retry. Expect `Incomplete install saved`
+   or `Restored the previous installation`. If recovery names a missing or
+   conflicting file, stop and preserve both copies.
+3. [ ] For an interrupted first install, recovery sets the incomplete folder
    aside. Run `install` again. For an interrupted update or rollback, recovery
    restores the previous files. Run `verify` before trying again. If it
    reports a damaged program file, run `update` from a trusted, intact kit.

@@ -12,6 +12,7 @@ a local guide link, Ctrl-o goes back and `q` closes the reader.
 
 - [Install with Git](workflows/install-update-uninstall.md#clone-directly-into-neovims-config-folder), [try a separate profile](workflows/install-update-uninstall.md#try-it-next-to-your-current-config) or [install a release ZIP](workflows/release-archives.md)
 - [Build an offline kit](workflows/offline-install.md) or [copy a customized profile](workflows/offline-seed.md)
+- [Check your first launch](getting-started/setup-reference.md#first-launch) or [verify optional features](getting-started/setup-reference.md#optional-feature-checks)
 - [First editing session](getting-started/quick-start.md#first-session) and [everyday workflows](getting-started/quick-start.md)
 - [Prerequisites and platform recipes](getting-started/setup-reference.md) and [working with missing tools](getting-started/limited-environments.md)
 - [Coming from Visual Studio](getting-started/visual-studio-migration.md)

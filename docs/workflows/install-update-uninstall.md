@@ -17,6 +17,9 @@ with `:` inside Neovim and press Enter. To return here, run `:ConfigHelp install
 Use `gf` on a Markdown link within `docs/` and Ctrl-o to go back.
 Open external links and the repository's upgrade notes in a browser.
 
+Use the boxes as a checklist. If a result differs, stop at that step
+and check the cause before continuing. The in-editor guide is read-only.
+
 **Unsure how you installed it?** If you start the editor with the
 `nvim-offline` launcher, use the [kit commands](offline-install.md#update-check-or-undo).
 Otherwise, check the [config folder](#where-things-live) for a hidden
@@ -35,16 +38,16 @@ line for your shell. Keep using this terminal for the trial.
 | PowerShell | `$env:NVIM_APPNAME = 'nvim-new'` |
 | Command Prompt (cmd.exe) | `set "NVIM_APPNAME=nvim-new"` |
 
-Check the [profile paths](#where-things-live) before installing. A new
-name gives you separate config, data, state and cache folders. Explicit
-overrides such as `SCOPER_STATE_DIR` can still share files.
-
-With [Neovim and Git installed](../getting-started/setup-reference.md#required),
-run `nvim --headless -u NONE -i NONE -c "echo stdpath('config')" -c qa`.
-Confirm it points to the new name. Choose **one** command below for the
-default XDG locations. For a custom location, use the full printed path
-as the destination. For a ZIP, [install the staged folder there](release-archives.md#install-from-a-zip)
-instead.
+- [ ] **Confirm the profile.** With [Neovim and Git installed](../getting-started/setup-reference.md#required),
+  run `nvim --headless -u NONE -i NONE -c "echo stdpath('config')" -c qa`.
+  The last folder should be `nvim-new` or your chosen name. If you see
+  `nvim`, repeat the selection in this terminal.
+- [ ] **Check for existing work.** Inspect the [profile paths](#where-things-live).
+  Pick another name if the config, data or state already holds a setup.
+  Explicit overrides such as `SCOPER_STATE_DIR` can still share files.
+- [ ] **Install once.** Choose one command below for default XDG locations.
+  For a custom location use the full printed path. For a ZIP, [install the staged folder there](release-archives.md#install-from-a-zip)
+  instead. Check that `init.lua` sits directly in the trial folder.
 
 | Shell | Clone into the trial profile |
 | --- | --- |
@@ -52,24 +55,30 @@ instead.
 | Windows PowerShell | `git clone https://github.com/abhi-k9/nvim-config.git "$env:LOCALAPPDATA\$env:NVIM_APPNAME"` |
 | Command Prompt | `git clone https://github.com/abhi-k9/nvim-config.git "%LOCALAPPDATA%\%NVIM_APPNAME%"` |
 
-After cloning, run `nvim` and follow the [first launch checklist](../getting-started/setup-reference.md#first-time-setup-checklist).
+- [ ] [Verify the first launch](../getting-started/setup-reference.md#first-launch)
+  in this terminal. In a second, unchanged terminal, check that your
+  usual profile still opens.
+
 Repeat just the profile selection line in a new terminal to use the trial
-again. Close that terminal to return to your normal setup. To keep the choice, add the line
-to your shell startup file or set the user environment variable on Windows.
+again. To keep the choice, add the line to your shell startup file or set
+the user environment variable on Windows.
 
 ## Clone directly into Neovim's config folder
 
-1. Check `nvim --version` (0.13.0 or newer) and `git --version`.
+1. [ ] **Check prerequisites.** `nvim --version` should show 0.13.0 or newer.
+   `git --version` should print a Git version.
    [Install prerequisites](../getting-started/setup-reference.md#per-platform-install-recipes)
    if needed. An online install downloads plugins on first launch.
-2. Find the destination with this command in **any** of the shells above.
-   It works even if your existing config fails to load.
+2. [ ] **Locate the config.** Run this in any shell, even if normal startup
+   fails. Expect one directory for your chosen profile. If the path
+   surprises you, check [which profile is active](#where-things-live).
 
    ```sh
    nvim --headless -u NONE -i NONE -c "echo stdpath('config')" -c qa
    ```
 
-3. If the folder contains anything, [stop and back it up](#if-the-config-folder-already-contains-files).
+3. [ ] **Clone once.** If the folder contains anything (including hidden files),
+   [stop and back it up](#if-the-config-folder-already-contains-files).
    Run **one** command below. For a separate profile, XDG overrides or any
    path that differs from the default, replace the quoted destination with
    the full path printed in step 2. Keep the quotes.
@@ -92,11 +101,12 @@ to your shell startup file or set the user environment variable on Windows.
    git clone https://github.com/abhi-k9/nvim-config.git "%LOCALAPPDATA%\nvim"
    ```
 
-4. Check that `init.lua`, `lua/` and `lazy-lock.json` sit directly inside
-   the printed folder. From your project, run `nvim .`. Wait for installs
-   and builds to finish, quit with `:qa` and reopen. Run `:checkhealth config`.
-   Then [try editing a file](../getting-started/quick-start.md#first-session)
-   or [check parsers and language tools](../getting-started/setup-reference.md#first-time-setup-checklist).
+4. [ ] **Verify the clone.** Open the printed folder. You should see `init.lua`,
+   `lua/`, `lazy-lock.json` and a hidden `.git` at the same level.
+   If they are one folder too deep, [correct the layout](#if-the-config-folder-already-contains-files)
+   before starting Neovim.
+5. [ ] **Launch and check.** Follow the [first launch checklist](../getting-started/setup-reference.md#first-launch).
+   When `:Lazy` opens and the installs finish, [try editing a file](../getting-started/quick-start.md#first-session).
 
 ### If the config folder already contains files
 
@@ -133,10 +143,10 @@ lists individual files, retention settings and recovery options.
 
 ## Update an installed Git checkout
 
-1. Read the [upgrade notes](../../CHANGES.md). Save your work and close every
+1. [ ] **Protect local changes.** Read the [upgrade notes](../../CHANGES.md). Save your work and close every
    Neovim using this profile. Keep a [backup](maintenance.md#before-moving-files)
    of personal settings, saved state and any edits inside plugin checkouts.
-2. Open a terminal **in the config folder**, beside `init.lua`. Use
+2. [ ] **Confirm the checkout.** Open a terminal beside the config’s `init.lua`. Use
    the [actual path](#where-things-live) if it differs from these defaults.
 
    | Shell | Go to the default checkout |
@@ -145,28 +155,40 @@ lists individual files, retention settings and recovery options.
    | Windows PowerShell | `Set-Location -LiteralPath "$env:LOCALAPPDATA\nvim"` |
    | Command Prompt | `cd /d "%LOCALAPPDATA%\nvim"` |
 
-   Check that the remote and branch are the ones you intend to follow.
-   Save any local edits. Record the final command's output as a
-   rollback point.
+   Run these checks before pulling. Expect the config folder, the remote
+   and branch you follow (usually `abhi-k9/nvim-config` and `main`) and a
+   clean working tree. Record the last command’s commit ID outside the
+   checkout for [rollback](#roll-back).
 
    ```sh
+   git rev-parse --show-toplevel
    git remote get-url origin
    git status
    git rev-parse HEAD
    ```
 
-3. On your usual tracking branch with a clean checkout, run `git pull --ff-only`.
+3. [ ] **Pull the config.** Run `git pull --ff-only`. Expect a fast-forward
+   or an already up-to-date message. Check `git status` again for a clean tree.
    If Git stops, [resolve the problem](update-recovery.md) before opening Neovim.
-4. [Restore the tested plugins](#restore-the-tested-plugins). Keep your
-   backup until you have tried your normal projects.
+4. [ ] [Restore the tested plugins](#restore-the-tested-plugins). In a
+   familiar project, run `:ConfigValidate`. Check that your personal
+   settings file loaded if you use one. Keep your backup until you have
+   tried your usual workflows.
 
 ## Restore the tested plugins
 
-For an **online** update, start `nvim` without a file. Wait for any
-missing plugins to install, run `:Lazy restore` and wait for completion.
-Quit and restart. Run `:checkhealth config` and check `:Lazy` for errors.
 For offline installs, use the [matching kit](offline-install.md#update-check-or-undo)
-or [seed](offline-seed.md#keeping-a-seed-current).
+or [seed](offline-seed.md#keeping-a-seed-current). For an online update, use
+the same terminal and profile as the installation.
+
+- [ ] Start `nvim` without a file. Wait until `:Lazy` has finished installing
+  missing plugins. If Lazy cannot start, [repair its checkout](update-recovery.md#recover-an-incomplete-lazynvim-checkout).
+- [ ] Run `:Lazy restore`. Wait for tasks to finish without errors, then quit
+  with `:qa` and restart. If a plugin still behaves differently, [compare its commit](update-recovery.md#verify-plugin-versions)
+  with the matching entry in `lazy-lock.json`.
+- [ ] Run `:checkhealth config`. Check that your usual tools are available.
+  Open a familiar project and try a shortcut you use, such as `<leader>ff`.
+  You should see files from that project.
 
 Startup installs missing plugins. `:Lazy restore` also aligns existing
 checkouts with `lazy-lock.json` on disk. `:Lazy update` can change that file, and
@@ -180,13 +202,13 @@ These are optional online operations. Check `:checkhealth config` for
 prerequisites before updating. We recommend Node.js 24 LTS with npm for
 the default Node-based tools.
 
-| Goal | In Neovim |
-| --- | --- |
-| Install missing selected non-server tools | `:MasonToolsInstall` |
-| Also update eligible tools | `:MasonToolsUpdate` respects explicit pins. |
-| Update an individual language server | In `:Mason` select its package and press `u`. Check [version pins](../configuration/tooling-configuration.md#conditions-version-pins-and-offline-installs) first. |
-| Refresh Mason's package catalog | `:MasonUpdate` refreshes metadata only. |
-| Refresh installed parsers | `:TSUpdate` with the [build prerequisites](../getting-started/setup-reference.md#for-automatic-parser-builds). Wait for completion and restart. |
+| Goal | In Neovim | How to check |
+| --- | --- | --- |
+| Install missing selected non-server tools | `:MasonToolsInstall` | The requested packages appear as installed in `:Mason`. |
+| Also update eligible tools | `:MasonToolsUpdate` respects explicit pins. | Compare versions in `:Mason` with your pins. |
+| Update an individual language server | In `:Mason` select its package and press `u`. Check [version pins](../configuration/tooling-configuration.md#conditions-version-pins-and-offline-installs) first. | Restart and check `:checkhealth vim.lsp` in a matching source file. |
+| Refresh Mason's package catalog | `:MasonUpdate` refreshes metadata only. | Wait for the refresh to finish. Check `:MasonLog` for errors. |
+| Refresh installed parsers | `:TSUpdate` with the [build prerequisites](../getting-started/setup-reference.md#for-automatic-parser-builds). Wait for completion and restart. | Open a matching file and run `:InspectTree`. Expect a syntax tree. |
 
 See [tool selection](../configuration/tooling-configuration.md) for details.
 [Removing unused packages](maintenance.md) is optional.
@@ -198,7 +220,8 @@ and its matching lockfile** together. Back up current changes first.
 
 - **Git checkout** — In a clean checkout, run `git switch --detach PREVIOUS_SHA`,
   replacing `PREVIOUS_SHA` with the commit recorded before updating.
-  Return later with `git switch main` or your original branch name.
+  Check that `git rev-parse HEAD` now prints that ID. A detached HEAD
+  is expected. Return later with `git switch main` or your original branch name.
 - **Plugin update only** — Recover the desired `lazy-lock.json` from a
   backup or [the committed version](update-recovery.md#pull-blocked-by-local-lockfile-changes).
 - **Release ZIP** — [Restore the previous folder](release-archives.md#roll-back-a-zip).

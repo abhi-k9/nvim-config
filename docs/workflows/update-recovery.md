@@ -35,9 +35,13 @@ in `HEAD`, run the following command.
 git restore --source=HEAD --staged --worktree -- lazy-lock.json
 ```
 
-For an update, retry `git pull --ff-only`. For a plugin-only rollback,
-skip the pull. Either way, [restore the plugins](install-update-uninstall.md#restore-the-tested-plugins)
-after confirming the file contains the revisions you want.
+- [ ] Run `git status --short -- lazy-lock.json`. Empty output means the
+  staged and working copies match `HEAD`.
+- [ ] For an update, retry `git pull --ff-only`. Expect a fast-forward or
+  an up-to-date message. Skip the pull for a plugin-only rollback.
+- [ ] Confirm the file contains the revisions you want, then
+  [restore the plugins](install-update-uninstall.md#restore-the-tested-plugins)
+  and [check the loaded version](#verify-plugin-versions).
 
 ## Resolve an existing lockfile merge conflict
 
@@ -50,11 +54,16 @@ different meanings of “ours” and “theirs” during a rebase.
 git restore --source=origin/main --staged --worktree -- lazy-lock.json
 ```
 
-Resolve other conflicts and review the staged result. Use **one** of
-`git merge --continue` or `git rebase --continue` according to `git status`.
-After the operation finishes, confirm the final lockfile, run `:Lazy restore`
-and restart. Reapply [intentional plugin updates](../development/plugin-updates.md)
-separately.
+- [ ] Run `git diff --cached origin/main -- lazy-lock.json`. No output
+  means the staged lockfile matches the version you selected.
+- [ ] Resolve the remaining conflicts, then check `git diff --cached` and
+  `git status`. Continue only when the staged changes look right and no
+  paths are unmerged.
+- [ ] Use `git merge --continue` or `git rebase --continue` according to
+  `git status`. A rebase may stop again. When Git reports no operation
+  in progress, confirm the final lockfile and [restore the plugins](install-update-uninstall.md#restore-the-tested-plugins).
+
+Reapply [intentional plugin updates](../development/plugin-updates.md) separately.
 
 ## Recover an incomplete lazy.nvim checkout
 
@@ -62,14 +71,20 @@ If startup reports an incomplete lazy.nvim checkout, close editors using that
 data directory and move the exact checkout named in the message to a backup
 location. Start Neovim again with Git and network access to reinstall the
 manager at its locked revision. On an offline system, restore the manager
-from a compatible [offline seed](offline-seed.md).
+from a compatible [offline seed](offline-seed.md). In a fresh editor,
+`:Lazy` should now show the plugin list without a bootstrap error.
 
 ## Verify plugin versions
 
 Startup installs missing plugins and preserves the lockfile. An older
-installation may already have saved the wrong commits there. In a Git
-checkout, compare `git diff HEAD -- lazy-lock.json` before restoring.
-In a ZIP installation, compare with the file from the matching release.
+installation may already have saved the wrong commits there.
+
+- [ ] In the config checkout, `git diff HEAD -- lazy-lock.json` should
+  print nothing if you use the committed versions. For a ZIP, compare
+  with the lockfile from the matching release.
+- [ ] Press Enter on the plugin in `:Lazy`. Check the directory, source
+  and commit. In **that plugin directory**, `git rev-parse HEAD` should
+  match the full commit in the config’s `lazy-lock.json` for that plugin.
 
 Back up plugin edits before running `:Lazy restore`. A changed origin can
 replace a checkout. Wait for completion, restart, then try `<leader>bs`,

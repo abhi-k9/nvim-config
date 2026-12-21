@@ -212,38 +212,49 @@ For a machine without internet, follow the [offline install guide](../workflows/
 For an online install, use the same terminal you start Neovim from.
 On Windows this may be a Visual Studio developer shell.
 
-1. **Check the tools you want.** Start with `nvim --version` and
-   `git --version`. For search, check `rg --version` and optionally
-   `fd --version` or `fdfind --version`. For parser builds, check
-   `tree-sitter --version`, `tar --version`, `curl --version` and your
-   compiler. In Windows PowerShell, use `curl.exe --version`.
-2. **Install the config once.** Choose [Git](../workflows/install-update-uninstall.md#clone-directly-into-neovims-config-folder)
-   or a [release ZIP](../workflows/release-archives.md). Skip this step if
-   `init.lua` and `lazy-lock.json` are already in the right place.
+- [ ] **Check the basics.** `nvim --version` reports 0.13.0 or newer and
+  `git --version` prints a version. If either command is missing, [install it](#per-platform-install-recipes)
+  and check again in a new terminal.
+- [ ] **Install once.** Choose [Git](../workflows/install-update-uninstall.md#clone-directly-into-neovims-config-folder)
+  or a [release ZIP](../workflows/release-archives.md). When `init.lua`,
+  `lua/` and `lazy-lock.json` are together at the config root, continue below.
 
-3. **Launch `nvim`.** Wait for lazy.nvim to install plugins and for any
-   builds in progress to finish. Open `:Lazy` to check task status.
+### First launch
 
-4. **Quit and relaunch.** This loads the installed plugins in a fresh process.
+- [ ] **Check which config loaded.** Run `nvim`. Inside Neovim, type
+  `:echo $MYVIMRC` and press Enter. Expect the `init.lua` in the folder
+  you just installed. If the path is blank or unexpected, check the
+  [profile and folder layout](../workflows/install-update-uninstall.md#where-things-live).
+- [ ] **Wait for plugins.** Open `:Lazy`. Wait until installation and build
+  tasks finish. Plugins waiting for first use can still appear as unloaded.
+  Check any failed tasks and `:messages` [before retrying](#stuck-during-setup).
+- [ ] **Restart.** Quit with `:qa` and run `nvim` again. `:ConfigHelp install`
+  should open this config’s installation guide. Press `q` to return.
+- [ ] **Check readiness.** Run `:checkhealth config`. Review the sections
+  for features you want. Missing optional tools can wait. See
+  [working with a limited setup](limited-environments.md) or
+  [try editing a file](quick-start.md#first-session).
 
-5. **Run `:checkhealth config`.** The report lists skipped optional tools.
-   Follow the [limited-environment guide](limited-environments.md) to enable
-   the features you need. For missing icons, check the terminal's font setting.
+### Optional feature checks
 
-6. **Check parsers.** With automatic installation enabled and build tools
-   available, parsers install in the background. Wait for installs to finish
-   before quitting. Use `:TSInstall <lang>` to retry a failed build or
-   `:TSUpdate` to update installed parsers. Plain `:TSInstall` skips installed
-   parsers. Use `:TSInstall! <lang>` to force a rebuild, then restart Neovim
-   to load the new parser.
+Run only the checks for features you plan to use.
 
-7. **Check language tools.** Open `:Mason` to inspect servers, formatters and
-   debug adapters. Resolve missing prerequisites before retrying a package
-   with `:MasonInstall <name>`.
-
-8. **Try a real file.** For example, if you installed `lua_ls`, open a Lua
-   file and try completion and `gd` on a symbol. See the
-   [quick start](quick-start.md#first-session) for your next steps.
+- [ ] **Project search.** In the terminal, `rg --version` prints a version.
+  Check `fd --version` or `fdfind --version` if installed. In a project,
+  `<leader>fg` should find a known word in a saved, visible source file.
+- [ ] **Parsers.** For local builds check `tree-sitter --version` (0.26.1+),
+  `tar --version`, `curl --version` (`curl.exe --version` in Windows PowerShell)
+  and your [compiler](#for-automatic-parser-builds). Wait for background builds.
+  Open a file in the target language and run `:InspectTree`. Expect a tree
+  of syntax nodes. Use `:TSInstall <lang>` to retry a missing parser,
+  `:TSInstall! <lang>` to rebuild one or `:TSUpdate` to refresh installed
+  parsers. Replace `<lang>` with the parser name and restart after a build.
+- [ ] **Language tools.** `:Mason` should list the packages you chose as
+  installed. Fix missing prerequisites before retrying `:MasonInstall <name>`.
+  An external executable may work without a Mason package.
+- [ ] **Navigation.** Open a source file and run `:checkhealth vim.lsp`.
+  Look for the expected client on this buffer. Try `gd` on a reference to
+  a known function. It should take you to the definition.
 
 ### Stuck during setup?
 
