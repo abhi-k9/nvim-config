@@ -94,9 +94,15 @@ the prompt explains why and appears only once in that session.
 
 ## Verification
 
-After a restart, open a file in the language you care about. Try completion,
-look for highlighting and run `:checkhealth vim.lsp` for the current buffer.
-Use `:checkhealth config` to confirm which optional tools remain unavailable.
+After a restart, open a small file in the language you care about.
+
+- [ ] Run `:checkhealth config`. Check that the remaining missing tools
+  are ones you chose to skip. For a required tool, [check the reason](../workflows/troubleshooting.md#a-selected-tool-is-missing).
+- [ ] If you use a language server, run `:checkhealth vim.lsp` in the file.
+  Check the client name and try `gd` on a known reference. It should open
+  the definition. Ctrl-o takes you back.
+- [ ] If you installed a parser, run `:InspectTree`. Expect a tree for
+  the current file. Highlighting alone may come from another source.
 
 For contributors, start with [the test instructions](../development/testing.md#testing).
 These files exercise the checks without changing your installed tools.

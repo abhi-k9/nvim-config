@@ -6,6 +6,7 @@ root** and **Ordinary search roots**. Use `q` to return to the file.
 
 - If a search runs in the wrong folder, check [search roots](#roots-and-visibility)
   and [directory changes](#changing-directories-after-startup).
+- Before replacing across files, [check the preview and the result](#check-a-project-replacement).
 - If a file is missing from Neo-tree, check [visibility settings](#roots-and-visibility)
   and the [optional scope filter](#optional-scoped-only-neo-tree-view).
 - For tab membership, autosave or restoring your layout, see
@@ -545,6 +546,27 @@ Use the [session guide](../workflows/sessions.md) to choose a named layout,
 [control autosave](../workflows/sessions.md#control-automatic-sessions) or
 [share buffers across tabs](../workflows/sessions.md#tabs-and-panels).
 If a session is missing after a move, [check its saved name](../workflows/state-files.md#missing-or-conflicting-names).
+
+## Check a project replacement
+
+Use a small, reversible change first. Run the checks from the window where
+you intend to start the replacement.
+
+- [ ] **Save and check the root.** Open `:WorkspaceInfo`. Under **Ordinary
+  search roots**, **Replace** should point to the intended directory and
+  match **Window cwd**. If the paths differ, [correct the directory](#changing-directories-after-startup)
+  and recheck. Find and Grep can use different roots.
+- [ ] **Check the preview.** Press `<leader>sr` and enter the search and
+  replacement. Wait for the results to settle. Check a known match,
+  its replacement and every affected path. If a path or count surprises
+  you, stop and review the search pattern and file filters.
+- [ ] **Apply only the reviewed change.** In grug-far Normal mode `\r`
+  applies the replacement to **all** matches. For edits you made directly
+  in the results, use the [line or file sync keys](../getting-started/quick-start.md#edit-and-review).
+- [ ] **Check the files on disk.** Read a changed file from disk and check
+  the intended lines. In Git, review `git diff` and `git status --short`
+  against the changes you started with. Verify that unrelated files
+  stayed untouched before staging anything.
 
 ## Verification
 

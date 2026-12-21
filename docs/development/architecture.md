@@ -47,7 +47,13 @@ then resumes the stale callback.
 
 ## Adding a setting
 
-Check how the setting behaves with local and project overrides. Then run the inspection checks.
+- [ ] Set a personal value and a different project override. After restarting
+  inside the project, `:ConfigInfo` should show the expected value or safe
+  summary and the winning source.
+- [ ] Open a project outside that override. Check that the personal value
+  wins again and `:ConfigValidate` accepts both valid settings.
+- [ ] Run the inspection tests below. Expect no failures or errors for
+  defaults, template keys or precedence.
 
 ```sh
 nvim --headless --noplugin -u NONE -l tests/run.lua tests/settings_inspection_spec.lua
@@ -77,8 +83,16 @@ sheet when users should be able to find them with the panel closed.
 
 `lua/config/keymap_picker.lua` combines live mappings with those guide rows
 for both keymap search and `:ConfigHelp keymaps`. Keep short popup labels in
-`lua/plugins/which-key.lua`. To check a change, open its buffer, search for
-the full action with `<leader>fk`, and inspect the hint in the popup.
+`lua/plugins/which-key.lua`.
+
+- [ ] Open the target buffer and search with `<leader>fk`. Check the full
+  description, active mode and binding owner. Try the same lookup in an
+  unrelated buffer. A local override should only win in its own context.
+- [ ] For a leader mapping, pause after its prefix. Confirm the hint fits
+  the popup and the full action remains searchable.
+- [ ] [Update keymap help](#updating-keymap-help). Check that the generated
+  index and cheatsheet describe the same shortcut.
+
 `tests/keymap_picker_spec.lua` selects real Telescope entries and checks
 overrides by mode, lazy loading and changes to the source window or binding.
 Read live mappings afresh on each invocation. Only the static guide index

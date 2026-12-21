@@ -124,11 +124,13 @@ running owner, the full E325 prompt otherwise) until you toggle it again or rest
 
 ## Recover unsaved work
 
-1. Open the file and choose **Recover** (or start with `nvim -r <file>`).
-   The buffer now holds the swap's text and is marked modified. Nothing
-   is written yet.
-2. Compare with the file on disk. This opens the saved version in a
-   vertical split, in diff mode:
+1. [ ] **Recover.** First confirm the original editor has stopped. Choose
+   **Recover** when opening the file, or use `nvim -r "path/to/file"`
+   in a terminal. Check the recovery message for the original filename
+   and any read errors. The recovered text is in memory only.
+2. [ ] **Compare.** If the original file still exists, open its saved version
+   in a vertical split. Check the highlighted differences for your missing
+   edits. If the file never reached disk, skip the comparison.
 
    ```vim
    :vert new | set bt=nofile | r ++edit # | 0d_ | diffthis | wincmd p | diffthis
@@ -137,15 +139,16 @@ running owner, the full E325 prompt otherwise) until you toggle it again or rest
    The command returns focus to the recovered buffer. When you finish comparing,
    use `:wincmd p` to enter the scratch window showing the disk copy, then
    `:q!` to close that copy. Run `:diffoff` in the recovered buffer.
-3. Use `:w` to replace the disk copy with the recovered text. If you need
-   both versions, use `:write recovered-copy.txt` with an unused filename
-   first. Use `:e!` only when you are ready to discard the buffer changes.
-4. **Delete the old swap: `:SwapDelete`.** Recovering doesn't remove it,
-   so without this step the prompt comes back the next time you open the
-   file. `:SwapDelete` finds the swap by the file name recorded inside it,
-   shows the path and whether it has unsaved changes, and asks before
-   deleting (Cancel is the default). It refuses a swap that another
-   running Neovim is using.
+3. [ ] **Save and verify.** To preserve both versions, use
+   `:write recovered-copy.txt` with an unused filename. Use `:w` only if
+   you intend to replace the original. Read the saved file from disk
+   in another viewer and check for the recovered edits. Keep the swap
+   if the write failed or anything is missing. `:e!` discards changes in the current buffer.
+4. [ ] **Remove the old swap.** In the original buffer, run `:SwapDelete`.
+   Compare the listed path and unsaved-change status with the copy you
+   recovered. Cancel if unsure. The command refuses a running editor's
+   swap. After cleanup, the next open should no longer warn about that
+   old swap.
 
 If Neovim cannot locate the swap by source filename, check the swap directory
 printed by `:checkhealth config`. In the shell, pass the **exact swap path**

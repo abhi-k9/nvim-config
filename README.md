@@ -27,16 +27,18 @@ can wait until you need them.
 
 ## First session
 
-1. From your project directory, run `nvim .`. Let the plugin manager
-   (Lazy) finish installing plugins. Type `:qa` and press Enter to quit,
-   then run `nvim .` again.
-2. Run `:checkhealth config`. Look for the package name in the
-   [Mason section](docs/configuration/tooling-configuration.md#reading-the-mason-health-report).
-   It shows missing tools, external commands and installation blockers.
-   Use `:Lazy` for plugin errors or `:MasonLog` for a failed tool install.
-3. Press Esc to enter Normal mode. **Space** is the default leader key.
-   Press it and pause to see available shortcuts. In the guides,
-   `<leader>ff` means press Space, then `f` twice.
+For an online install, use this [first launch checklist](docs/getting-started/setup-reference.md#first-time-setup-checklist).
+For an offline kit, use its [launcher and checks](docs/workflows/offline-install.md#2-install-on-the-offline-machine).
+
+- [ ] **Start in your project.** Run `nvim .` online. Wait for plugin
+  installs to finish in `:Lazy`, quit with `:qa` and reopen. The second
+  launch should reach the editor without a plugin error.
+- [ ] **Check your setup.** Run `:checkhealth config`. Look for any blockers
+  affecting [tools you use](docs/configuration/tooling-configuration.md#reading-the-mason-health-report).
+  Optional tools can wait. Use `:MasonLog` for a failed package install.
+- [ ] **Try a shortcut.** In an editing window press Esc, then Space and
+  pause. The shortcut menu should appear. Space is the default leader,
+  so `<leader>ff` means Space, then `f` twice.
 
 | First actions | Keys or command |
 | --- | --- |

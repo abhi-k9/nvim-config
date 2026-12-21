@@ -241,6 +241,20 @@ before manually removing `stdpath("cache")/scoper`.
 
 ## Inspect and verify
 
+For a project using a compilation database, open an ordinary C++ source
+file included in the selected build.
+
+- [ ] Run `:ScoperShow`. Check the project and resolved source against the
+  database your build generated. If a different build wins, [check the saved selection](#choose-the-source-database).
+- [ ] In filtered mode, refresh with `r` after preparation finishes.
+  Check that the retained entry count makes sense for the scope.
+  If it is unexpectedly zero, use `:ScoperExplain` with the source path
+  and inspect the matching rule.
+- [ ] Close the panel. If clangd should be active, run `:checkhealth vim.lsp`
+  in the source file. Look for an attached clangd client. Try `gd` on
+  a project symbol whose definition depends on the selected build.
+  If preparation succeeded but navigation fails, [check client startup](../workflows/troubleshooting.md#scoper-after-an-update).
+
 `require("scoper").status_snapshot().lsp` (or
 `require("scoper.lsp").status()`) returns a copy with mode, selected source and
 provenance, freshness, reason, kept/total counts, worker outcome/timing, startup

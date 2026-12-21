@@ -30,9 +30,16 @@ return {
 }
 ```
 
-Try `:ImageOpen` again. In the read-only preview, `q` or Esc closes the
-window. Press `e` to close it and request the system viewer for the
-original image. Use `:ConfigHelp images` to read this guide in Neovim.
+- [ ] Run `:checkhealth config`. Check **Optional image previews** for
+  missing prerequisites. If disabled, verify the active settings file.
+- [ ] Repeat `:ImageOpen path/to/image.png` with the same local PNG.
+  On a supported terminal expect a read-only preview inside Neovim.
+  If the system viewer opens instead, [check the fallback](#troubleshooting-and-verification).
+- [ ] Press `q` or Esc. The preview should close and return you to editing.
+  To test the system viewer, reopen the preview and press `e`. It should
+  close and request the original image in the external app.
+
+Use `:ConfigHelp images` to read this guide in Neovim.
 
 [The plugin spec](../../lua/plugins/images.lua) loads **snacks.nvim** on
 demand for previews. [Scrolling](editing-ui-configuration.md#scrolling)

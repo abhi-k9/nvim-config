@@ -148,11 +148,25 @@ worktrees, enable [per-project LazyGit](../configuration/debug-terminal-configur
    and unsaved edits in LOCAL. Use the [whole-file choices](#replace-the-whole-result)
    only if you intend that. For a modify/delete conflict, decide explicitly
    whether to keep the file.
-5. If you kept the file, inspect LOCAL, save it and stage the reviewed
-   result in LazyGit or Git. A confirmed deletion is already staged.
-   Check the staged diff before you commit or continue the interrupted
-   operation. A marker count of zero alone does not mean Git considers
-   the path resolved.
+
+### Check the resolution before continuing
+
+Run the Git commands in the worktree you reviewed. Replace `path/to/file`
+with the affected path relative to your current directory.
+
+- [ ] **Review LOCAL.** Check the intended combination of both sides,
+  including changes outside the conflict. Save the file if you kept it.
+  A confirmed deletion is already staged.
+- [ ] **Stage the reviewed result** in Git or LazyGit. Run
+  `git ls-files -u -- "path/to/file"`. Expect **no output** for a resolved
+  path. A marker count of zero alone cannot confirm this.
+- [ ] **Inspect the index.** Check `git diff --cached -- "path/to/file"`
+  against the intended result. It can be empty when you kept the current
+  version. `git diff --cached --check` should flag no new conflict markers
+  or whitespace problems.
+- [ ] **Check the entire operation.** Run `git status`. Resolve any other
+  unmerged paths and check the staged file list before following Git’s
+  instructions to commit or continue the operation.
 
 ### Replace the whole result
 

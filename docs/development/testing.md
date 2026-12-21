@@ -305,14 +305,20 @@ by actions, Mason and parser versions keep their existing update policies.
 
 ## Package a release
 
-After CI passes, create and push an annotated version tag on the tested
-`main` commit. Create an empty release draft for that tag with the full
-commit SHA as its target. Run **Package draft release** from `main` with
-the tag and the numeric draft ID. The workflow checks that the tag, draft
-target and workflow commit agree, compares the extracted files with Git,
-and uploads the archive and checksum. It leaves publication to the maintainer.
-Verify both downloads using the [release ZIP guide](../workflows/release-archives.md#verify-the-download)
-before publishing. A partial upload needs inspection before retrying.
+- [ ] **Identify the build.** After CI passes, create and push an annotated
+  version tag on the tested `main` commit. Run `git rev-list -n 1 TAG`
+  with your tag. The printed SHA should match that commit.
+- [ ] **Check the draft.** Create an empty release draft for the same tag.
+  Confirm its target is the full tested SHA. Record the numeric draft ID.
+- [ ] **Package.** Run **Package draft release** from `main` with the tag
+  and draft ID. Check that the workflow verified the tag, draft target,
+  workflow commit and extracted files. If upload was interrupted, inspect
+  the draft before retrying.
+- [ ] **Verify the downloads.** The draft should still be unpublished and
+  contain `nvim-config.zip` and `nvim-config.zip.sha256`. Download both.
+  [Verify the checksum](../workflows/release-archives.md#verify-the-download)
+  and [check the extracted layout](../workflows/release-archives.md#stage-the-files)
+  before publishing.
 
 For a private transfer, run `git archive --format=zip --prefix=nvim/ -o ../nvim-config.zip HEAD`
 from the repository root with an unused output name. Substitute a tested tag

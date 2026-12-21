@@ -6,20 +6,26 @@
 
 ## Make your first change
 
-1. Find the directory that contains the `init.lua` you started with. For a
-   standard installation, run `:echo stdpath('config')`.
-2. Choose **one** personal file in that directory. Use
-   [`local.json`](../templates/nvim/local.json.example) for data only or
-   [`local.lua`](../templates/nvim/local.lua.example) for functions and
-   plugin overrides. Both files are optional and ignored by Git.
-3. For example, put the following in a new `local.json`, or add the setting
-   to the file you already use. Restart Neovim and run `:verbose set shiftwidth?`.
-   If a filetype or project changes the value later, the command shows what
-   set it last.
+- [ ] **Find the active folder.** Run `:echo $MYVIMRC`. For a standard
+  installation, expect `init.lua` directly in `:echo stdpath('config')`.
+- [ ] **Choose one file** beside `init.lua`. Use [`local.json`](../templates/nvim/local.json.example)
+  for data only or [`local.lua`](../templates/nvim/local.lua.example) for
+  functions and plugin overrides. Both are optional and ignored by Git.
+  Check for an existing file before creating another one.
+- [ ] **Set an option.** For a new `local.json`, use the example below.
+  For an existing file, add `shiftwidth` to its `options` table. Save
+  the file and restart Neovim.
 
 ```json
 { "options": { "shiftwidth": 4 } }
 ```
+
+- [ ] **Check the file loaded.** Run `:ConfigValidate`. The **Machine settings**
+  line should name the file you edited and show it loaded. Check the warning
+  count and `:messages` for any errors. Press `q` to return.
+- [ ] **Check the effect.** Run `:verbose set shiftwidth?` in a new buffer.
+  Expect `shiftwidth=4`. If a filetype or project changes the value later,
+  the command shows what set it last.
 
 Startup looks for `local.lua` first. It reads `local.json` only if the Lua
 file is absent. A broken symlink or an error in `local.lua` stops that lookup.
@@ -165,6 +171,14 @@ stops applying overlays whose roots no longer match. Registrations remain stored
 and apply again when returning to that root. Use `:cd` to switch projects.
 `:lcd` and `:tcd` change the local working directory for a window or tab
 while leaving the active project alone.
+
+To check the example above after restarting, substitute your actual paths.
+
+- [ ] In the project, run `:ConfigInfo editing.trim_whitespace`. Expect
+  `false` and the matching project in the report.
+- [ ] In another project outside that root, repeat the check. The first
+  project should disappear from the active layers, even if the value
+  happens to be the same.
 
 Startup settings such as leaders,
 plugin specs, tool lists, theme and automatic session options need a restart.

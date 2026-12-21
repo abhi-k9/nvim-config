@@ -274,6 +274,18 @@ itself changes roots and recovers edits in the destination project, Scoper
 protects them even on that forced call. Inspect `:ScoperShow` and preserve any
 work you need before repeating the command.
 
+### Reconcile two editors
+
+- [ ] Keep the editor with unsaved changes open. In `:ScoperShow` confirm
+  the project root and record your changed rules and build selection
+  outside the editor. Compare them with the other editor’s saved version.
+- [ ] Stop editing the project in the other instance. Only after preserving
+  the changes you need, run `:ScoperReload!` to discard the stale local
+  version. Check that `:ScoperShow` now shows the saved project and scope.
+- [ ] Reapply the wanted changes. Confirm there is no save warning, then
+  check the result from a fresh editor in the same profile and directory.
+  If another conflict appears, keep the unsaved editor open.
+
 The API for the forced reload is `require("scoper").reload({ force = true })`. Retrying
 `require("scoper.state").save()` after an ordinary I/O failure can persist local
 changes; a conflict requires an explicit reload and reconciliation. `State.load()`

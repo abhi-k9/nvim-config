@@ -21,36 +21,44 @@ For a shorter introduction in any language, see the
 
 ## Quick start: your first working session
 
-1. **Start in your development shell.** On Windows this might be Developer
+1. [ ] **Start in your development shell.** On Windows this might be Developer
    PowerShell or the Developer Command Prompt. Run your usual setup script,
    change to the project root and run `nvim .` in that same shell. Press
-   `Space w i` to check the working directories.
-2. **Check the setup.** Run `:checkhealth config`. Use `:Mason` to inspect
-   missing tools. You can edit files while setting up optional tools.
+   `Space w i`. Check that **Global cwd** matches the project directory.
+   Press `q` to return.
+2. [ ] **Check the setup.** Run `:checkhealth config`. Use `:Mason` to inspect
+   missing tools. Resolve blockers for the features you need. You can
+   edit files while setting up optional tools.
    See [prerequisites](setup-reference.md#prerequisites).
-3. **Find a file.** Press Esc, then Space, `f`, `f`. Type part of the
-   filename and press Enter. `Space f g` searches file contents with ripgrep.
+3. [ ] **Find a file.** Press Esc, then Space, `f`, `f`. Type part of the
+   filename and press Enter. Check `:echo expand('%:p')` for the file
+   you selected. `Space f g` searches file contents with ripgrep.
    `Space e` toggles the file tree.
-4. **Edit and save.** Press `i` to type, then Esc to return to Normal mode.
+4. [ ] **Edit and save.** Press `i` to type, then Esc to return to Normal mode.
    Ctrl+S saves a file and leaves Insert mode. You can also use `:w` to
-   write and `:q` to close the window.
+   write. Expect `:set modified?` to report `nomodified`.
+   Use `:q` to close the window.
 
 Once you can edit, try the next steps as you need them.
 
-5. **Navigate code.** With a language server attached, use `gd` for a
+5. [ ] **Navigate code.** With a language server attached, use `gd` for a
    definition, `gr` for references and Ctrl+O to go back. `K` opens hover
    help or previews a closed fold. For C++, first check
    [clangd's compilation database](#c-project-setup).
-6. **Build.** Press `Space t h` to open a horizontal shell. Run your usual
-   build or test command. Build the program before using F5.
-7. **Debug.** Check the launch file path in `:WorkspaceInfo`.
+6. [ ] **Build.** Press `Space t h` to open a horizontal shell. Run your usual
+   build or test command. Confirm it succeeds and the expected executable
+   exists before using F5.
+7. [ ] **Debug.** Check the launch file path in `:WorkspaceInfo`.
    Use `:DapEditLaunch` to open it and adapt the
    [launch template](../templates/dap/launch.json.example) for your executable,
    arguments and working directory. Save it and press `Space d L` to preview.
    Return to a source file, press F9 on an executable line to set a breakpoint
-   and F5 to choose a [launch](#debugging).
-8. **Review and quit.** `Space g d` opens a Git diff. Use `Space g D` to
-   return to your file. Save important edits, then use `:confirm qall` to
+   and F5 to choose a [launch](#debugging). When the program reaches that
+   line, check for the stopped marker and stack frame. See the
+   [first launch checks](quick-start.md#build-and-debug) if it runs past.
+8. [ ] **Review and quit.** `Space g d` opens a Git diff. Use `Space g D` to
+   return to your file. Confirm the diff contains only intended changes.
+   Save important edits, then use `:confirm qall` to
    quit with prompts for unsaved changes. Sessions restore layouts.
 
 ## How to read the keys
