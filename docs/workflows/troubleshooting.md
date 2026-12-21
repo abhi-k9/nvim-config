@@ -66,6 +66,12 @@ context where an action works. For a Git hunk, open a tracked file and check
 [context help](../getting-started/context-help.md#why-a-shortcut-appears-or-disappears)
 for attachment and plugin help.
 
+If `<leader>ch` or `<leader>lS` is missing in C++, confirm clangd is
+attached to this buffer with `:checkhealth vim.lsp`. For the wrong build,
+inspect `:ScoperShow` and select the database with `b`. For missing Trouble
+rows, reset with `<leader>xf`. For missing `gS`, check `:Lazy` for
+`mini.splitjoin` and rebuild an older offline seed if needed.
+
 ## Terminal & multiplexer notes
 
 Try the same key in a terminal outside tmux or Zellij. If it works there,
@@ -155,6 +161,10 @@ first trusted native provider. A `clangd.cmd` entry is normal for Mason.
 If the package or its receipt is damaged, reinstall clangd through Mason
 and run `:ScoperLspReload`. An offline installation needs the matching
 plugin and tool data in its seed. See [clangd discovery](../scoper/scoper-integration-notes.md).
+
+**No exact compile command.** Run `:WorkspaceInfo` to verify the selected build.
+Try `:ClangCompileInfo` from a source file that includes the header. After
+regenerating the database, press `r` in the view. See `:ConfigHelp compile`.
 
 **A saved scope looks empty.** Check **Project** under **Scoper** in
 `:WorkspaceInfo`. Return to the original project with `:cd /path/to/project` if needed.

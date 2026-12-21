@@ -3,13 +3,14 @@
 -- across clients and remove them only when support ends.
 local M = {}
 local util = require("config.util")
+local clang = require("config.clang_actions")
 local methods = vim.lsp.protocol.Methods
 local bindings = {}
 local hl_group = vim.api.nvim_create_augroup("user_lsp_highlight", { clear = false })
 
 local function supported_elsewhere(buf, method, except)
   for _, c in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
-    if c.id ~= except and c:supports_method(method, buf) then return true end
+    if c.id ~= except and clang.eligible(c, method, buf) then return true end
   end
   return false
 end
@@ -51,7 +52,7 @@ local function capabilities(buf, client, changed)
   local owner = bindings[buf]
   local k = owner.set
   local function supported(method)
-    return (not changed or changed[method]) and client:supports_method(method, buf)
+    return (not changed or changed[method]) and clang.eligible(client, method, buf)
   end
 
   -- A re-registration may narrow a document selector. Check every affected
@@ -63,6 +64,18 @@ local function capabilities(buf, client, changed)
         or supported(method)
         or supported_elsewhere(buf, method, client.id)
     end)
+  end
+
+  if supported(clang.header) then
+    k("n", "<leader>ch", function()
+      clang.request(clang.header)
+    end, "Switch source and header", clang.header)
+  end
+
+  if supported(clang.symbol) then
+    k("n", "<leader>lS", function()
+      clang.request(clang.symbol)
+    end, "Clangd symbol information", clang.symbol)
   end
 
   -- Toggle hints only in this buffer. Remember the preference for
@@ -118,6 +131,8 @@ local function capabilities(buf, client, changed)
 end
 
 local watched = {
+  [clang.header] = true,
+  [clang.symbol] = true,
   [methods.textDocument_inlayHint] = true,
   [methods.textDocument_linkedEditingRange] = true,
   [methods.textDocument_documentColor] = true,
@@ -168,7 +183,7 @@ function M.setup()
       end, vim.lsp.get_clients({ bufnr = ev.buf }))
       owned.release(function(method)
         return vim.iter(remaining):any(function(c)
-          return not method or c:supports_method(method, ev.buf)
+          return not method or clang.eligible(c, method, ev.buf)
         end)
       end)
       if #remaining == 0 then bindings[ev.buf] = nil end

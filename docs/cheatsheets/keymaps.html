@@ -199,6 +199,8 @@
     <tr><td><kbd class="green">gzr</kbd><span class="note">{old}{new}</span></td><td>Replace surround — <code>gzr"'</code></td></tr>
     <tr><td><kbd class="green">gzf</kbd> <kbd class="green">gzF</kbd></td><td>Find surrounding (right / left)</td></tr>
     <tr><td><kbd class="green">gzh</kbd></td><td>Highlight surrounding</td></tr>
+    <tr class="divider"><td colspan="2">mini.splitjoin</td></tr>
+    <tr><td><kbd>gS</kbd></td><td>Split or join arguments (mini.splitjoin). In Visual mode select one bracket pair including its delimiters.</td></tr>
     <tr class="divider"><td colspan="2">mini.align <span class="note">column-align consecutive lines</span></td></tr>
     <tr><td><kbd class="green">ga</kbd><span class="note">{char}</span></td><td>Align on delimiter — visual-select first, then <code>ga=</code></td></tr>
     <tr><td><kbd class="green">gA</kbd><span class="note">{char}</span></td><td>Same, with live preview</td></tr>
@@ -280,6 +282,11 @@
     <tr><td><kbd class="teal">gy</kbd></td><td>Type definition</td></tr>
     <tr class="divider"><td colspan="2">Hover / info</td></tr>
     <tr><td><kbd class="teal">K</kbd></td><td>Peek a closed fold, else LSP hover <span class="note">When neither is available, Neovim passes your count to the built-in <kbd>K</kbd> command using <code>keywordprg</code>.</span></td></tr>
+    <tr class="divider"><td colspan="2">Clangd</td></tr>
+    <tr><td><kbd>&lt;leader&gt;ci</kbd></td><td>Inspect recorded compile commands (<code>:ClangCompileInfo</code>)</td></tr>
+    <tr><td><kbd>&lt;leader&gt;ch</kbd></td><td>Switch header and source (clangd attached)</td></tr>
+    <tr><td><kbd>&lt;leader&gt;lS</kbd></td><td>Show symbol and container (clangd attached)</td></tr>
+    <tr class="divider"><td colspan="2">Signature help</td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;lk</kbd></td><td>Signature help <span class="note">Use this in Normal mode. Blink also shows signatures as you type arguments in Insert mode.</span></td></tr>
     <tr class="divider"><td colspan="2">Refactor</td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;lr</kbd></td><td>Rename symbol</td></tr>
@@ -336,6 +343,9 @@
     <tr class="divider"><td colspan="2">Blame</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gb</kbd></td><td>Blame current line (full)</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gB</kbd></td><td>Toggle inline blame</td></tr>
+    <tr class="divider"><td colspan="2">Permalinks (Snacks)</td></tr>
+    <tr><td><kbd>&lt;leader&gt;gy</kbd></td><td>Copy Git permalink for line or Visual range at HEAD</td></tr>
+    <tr><td><kbd>&lt;leader&gt;gY</kbd></td><td>Open Git permalink for line or Visual range at HEAD</td></tr>
     <tr class="divider"><td colspan="2">Diffview (diffview+)</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gd</kbd></td><td>Toggle diffview: working tree vs the index <span class="note">press again to close. Unstaged changes; <code>:DiffviewOpen HEAD</code> shows everything since the last commit. During a merge it opens the conflict view (see the Git workflow)</span></td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gD</kbd></td><td>Close review and return to source split</td></tr>
@@ -401,9 +411,10 @@
     <tr class="divider"><td colspan="2">Breakpoints <span class="note">(saved across nvim restarts)</span></td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;db</kbd></td><td>Toggle breakpoint</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dB</kbd></td><td>Conditional / hit-count breakpoint <span class="note">prompts for condition + hit count; both empty cancels</span></td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;ds</kbd></td><td>Manage breakpoint profiles <span class="note"><code>:PBProfiles</code> · select a name and Activate to switch</span></td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dP</kbd></td><td>Log point — prints, doesn't break <span class="note">use {expr} for variables</span></td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dx</kbd></td><td>List live breakpoints in Trouble or quickfix <span class="note">Use <code>:PBList</code> to include saved breakpoints in unloaded files.</span></td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;dX</kbd></td><td>Clear all project breakpoints</td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dX</kbd></td><td>Clear breakpoints in the active profile</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dE</kbd></td><td>Exception breakpoints <span class="note">toggle adapter filters — codelldb: C++ on-throw / on-catch (VS: Exception Settings). Run during a session.</span></td></tr>
     <tr class="divider"><td colspan="2">Inspect</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;du</kbd></td><td>Toggle DAP UI</td></tr>
@@ -428,7 +439,7 @@
     <tr><td><kbd class="mauve">g/</kbd></td><td>Filter breakpoints by text (empty input resets)</td></tr>
     <tr><td><kbd class="mauve">t</kbd></td><td>Enable or disable the breakpoint</td></tr>
     <tr><td><kbd class="mauve">d</kbd></td><td>Remove the breakpoint</td></tr>
-    <tr><td colspan="2" class="note">Saving a tracked file or quitting can remove disabled breakpoints from its saved list. Use <code>:PBList</code> to inspect project entries.</td></tr>
+    <tr><td colspan="2" class="note">Saving a tracked file or quitting can remove disabled breakpoints from its saved list. Use <code>:PBList</code> to inspect active profile entries.</td></tr>
   </table>
 </div>
 
@@ -436,6 +447,8 @@
 <div class="card">
   <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2 id="diagnostics">Diagnostics — Trouble</h2></div>
   <table>
+    <tr><td><kbd>&lt;leader&gt;xf</kbd></td><td>Filter Trouble diagnostics by scope and severity or reset</td></tr>
+    <tr><td><kbd>&lt;leader&gt;xh</kbd></td><td>Quickfix history. Enter browses, Ctrl-q activates the list.</td></tr>
     <tr><td><kbd class="peach">&lt;leader&gt;xx</kbd></td><td>Toggle workspace diagnostics; press again to close</td></tr>
     <tr><td><kbd class="peach">&lt;leader&gt;xX</kbd></td><td>Toggle diagnostics for the current file or unnamed draft</td></tr>
     <tr><td><kbd class="peach">&lt;leader&gt;xs</kbd></td><td>Symbols (LSP outline)</td></tr>
@@ -572,7 +585,7 @@
     <tr><td><kbd class="lavender">ZR</kbd></td><td><code>:AutoSession restart</code> <span class="note">Reopens the exact named or directory layout. Use <code>:restart</code> for Neovim’s temporary layout.</span></td></tr>
     <tr class="divider"><td colspan="2">Other keys without a leader</td></tr>
     <tr><td><kbd class="lavender">zt</kbd> <kbd class="lavender">zz</kbd> <kbd class="lavender">zb</kbd></td><td>Align the current line near the top / middle / bottom. Neoscroll also animates centered half pages.</td></tr>
-    <tr><td><kbd class="lavender">&lt;C-f&gt;</kbd> <kbd class="lavender">&lt;C-b&gt;</kbd></td><td>Page forward / back (native)</td></tr>
+    <tr><td><kbd class="lavender">&lt;C-f&gt;</kbd> <kbd class="lavender">&lt;C-b&gt;</kbd></td><td>Page forward / back (animated to native destinations)</td></tr>
     <tr><td><kbd class="lavender">&lt;C-e&gt;</kbd> <kbd class="lavender">&lt;C-y&gt;</kbd></td><td>Scroll down / up one line (native)</td></tr>
     <tr><td><kbd class="lavender">&lt;M-e&gt;</kbd> <span class="note">(insert)</span></td><td>Fast wrap: after typing an opening bracket or quote, press it and pick where the closing one goes (autopairs)</td></tr>
     <tr><td><kbd class="lavender">gzn</kbd></td><td>Surround: change how many lines around the cursor are searched</td></tr>

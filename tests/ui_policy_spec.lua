@@ -34,23 +34,66 @@ describe("portable UI policies", function()
     assert.are.equal("CR ", which_key.opts.icons.keys.CR)
   end)
 
-  it("reads only the active label for the Scoper statusline", function()
-    local old = package.loaded.scoper
-    settings.configure({ ui = { icons = false } })
-    package.loaded["config.icons"] = nil
-    local config = plugin(dofile("lua/plugins/ui.lua"), "nvim-lualine/lualine.nvim").opts()
-    local label = config.sections.lualine_x[1][1]
-    package.loaded.scoper = nil
-    local unloaded = label()
-    package.loaded.scoper = {
-      lualine = function()
-        return "◎ engine"
-      end,
-    }
-    local enabled = label()
-    package.loaded.scoper = old
-    assert.equals("", unloaded)
-    assert.equals("scope engine", enabled)
+  it("caches Scoper status outside redraws and invalidates it on project changes", function()
+    local old, cols = package.loaded.scoper, vim.o.columns
+    local ok, err = pcall(function()
+      vim.o.columns = 150
+      settings.configure({ ui = { icons = false } })
+      package.loaded["config.icons"] = nil
+      local function setup()
+        return plugin(dofile("lua/plugins/ui.lua"), "nvim-lualine/lualine.nvim").opts().sections.lualine_x[1]
+      end
+      setup()
+      local component = setup()
+      local label = component[1]
+      package.loaded.scoper = nil
+      assert.equals("", label())
+      local calls = 0
+      local snapshot = {
+        enabled = true,
+        scope = "engine",
+        root = "/private",
+        lsp = { selection = { path = "/private/build/Debug/compile_commands.json" } },
+      }
+      package.loaded.scoper = {
+        status_snapshot = function()
+          calls = calls + 1
+          return snapshot
+        end,
+      }
+      local function refresh(expected)
+        local before = calls
+        vim.api.nvim_exec_autocmds(
+          "User",
+          { pattern = "ScoperChanged", group = "config_build_label" }
+        )
+        assert.equals("", label())
+        assert(vim.wait(1000, function()
+          return calls > before
+        end))
+        for _ = 1, 25 do
+          assert.equals(expected, label())
+        end
+        assert.equals(before + 1, calls)
+      end
+      refresh("scope engine  dir:Debug")
+      snapshot.enabled = false
+      snapshot.root = [[C:\work]]
+      snapshot.lsp.selection = { path = [[C:\work\Release\compile_commands.json]] }
+      refresh("dir:Release")
+      snapshot.lsp.selection = { ambiguous = true }
+      refresh("DB:?")
+      snapshot.lsp.selection = { requested = "missing" }
+      refresh("DB:!")
+      snapshot.lsp.selection = { path = "/private/build/compile_commands.json" }
+      refresh("DB:external")
+      snapshot.lsp.selection = {}
+      refresh("")
+      vim.o.columns = 99
+      assert.is_false(component.cond())
+    end)
+    package.loaded.scoper, vim.o.columns = old, cols
+    assert(ok, err)
   end)
 
   it("uses a stock colorscheme without requiring Catppuccin highlights", function()

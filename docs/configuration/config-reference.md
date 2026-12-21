@@ -18,6 +18,7 @@ for examples, precedence and project settings.
 | `:ClangFormatFile [path]` · `:ClangTidyFile [path]` | [Show or select external rules](tooling-configuration.md#external-clang-files-per-project) for the active project. Append `!` without a path to clear one choice. |
 | `:ClangTidy` | Run standalone clang-tidy on the saved C or C++ file. Open its location list with `:lopen`. |
 | `:FormatInfo` | [Save decisions and formatter availability](tooling-configuration.md#inspect-formatting-for-this-file) for the source buffer. |
+| `:ClangCompileInfo` | [Inspect recorded commands](../scoper/scoper-integration-notes.md#inspect-compilation-commands) for this file. Use `:ScoperCompileInfo [path]` for another source. |
 | `:WorkspaceInfo` | [Directories and build state](search-session-configuration.md#changing-directories-after-startup), attached servers, tools and swap recovery. |
 | `:ConfigInfo [section or key]` | Current source order, selected values, defaults, timing and warnings. Try `:ConfigInfo search.grep_root`. |
 | `:DiagnosticShare` | A local [summary for review](../workflows/troubleshooting.md#share-diagnostics). Use `:ConfigHelp diagnostics` for the differences from `:DiagnosticDump` and `:DiagnosticDump!`. |
@@ -121,18 +122,19 @@ relative to `lua/plugins/`. Open `:Lazy` to see the full plugin list.
 | `abhi-k9/flash.nvim` | Jump to a label with `s` or select a syntax node with `S`. | `editor.lua` |
 | `nvim-mini/mini.surround` | Add, delete or replace surrounding pairs. For example, `gzaiw"` wraps a word in double quotes. | `editor.lua` |
 | `nvim-mini/mini.align` | Select lines and press `ga=` to align on `=`. | `editor.lua` |
+| `nvim-mini/mini.splitjoin` | `gS` splits or joins arguments on demand. | `editor.lua` |
 | `saghen/blink.indent` | Scope guides and `[i` / `]i` jumps. In Visual mode or after an operator, `iI` selects the block and `aI` includes its borders. Tree-sitter keeps `ii` / `ai` for conditionals. | `editor.lua` |
 | `abhi-k9/todo-comments.nvim`      | Highlights and jumps to comment markers. Ripgrep also searches strings.          | `editor.lua`      |
 | `rafamadriz/friendly-snippets` | VS Code snippets for Blink and Neovim’s built-in snippet engine. | `completion.lua` |
 | `dlyongemallo/diffview-plus.nvim` | [Git review](../workflows/git-review.md), file history and conflict resolution. | `git.lua` |
 | `abhi-k9/nvim-dap-virtual-text` | Show variable values at the ends of lines when the debugger stops. | `dap.lua` |
 | `abhi-k9/neogen` | `<leader>cd` documents the nearest supported declaration. C and C++ use Doxygen. Use `:Neogen func` to target a function. | `neogen.lua` |
-| `abhi-k9/persistent-breakpoints.nvim` | Project ownership, prompt validation, atomic saves and legacy import. See [breakpoint recovery](../workflows/breakpoint-persistence.md). | `dap.lua` |
+| `abhi-k9/persistent-breakpoints.nvim` | Project profiles, prompt validation, atomic saves and legacy import. See [breakpoint recovery](../workflows/breakpoint-persistence.md). | `dap.lua` |
 | `XXiaoA/atone.nvim`               | `<leader>u` opens a visual undo-tree pane with TreeSitter-highlighted diff preview and persistent node marks. | `atone.lua`       |
 | `folke/lazydev.nvim` | Load Lua type information for `vim.*` and plugin modules as you edit this configuration. | `lazydev.lua` |
 | `MeanderingProgrammer/render-markdown.nvim` | In-buffer rendering of Markdown (headings, bullets, code blocks, tables). `:RenderMarkdown toggle`. | `editor.lua`      |
-| `abhi-k9/neoscroll.nvim` | [Centered half pages and line alignment](editing-ui-configuration.md#scrolling) in Normal and Visual modes. | `editor.lua` |
-| `folke/snacks.nvim` | Optional local-image rendering. `:ImageOpen [path]` previews when enabled and supported. `:ImageOpen!` uses the system viewer. | `images.lua` |
+| `abhi-k9/neoscroll.nvim` | [Centered half pages, native full pages and line alignment](editing-ui-configuration.md#scrolling) in Normal and Visual modes. | `editor.lua` |
+| `folke/snacks.nvim` | Git permalinks and optional local-image rendering. `:ImageOpen [path]` previews when enabled and supported. `:ImageOpen!` uses the system viewer. | `images.lua` |
 
 To disable one locally, add `{ "owner/repository", enabled = false }` under
 `plugins` in `local.lua`. `:Lazy clean` can remove disabled plugin checkouts.

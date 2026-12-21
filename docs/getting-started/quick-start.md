@@ -119,6 +119,18 @@ use `:WorkspaceInfo` to compare the [directories used by each feature](../config
   `<leader>gi` for staged changes and `<leader>tg` for LazyGit. See
   [Git reviews and conflicts](../workflows/git-review.md) or `:ConfigHelp git`.
 
+### Filter diagnostics and revisit results
+
+Use `<leader>xf` to choose errors, warnings, both or all severities for
+this buffer or all buffers. Reset returns to all diagnostics in this tab.
+Only the Trouble panel changes. Counts, diagnostic sharing, quickfix and
+window-local location lists stay intact.
+
+Open `<leader>xh` for nonempty quickfix lists. Enter browses a list in
+Telescope. Ctrl-q makes the highlighted list current and opens it at its
+saved index. If a file moved, regenerate the list before jumping.
+`[q` and `]q` still prefer an open Trouble list.
+
 ## Build and debug
 
 Open a horizontal terminal with `<leader>th` and run your usual build command.

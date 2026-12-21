@@ -22,7 +22,7 @@ Lazy loads [scoper-lua](https://github.com/abhi-k9/scoper-lua) at startup.
 This configuration enables automatic filtering and sets `scoper.executable = false`
 by default. A headless Neovim process prepares the database. No CLI is needed.
 This setting also skips automatic executable discovery through
-`SCOPER_EXECUTABLE` and `PATH`. To opt into a [companion worker](https://github.com/abhi-k9/scoper-lua/blob/87a344ced2f096fc8409b3f0b9d462764a0184b6/docs/neovim.md#standalone-companion-and-shared-state),
+`SCOPER_EXECUTABLE` and `PATH`. To opt into a [companion worker](https://github.com/abhi-k9/scoper-lua/blob/c16c78d8e993b5c07effee595d1c6e20939419eb/docs/neovim.md#standalone-companion-and-shared-state),
 set `scoper.executable` to the absolute path of a trusted, compatible Scoper
 CLI in your personal settings. If the executable is missing or incompatible,
 Scoper falls back to Neovim. Remove the setting and restart to return to the
@@ -121,6 +121,16 @@ For **no trusted clangd on PATH**, check the
 
 ## Choose the source database
 
+At 100 columns or wider, click the statusline scope or build to open
+`:ScoperShow`. A label such as `dir:Debug` is the selected database's
+directory name. It cannot verify the compiler's build type. `DB:root`,
+`DB:external` and `DB:selected` avoid printing full or unsuitable paths.
+`DB:?` means ambiguous discovery and `DB:!` indicates a missing selection
+or reported invalid or stale database. With no selection the build label
+stays blank. The label reflects the last Scoper update, database write
+in the editor or clangd attachment. Use the panel for live status after
+external changes and press `b` to change the build.
+
 If your build generates `out/debug/compile_commands.json`, run
 `:ScoperDatabase out/debug/compile_commands.json` from Neovim. The path is
 relative to the Scoper project root. Open `<leader>wp` (`:ScoperShow`) and
@@ -187,6 +197,23 @@ compiler standard or header-to-source relationship.
 `:ScoperDatabase!` clears that persisted selection and restores configured
 resolution. See [state and scope contracts](scoper-core-notes.md) for persistence
 conflicts and the project-state schema.
+
+## Inspect compilation commands
+
+In a named source buffer press `<leader>ci` or run `:ClangCompileInfo`.
+This calls `:ScoperCompileInfo`. To check a different path, run
+`:ScoperCompileInfo src/main.cpp` relative to the project root. You can
+also press `i` in `:ScoperShow`. No running language server is required.
+
+- Use `]c` and `[c` to compare records in database order. Scoper displays
+  recorded commands and scope membership. It cannot tell which flags
+  clangd applied. A header may use a command inferred from another file.
+- For a missing or ambiguous database, choose a build with `b` in
+  `:ScoperShow`. After a change, refresh with `r`. Close with `q` or Esc.
+- Inspection never runs the commands. **Keep flags and paths private.**
+  `yc` copies the invocation to the unnamed register, which can sync to
+  your clipboard. `:DiagnosticShare` omits the commands. Review any logs,
+  full dumps and screenshots separately.
 
 ## Refresh, startup and ownership
 
@@ -289,7 +316,7 @@ Switching builds during preparation supersedes obsolete work. Closing the
 editor cancels outstanding workers. Delayed clangd launches stay with the
 project that prepared their command.
 
-The [worker benchmarks](https://github.com/abhi-k9/scoper-lua/blob/87a344ced2f096fc8409b3f0b9d462764a0184b6/docs/cdb-performance.md)
+The [worker benchmarks](https://github.com/abhi-k9/scoper-lua/blob/c16c78d8e993b5c07effee595d1c6e20939419eb/docs/cdb-performance.md)
 separate cold preparation, cache hits, worker memory and time to the first
 database-dependent diagnostic for both worker types.
 
@@ -299,7 +326,7 @@ If a generator temporarily writes partial JSON, automatic preparation keeps
 the active client attached. Finish the build and retry with `:ScoperLspReload`.
 A stale status can also indicate that a cached object was removed.
 An unchanged automatic refresh keeps the warm client.
-See the [paired benchmarks](https://github.com/abhi-k9/scoper-lua/blob/87a344ced2f096fc8409b3f0b9d462764a0184b6/docs/scale.md)
+See the [paired benchmarks](https://github.com/abhi-k9/scoper-lua/blob/c16c78d8e993b5c07effee595d1c6e20939419eb/docs/scale.md)
 for mixed project and external generated sources.
 
 ### Slow clangd shutdown and restart recovery
@@ -315,7 +342,7 @@ the old client exits.
 
 Configure `scoper.lsp.shutdown_timeout_ms` and `scoper.lsp.exit_timeout_ms` in
 personal host settings, or `settings.lsp` in `.scoper.json` (integer milliseconds,
-1–600000 each). See [Scoper startup and refresh](https://github.com/abhi-k9/scoper-lua/blob/87a344ced2f096fc8409b3f0b9d462764a0184b6/docs/neovim.md#startup-and-refresh) for details.
+1–600000 each). See [Scoper startup and refresh](https://github.com/abhi-k9/scoper-lua/blob/c16c78d8e993b5c07effee595d1c6e20939419eb/docs/neovim.md#startup-and-refresh) for details.
 A Windows forced-stop exit notification alone is not proof of a clangd crash.
 Neovim also logs clangd stderr at ERROR even when the embedded clangd message is
 informational (`I[...]`); investigate actual `E[...]` messages separately.

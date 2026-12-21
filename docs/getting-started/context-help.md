@@ -92,7 +92,7 @@ search either report and `q` or Escape to close. See
 | --- | --- |
 | Start using Neovim | `quickstart`, `navigation`, `buffers`, `scrollbar`, `help`, `keymaps` |
 | Set up your environment | `install`, `offline`, `tools`, `migration` |
-| Work on a project | `workspace`, `git`, `debugging`, `breakpoints` |
+| Work on a project | `workspace`, `compile`, `git`, `debugging`, `breakpoints` |
 | Compare `:DiagnosticShare` with the detailed dumps | [`diagnostics`](../workflows/troubleshooting.md#share-diagnostics) |
 | Adjust the config | `customization`, `formatting`, `images` |
 | Recover work or diagnose problems | `recovery`, `swap`, `troubleshooting` |
@@ -214,10 +214,11 @@ mode. To see Neovim's local mappings, return to Normal mode first.
 | Attached LSP actions and Git hunks | Normal-mode F1 / `<leader>?` lists attached mappings; Space-l / Space-g opens leader hints. `:checkhealth vim.lsp` and `:Gitsigns` completion inspect availability. | Mappings and server/tool capabilities are separate. |
 | Completion and snippets | Ctrl-n/Ctrl-p opens/selects; Ctrl-y accepts; Ctrl-e dismisses. Ctrl-space shows the menu or toggles documentation; Ctrl-b/Ctrl-f scroll visible documentation. See `:ConfigHelp blink-cmp.txt`. | Tab and Shift-Tab move through native placeholders. Escape ends the snippet session. See `:help vim.snippet`. F1 is not captured globally in Insert mode. |
 | Debugger panes | F1 / `<leader>?` in Normal mode lists the focused element's mappings; Space-d shows debugger commands. See the [debugger guide](../configuration/debug-terminal-configuration.md). | DAP UI has no native help-page action. Expand/open/edit/remove actions differ by element. |
-| Saved breakpoints | `:ConfigHelp breakpoints` explains [project ownership and recovery](../workflows/breakpoint-persistence.md). | `:ConfigHelp persistent-breakpoints` opens the command and Lua API reference. |
+| Saved breakpoints | `:ConfigHelp breakpoints` covers `<leader>ds` (`:PBProfiles`), [project ownership and recovery](../workflows/breakpoint-persistence.md). | `:ConfigHelp persistent-breakpoints` opens the command and Lua API reference. |
 | Debug REPL | Type `.help` at its prompt for native commands; `:ConfigHelp dap.repl.open()` describes the API. | REPL command help is separate from debugger-pane keymaps. |
 | Terminal | Esc-Esc enters terminal Normal mode, then F1 / `<leader>?` lists local mappings. See `:help terminal-input`. | Running programs receive their own input. Their `--help`, `help`, `man` or `?` commands depend on the program. |
 | Lazygit (`<leader>tg`) | Use lazygit's own `?` keybinding menu. | External program configuration/version controls that help; Neovim does not intercept its key. |
+| Argument lists (`gS`) | `:ConfigHelp mini.splitjoin` opens the pattern and selection reference. | Use `u` to undo the edit. |
 | Alignment (`ga` / `gA`) | Use `gA` for preview and wait for mini.align's helper status; `:ConfigHelp MiniAlign-modifiers-builtin` lists modifiers. | This character-input workflow gets no injected global help chord. |
 | Jump labels / structural jumps | Use Ctrl-s during `/` or `?` to toggle Flash labels. Esc cancels. Repeat a confirmed local edit with `.`. See `:ConfigHelp flash.nvim.txt` and global mapping search. | F1 is not an extra character-input handler inside Flash. |
 | Fold preview | `K` peeks a closed fold. Elsewhere it tries LSP hover, then native keyword lookup. See `:ConfigHelp ufo.txt`. | Tab switches focus. In either window, `]f` previews a child and `[f` returns to its parent. In the preview, Enter jumps to the selected line and `q` dismisses the preview without opening the fold. |

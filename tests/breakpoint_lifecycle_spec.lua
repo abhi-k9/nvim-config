@@ -265,7 +265,13 @@ describe("persistent breakpoint lifecycle", function()
     mappings()["<F9>"]()
     assert.same({ "{broken" }, vim.fn.readfile(path))
     assert.is_truthy(table.concat(notices, "\n"):lower():find("store left untouched", 1, true))
-    assert.is_truthy(table.concat(notices, "\n"):find("repair it before saving", 1, true))
+    assert.matches(
+      "Cannot save breakpoints.*Changes remain in memory.*:PBExport",
+      notices[#notices]
+    )
+    local profiles, reason = api.list_profiles()
+    assert.is_nil(profiles)
+    assert.matches("Repair the project store and reload", reason)
     vim.cmd("PBExport recovered.json")
     local pending = vim.json.decode(vim.fn.readfile("recovered.json")[1])
     assert.same({ { line = 1 } }, pending[name])

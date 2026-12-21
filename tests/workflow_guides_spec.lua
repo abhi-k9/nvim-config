@@ -41,6 +41,7 @@ describe("in-editor workflow references", function()
   it("completes documented plugin tags and opens their native help buffers", function()
     for tag, file in pairs({
       ["MiniAlign-modifiers-builtin"] = "mini-align.txt",
+      ["mini.splitjoin"] = "mini-splitjoin.txt",
       ["blink-cmp.txt"] = "blink-cmp.txt",
       ["flash.nvim.txt"] = "flash.nvim.txt",
       ["todo-comments.nvim.txt"] = "todo-comments.nvim.txt",
@@ -68,6 +69,7 @@ describe("in-editor workflow references", function()
       navigation = "## Find files, text and symbols",
       buffers = "## Keep a useful layout and resume work",
       workspace = "## Changing directories after startup",
+      compile = "## Inspect compilation commands",
       breakpoints = "# Reliable breakpoint persistence",
     }) do
       vim.cmd.ConfigHelp(name)

@@ -26,6 +26,14 @@ end, {
   bang = true,
   desc = "Show or set project clang-tidy file (! clears)",
 })
+-- The current-file shortcut needs no path interpolation. For other paths
+-- Scoper owns completion, literal argument handling and the entire view.
+vim.api.nvim_create_user_command("ClangCompileInfo", function()
+  if vim.fn.exists(":ScoperCompileInfo") ~= 2 then
+    return vim.notify("Restore the pinned Scoper plugin and restart Neovim", vim.log.levels.WARN)
+  end
+  vim.cmd.ScoperCompileInfo()
+end, { desc = "Inspect recorded compilation commands for this file" })
 vim.api.nvim_create_user_command("ClangTidy", function()
   clang_command(require("config.clang_tidy").run)
 end, { desc = "Check the saved C/C++ file with clang-tidy and populate the location list" })

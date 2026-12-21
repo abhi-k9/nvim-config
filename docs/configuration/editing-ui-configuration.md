@@ -88,6 +88,20 @@ Virtual paths are left to their providers: URI schemes such as `oil://`,
 `git+ssh://` and `provider-name://` do not create local directories. Windows drive
 paths continue to use normal directory creation.
 
+### Split or join arguments
+
+Place the cursor inside a call, initializer or table and press `gS`.
+For example, `f(a, b)` splits into a call with one argument per line.
+Press `gS` again inside it to join. For a precise target use characterwise
+Visual mode and include both brackets, for example `va(gS`. Use `u` to undo.
+
+mini.splitjoin matches balanced parentheses, brackets, braces and simple
+quoted strings with Lua patterns. It cannot parse all escaped quotes,
+comments or templates. The shortcut declines likely C-family angle brackets
+and common comment markers, which can also skip valid expressions. Inspect
+the result before saving. It skips large-file mode and special buffers.
+See `:ConfigHelp mini.splitjoin` for the plugin reference.
+
 ### Comments and snippets
 
 Use `gcc` on a line or `gc` with a motion or Visual selection. Neovim reads
@@ -159,7 +173,7 @@ The global statusline uses the full editor width across splits. Below 80 columns
 it prioritizes the mode, filename, modified flag, macro recording and cursor
 position. Widen the editor to restore the relative path, Git and diagnostic
 counts, file details, LSP progress and position percentage. At 100 columns or
-more, click the enabled Scoper scope to open its panel. When space runs out,
+more, click the Scoper scope or [build label](../scoper/scoper-integration-notes.md#choose-the-source-database) to open its panel. When space runs out,
 Neovim clips Git details first, then diagnostics and the beginning of long
 paths. Look for `[+]` on modified files and `[-]` on read-only files.
 
@@ -187,7 +201,7 @@ half pages in this window. Use `:setlocal scroll=0` to restore half a window.
 
 Use `zt`, `zz` or `zb` to place the current line near the top, middle or
 bottom. Neoscroll animates these alignments and the centered half pages.
-Ctrl-f and Ctrl-b keep Neovim's page distances. Ctrl-e and Ctrl-y scroll
+Ctrl-f and Ctrl-b animate to Neovim’s native page destinations, including counts and rapid reversals. Ctrl-e and Ctrl-y scroll
 one line. Select mode and picker shortcuts keep their own behavior.
 
 Large files in big-file mode move immediately. Terminal, prompt and

@@ -21,6 +21,9 @@ describe("which-key popup labels", function()
       vim.o.lines, vim.o.columns = 44, 100
       for key, labels in pairs({
         dE = { "Exception filters", "Exception breakpoints (toggle filters)" },
+        ci = { "Inspect compile commands", "Inspect compile commands" },
+        ds = { "Breakpoint profiles", "Select or manage breakpoint profiles" },
+        dX = { "Clear active breakpoints", "Clear breakpoints in the active profile" },
         dU = { "Auto-close DAP UI", "Toggle DAP UI auto-close on exit" },
         lv = { "Diagnostic text / lines", "Toggle diagnostic virtual text / lines" },
         wb = { "Toggle overview scrollbar", "Toggle overview scrollbar" },
@@ -30,6 +33,9 @@ describe("which-key popup labels", function()
         fD = { "Diagnostics (current buffer)", "Diagnostics (current buffer)" },
         fvw = { "Grep cursor word", "Grep word under cursor (filename first)" },
         fk = { "Search keymaps", "Search keymaps by key or action" },
+        xf = { "Filter Trouble diagnostics", "Filter Trouble diagnostics" },
+        xh = { "Quickfix history", "Quickfix history" },
+        gy = { "Copy Git permalink", "Copy Git permalink" },
       }) do
         popup = nil
         require("which-key").show({ mode = "n", keys = "<leader>" .. key:sub(1, -2) })

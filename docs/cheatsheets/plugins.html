@@ -292,11 +292,12 @@
     <tr class="divider"><td colspan="2">Breakpoint mappings</td></tr>
     <tr><td><kbd class="mauve">F9</kbd> or <kbd class="mauve">&lt;leader&gt;db</kbd></td><td>Toggle breakpoint</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dB</kbd></td><td>Conditional / hit-count <span class="note">prompts for both; both empty cancels</span></td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;ds</kbd></td><td>Manage breakpoint profiles <span class="note"><code>:PBProfiles</code> · select a name and Activate to switch</span></td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dP</kbd></td><td>Log point <span class="note">prints, doesn't break — use {expr}</span></td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dx</kbd></td><td>List live breakpoints in Trouble or quickfix</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;dX</kbd></td><td>Clear all project breakpoints</td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dX</kbd></td><td>Clear breakpoints in the active profile</td></tr>
     <tr class="divider"><td colspan="2">Inspect and recover</td></tr>
-    <tr><td><code>:PBList</code></td><td>List project entries, including unloaded files and unresolved lines</td></tr>
+    <tr><td><code>:PBList</code></td><td>List active profile entries, including unloaded files and unresolved lines</td></tr>
     <tr><td><code>:PBEdit [saved-line]</code></td><td>Edit here or move an unresolved entry. Esc, Ctrl-C or a changed target cancels the edit.</td></tr>
     <tr><td><code>:PBRemoveUnresolved line</code></td><td>Drop one unresolved line in the current file</td></tr>
     <tr><td><code>:ConfigHelp breakpoints</code></td><td>Recover after a failed switch. Edits pause while the previous project owns the snapshot.</td></tr>
@@ -341,6 +342,8 @@
   <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2 id="git">gitsigns <span class="note">+ diffview+</span></h2></div>
   <table>
     <tr><td><kbd class="red">&lt;leader&gt;wb</kbd></td><td>Toggle nvim-scrollview. The right edge shows Git hunks or edits since reading or saving outside Git (+/~/-), the latest edit (*), errors (E), warnings (W) and search matches (=). Give an unnamed draft a missing path with <code>:file notes.txt</code> to see additions before saving. Renaming a file clears its comparison until a read or save. Writing a copy leaves it alone. Use <code>:ScrollViewNext saved</code> outside Git. See <code>:ConfigHelp scrollbar</code>.</td></tr>
+    <tr><td><kbd>&lt;leader&gt;gy</kbd></td><td>Copy Git permalink for line or Visual range at HEAD</td></tr>
+    <tr><td><kbd>&lt;leader&gt;gY</kbd></td><td>Open Git permalink for line or Visual range at HEAD</td></tr>
     <tr class="divider"><td colspan="2">gitsigns features</td></tr>
     <tr><td colspan="2" class="note">Sign column markers · hunk preview / stage / reset ·
       blame line (toggle inline) · text object <kbd class="red">ih</kbd> for hunks ·
@@ -394,6 +397,8 @@
 <div class="card">
   <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2>trouble.nvim</h2></div>
   <table>
+    <tr><td><kbd>&lt;leader&gt;xf</kbd></td><td>Filter Trouble diagnostics by scope and severity or reset</td></tr>
+    <tr><td><kbd>&lt;leader&gt;xh</kbd></td><td>Quickfix history. Enter browses, Ctrl-q activates the list.</td></tr>
     <tr><td><code>:Trouble diagnostics</code></td><td>Show published diagnostics. Add <code>filter.buf=0</code> for the current buffer, including an unnamed draft.</td></tr>
     <tr><td><code>:Trouble symbols</code></td><td>Show the LSP outline</td></tr>
     <tr><td><code>:Trouble lsp</code></td><td>Browse references, definitions, implementations, type definitions, declarations and calls together</td></tr>
@@ -466,9 +471,10 @@
     <tr><td><code>:ScoperUse &lt;name&gt;</code></td><td>Switch active scope</td></tr>
     <tr><td><code>:ScoperAdd</code> / <code>:ScoperRemove</code></td><td>With no arguments, Add prompts for one path at a time (empty input finishes). Remove opens a multi-select list of current includes.</td></tr>
     <tr><td><code>:ScoperExclude</code> / <code>:ScoperRemoveExclude</code></td><td>Add/remove a deny glob (add with no args → prompts for one; remove with no args → multi-select picker) <span class="note">invalid globs are refused with a warning</span></td></tr>
-    <tr><td><code>:ScoperShow</code></td><td><kbd>&lt;leader&gt;wp</kbd> opens file membership, scope rules and build status.
+    <tr><td><code>:ScoperShow</code></td><td><kbd>&lt;leader&gt;wp</kbd> opens file membership, scope rules and build status. At 100+ columns, <code>dir:</code> shows a database directory hint.
       Use <kbd>s</kbd> to switch, <kbd>a</kbd> to add, <kbd>d</kbd> to remove, <kbd>e</kbd> to exclude,
       <kbd>b</kbd> for builds, <kbd>r</kbd> to refresh or <kbd>x</kbd> to cancel running preparation</td></tr>
+    <tr><td><code>:ScoperCompileInfo [path]</code></td><td>Inspect recorded commands. Press <kbd>]c</kbd> / <kbd>[c</kbd> to compare, <kbd>r</kbd> to refresh and <kbd>q</kbd> to close. Keep flags private.</td></tr>
     <tr><td><code>:ScoperExplain [path]</code></td><td>Show why the current file or a project-relative path is in or out of scope</td></tr>
     <tr><td><code>:ScoperClear</code></td><td>Empty the active scope (keeps the excludes)</td></tr>
     <tr><td><code>:ScoperScopes</code></td><td>List all scopes for this project</td></tr>
@@ -487,7 +493,7 @@
       clangd clients. Build selection is independent of search scope; explicit <code>selected</code>, <code>native</code> and
       <code>disabled</code> modes provide other policies. Filtering build entries does not sandbox headers or files you open.
       Startup preparation can be immediate or wait-before-start according to policy.
-      See the <a href="https://github.com/abhi-k9/scoper-lua/blob/87a344ced2f096fc8409b3f0b9d462764a0184b6/docs/neovim.md">full command/API reference</a> and
+      See the <a href="https://github.com/abhi-k9/scoper-lua/blob/c16c78d8e993b5c07effee595d1c6e20939419eb/docs/neovim.md">full command/API reference</a> and
       <a href="../scoper/scoper-integration-notes.md">integration guide</a>.</td></tr>
   </table>
 </div>
@@ -528,7 +534,7 @@
     <tr><td colspan="2" class="note">The native winbar shows the filename and <code>[+]</code> for unsaved edits. Naming a draft with <code>:file</code> updates every file split.
       Set <code>ui.winbar = false</code> to reclaim its row. Diffview and debugger controls keep their own bars.</td></tr>
     <tr class="divider"><td colspan="2">Neoscroll</td></tr>
-    <tr><td colspan="2" class="note">In Normal and Visual modes, Ctrl-d / Ctrl-u center half pages. You can repeat or reverse direction during the animation. zt / zz / zb align the current line. Ctrl-f / Ctrl-b and Ctrl-e / Ctrl-y stay native.</td></tr>
+    <tr><td colspan="2" class="note">In Normal and Visual modes, Ctrl-d / Ctrl-u center half pages. You can repeat or reverse direction during the animation. zt / zz / zb align the current line. Ctrl-f / Ctrl-b animate to native page destinations. Ctrl-e / Ctrl-y stay native.</td></tr>
     <tr class="divider"><td colspan="2">Indent guides</td></tr>
     <tr><td colspan="2" class="note">blink.indent draws <code>│</code> at each level and accents the current scope.
       Use <kbd>[i</kbd> / <kbd>]i</kbd> to jump to its boundaries. Select the block with <kbd>iI</kbd>
@@ -566,6 +572,7 @@
     <tr><td colspan="2" class="note">Use <code>gza</code> to add a surrounding pair, <code>gzd</code> to delete one and
       <code>gzr</code> to replace one. For example, <code>gzaiw)</code> wraps the current word in parentheses.
       Other actions use <code>gzf / gzF / gzh / gzn</code>. The <code>gz</code> prefix leaves <code>s</code> free for Flash jumps.</td></tr>
+    <tr><td><kbd>gS</kbd></td><td>Split or join arguments (mini.splitjoin). In Visual mode select one bracket pair including its delimiters.</td></tr>
     <tr class="divider"><td colspan="2">mini.align</td></tr>
     <tr><td colspan="2" class="note">Visual-select lines, then <kbd class="yellow">ga</kbd>
       + delimiter char (e.g. <code>=</code>) to column-align. <kbd class="yellow">gA</kbd>

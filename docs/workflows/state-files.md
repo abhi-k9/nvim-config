@@ -216,7 +216,10 @@ intended layout again with the review closed.
 
 The config keeps versioned breakpoint JSON in
 `stdpath("data")/nvim_checkpoints/v1-<sha256-of-canonical-cwd>.json`.
-`<leader>dX` saves an empty map for the owned project before clearing live
+This file holds Default. Named profiles add a sibling index and snapshots.
+Before downgrading, select Default and close all editors. Back up and restore
+the entire directory together. An export covers only the active profile.
+`<leader>dX` saves an empty map for the active profile before clearing live
 markers. A failed clear keeps the markers. Keep stores and recovery exports
 private because they contain source paths, conditions and log messages.
 A debugger root or `launch.json` path does not relocate storage. During an active
@@ -244,7 +247,7 @@ original editor before changing anything.
 An unset `SCOPER_STATE_DIR` is normal. If you already use a custom location,
 keep it consistent across launches. Changing the variable alone does not move
 files. If you explicitly migrated storage with the standalone CLI, follow
-[Scoper's migration and rollback instructions](https://github.com/abhi-k9/scoper-lua/blob/87a344ced2f096fc8409b3f0b9d462764a0184b6/docs/interface.md#state-migration).
+[Scoper's migration and rollback instructions](https://github.com/abhi-k9/scoper-lua/blob/c16c78d8e993b5c07effee595d1c6e20939419eb/docs/interface.md#state-migration).
 
 Back up the scope files before resetting a profile. The generated clangd
 databases under `stdpath('cache')/scoper/` can be rebuilt. They contain

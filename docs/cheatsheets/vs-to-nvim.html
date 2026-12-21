@@ -125,6 +125,8 @@
   <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2 id="navigation">Navigate code (LSP)</h2></div>
   <table>
     <tr><th>Visual Studio</th><th>Action</th><th>This config</th></tr>
+    <tr><td>C++</td><td>Inspect recorded compilation commands</td><td><kbd>&lt;leader&gt;ci</kbd></td></tr>
+    <tr><td>C++</td><td>Header/source and symbol details with clangd</td><td><kbd>&lt;leader&gt;ch</kbd> / <kbd>&lt;leader&gt;lS</kbd></td></tr>
     <tr>
       <td><kbd class="vs">F12</kbd></td>
       <td>Go to Definition</td>
@@ -350,12 +352,12 @@
     </tr>
     <tr>
       <td>Breakpoints window</td>
-      <td>List live or saved breakpoints</td>
-      <td><kbd class="mauve">&lt;leader&gt;dx</kbd> for live signs or <code>:PBList</code> for the project, including unopened files</td>
+      <td>List live or saved breakpoints<br>Manage profiles with <kbd class="mauve">&lt;leader&gt;ds</kbd></td>
+      <td><kbd class="mauve">&lt;leader&gt;dx</kbd> for live signs or <code>:PBList</code> for the active profile, including unopened files</td>
     </tr>
     <tr>
       <td>Delete All Breakpoints</td>
-      <td>Clear live and saved project breakpoints</td>
+      <td>Clear live and saved breakpoints in the active profile</td>
       <td><kbd class="mauve">&lt;leader&gt;dX</kbd></td>
     </tr>
     <tr>
@@ -465,6 +467,7 @@
   <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2 id="errors">Errors &amp; diagnostics</h2></div>
   <table>
     <tr><th>Visual Studio</th><th>Action</th><th>This config</th></tr>
+    <tr><td>Error List</td><td>Filter diagnostics or revisit quickfix history</td><td><kbd>&lt;leader&gt;xf</kbd> / <kbd>&lt;leader&gt;xh</kbd></td></tr>
     <tr>
       <td><kbd class="vs">Ctrl+\, E</kbd> / Error List</td>
       <td>Show all diagnostics</td>
@@ -513,6 +516,7 @@
   <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2 id="git">Git <span class="note">vs the "Git Changes" window</span></h2></div>
   <table>
     <tr><th>Visual Studio</th><th>Action</th><th>This config</th></tr>
+    <tr><td>Source link</td><td>Copy or open a link to committed lines</td><td><kbd>&lt;leader&gt;gy</kbd> / <kbd>&lt;leader&gt;gY</kbd></td></tr>
     <tr>
       <td>Scroll bar change marks</td>
       <td>Toggle the file overview</td>

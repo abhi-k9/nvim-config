@@ -42,7 +42,7 @@ return {
 Use `:ConfigHelp images` to read this guide in Neovim.
 
 [The plugin spec](../../lua/plugins/images.lua) loads **snacks.nvim** on
-demand for previews. [Scrolling](editing-ui-configuration.md#scrolling)
+demand for previews or [Git permalinks](../workflows/git-review.md#link-to-committed-lines). [Scrolling](editing-ui-configuration.md#scrolling)
 works independently. Disabling Snacks with `{ "folke/snacks.nvim",
 enabled = false }` under `plugins` leaves the command and fallback available.
 Use `:Lazy restore snacks.nvim` for the current lockfile revision. To undo

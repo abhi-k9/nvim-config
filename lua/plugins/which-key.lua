@@ -105,6 +105,8 @@ return {
         { "^Choose all the versions of a conflict for the whole file$", "All conflicts: combine" },
         { "^Choose all the versions of a conflict$", "This conflict: combine" },
         { "^Exception breakpoints %(toggle filters%)$", "Exception filters" },
+        { "^Select or manage breakpoint profiles$", "Breakpoint profiles" },
+        { "^Clear breakpoints in the active profile$", "Clear active breakpoints" },
         { "^Toggle diagnostic virtual text / lines$", "Diagnostic text / lines" },
         { "^Toggle DAP UI auto%-close on exit$", "Auto-close DAP UI" },
         { "^Search keymaps by key or action$", "Search keymaps" },

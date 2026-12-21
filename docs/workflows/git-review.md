@@ -20,6 +20,24 @@ marks hunk locations across the file, including unsaved edits. Press
 overview compares text with its last save. The star tracks the latest edit
 independently of staging.
 
+## Link to committed lines
+
+On a tracked file, place the cursor on a line or select a range. Press
+`<leader>gy` to copy its permalink or `<leader>gY` to open it in your browser.
+If no clipboard is available, paste with `"0p`. When several supported
+repositories are configured, select one or cancel. Copying uses local Git
+metadata only. Neither action uploads edits.
+
+Links point to the full local HEAD commit, including detached HEAD. Push the
+commit separately if the recipient cannot see it. An unsaved edit or byte
+difference (including line endings) triggers a warning because the selected
+lines may differ on the remote. New files need a commit first.
+
+Use a repository-local HTTPS or Git SSH remote on github.com, gitlab.com
+or bitbucket.org. The picker strips credentials and ignores unsupported
+URLs, including local paths, ports and query strings. Disabling Snacks
+also disables these mappings.
+
 ## Choose the comparison
 
 | I want to see | Shortcut or command | What Git compares |

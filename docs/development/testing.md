@@ -176,7 +176,7 @@ dedicated cache and verifies the result against the same source lock.
   For language tools, repeat the [kit guide](../workflows/offline-install.md)
   with a disposable user account and open a C++ file offline. Check clangd
   hover, formatting and parser highlighting before exercising rollback.
-- [Scoper](https://github.com/abhi-k9/scoper-lua/blob/87a344ced2f096fc8409b3f0b9d462764a0184b6/docs/neovim.md#testing)
+- [Scoper](https://github.com/abhi-k9/scoper-lua/blob/c16c78d8e993b5c07effee595d1c6e20939419eb/docs/neovim.md#testing)
   tests state, paths, picker backends, per-project clangd restarts,
   `:Scoper*` commands and directory changes. Windows case-insensitivity
   tests run on every OS. The launcher uses a detached checkout under
@@ -205,6 +205,12 @@ the [read-only audit](plugin-updates.md#dependency-audit) and check
 [compare two revisions](performance.md) with the same fixtures and runner.
 
 ## Stabilization checklist
+
+For the editing shortcuts, run `lsp_lifecycle_spec.lua`, `neoscroll_spec.lua`,
+`splitjoin_spec.lua`, `build_label_spec.lua`, `diagnostic_filter_spec.lua`,
+`permalink_spec.lua` and `quickfix_history_spec.lua` with the single-spec
+runner above. Use synthetic repositories and intercept browser and clipboard
+calls. Test a detached HEAD and a canceled remote choice.
 
 Use `git ls-files` to inventory tracked sources, including hidden files.
 Use `git status --short` to catch new files. Keep generated outputs in

@@ -196,7 +196,21 @@ If you have no editor settings, omit the override. An empty Lua table
 (`settings = {}`) can reach Ruff as a JSON list (`[]`), which it rejects.
 Restart Neovim after changing local settings.
 
+## Inspect build flags
+
+Use `<leader>ci` or `:ClangCompileInfo` to [inspect the recorded commands](../scoper/scoper-integration-notes.md#inspect-compilation-commands)
+for a file. This reads the selected database without building, running
+clang-tidy or changing clangd. Keep compiler definitions private.
+
 ## External Clang files per project
+
+For C, C++, Objective-C, Objective-C++ and CUDA files with clangd attached,
+`<leader>ch` opens clangd's corresponding header or source in this window.
+Ctrl-o returns to the original file, including unsaved edits.
+`<leader>lS` shows the symbol name and its enclosing container when present.
+These Normal-mode actions require a matching file or symbol. Moving away
+while a request is running discards its reply. Check `:checkhealth vim.lsp`
+if the keys are absent.
 
 Use these commands when a team keeps style and analysis rules outside the
 source tree. Check the active Scoper root with `:WorkspaceInfo` first.
