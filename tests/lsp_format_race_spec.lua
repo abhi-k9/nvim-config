@@ -19,6 +19,9 @@ describe("asynchronous LSP formatting", function()
       offset_encoding = "utf-16",
       handlers = {},
       attached_buffers = { [buf] = vim.bo[buf].filetype },
+      is_stopped = function()
+        return false
+      end,
       server_capabilities = { documentFormattingProvider = true },
       supports_method = function(_, method)
         return method == "textDocument/formatting"
@@ -100,6 +103,15 @@ describe("asynchronous LSP formatting", function()
       { 'local value = "😀"; local x = 1' },
       vim.api.nvim_buf_get_lines(buf, 0, -1, false)
     )
+  end)
+
+  it("discards a response during shutdown before LspDetach", function()
+    local before = vim.api.nvim_get_current_line()
+    client.is_stopped = function()
+      return true
+    end
+    response()
+    assert.equals(before, vim.api.nvim_get_current_line())
   end)
 
   it("preserves edits made while the formatter response is outstanding", function()

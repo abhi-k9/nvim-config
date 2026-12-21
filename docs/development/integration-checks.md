@@ -190,6 +190,28 @@ use a disposable project with clangd and Neovim on PATH.
 )
 ```
 
+To test a late reply, open a disposable source with a matching header and
+one attached clangd. Run these together so shutdown starts before the
+editor handles the response.
+
+```lua
+local c = assert(vim.lsp.get_clients({ bufnr = 0, name = "clangd" })[1])
+local actions = require("config.clang_actions")
+actions.request(actions.header)
+c:stop()
+```
+
+The source should stay visible with edits intact. A live client should
+still open the header with `<leader>ch`. Repeat with a rename in place of
+`c:stop()`. The reply still refers to the old URI.
+
+When timing restarts, distinguish the shutdown handshake from
+`client:stop(true)`, which asks the transport to terminate immediately.
+Record the child process state, client exit, `LspDetach` and disappearance
+from `vim.lsp.get_client_by_id()` separately. A lookup can succeed while
+cleanup is queued. Detaching one buffer can also leave a shared server
+running. Scoper owns managed restarts.
+
 ## Checking an auto-session upgrade
 
 The [maintained fork at cee6fd0](https://github.com/abhi-k9/auto-session/blob/cee6fd085950542feb5dbaac687f58eca6f181ed/docs/architecture.md)

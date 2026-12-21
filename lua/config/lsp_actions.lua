@@ -33,10 +33,15 @@ local function diagnostics(client, buf, row, col)
   return result
 end
 
+-- Neovim keeps stopping clients attached until the transport exits. They
+-- must no longer supply actions, including replies to an earlier resolve.
+local function active(client, buf)
+  return client.attached_buffers[buf] and not client:is_stopped()
+end
+
 local function execute(item, current)
   local client, action, ctx = item.client, item.action, item.ctx
   local function apply(a)
-    if not current() or not client.attached_buffers[ctx.bufnr] then return end
     if a.disabled then return vim.notify(a.disabled.reason, vim.log.levels.ERROR) end
     if a.edit then lsp.util.apply_workspace_edit(a.edit, client.offset_encoding) end
     if a.command then client:exec_cmd(type(a.command) == "string" and a or a.command, ctx) end
@@ -53,7 +58,7 @@ local function execute(item, current)
     return apply(action)
   end
   client:request("codeAction/resolve", action, function(err, resolved)
-    if not current() then return end
+    if not current() or not active(client, ctx.bufnr) then return end
     if err and not (action.edit or action.command) then
       vim.notify(err.message, vim.log.levels.ERROR)
     else
@@ -64,6 +69,7 @@ end
 
 return function()
   local buf, win = api.nvim_get_current_buf(), api.nvim_get_current_win()
+  local uri = vim.uri.from_buf(buf)
   local pos, tick = api.nvim_win_get_cursor(win), api.nvim_buf_get_changedtick(buf)
   local row, col = pos[1] - 1, pos[2]
   local line = api.nvim_get_current_line()
@@ -74,11 +80,15 @@ return function()
     return generation == invocation
       and api.nvim_buf_is_loaded(buf)
       and api.nvim_buf_get_changedtick(buf) == tick
+      and vim.uri.from_buf(buf) == uri
   end
 
   local function request(wide, disabled)
     local clients = lsp.get_clients({ bufnr = buf, method = method })
     if #clients == 0 then return lsp.buf.code_action() end
+    if not vim.iter(clients):any(function(c)
+      return active(c, buf)
+    end) then return end
     lsp.buf_request_all(buf, method, function(client)
       local params = lsp.util.make_range_params(win, client.offset_encoding)
       if wide then
@@ -98,10 +108,11 @@ return function()
       then
         return
       end
-      local items, failure, available = {}, nil, false
+      local items, failure, available, answered = {}, nil, false, false
       for _, client in ipairs(clients) do
         local reply = results[client.id]
-        if reply and client.attached_buffers[buf] then
+        if reply and active(client, buf) then
+          answered = true
           failure = failure or reply.err
           for _, action in ipairs(reply.result or {}) do
             if not action.disabled then available = true end
@@ -109,6 +120,7 @@ return function()
           end
         end
       end
+      if not answered then return end
       if not available and not wide and not failure and #line > 0 then
         return request(true, items)
       end
@@ -127,7 +139,7 @@ return function()
           return #clients > 1 and (title .. " [" .. item.client.name .. "]") or title
         end,
       }, function(item)
-        if item and current() and item.client.attached_buffers[buf] then execute(item, current) end
+        if item and current() and active(item.client, buf) then execute(item, current) end
       end)
     end)
   end
