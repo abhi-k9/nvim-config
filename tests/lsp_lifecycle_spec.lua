@@ -635,6 +635,46 @@ describe("LSP buffer and capability lifecycle", function()
       assert.same({}, notices)
     end)
 
+    it("uses end-exclusive multiline diagnostics and keeps point hints", function()
+      api.nvim_buf_set_lines(buf, 0, -1, false, { "first line", "middle", "last" })
+      local ns = vim.lsp.diagnostic.get_namespace(servers[1].id)
+      local function diagnostic(id, row, col, last, stop)
+        return {
+          lnum = row,
+          col = col,
+          end_lnum = last,
+          end_col = stop,
+          message = fix.title,
+          user_data = { lsp = { message = fix.title, data = { id = id } } },
+        }
+      end
+      vim.diagnostic.set(ns, buf, {
+        diagnostic(1, 0, 5, 2, 2),
+        diagnostic(2, 0, 1, 1, 0),
+        diagnostic(3, 2, 2, 2, 2),
+      })
+      local function check(row, col, expected)
+        api.nvim_win_set_cursor(0, { row, col })
+        api.nvim_feedkeys(" la", "mx", false)
+        local got = {}
+        for _, item in ipairs(requests[#requests].params.context.diagnostics) do
+          table.insert(got, item.data.id)
+        end
+        table.sort(got)
+        assert.same(expected, got)
+      end
+      check(2, 0, { 1 })
+      requests[#requests].respond({})
+      assert.equals(2, #requests)
+      local wide = requests[2].params.context.diagnostics
+      assert.equals(1, #wide)
+      assert.equals(1, wide[1].data.id)
+      check(3, 1, { 1 })
+      check(3, 2, { 3 })
+      check(1, 4, { 2 })
+      check(1, 5, { 1, 2 })
+    end)
+
     it("does not widen a request when its last server is shutting down", function()
       api.nvim_feedkeys(" la", "mx", false)
       servers[1]:stop(true)
