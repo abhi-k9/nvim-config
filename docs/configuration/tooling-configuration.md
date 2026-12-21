@@ -451,5 +451,5 @@ Relevant upstream contracts:
 - [Mason's Python discovery](https://github.com/mason-org/mason.nvim/blob/main/lua/mason-core/installer/managers/pypi.lua)
 - [CMake compiler selection](https://cmake.org/cmake/help/latest/variable/CMAKE_LANG_COMPILER.html)
 - [Telescope native sorter's Makefile](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/main/Makefile)
-- [Neovim LSP configuration](https://neovim.io/doc/user/lsp.html#vim.lsp.config())
+- [Neovim LSP configuration](https://neovim.io/doc/user/lsp/#vim.lsp.config())
 - [Lazy plugin specification and options](https://lazy.folke.io/spec)

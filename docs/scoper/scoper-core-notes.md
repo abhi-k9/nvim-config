@@ -307,9 +307,9 @@ nvim --headless --noplugin -u NONE -l tests/run_scoper.lua tests/scope_query_spe
 ```
 
 For Neovim's directory and event behavior, see
-[`getcwd()`](https://neovim.io/doc/user/builtin.html#getcwd()),
-[`DirChanged`](https://neovim.io/doc/user/autocmd.html#DirChanged) and
-[`nvim_exec_autocmds()`](https://neovim.io/doc/user/api.html#nvim_exec_autocmds()).
+[`getcwd()`](https://neovim.io/doc/user/vimfn/#getcwd()),
+[`DirChanged`](https://neovim.io/doc/user/autocmd/#DirChanged) and
+[`nvim_exec_autocmds()`](https://neovim.io/doc/user/api/#nvim_exec_autocmds()).
 
 ## Search and database performance
 

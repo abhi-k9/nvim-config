@@ -476,10 +476,10 @@ also starts the full configuration with a real override file, a stock scheme,
 no icons, reduced motion and global buffers, then loads the deferred UI plugins.
 
 The underlying contracts are documented in Neovim's
-[`formatoptions`](https://neovim.io/doc/user/change.html#fo-table),
-[`EditorConfig`](https://neovim.io/doc/user/editorconfig.html),
-[`viewdir`](https://neovim.io/doc/user/options.html#'viewdir') and
-[`nvim_buf_call`](https://neovim.io/doc/user/api.html#nvim_buf_call()) references,
+[`formatoptions`](https://neovim.io/doc/user/change/#fo-table),
+[`EditorConfig`](https://neovim.io/doc/user/editorconfig/),
+[`viewdir`](https://neovim.io/doc/user/options/#'viewdir') and
+[`nvim_buf_call`](https://neovim.io/doc/user/api/#nvim_buf_call()) references,
 and the [lualine](https://github.com/nvim-lualine/lualine.nvim),
 [bufferline](https://github.com/abhi-k9/bufferline.nvim) and
 [which-key](https://github.com/abhi-k9/which-key.nvim) configuration documentation.

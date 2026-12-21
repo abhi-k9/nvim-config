@@ -15,7 +15,7 @@ Local overrides in `local.lua` can change the keys and behavior.
 Keep the [Visual Studio shortcut cheatsheet](../cheatsheets/vs-to-nvim.html)
 open for side-by-side lookup. It assumes Visual Studio's General keyboard
 profile. If a binding differs, check Microsoft's
-[shortcut reference](https://github.com/MicrosoftDocs/visualstudio-docs/blob/main/docs/ide/default-keyboard-shortcuts-in-visual-studio.md).
+[shortcut reference](https://learn.microsoft.com/visualstudio/ide/default-keyboard-shortcuts-in-visual-studio).
 For a shorter introduction in any language, see the
 [general quick start](quick-start.md).
 

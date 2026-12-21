@@ -253,10 +253,10 @@ restart behavior.
 
 Primary interface references:
 
-- [clangd compilation databases](https://clangd.llvm.org/compilation-database.html)
+- [clangd compilation databases](https://clangd.llvm.org/design/compile-commands#compilation-databases)
 - [clangd compile-command design](https://clangd.llvm.org/design/compile-commands)
 - [clangd system headers and query-driver trust](https://clangd.llvm.org/guides/system-headers)
-- [Neovim asynchronous LSP roots](https://neovim.io/doc/user/lsp.html#lsp-root_dir())
+- [Neovim asynchronous LSP roots](https://neovim.io/doc/user/lsp/#lsp-root_dir())
 - [libuv filesystem-event caveats](https://docs.libuv.org/en/v1.x/fs_event.html)
 
 ### Concurrent database requests
