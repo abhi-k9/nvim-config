@@ -1,3 +1,4 @@
+local drain = dofile("tests/fixtures/drain.lua")
 local api = vim.api
 local function cd(dir)
   vim.cmd.cd(vim.fn.fnameescape(dir))
@@ -129,13 +130,7 @@ describe("external C/C++ policies", function()
       signal = 0,
       stdout = file .. ":1:10: warning: use nullptr [modernize-use-nullptr]\n",
     })
-    local done = false
-    vim.schedule(function()
-      done = true
-    end)
-    assert(vim.wait(1000, function()
-      return done
-    end))
+    drain()
   end
 
   it(
@@ -193,6 +188,32 @@ describe("external C/C++ policies", function()
       finish(jobs[i])
       assert.same(expected, list())
     end
+  end)
+
+  it("keeps forward history when browsing an earlier location list", function()
+    mock_tidy()
+    local function push(title)
+      vim.fn.setloclist(0, {}, " ", {
+        title = title,
+        items = { { bufnr = buf, lnum = 1, text = title } },
+      })
+    end
+    local function tail()
+      return vim.fn.getloclist(0, { id = 0, nr = "$", title = 0 })
+    end
+    push("first")
+    vim.cmd.ClangTidy()
+    push("second")
+    vim.cmd.lolder()
+    local second = tail()
+    finish(jobs[1])
+    assert.same(second, tail())
+    assert.equals("first", vim.fn.getloclist(0, { title = 0 }).title)
+    vim.cmd.ClangTidy()
+    finish(jobs[2])
+    assert.matches("clang%-tidy", tail().title)
+    vim.cmd.lolder()
+    assert.equals("second", vim.fn.getloclist(0, { title = 0 }).title)
   end)
 
   it("reads the project and selected database from one snapshot per check", function()

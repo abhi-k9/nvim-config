@@ -48,9 +48,10 @@ local function context()
     root = root,
     config = config,
     database = db,
-    -- Another command can replace or edit this window's list while we wait.
-    -- Compare its identity and revision without copying any entries.
+    -- Compare revisions without copying entries. A new list followed by
+    -- :lolder restores the current ID and tick but changes the tail.
     locations = vim.fn.getloclist(0, { id = 0, changedtick = 0 }),
+    tail = vim.fn.getloclist(0, { nr = "$", id = 0, changedtick = 0 }),
     versions = { source = stamp(file), config = stamp(config), database = stamp(db) },
   }
 end
@@ -72,7 +73,8 @@ local function publish(win, ctx, result)
       }
     end
   end
-  vim.fn.setloclist(win, {}, " ", { title = "clang-tidy: " .. ctx.file, items = items })
+  -- Append after the newest list even if the user is browsing history.
+  vim.fn.setloclist(win, {}, " ", { nr = "$", title = "clang-tidy: " .. ctx.file, items = items })
   local summary = ("clang-tidy: %d locations (:lopen)"):format(#items)
   if result.code ~= 0 or result.signal ~= 0 then
     local reason = result.code == 124 and "timed out"
