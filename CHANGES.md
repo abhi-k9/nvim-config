@@ -20,8 +20,14 @@ for older changes.
 ## Breakpoint profiles
 
 Use `<leader>ds` to manage [breakpoint profiles](docs/workflows/breakpoint-persistence.md#breakpoint-profiles).
-Existing breakpoints remain in Default. Close other editors before upgrading.
-Back up the whole checkpoint directory before downgrading.
+Existing breakpoints remain in Default. After debugging, press `<leader>dS`
+for the previous profile or `<leader>dD` for Default. Use `<leader>dx` for
+live signs and `<leader>dq` for the active profile, including unopened files.
+
+The updated [breakpoint plugin](https://github.com/abhi-k9/persistent-breakpoints.nvim/pull/10)
+verifies live signs during switches and clears. `<leader>dX` names the cleared
+profile on success. Before downgrading, select Default, close other editors
+and back up the [whole checkpoint directory](docs/workflows/state-files.md#breakpoints).
 
 ## Editing shortcuts
 

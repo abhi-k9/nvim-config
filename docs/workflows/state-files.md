@@ -219,9 +219,11 @@ The config keeps versioned breakpoint JSON in
 This file holds Default. Named profiles add a sibling index and snapshots.
 Before downgrading, select Default and close all editors. Back up and restore
 the entire directory together. An export covers only the active profile.
-`<leader>dX` saves an empty map for the active profile before clearing live
-markers. A failed clear keeps the markers. Keep stores and recovery exports
-private because they contain source paths, conditions and log messages.
+`<leader>dX` stages an empty snapshot for the active profile, clears the
+live markers and verifies they are gone before publishing the snapshot.
+If clearing or publishing fails, the plugin tries to restore the markers.
+If restoration fails too, [export and restart](breakpoint-persistence.md#failure-recovery-and-multiple-editors).
+Keep stores and exports private because they contain paths, conditions and log messages.
 A debugger root or `launch.json` path does not relocate storage. During an active
 debugging session, project switching is deferred to preserve adapter state.
 

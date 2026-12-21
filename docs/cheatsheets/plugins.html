@@ -292,12 +292,15 @@
     <tr class="divider"><td colspan="2">Breakpoint mappings</td></tr>
     <tr><td><kbd class="mauve">F9</kbd> or <kbd class="mauve">&lt;leader&gt;db</kbd></td><td>Toggle breakpoint</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dB</kbd></td><td>Conditional / hit-count <span class="note">prompts for both; both empty cancels</span></td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;ds</kbd></td><td>Manage breakpoint profiles <span class="note"><code>:PBProfiles</code> · select a name and Activate to switch</span></td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dP</kbd></td><td>Log point <span class="note">prints, doesn't break — use {expr}</span></td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;ds</kbd></td><td>Manage breakpoint profiles <span class="note"><code>:PBProfiles</code> · select a name and Activate</span></td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dS</kbd></td><td>Use previous profile <span class="note">press again to switch back</span></td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dD</kbd></td><td>Return to Default <span class="note">finish debugging before switching profiles</span></td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dx</kbd></td><td>List live breakpoints in Trouble or quickfix</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;dX</kbd></td><td>Clear breakpoints in the active profile</td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dq</kbd></td><td>List the active profile in quickfix <span class="note"><code>:PBList</code> includes unloaded files and unresolved lines</span></td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dX</kbd></td><td>Clear live and saved breakpoints in the active profile</td></tr>
     <tr class="divider"><td colspan="2">Inspect and recover</td></tr>
-    <tr><td><code>:PBList</code></td><td>List active profile entries, including unloaded files and unresolved lines</td></tr>
+    <tr><td><code>:PBProfileInspect name</code></td><td>Inspect another profile without switching</td></tr>
     <tr><td><code>:PBEdit [saved-line]</code></td><td>Edit here or move an unresolved entry. Esc, Ctrl-C or a changed target cancels the edit.</td></tr>
     <tr><td><code>:PBRemoveUnresolved line</code></td><td>Drop one unresolved line in the current file</td></tr>
     <tr><td><code>:ConfigHelp breakpoints</code></td><td>Recover after a failed switch. Edits pause while the previous project owns the snapshot.</td></tr>
