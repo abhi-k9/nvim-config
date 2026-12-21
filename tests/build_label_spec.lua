@@ -1,3 +1,4 @@
+local drain = dofile("tests/fixtures/drain.lua")
 describe("Scoper build indicator", function()
   local api = vim.api
   local cwd, root, cols
@@ -131,6 +132,30 @@ describe("Scoper build indicator", function()
     assert(ok, err)
   end)
 
+  it("discards a deferred inspector click after the same buffer was renamed", function()
+    local build = require("config.build_label")
+    local calls = 0
+    local previous = api.nvim_get_current_buf()
+    local source = api.nvim_create_buf(true, false)
+    api.nvim_buf_set_name(source, root .. "/one/before.cpp")
+    api.nvim_set_current_buf(source)
+    api.nvim_buf_create_user_command(source, "ClangCompileInfo", function()
+      calls = calls + 1
+    end, {})
+    local ok, err = pcall(function()
+      build.on_click(1, "r")
+      api.nvim_buf_set_name(source, root .. "/one/after.cpp")
+      drain()
+      assert.equals(0, calls)
+      build.on_click(1, "r")
+      drain()
+      assert.equals(1, calls)
+    end)
+    api.nvim_set_current_buf(previous)
+    api.nvim_buf_delete(source, { force = true })
+    assert(ok, err)
+  end)
+
   it(
     "opens the panel or the active file's inspector from the installed Lualine component",
     function()
@@ -173,13 +198,7 @@ describe("Scoper build indicator", function()
         -- Run the deferred click after a buffer switch, then drain the queue.
         component.on_click(1, "r", "")
         api.nvim_set_current_buf(original)
-        local drained = false
-        vim.schedule(function()
-          drained = true
-        end)
-        assert(vim.wait(1000, function()
-          return drained
-        end))
+        drain()
         assert.equals(original, api.nvim_get_current_buf())
       end)
       if vim.bo.filetype == "scoper" then vim.fn.maparg("q", "n", false, true).callback() end
