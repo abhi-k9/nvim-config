@@ -86,7 +86,10 @@ use `:WorkspaceInfo` to compare the [directories used by each feature](../config
 - **Completion** — Ctrl-n / Ctrl-p select a candidate in Insert mode. Ctrl-y
   accepts it and Ctrl-e dismisses it.
 - **Code actions** — `<leader>lr` renames a symbol and `<leader>la` lists
-  actions offered by the language server.
+  actions offered by the language server. In Normal mode it checks the cursor
+  first. If no actions are available there, it checks the whole line once.
+  You can leave the cursor beside a diagnostic at the end of the line.
+  To request actions for a specific selection, use Visual mode first.
 - **Format** — `<leader>cf` formats the whole file in Normal mode. For a range,
   select text with `v` or lines with `V` first. A Ctrl-v block stays unchanged.
 - **Diagnostics** — `]d` / `[d` visit the next / previous diagnostic. Use

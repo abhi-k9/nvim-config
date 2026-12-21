@@ -137,7 +137,7 @@
   {"keys": "K", "desc": "Peek a closed fold, else LSP hover", "context": "LSP / Hover / info"},
   {"keys": "<leader>lk", "desc": "Signature help", "context": "LSP / Hover / info"},
   {"keys": "<leader>lr", "desc": "Rename symbol", "context": "LSP / Refactor"},
-  {"keys": "<leader>la", "desc": "Code action", "context": "LSP / Refactor"},
+  {"keys": "<leader>la", "desc": "Code action — cursor first, then the whole line if empty. Visual uses the selection.", "context": "LSP / Refactor"},
   {"keys": "<leader>lf", "desc": "Format whole buffer through LSP", "context": "LSP / Refactor"},
   {"keys": "<leader>cf", "desc": "Format buffer or selection with Conform", "context": "LSP / Refactor"},
   {"keys": "<leader>cF", "desc": ":ConformInfo", "context": "LSP / Refactor"},
