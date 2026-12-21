@@ -82,7 +82,10 @@ the full action with `<leader>fk`, and inspect the hint in the popup.
 `tests/keymap_picker_spec.lua` selects real Telescope entries and checks
 overrides by mode, lazy loading and changes to the source window or binding.
 Read live mappings afresh on each invocation. Only the static guide index
-can be cached across calls. Keep compact labels inside which-key.
+can be cached across calls.
+
+### Buffer picker actions
+
 `tests/picker_help_spec.lua` drives both live buffer pickers and scripts the
 answers to `confirm()`. Check disk bytes, in-memory edits, the modified flag
 and tab membership separately. In particular, a failed read can empty the
@@ -103,9 +106,20 @@ rename the first buffer. Both files should be saved under their approved
 names and the renamed buffer should stay open. `tests/buffer_lifecycle_spec.lua`
 also checks renames during window replacement.
 
+### Navigating help
+
+Keep a guide link's label and target on the same source line. `gf` reads
+the line under the cursor. A label wrapped across two lines can still work
+in a browser but fail in Neovim. Use relative links to Markdown files inside
+`docs/` for routes that should work in both readers. After moving a heading,
+check direct topics in [guides.lua](../../lua/config/guides.lua), search for
+the heading with `:ConfigHelp search` and follow a link with `gf`.
+
 `tests/help_navigation_spec.lua` checks local link boundaries, outline
 search, view history and resizing. `tests/transient_close_spec.lua` covers
 closing the last help window and preserving edits and native handlers.
+### Scrollbar updates
+
 `tests/scrollbar_spec.lua` attaches a UI and reads the rightmost cells in a
 temporary repository and a standalone file. ScrollView owns the viewport,
 search, diagnostics and latest change mark. `lua/plugins/scrollbar.lua`
@@ -134,6 +148,8 @@ unsaved changes in both buffers.
 Keep the equal-count move case when changing this integration. A hunk can
 move without a new status summary. Check the idle refresh as well as the
 Git event, and avoid building patches during ordinary scrolling.
+
+### Which-key and temporary mappings
 
 `tests/which_key_layout_spec.lua` renders the real popup at 100 columns.
 The docs guard compares complete quoted leader chords to keycaps, including

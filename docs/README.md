@@ -1,9 +1,12 @@
 # Using this Neovim config
 
-For a new install, [choose an installation method](workflows/install-update-uninstall.md).
-Once Neovim opens, press Space and pause to see shortcuts. Use `:ConfigHelp` to
-read guides in the editor. If you're here to change the config, start with
-the [developer walkthrough](development/contributing.md).
+[Get started](#getting-started) · [Everyday tasks](#everyday-tasks) ·
+[Settings](#configuration) · [Large projects](#scoper-and-large-projects) ·
+[Recovery](#installation-and-recovery) · [Cheatsheets](#reference) · [Development](#development)
+
+In Neovim, use `:ConfigHelp` to choose a topic or `:ConfigHelp search` to
+find a heading. Press Enter on a search result. Inside a guide, `gf` follows
+a local guide link, Ctrl-o goes back and `q` closes the reader.
 
 ## Getting started
 
@@ -11,19 +14,32 @@ the [developer walkthrough](development/contributing.md).
 - [Build an offline kit](workflows/offline-install.md) or [copy a customized profile](workflows/offline-seed.md)
 - [First editing session](getting-started/quick-start.md#first-session) and [everyday workflows](getting-started/quick-start.md)
 - [Prerequisites and platform recipes](getting-started/setup-reference.md) and [working with missing tools](getting-started/limited-environments.md)
-- [Git reviews, worktrees and merge conflicts](workflows/git-review.md)
 - [Coming from Visual Studio](getting-started/visual-studio-migration.md)
-- [Finding help inside a picker, panel or terminal](getting-started/context-help.md)
+
+## Everyday tasks
+
+| I want to… | Try in Neovim | More detail |
+| --- | --- | --- |
+| Find a command or shortcut | F1 for this view, `Space f k` to search keys | [Help in pickers and panels](getting-started/context-help.md#pickers-panels-and-reports) · [Check an override](workflows/troubleshooting.md#which-mapping-is-active) |
+| Find files or text | `Space f f` for files, `Space f g` to grep | [Search and resume](getting-started/quick-start.md#find-files-text-and-symbols) · [Missing files](configuration/search-session-configuration.md#roots-and-visibility) |
+| Edit, replace or undo | `Space s r` for project replacements, `Space u` for undo history | [Preview edits](getting-started/quick-start.md#edit-and-review) · [Jump labels](configuration/config-reference.md#jump-labels-and-editing-keys) · [TODOs](configuration/config-reference.md#todo-markers) |
+| Manage open files | `Space f b` in this tab, `Space f B` in all tabs | [Batch actions](configuration/search-session-configuration.md#context-help-and-buffer-actions) · [Move or share a buffer](configuration/editing-ui-configuration.md#tab-and-buffer-overview) |
+| Review changes | `Space g d` for local changes, `Space g i` for staged changes | [History and worktrees](workflows/git-review.md#history-and-worktrees) · [Resolve conflicts](workflows/git-review.md#resolve-a-conflict-deliberately) · [Scrollbar markers](configuration/editing-ui-configuration.md#overview-scrollbar) |
+| Build and debug | F9 for a breakpoint, F5 to start | [First launch](getting-started/quick-start.md#build-and-debug) · [Launch settings](configuration/debug-terminal-configuration.md#selecting-a-launch-and-choosing-program-inputoutput) · [Terminals](configuration/debug-terminal-configuration.md#find-and-manage-terminals) |
+| Resume work | Save files, then `Space w S` for the layout and `Space w f` to find it | [Sessions](workflows/sessions.md) · [Restart](workflows/sessions.md#restart-in-the-same-layout) · [Recover a layout](workflows/state-files.md#sessions) |
 
 ## Configuration
 
-| I want to… | Guide |
-| --- | --- |
-| Set personal defaults or configure a project | [Customization](configuration/customization.md) · [Example settings](templates/nvim/) |
-| Change search roots, explorer settings or session behavior | [Search and file tree](configuration/search-session-configuration.md) · [Sessions](workflows/sessions.md) |
-| Set up a debugger or choose a terminal shell | [Debugging and terminals](configuration/debug-terminal-configuration.md) · [Launch template](templates/dap/launch.json.example) |
-| Configure language tools or format on save | [Tooling](configuration/tooling-configuration.md) · [C++ project templates](templates/cpp/README.md) |
-| Change fonts, themes, folds or image previews | [Editing and appearance](configuration/editing-ui-configuration.md) · [Image previews](configuration/image-previews.md) |
+Start with [one local change](configuration/customization.md#make-your-first-change).
+Run `:ConfigValidate` after restarting. Use `:ConfigInfo` to see which
+setting won, `:WorkspaceInfo` for paths and `:FormatInfo` for saves.
+
+- **Settings** · [Example files](templates/nvim/) · [Load order](configuration/customization.md#load-order-and-override-rules) · [Project overrides](configuration/customization.md#project-context-and-trust)
+- **Editing** · [Whitespace and comments](configuration/editing-ui-configuration.md#content-and-navigation) · [Folds](configuration/editing-ui-configuration.md#fold-persistence-and-split-sizing) · [Large files](workflows/swap-files.md#editing-large-files)
+- **Appearance** · [Themes, fonts and motion](configuration/editing-ui-configuration.md#themes-fonts-and-motion) · [Scrolling](configuration/editing-ui-configuration.md#scrolling) · [Images](configuration/image-previews.md)
+- **Workspace** · [Search and explorer](configuration/search-session-configuration.md) · [Directory changes](configuration/search-session-configuration.md#changing-directories-after-startup) · [Automatic sessions](workflows/sessions.md#control-automatic-sessions)
+- **Tools** · [Servers and parsers](configuration/tooling-configuration.md) · [Format on save](configuration/tooling-configuration.md#opt-into-format-on-save) · [C++ templates](templates/cpp/README.md)
+- **Debugging** · [Adapters](configuration/debug-terminal-configuration.md#debug-defaults-and-extension-points) · [Launch template](templates/dap/launch.json.example) · [Shell settings](configuration/debug-terminal-configuration.md#shell-and-lazygit-policies)
 
 ## Scoper and large projects
 
@@ -54,8 +70,9 @@ beside them when copying them offline.
 
 ## Development
 
-- [Find the code behind a feature, fork integration or shortcut](development/architecture.md#finding-the-code-behind-a-feature)
-- [Run tests, lint and formatting checks](development/testing.md#testing)
-- [Check plugin sources and pinned revisions](development/plugin-updates.md#dependency-audit) or [share a tested plugin update](development/plugin-updates.md)
-- [Reproduce Diffview+ integration issues](development/diffview-notes.md)
-- [Diagnose a CI failure or run native smoke checks](development/ci-troubleshooting.md)
+- [Make a first change](development/contributing.md) or [find the module that owns a feature](development/architecture.md)
+- [Run tests and local checks](development/testing.md) or [diagnose CI and run native smoke checks](development/ci-troubleshooting.md)
+- [Add a shortcut](development/architecture.md#adding-a-discoverable-shortcut) and [update searchable help](development/architecture.md#updating-keymap-help)
+- [Check plugin pins](development/plugin-updates.md#dependency-audit), [review Node requirements](development/plugin-updates.md#verify-node-requirements) or [publish a tested update](development/plugin-updates.md)
+- [Verify plugin behavior](development/integration-checks.md) or [check Diffview+](development/diffview-notes.md)
+- [Compare editor performance](development/performance.md) or [package a release](development/testing.md#package-a-release)

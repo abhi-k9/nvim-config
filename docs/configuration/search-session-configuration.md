@@ -151,8 +151,11 @@ replacements. The file and grep visibility settings apply only to searches.
 
 ## Changing directories after startup
 
-To resume a layout, check the [session directory](../workflows/sessions.md#return-to-a-project)
-before changing folders. A local window or tab can search somewhere else.
+[Read WorkspaceInfo](#read-workspaceinfo) · [What changes after cd](#what-changes-after-cd) ·
+[Resume a layout](../workflows/sessions.md#return-to-a-project)
+
+Check the global directory before saving a layout. A local window or tab
+can search somewhere else.
 
 Use `:cd` to switch the global working directory after `nvim .`. For example:
 
@@ -185,50 +188,34 @@ If a custom root resolver depends on something else that changed, run
 `:ScoperReload` to resolve it again. Verify the project with `:ScoperShow`
 before changing a build.
 
-`<leader>wi` / `:WorkspaceInfo` reports the source file, window, tab and global
-working directories, configured project root and visible Neo-tree roots.
-It also shows Scoper's filter state, selected build, resolved clangd database,
-preparation status, attached LSP roots and debugging context.
-The report also shows unsaved edits, swap status, large-file restrictions,
-Tree-sitter highlighting and a [formatting summary](tooling-configuration.md#inspect-formatting-for-this-file).
-A requested swap may have no open file yet. If the report says **swap path
-unavailable**, save your edits to a new file with `:write {new path}` before
-closing the buffer. Even an active swap may lack your latest edits.
-See [swap recovery](../workflows/swap-files.md).
-Client methods describe current buffer capabilities. Scoper database preparation
-and a live clangd attachment are separate checks. For example, a prepared
-database can coexist with disabled automatic activation.
-It flags different configured and active project directories. Separate root
-overrides can make this intentional. With filtering enabled, the Scoper
-section also explains whether the source file is in scope. An exclusion
-takes precedence over a matching include.
-Use `:ScoperExplain <path>` to check another file without opening it.
-For ordinary Find, Grep and Replace, the report shows the configured root policy
-and resolved path. Actions using the `scope` policy share the same Scoper
-snapshot as the build details. The root can differ from the window's
-working directory. A search-root callback appears as `computed on invocation`
-and runs when you use the command. If the resolved Replace root differs from
-the window cwd, the report tells you to change cwd before opening grug-far.
-Custom project, debug-root and launch-file callbacks are labeled as computed
-when needed. Refresh with `r` after switching the global directory or changing
-the file. A closed or replaced source window requires a new report.
-Debug context includes the next launch root/file and the active session's name,
-type, program and cwd; environment/argument tables are not dumped.
-Window cwd and the default debug root are resolved for the original window,
-including when it is inactive or in another tab. The report does not substitute
-the focused report/picker window's directory for that source context.
+### Read WorkspaceInfo
 
-Press `r` to refresh the original source window, `h` to read this guide, or
-`q` / Esc to close just the report. An unavailable plugin/API is named instead
-of failing the whole report. Closed trees' saved roots are deliberately not
-queried because asking Neo-tree for fresh state could create it. The report
-does not load optional plugins, change cwd or start a debugger. Reading
-Scoper status can pick up a pending global directory change and apply the
-new project's LSP policy. Keep custom root and launch-file resolvers safe
-to call during inspection.
-Use `:ScoperShow` and `:checkhealth config` for deeper state and tooling details.
+Press `<leader>wi` or run `:WorkspaceInfo` in the affected file. Press
+`r` to refresh from that same split, `h` for this guide and `q` or Esc
+to close. If the window closed or now shows another buffer, open a new
+report in the file you want to inspect.
 
-With default root policies, the components respond as follows:
+| Question | What to compare |
+| --- | --- |
+| Why did a search move? | Compare **Window cwd**, **Tab cwd**, **Global cwd**, the configured root and visible Neo-tree roots. Closed trees stay closed. |
+| Why is Replace unavailable? | Under **Ordinary search roots**, compare the Replace path with **Window cwd**. Change to the intended directory before opening grug-far. |
+| Why is a path missing? | Check the Scoper project, scope and rule for this file. An exclusion wins over an include. Use `:ScoperExplain <path>` for another file. |
+| Is clangd using the selected build? | Compare the selected database and preparation status with attached servers and their roots. A database can be ready while server activation is off. |
+| What happens on save? | Check the filetype, Tree-sitter state, large-file restrictions and [formatting summary](tooling-configuration.md#inspect-formatting-for-this-file). |
+| Which program will run? | Compare the next debug root and launch file with the active session's name, adapter, program and working directory. Arguments and environment tables stay private. |
+
+If **Recovery** says **swap path unavailable**, save your edits to a new
+file with `:write {new path}` before closing. Even an active swap may lack
+the latest edits. See [swap recovery](../workflows/swap-files.md).
+
+The report leaves optional plugins unloaded. It defers custom search,
+project and debugger callbacks to the action that uses them. A value
+marked `computed on invocation` can change when you start the command.
+Reading Scoper status can pick up a pending global directory change and
+apply the new project's LSP policy. Use `:ScoperShow` and `:checkhealth config`
+for more detail.
+
+### What changes after cd
 
 | Component | Effect of changing global cwd |
 | --- | --- |
@@ -238,7 +225,7 @@ With default root policies, the components respond as follows:
 | Language servers | Discover roots independently for files. A cwd change does not turn an existing client into a client for another project; old buffers can retain old clients. |
 | Debugger | Newly selected launches use the new default debug root/launch file. Active sessions and Run Last retain their captured configuration. |
 | Terminal/lazygit | New jobs start at invocation cwd. Existing jobs retain their cwd/environment; the default lazygit handle is reused across projects. |
-| Sessions | A directory change does not automatically save one layout and restore another: auto-session's `cwd_change_handling` is off by default. Existing buffers/windows remain. |
+| Sessions | AutoSession leaves the layout alone by default (`cwd_change_handling` is off). Save or restore a layout explicitly. |
 
 These are defaults, not a universal root override. `project.root`,
 `scoper.project.root`, search/debug root settings and ordinary plugin overrides

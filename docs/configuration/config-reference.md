@@ -1,6 +1,6 @@
 # Configuration reference
 
-[Layout](#layout) · [Plugin list](#notable-extras-beyond-a-minimum-setup) · [Keymap conventions](#keymap-conventions) · [Common tweaks](#common-tweaks) · [Health checks](#health-checks)
+[Layout](#layout) · [Plugin highlights](#notable-extras-beyond-a-minimum-setup) · [Keymap conventions](#keymap-conventions) · [Common tweaks](#common-tweaks) · [Health checks](#health-checks)
 
 ## Customization
 
@@ -64,7 +64,7 @@ nvim/
 │   ├── configuration/        personal settings, tools and editor behavior
 │   ├── scoper/               project scopes, glob patterns and clangd integration
 │   ├── workflows/            installation, updates, troubleshooting and recovery
-│   ├── development/          tests, CI and native smoke checks
+│   ├── development/          code ownership, tests, performance, CI and releases
 │   ├── cheatsheets/          printable HTML references and generated keymap index
 │   └── templates/            settings to copy into an editor or project
 ├── .editorconfig             portable whitespace/charset baseline (all editors)
@@ -264,68 +264,27 @@ Flash treats the default register as implicit.
 
 ## Common tweaks
 
-- **Offline mode** uses `globals.nvim_offline = true` or `NVIM_OFFLINE=1` to
-  disable automatic downloads while retaining configured tool requirements.
-  The [offline kit](../workflows/offline-install.md) enables it automatically.
+Use [one local settings file](customization.md#make-your-first-change).
+After restarting, check the effective value with `:ConfigInfo`.
 
-- **Change colorscheme**: set `ui.colorscheme = "habamax"` (or another
-  installed theme) in `local.lua`. Use a Catppuccin Lazy `opts` override for
-  its flavour. See [editing/UI policies](editing-ui-configuration.md).
-- **Format on save** is off by default. Set `editing.format_on_save = true`.
-  Pause it with `:FormatToggle` for one buffer or `:FormatToggle!` globally.
-  See [save policies and custom callbacks](tooling-configuration.md#opt-into-format-on-save).
-  Core trimming has its own setting, `editing.trim_whitespace`.
-- **Big-file threshold**: files larger than `vim.g.big_file_size` bytes
-  (default 1 MiB) use manual folding. You can still create a fold with
-  `:1,3fold`. The config skips automatic fold providers, Treesitter highlighting,
-  regex syntax, LSP attachment and whitespace trimming for these buffers.
-  Change the threshold with `:let g:big_file_size = 5000000` before opening.
-  Swap is off by default. Use `:BigFileSwap` or set
-  [`big_file.recovery`](../workflows/swap-files.md#editing-large-files)
-  to choose when to enable it independently of that threshold.
-- **Tree-sitter parsers on demand** — With automatic builds enabled, opening
-  a supported file can install a missing parser in the background. A failed
-  on-demand build can retry after five minutes. Set `tools.parsers_on_demand = false`
-  to skip first-use installs while keeping startup builds. An empty
-  `tools.parsers` list, `globals.treesitter_auto_install = false` or offline
-  mode disables automatic builds. See [parser settings](tooling-configuration.md).
-- **Plugin versions**: the committed `lazy-lock.json` records the tested plugin
-  revisions. Automatic installation of missing plugins preserves that file.
-  `:Lazy update` moves revisions forward and rewrites it.
-  `:Lazy restore` uses the lockfile currently on disk; it does not recover an
-  older lockfile from Git. To undo an update, restore your desired lockfile from
-  Git or a backup first, then run `:Lazy restore`. See the
-  [rollback steps](../workflows/install-update-uninstall.md#roll-back).
-  [Resolve local lockfile conflicts](../workflows/update-recovery.md) before
-  [sharing a deliberate update](../development/plugin-updates.md).
-  CI's plugin cache is keyed on the lockfile.
-- **DAP UI source**: uses [`abhi-k9/nvim-dap-ui`](https://github.com/abhi-k9/nvim-dap-ui)
-  with its native lifecycle fixes. See the [fork migration and update instructions](debug-terminal-configuration.md#dap-ui-fork-and-toolbar-lifecycle).
-- **Tooling health reminder**: an informational prompt appears on first
-  interactive use, then every 30 days when you start or refocus Neovim.
-  Set `globals.tooling_reminder_days = 7` in `local.lua` for weekly
-  reminders, or `0` to disable them. The timestamp persists in Neovim's state
-  directory across restarts. The reminder always points to `:checkhealth config`,
-  including when no skipped tooling was recorded during startup.
-- **Choose LSPs/parsers**: set `tools.servers` / `tools.parsers` in `local.lua`;
-  lists replace the defaults, and `{}` disables config-owned provisioning.
-  See [tool selection](tooling-configuration.md) for extension, pins,
-  auto-enable policy and prerequisite handling. `:TSInstall <lang>` remains manual.
-- **Reduce motion** by setting `ui.reduced_motion = true` in
-  `local.lua`. To disable only the [scroll animation](editing-ui-configuration.md#scrolling),
-  add `{ "abhi-k9/neoscroll.nvim", enabled = false }` under `plugins`.
+| Goal | Setting or action |
+| --- | --- |
+| Change the theme | Set `ui.colorscheme = "habamax"` or choose another installed theme. For Catppuccin flavours, see [appearance](editing-ui-configuration.md#themes-fonts-and-motion). |
+| Reduce motion | Set `ui.reduced_motion = true`. To keep other animations, [disable just Neoscroll](editing-ui-configuration.md#scrolling). |
+| Change formatting on save | Set `editing.format_on_save = true` to opt in. [Pause formatting](tooling-configuration.md#opt-into-format-on-save) with `:FormatToggle` for this buffer or `:FormatToggle!` globally. [Whitespace trimming](editing-ui-configuration.md#content-and-navigation) runs independently. |
+| Edit a large file | The default threshold is 1 MiB. Set `globals.big_file_size` in bytes before opening. Manual folds such as `:1,3fold` still work when automatic providers pause. [Choose swap recovery](../workflows/swap-files.md#editing-large-files) separately. |
+| Choose servers or parsers | `tools.servers` and `tools.parsers` replace their respective defaults. Use `tools.parsers_on_demand = false` to skip first-use builds. See [tool selection and manual installs](tooling-configuration.md#selection-and-merge-rules). |
+| Change the health reminder | Set `globals.tooling_reminder_days` to `7` for weekly reminders or `0` to disable them. [The default is 30 days](../getting-started/limited-environments.md#periodic-reminder). |
+| Work offline | Set `globals.nvim_offline = true` or `NVIM_OFFLINE=1` to stop automatic downloads. The [offline kit](../workflows/offline-install.md) enables this for you. |
+| Change plugin versions | Use `:Lazy restore` for the current lockfile. `:Lazy update` can rewrite it. See [rollback](../workflows/install-update-uninstall.md#roll-back), [conflicts](../workflows/update-recovery.md) or [deliberate updates](../development/plugin-updates.md). |
+| Change debugger panels | Review [DAP UI settings and migration](debug-terminal-configuration.md#dap-ui-fork-and-toolbar-lifecycle). |
+| Run project-local Lua | Enable `options.exrc` only for code you have reviewed. See [trust and project overlays](customization.md#project-context-and-trust). |
+
 - **System clipboard.** The default keeps normal deletes and changes
   separate from the system clipboard. Use `"+y` to copy and `"+p` to paste.
   To share the unnamed register with the system clipboard, set
   `options.clipboard = "unnamedplus"` in `local.lua`. Deletes such as `dd`
   can then overwrite the clipboard.
-- **Per-project Lua (`exrc`)**: **off by default**; explicitly pre-set options
-  survive. To opt in, set `options.exrc = true` in `local.lua`. Neovim then uses
-  its `:trust` mechanism for `.nvim.lua` / `.nvimrc` / `.exrc` discovery, including
-  ancestor directories. Trusted files execute with the editor's full access;
-  approve only code you have reviewed. `:trust ++remove` revokes the current
-  file's trust. For project behavior registered from your own trusted local
-  configuration, see [project overlays](customization.md#project-context-and-trust).
 - **Disable in-buffer Markdown rendering**: `:RenderMarkdown toggle`, or add
   `{ "MeanderingProgrammer/render-markdown.nvim", enabled = false }` under
   `plugins` in `local.lua`.

@@ -26,8 +26,8 @@ change them, including side-by-side installations. To print the actual folders:
 ```
 
 Before cleaning up, check `:set directory? undodir? viewdir? shadafile?`
-in the configured editor. Custom settings can move files. [Back up and
-close the profile](maintenance.md#before-moving-files), then open the
+in the configured editor. Custom settings can move files.
+[Back up and close the profile](maintenance.md#before-moving-files), then open the
 specific folder in your file manager or terminal. The examples below
 **list files for review**. Move selected items to a private backup before
 deleting them. Skip folders that do not exist.

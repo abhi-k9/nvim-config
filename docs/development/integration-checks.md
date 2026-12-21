@@ -438,9 +438,8 @@ checks that a missed directory event leaves one live scope-change hook.
 
 Use separate disposable HOME, XDG and writable plugin directories. Remove
 the candidate plugin from the comparison profile and confirm its checkout
-is absent. Match the viewport, files and tools. Follow the [paired measurement
-procedure](performance.md#paired-editor-measurements) and distinguish requesting a redraw
-from painting it.
+is absent. Match the viewport, files and tools. Use [paired runs](performance.md#paired-editor-measurements)
+and distinguish requesting a redraw from painting it.
 
 | Integration | Behavior to verify |
 | --- | --- |

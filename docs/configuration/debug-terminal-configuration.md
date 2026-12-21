@@ -2,9 +2,14 @@
 
 For your first launch, open the source file, run `:WorkspaceInfo` and check
 where Neovim expects the launch file. Use `:DapEditLaunch` to edit it and
-`:DapLaunchInfo` to inspect available configurations. See
-[choosing a launch](#selecting-a-launch-and-choosing-program-inputoutput)
-or jump to [shell settings](#shell-and-lazygit-policies).
+`:DapLaunchInfo` to inspect available configurations. Press F9 on an executable
+line to set a breakpoint, then F5 to start.
+
+[Launch and program I/O](#selecting-a-launch-and-choosing-program-inputoutput) ·
+[Adapters](#debug-defaults-and-extension-points) · [Breakpoints](#saved-breakpoints) ·
+[Slow launches](#codelldb-symbol-loading-for-slow-launches) ·
+[Source paths](#debugger-source-paths) · [Panel widths](#fixed-window-widths-during-debugging) ·
+[Shells](#shell-and-lazygit-policies) · [Manage terminals](#find-and-manage-terminals)
 
 The Debug Adapter Protocol (DAP) connects Neovim to a debugger. An
 **adapter** starts or connects to that debugger. A **launch configuration**

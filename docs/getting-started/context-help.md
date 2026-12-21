@@ -11,6 +11,11 @@ inside a tool, ask that tool for its keys.
 | Look up a command or help topic | `<leader>fc` finds commands and `<leader>fh` finds help topics. |
 | Read a walkthrough | `:ConfigHelp` opens the topic list. In a guide press `gf` on a relative Markdown link to follow it inside `docs/`, `b` for topics or `q` to return to your editor. External links stay in the text. |
 
+[Check overrides](#why-a-shortcut-appears-or-disappears) ·
+[Guides and plugin help](#read-a-guide-or-inspect-the-workspace) ·
+[Pickers and panels](#pickers-panels-and-reports) ·
+[Editing and debugging](#editing-debugging-and-external-programs)
+
 See `:help config-keymaps` for a short reference. The which-key popup can
 shorten long descriptions to fit the window.
 

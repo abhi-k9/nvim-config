@@ -6,7 +6,9 @@ example changes several defaults. For a first change, try just the `ui`
 table if your terminal displays boxes in place of icons.
 
 [Editing](#content-and-navigation) · [Appearance](#themes-fonts-and-motion) ·
-[Tabs and buffers](#tab-and-buffer-overview) · [Folds](#fold-persistence-and-split-sizing) ·
+[Scrolling](#scrolling) · [Change markers](#overview-scrollbar) ·
+[Tabs and buffers](#tab-and-buffer-overview) · [Diagnostic counts](#bufferline-diagnostic-counts) ·
+[Folds](#fold-persistence-and-split-sizing) ·
 [Cleanup](#retention)
 
 ```lua
@@ -301,10 +303,10 @@ tabs keep it. Edits remain shared.
 Use `<leader>fb` for this tab’s buffers and `<leader>fB` for all tabs.
 In either picker, press Tab to mark buffers. Ctrl-d or Alt-d closes clean
 buffers, Alt-s saves, Alt-x saves and closes, and Alt-r discards edits by
-reloading from disk. Press F1 for the [buffer actions and confirmation
-choices](search-session-configuration.md#context-help-and-buffer-actions).
-In the all-tabs picker, Enter follows
-the owner and Ctrl-W opens the file here too. Reopen the picker if tabs
+reloading from disk. Press F1 for the available actions. See
+[batch confirmations](search-session-configuration.md#context-help-and-buffer-actions).
+In the all-tabs picker, Enter follows the owner and Ctrl-W opens the file
+here too. Reopen the picker if tabs
 change or a session loads before you select a file. Scope ignores stale
 selections. The overview and its mapping are disabled in
 `sessions.global_buffers` mode.

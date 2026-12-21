@@ -1,5 +1,9 @@
 # Customize this configuration
 
+[First change](#make-your-first-change) · [Inspect a setting](#inspect-a-setting) ·
+[Which value wins](#load-order-and-override-rules) · [Project overrides](#project-context-and-trust) ·
+[Feature guides](#feature-guides-and-inspection)
+
 ## Make your first change
 
 1. Find the directory that contains the `init.lua` you started with. For a
@@ -132,10 +136,12 @@ On Windows, Neovim 0.13 resets existing project trust decisions when upgrading
 from 0.12. Review the project file again before granting trust.
 
 The settings loader reads only the personal file described above. Neovim
-can also discover project files such as `.nvim.lua` if you opt in with
-`options.exrc = true`. The default is off unless you explicitly set it before
-startup. **Review each file before trusting it.** Trusted files run with all
-the permissions of your editor. The project settings below work with `exrc` off.
+looks for `.nvim.lua`, `.nvimrc` and `.exrc` in the working directory and
+its parents if you opt in with `options.exrc = true`. The default is off
+unless you explicitly set it before startup. **Review each file before
+trusting it.** Trusted files run with all the permissions of your editor.
+Use `:trust ++remove` in the file to clear its trust decision. The project
+settings below work with `exrc` off.
 
 Lazy independently looks for a project plugin spec named `.lazy.lua` in the
 working directory or its ancestors. It uses Neovim's secure file reader to

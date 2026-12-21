@@ -9,6 +9,10 @@ try opening, editing and saving one file.
 - Type commands that begin with `:` in Neovim and press Enter to run them.
   Run commands that begin with `nvim` in your shell.
 
+[First session](#first-session) · [Find](#find-files-text-and-symbols) ·
+[Edit and review](#edit-and-review) · [Debug](#build-and-debug) ·
+[Layouts](#keep-a-useful-layout-and-resume-work) · [Scopes](#scope-a-large-project)
+
 ## First session
 
 1. In your shell, change to the project directory and run `nvim .`. If a
@@ -82,6 +86,9 @@ use `:WorkspaceInfo` to compare the [directories used by each feature](../config
   including an unnamed draft, or `<leader>xx` for the workspace. Both
   mappings toggle the diagnostics panel in this tab. Press `q` to close
   the panel before switching between the two lists.
+- **TODOs** — Search saved files with `<leader>xt` or `<leader>fT`.
+  For a draft, use `:TodoLocList current_buffer_only=true`.
+  See [TODO searches](../configuration/config-reference.md#todo-markers).
 - **Replace text** — Save your edits first. `<leader>sf` searches the current
   saved file and `<leader>sr` opens a project search. Review the paths and
   preview before pressing `\r` (backslash, then `r`) in grug-far's Normal mode.
@@ -93,6 +100,7 @@ use `:WorkspaceInfo` to compare the [directories used by each feature](../config
   results and copy any unsaved edits into the file directly.
 - **Compare undo states** — Open `<leader>u`, highlight the first state and
   press `=`. Move to the second state to preview the diff. Enter restores it.
+  Use `q` to dismiss a centered preview without applying a state.
 - **Overview** — `Space w b` toggles the right-hand [overview scrollbar](../configuration/editing-ui-configuration.md#overview-scrollbar). Outside Git, save to clear change marks. The star follows the latest edit.
 - **Git** — `]h` / `[h` visit hunks. `<leader>gp` previews a hunk and
   `<leader>gs` toggles staging. Use `<leader>gd` for the working tree,

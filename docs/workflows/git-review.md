@@ -4,6 +4,10 @@ Press Space, then `g`, to see the Git shortcuts. Open this guide with
 `:ConfigHelp git`. Inside a review, F1 or `g?` shows actions for the focused
 panel or layout. Use `q` or Esc to dismiss help.
 
+[Compare](#choose-the-comparison) · [Review keys](#move-through-the-review) ·
+[History and worktrees](#history-and-worktrees) · [Conflicts](#resolve-a-conflict-deliberately) ·
+[Files outside Git](#compare-files-outside-git) · [Troubleshooting](#troubleshooting)
+
 Git tracks three versions during ordinary editing. **HEAD** is the current
 commit. The **index** contains the changes staged for the next commit.
 The **working tree** is the set of files on disk. Save your edits first

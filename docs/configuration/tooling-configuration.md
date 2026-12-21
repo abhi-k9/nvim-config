@@ -1,5 +1,10 @@
 # Language tools and executable policies
 
+[Choose tools](#selection-and-merge-rules) · [TOML](#toml-with-tombi) ·
+[Python](#python-provider-coordination) · [Inspect formatting](#inspect-formatting-for-this-file) ·
+[Format on save](#opt-into-format-on-save) · [Compilers](#compiler-and-runtime-discovery) ·
+[Node.js](#nodejs-requirements) · [Missing tools](#reading-the-mason-health-report)
+
 Choose the tools this machine should install in [`local.lua`](customization.md).
 Use these three lists together.
 
@@ -113,10 +118,15 @@ it automatically, include `{ "package-name", condition = false }` in your
 existing `tools.packages` list. An empty list for both servers and tools
 leaves every registered global package eligible for removal.
 
-The existing `globals = { treesitter_auto_install = false }` opt-out also
-removes parser build prerequisites and offline parser requirements, even if a
-nonempty parser list remains configured. If you keep automatic builds enabled but lack a compiler or download tools,
-the offline seed still requires the requested parsers.
+With automatic builds enabled, a failed on-demand parser build can retry
+when you open another buffer for that language after five minutes. A
+missing tool can be detected as soon as it is on PATH. To retry manually,
+run `:TSInstall LANG`.
+
+Set `globals = { treesitter_auto_install = false }` to skip parser build
+prerequisites and offline parser requirements even with a nonempty list.
+With automatic builds enabled, an offline seed still needs the selected
+parsers even if the machine lacks a compiler or download tools.
 
 Selecting a language does not infer every formatter/debugger/parser package.
 Keep the three lists coherent. Ruff's server and Conform formatters share one
