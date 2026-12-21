@@ -9,6 +9,7 @@ local api = vim.api
 local commands = {
   stylua = "stylua",
   clang_format = "clang-format",
+  ["clang-format"] = "clang-format",
   ruff_format = "ruff",
   ruff_organize_imports = "ruff",
   prettier = "prettier",
@@ -236,6 +237,10 @@ local function project_files(lines, data)
   local function nearest(files)
     local path = vim.fs.find(files, { path = dir, upward = true, type = "file" })[1]
     return path and clean(path) or "none found"
+  end
+  if data.ft == "c" or data.ft == "cpp" then
+    local ok, style = pcall(require("config.clang_policy").style, api.nvim_buf_get_name(buf), true)
+    if style or not ok then lines[#lines + 1] = "  :ClangFormatFile (Conform): " .. clean(style) end
   end
   lines[#lines + 1] = "Nearby files (candidates only)"
   local editorconfig = policy.editorconfig(dir)

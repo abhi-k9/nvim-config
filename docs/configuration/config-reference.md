@@ -15,6 +15,8 @@ for examples, precedence and project settings.
 | Command | What it shows |
 | --- | --- |
 | `:ConfigValidate` | Advisory checks on loaded settings and matching projects, including whether Lua shadows JSON. |
+| `:ClangFormatFile [path]` · `:ClangTidyFile [path]` | [Show or select external rules](tooling-configuration.md#external-clang-files-per-project) for the active project. Append `!` without a path to clear one choice. |
+| `:ClangTidy` | Run standalone clang-tidy on the saved C or C++ file. Open its location list with `:lopen`. |
 | `:FormatInfo` | [Save decisions and formatter availability](tooling-configuration.md#inspect-formatting-for-this-file) for the source buffer. |
 | `:WorkspaceInfo` | [Directories and build state](search-session-configuration.md#changing-directories-after-startup), attached servers, tools and swap recovery. |
 | `:ConfigInfo [section or key]` | Current source order, selected values, defaults, timing and warnings. Try `:ConfigInfo search.grep_root`. |

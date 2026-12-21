@@ -196,6 +196,53 @@ If you have no editor settings, omit the override. An empty Lua table
 (`settings = {}`) can reach Ruff as a JSON list (`[]`), which it rejects.
 Restart Neovim after changing local settings.
 
+## External Clang files per project
+
+Use these commands when a team keeps style and analysis rules outside the
+source tree. Check the active Scoper root with `:WorkspaceInfo` first.
+Choose either file or both. The build selection is independent.
+
+```vim
+:ScoperDatabase ../build/debug/compile_commands.json
+:ClangFormatFile ../team/.clang-format
+:ClangTidyFile ../team/.clang-tidy
+```
+
+Use a readable file. Relative paths start at the active project root.
+Absolute paths and `~/` also work. For example, on Windows use
+`:ClangFormatFile C:/Team Rules/.clang-format` without quotes. Use Tab
+for file completion. Run either file command with no argument to show
+the root and current choice. The selection applies on the next invocation,
+survives restarts and follows the project across scope and build changes.
+
+- **Format** with `<leader>cf` in Normal or Visual mode. Conform passes
+  `--style=file:<path>` to clang-format, including on an opted-in save.
+  `:FormatInfo` shows the selection separately from nearby candidates.
+  Check that clang-format is available. Direct LSP formatting (`<leader>lf`)
+  and the LSP fallback use clangd's own style discovery.
+- **Check** a saved C or C++ file with `:ClangTidy`. Install standalone
+  `clang-tidy` on PATH and use trusted builds and rules. The command runs
+  asynchronously with `--config-file=<path>`. Open the window's results
+  with `:lopen` and step through them with `:lnext` and `:lprevious`.
+  It applies no fixes. A new check in that window supersedes the previous
+  one. Save and rerun after editing or switching projects.
+- **Build flags** come from the original database selected with
+  `:ScoperDatabase` or resolved by Scoper, even when clangd uses a
+  filtered copy. The `-p` option needs a directory containing a file named
+  `compile_commands.json`. Choose a standard filename for this command.
+  Without a resolved build, clang-tidy uses its own discovery.
+
+The external choices apply to files inside the active project. They leave
+the source tree, build files and live clangd diagnostics alone. For shared
+rules that clangd should also see, use [project dotfiles](../templates/cpp/README.md).
+If a selected file moves, select it again or clear that choice to resume
+normal discovery. Clearing never deletes the external files.
+
+```vim
+:ClangFormatFile!
+:ClangTidyFile!
+```
+
 ## Inspect formatting for this file
 
 Run **`:FormatInfo`** in the source window, even with unsaved changes.

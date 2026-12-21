@@ -5,6 +5,10 @@ the edited file's directory and its parents. If the project already has
 a style or diagnostics policy, review the existing files before merging
 any settings from these examples.
 
+To keep your own files outside the checkout, [choose external rules](../../configuration/tooling-configuration.md#external-clang-files-per-project)
+with `:ClangFormatFile` for Conform and `:ClangTidyFile` for `:ClangTidy`.
+Clangd still discovers its own project configuration.
+
 ## Two flavours per tool
 
 Start with the dotfile for the tool you want to configure. Open the
