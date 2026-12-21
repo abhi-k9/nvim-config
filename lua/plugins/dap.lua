@@ -100,7 +100,10 @@ return {
           -- when optional Trouble activation fails.
           require("dap").list_breakpoints()
           if vim.fn.getqflist({ size = 0 }).size == 0 then
-            vim.notify("No breakpoints set", vim.log.levels.INFO)
+            vim.notify(
+              "No breakpoints in DAP. Use <leader>dq to inspect the active profile.",
+              vim.log.levels.INFO
+            )
             return
           end
           if vim.fn.exists(":Trouble") == 2 then
@@ -110,15 +113,16 @@ return {
           end
           vim.cmd("copen")
         end,
-        desc = "List breakpoints",
+        desc = "List live breakpoints",
       },
       {
         "<leader>dX",
         function()
-          -- Clear entries for unloaded files too. Report success only
-          -- after the persistence plugin verifies the empty store.
-          if require("persistent-breakpoints.api").clear_all_breakpoints() then
-            vim.notify("All breakpoints cleared in the active profile")
+          -- The plugin verifies both the live signs and the saved collection.
+          -- Leave failure and rollback messages to the owner of that state.
+          local api = require("persistent-breakpoints.api")
+          if api.clear_all_breakpoints() then
+            vim.notify(("All breakpoints cleared in profile %q"):format(api.active_profile()))
           end
         end,
         desc = "Clear breakpoints in the active profile",
@@ -332,13 +336,16 @@ return {
     end,
   },
 
-  -- The persistence plugin manages project-specific breakpoint files and
-  -- recovery. See docs/workflows/breakpoint-persistence.md.
+  -- Keep profile actions on the persistence spec so they work before a
+  -- source file opens. Let the plugin enforce workspace and debugger ownership.
   {
     "abhi-k9/persistent-breakpoints.nvim",
     event = "BufReadPost",
     keys = {
       { "<leader>ds", "<cmd>PBProfiles<cr>", desc = "Select or manage breakpoint profiles" },
+      { "<leader>dS", "<cmd>PBProfilePrevious<cr>", desc = "Use previous breakpoint profile" },
+      { "<leader>dD", "<cmd>PBProfileDefault<cr>", desc = "Use Default breakpoint profile" },
+      { "<leader>dq", "<cmd>PBList<cr>", desc = "List saved breakpoints in the active profile" },
     },
     -- Recovery commands must also work before the first file is opened.
     cmd = {
