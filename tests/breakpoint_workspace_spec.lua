@@ -47,6 +47,12 @@ describe("saved breakpoints across workspace restores", function()
       assert.is_truthy(table.concat(messages):find("PBExport", 1, true))
       assert.same(original, vim.fn.readblob(source))
       assert.same({ "{broken" }, vim.fn.readfile(dest))
+      -- Quickfix and export must still refer to A after the failed restore.
+      press(vim.g.mapleader .. "dq")
+      local list = vim.fn.getqflist()
+      vim.cmd.cclose()
+      assert.equals(1, #list)
+      assert.equals(one, vim.api.nvim_buf_get_name(list[1].bufnr))
       vim.cmd("PBExport recovery.json")
       assert.same(saved, vim.json.decode(vim.fn.readfile("recovery.json")[1]))
 

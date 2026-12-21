@@ -146,8 +146,10 @@ CHECK A MAPPING ~
 :ConfigHelp dap-adapter
                         Load the debugger and open its native help.
 :ConfigHelp breakpoints
-                        Check which project owns F9 and <leader>dX. After a
-                        failed switch, use :PBExport to save pending edits.
+                        Manage profiles with <leader>ds. After debugging,
+                        use <leader>dS for previous or <leader>dD for Default.
+                        Review <leader>dq before clearing the active profile
+                        with <leader>dX. Use :PBExport after a failed switch.
 :ConfigHelp persistent-breakpoints
                         Open the plugin's command and Lua API reference.
 

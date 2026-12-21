@@ -11,8 +11,11 @@ guide in Neovim with `:ConfigHelp breakpoints`. Use
 | Toggle a breakpoint at the cursor | F9 or `<leader>db` |
 | Set a condition, a hit count or both | `<leader>dB` |
 | Log a message when execution reaches this line | `<leader>dP` |
-| List active debugger breakpoints | `<leader>dx` |
-| Inspect the active profile, including unopened files | `:PBList` |
+| Manage profiles | `<leader>ds` or `:PBProfiles` |
+| Switch to the previous profile | `<leader>dS` or `:PBProfilePrevious` |
+| Return to Default | `<leader>dD` or `:PBProfileDefault` |
+| List live debugger breakpoints | `<leader>dx` |
+| Inspect the active profile, including unopened files | `<leader>dq` or `:PBList` |
 | Clear the active profile and live breakpoints | `<leader>dX` |
 
 Press Esc or Ctrl-C at any prompt to discard all answers. Leaving both
@@ -27,24 +30,36 @@ for the debugger to restore the original markers before changing breakpoints.
 
 ## Breakpoint profiles
 
-Press `<leader>ds` or run `:PBProfiles` in the source window. Existing
-breakpoints are in **Default**. To try another set, choose **Save active as**
-to copy the collection, or **Create empty** to start fresh. Then select
-the name and **Activate**. Creating a profile leaves the original active.
+Each project starts with its existing breakpoints in **Default**. Finish
+debugging before switching. In the source window, check `:pwd` and run
+`:PBProfileCurrent` to see the active profile.
 
-- `:PBProfileCurrent` shows the selection remembered for this working directory.
-  `:PBProfilePrevious` switches back and `:PBProfileDefault` returns to Default.
-- Finish debugging before switching. If you changed projects while choosing,
-  reopen the picker in the intended directory.
-- `:PBProfileInspect Startup` lists a profile named Startup in quickfix without
-  activating it. `:PBList`, `:PBExport` and `<leader>dX` use the active profile.
-- If the index or a selected snapshot is damaged, keep the files together.
-  Export pending edits privately and follow the plugin's
-  [profile recovery and downgrade steps](https://github.com/abhi-k9/persistent-breakpoints.nvim/blob/main/doc/reliability.md#profile-recovery-and-downgrade).
+1. In Default, press `<leader>ds` and choose **Save active as**. Name the copy
+   `Startup`. Press `<leader>ds` again and choose **Create empty** for a
+   second profile named `Rendering`.
+   Neither action changes the active profile.
+2. Reopen the picker, choose **Startup (inactive)** and then **Activate**.
+   Toggle a breakpoint with F9. Switch to Rendering with `:PBProfileUse Rendering`.
+   Run `:PBProfileInspect Startup` to check the copy without switching.
+3. Restart Neovim in the same directory. Rendering is still active.
+   Press `<leader>dS` to return to Startup and again to go back to Rendering.
+   Press `<leader>dD` to restore the original Default collection.
+
+Switching saves pending edits first. If the plugin reports untracked live
+breakpoints, review them with `<leader>dx` and use `:PBProfileSave` to
+include them before switching. If the project changes while the picker is
+open, reopen it in the intended directory.
+
+**Clear affects only the active profile.** Check `<leader>dq` first.
+`<leader>dX` immediately clears live and saved entries, including unopened
+files. It names the profile only after verifying the clear and saving it.
+`:PBExport` also covers only the active profile. For a damaged index or
+snapshot, back up the entire directory and follow the plugin's
+[profile recovery and downgrade steps](https://github.com/abhi-k9/persistent-breakpoints.nvim/blob/main/doc/reliability.md#profile-recovery-and-downgrade).
 
 ## Inspect and repair breakpoints
 
-- `<leader>dx` lists live DAP breakpoints. Use `:PBList` for the active
+- `<leader>dx` lists live DAP breakpoints. Use `<leader>dq` for the active
   profile, including files marked `[unloaded]` and lines marked `[unresolved]`.
 - To move an unresolved breakpoint, open its file, put the cursor at the new
   location and run `:PBEdit 42` if 42 was the saved line. Accept or edit the
@@ -63,9 +78,11 @@ The [debugger spec](../../lua/plugins/dap.lua) loads the plugin on the first
 file read, breakpoint command or mapped edit. Setup restores open files.
 Subsequent reads and session restores pick up newly loaded files. AutoSession
 also refreshes breakpoints after Scope restores hidden buffers. If file-read
-events were skipped and a mapping warns about pending records, review any
-live signs and run `:lua require("persistent-breakpoints.api").load_breakpoints()`.
-A live sign takes precedence over saved fields at the same line.
+events were skipped or DAP failed to place a sign, the saved entry stays
+pending. Review `<leader>dq`, correct the problem and run
+`:lua require("persistent-breakpoints.api").load_breakpoints()`. A live sign
+takes precedence over saved fields at the same line. If a replacement failed,
+check the original fields before retrying the edit.
 
 Mappings save immediately. Writes, unloads and exit capture moved signs in
 tracked files. The adapter determines which conditions, hit counts and log
@@ -93,10 +110,9 @@ fresh name. To edit the destination, preserve unsaved text, then use
 Suppose you switch from A to B with `:cd`, a window or tab change, or a
 session restore. If saving A or reading B fails, the warning names A as the
 retained owner. F9, `<leader>db`, the prompted mappings and `<leader>dX` are
-blocked. The same rule applies to commands and Lua calls. Clear reports
-success only after the owned store accepts the empty list.
+blocked. The same rule applies to commands and Lua calls.
 
-1. [ ] Run `:pwd` in the source window. `:PBList` shows A's retained snapshot and
+1. [ ] Run `:pwd` in the source window. `<leader>dq` shows A's retained snapshot and
    `:PBDiff` compares it with A's saved data. Use `:PBExport {new-file}` to
    keep a recovery copy before closing the editor. Confirm the export
    exists and contains A’s expected paths and breakpoint conditions.
@@ -126,6 +142,12 @@ for the format, migration and rollback steps.
 After fixing a temporary error, repeat a failed clear or retry a pending save
 with `:lua require("persistent-breakpoints.api").store_breakpoints()`.
 
+- **A switch or clear failed.** The plugin tries to restore the previous
+  signs. If restoration also fails, edits freeze. Export the retained
+  snapshot privately with `:PBExport {new-file}` and restart Neovim.
+- **Another editor switched profiles.** Each editor keeps its loaded selection.
+  If you have no pending edits, adopt the latest selection with
+  `:lua require("persistent-breakpoints.api").reload_breakpoints()`.
 - **Another editor saved first.** Run `:PBDiff` in the rejected editor. Export
   with `:PBExport {new-file}` and wait for confirmation before closing.
   Use an unused filename in an existing private backup directory outside

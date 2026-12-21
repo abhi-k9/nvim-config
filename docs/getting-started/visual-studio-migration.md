@@ -458,7 +458,8 @@ terminal launching needs client configuration; see the
 | Up/down stack frames | `<leader>dk` / `<leader>dj` |
 | List live breakpoints | `<leader>dx` |
 | Manage breakpoint profiles | `<leader>ds` or `:PBProfiles` |
-| Inspect the active profile, including unopened files | `:PBList` |
+| Switch to the previous profile or Default after debugging | `<leader>dS` or `<leader>dD`, respectively |
+| Inspect the active profile, including unopened files | `<leader>dq` or `:PBList` |
 | Clear live and saved breakpoints in the active profile | `<leader>dX` |
 | Exception breakpoint filters | `<leader>dE`, when supported by the adapter |
 

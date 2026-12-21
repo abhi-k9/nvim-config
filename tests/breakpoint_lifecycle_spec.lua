@@ -138,6 +138,43 @@ describe("persistent breakpoint lifecycle", function()
     restart()
     assert.equals(0, #points(buf))
   end)
+
+  it("never announces a clear when DAP keeps the selected profile's signs", function()
+    local buf, keys = buffer("rejected.cpp"), mappings()
+    assert(api.create_profile("Startup"))
+    assert(api.use_profile("Startup"))
+    keys["<F9>"]()
+    local saved, path = api.snapshot()
+    local clear = dap.clear_breakpoints
+    dap.clear_breakpoints = function() end
+    local ok, err = pcall(keys["<leader>dX"])
+    dap.clear_breakpoints = clear
+    assert(ok, err)
+    assert.matches("Clear cancelled", table.concat(notices))
+    assert.is_nil(table.concat(notices):find("All breakpoints cleared", 1, true))
+    assert.equals(1, #points(buf))
+    assert.same(saved, read_store(path))
+    assert.equals("Startup", api.active_profile())
+  end)
+
+  it("keeps both switch shortcuts on the debugger's profile until it finishes", function()
+    local buf = buffer("pinned.cpp")
+    assert(api.create_profile("Startup"))
+    assert(api.use_profile("Startup"))
+    mappings()["<F9>"]()
+    dap.sessions()[98765] = { children = {} }
+    for _, keys in ipairs({ "<leader>dS", "<leader>dD" }) do
+      vim.api.nvim_feedkeys(vim.keycode(keys), "mx", false)
+      assert.equals("Startup", api.active_profile())
+      assert.equals(1, #points(buf))
+    end
+    assert.matches("Finish debugging", table.concat(notices))
+    dap.sessions()[98765] = nil
+    vim.api.nvim_feedkeys(vim.keycode("<leader>dD"), "mx", false)
+    assert.equals("Default", api.active_profile())
+    assert.equals(0, #points(buf))
+  end)
+
   it("protects an unopened file from mapped edits after a buffer-only rename", function()
     local a, b = root .. "/a.py", root .. "/b.py"
     vim.fn.writefile({ "source", "second" }, a)
@@ -266,7 +303,7 @@ describe("persistent breakpoint lifecycle", function()
     assert.same({ "{broken" }, vim.fn.readfile(path))
     assert.is_truthy(table.concat(notices, "\n"):lower():find("store left untouched", 1, true))
     assert.matches(
-      "Cannot save breakpoints.*Changes remain in memory.*:PBExport",
+      "Repair the project store and reload before saving.*Changes remain in memory.*:PBExport",
       notices[#notices]
     )
     local profiles, reason = api.list_profiles()

@@ -487,6 +487,8 @@ An active debug session keeps its original project. A failed workspace switch
 blocks edits and clear until you return or repair the store.
 
 Use `<leader>ds` (`:PBProfiles`) to select or create a profile after debugging.
-Use `<leader>dx` for live signs and `:PBList` for the active profile. Run
-`:ConfigHelp breakpoints` for the [recovery guide](../workflows/breakpoint-persistence.md)
+Press `<leader>dS` for the previous profile or `<leader>dD` for Default.
+Use `<leader>dx` for live signs and `<leader>dq` (`:PBList`) to inspect the
+active profile, including unopened files, before clearing it with `<leader>dX`.
+Run `:ConfigHelp breakpoints` for the [recovery guide](../workflows/breakpoint-persistence.md)
 or `:ConfigHelp persistent-breakpoints` for the plugin's command reference.
