@@ -2,6 +2,13 @@ describe("workspace context inspection", function()
   local settings = require("config.settings")
   local module = require("config.workspace")
   local saved, clients, cwd, root, buf, current
+  local optional = {
+    "scoper",
+    "neo-tree.sources.manager",
+    "dap",
+    "persistent-breakpoints",
+    "persistent-breakpoints.api",
+  }
   before_each(function()
     settings.reset()
     cwd, current = vim.fn.getcwd(-1, -1), vim.api.nvim_get_current_win()
@@ -12,7 +19,7 @@ describe("workspace context inspection", function()
     vim.api.nvim_set_current_buf(buf)
     vim.api.nvim_buf_set_name(buf, root .. "/source.cpp")
     saved = {}
-    for _, name in ipairs({ "scoper", "neo-tree.sources.manager", "dap" }) do
+    for _, name in ipairs(optional) do
       saved[name] = package.loaded[name]
       package.loaded[name] = nil
     end
@@ -22,7 +29,7 @@ describe("workspace context inspection", function()
     end
   end)
   after_each(function()
-    for _, name in ipairs({ "scoper", "neo-tree.sources.manager", "dap" }) do
+    for _, name in ipairs(optional) do
       package.loaded[name] = saved[name]
     end
     vim.lsp.get_clients = clients
@@ -55,7 +62,26 @@ describe("workspace context inspection", function()
     assert.equals("not loaded", data.dap)
     assert.is_nil(package.loaded.scoper)
     assert.is_nil(package.loaded.dap)
+    assert.is_nil(package.loaded["persistent-breakpoints"])
+    assert.is_nil(package.loaded["persistent-breakpoints.api"])
+    assert.is_nil(data.breakpoint_profile)
     assert.equals(root, vim.fn.getcwd(-1, -1))
+  end)
+  it("keeps breakpoint records and profile lookup failures out of the report", function()
+    local calls = 0
+    package.loaded["persistent-breakpoints.api"] = {
+      active_profile = function()
+        return nil, "private project path"
+      end,
+      snapshot = function()
+        calls = calls + 1
+        error("must not capture signs")
+      end,
+    }
+    local report = table.concat(module.lines(module.snapshot(current)), "\n")
+    assert.matches("Breakpoint profile: unavailable", report)
+    assert.is_nil(report:find("private project path", 1, true))
+    assert.equals(0, calls)
   end)
   it("passes a decoded local file URI to Scoper exactly once", function()
     local file = root .. "/literal # %23 [1].cpp"
@@ -243,7 +269,7 @@ describe("workspace context inspection", function()
     assert.is_truthy(text:find("Language servers", 1, true))
   end)
   it("reports incomplete plugins and isolates failing status APIs", function()
-    for _, name in ipairs({ "scoper", "neo-tree.sources.manager", "dap" }) do
+    for _, name in ipairs(optional) do
       package.loaded[name] = true
     end
     local text = table.concat(module.lines(module.snapshot(current)), "\n")

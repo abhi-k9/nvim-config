@@ -36,6 +36,12 @@ local topics = {
   },
   { "breakpoints", "Saved breakpoints and recovery", "workflows/breakpoint-persistence.md" },
   {
+    "profiles",
+    "Create and switch breakpoint profiles",
+    "workflows/breakpoint-persistence.md",
+    "## Breakpoint profiles",
+  },
+  {
     "formatting",
     "Formatting and save decisions (:FormatInfo)",
     "configuration/tooling-configuration.md",

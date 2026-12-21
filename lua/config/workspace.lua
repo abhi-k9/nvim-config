@@ -276,6 +276,13 @@ function M.snapshot(win, source_buf, inspect)
       end
     end
   end
+  -- A deferred workspace switch can leave the debugger on an earlier
+  -- project. Ask only for its profile name, never capture live signs here.
+  local persistence = require("config.dap").loaded_breakpoints()
+  if persistence and type(persistence.active_profile) == "function" then
+    data.breakpoint_profile = attempt(persistence.active_profile)
+      or "unavailable (see :PBProfileCurrent)"
+  end
   local dap = package.loaded.dap
   data.dap = not dap and "not loaded"
     or type(dap) == "table" and type(dap.session) == "function" and "no active session"
@@ -374,7 +381,7 @@ function M.lines(data)
       local worker = lsp.worker
       lines[#lines + 1] = "  Worker: " .. text(worker.outcome) .. " (" .. text(worker.ms) .. " ms)"
     end
-    if selection.path and vim.fn.exists(":ScoperCompileInfo") == 2 then
+    if (selection.path or scope.database) and vim.fn.exists(":ScoperCompileInfo") == 2 then
       lines[#lines + 1] = "  In the source buffer, use :ClangCompileInfo for recorded commands."
     end
     if scope.unsaved then
@@ -420,6 +427,9 @@ function M.lines(data)
         or text(data.launch_error or data.launch_file)
       ),
   })
+  if data.breakpoint_profile then
+    lines[#lines + 1] = "  Breakpoint profile: " .. text(data.breakpoint_profile)
+  end
   if data.launch then
     for _, key in ipairs({ "name", "type", "program", "cwd" }) do
       lines[#lines + 1] = "  Active " .. key .. ": " .. text(data.launch[key])
