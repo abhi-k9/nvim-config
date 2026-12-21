@@ -455,7 +455,7 @@ The attached UI starts at line 401 with `scroll=15`. At 25, 70 and 210 ms
 between keys, Ctrl-d then Ctrl-u and the reverse sequence should return
 to line 401 with the original viewport. Three Ctrl-d presses should
 settle at 446 with the same view as `normal! zz`. The test
-also checks a counted Visual motion, immediate big-file movement, loading
+compares Ctrl-f and Ctrl-b against native cursor and viewport destinations for counts, reversals and mixed half pages. It also checks a counted Visual motion, immediate big-file movement, loading
 Snacks images and Telescope's buffer-local Ctrl-d. Use
 `tests/ui_policy_spec.lua` for the reduced-motion fallback.
 

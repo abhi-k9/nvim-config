@@ -187,7 +187,7 @@ half pages in this window. Use `:setlocal scroll=0` to restore half a window.
 
 Use `zt`, `zz` or `zb` to place the current line near the top, middle or
 bottom. Neoscroll animates these alignments and the centered half pages.
-Ctrl-f and Ctrl-b keep Neovim's page distances. Ctrl-e and Ctrl-y scroll
+Ctrl-f and Ctrl-b animate to Neovim’s native page destinations, including counts and rapid reversals. Ctrl-e and Ctrl-y scroll
 one line. Select mode and picker shortcuts keep their own behavior.
 
 Large files in big-file mode move immediately. Terminal, prompt and

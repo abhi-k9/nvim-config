@@ -131,7 +131,7 @@ relative to `lua/plugins/`. Open `:Lazy` to see the full plugin list.
 | `XXiaoA/atone.nvim`               | `<leader>u` opens a visual undo-tree pane with TreeSitter-highlighted diff preview and persistent node marks. | `atone.lua`       |
 | `folke/lazydev.nvim` | Load Lua type information for `vim.*` and plugin modules as you edit this configuration. | `lazydev.lua` |
 | `MeanderingProgrammer/render-markdown.nvim` | In-buffer rendering of Markdown (headings, bullets, code blocks, tables). `:RenderMarkdown toggle`. | `editor.lua`      |
-| `abhi-k9/neoscroll.nvim` | [Centered half pages and line alignment](editing-ui-configuration.md#scrolling) in Normal and Visual modes. | `editor.lua` |
+| `abhi-k9/neoscroll.nvim` | [Centered half pages, native full pages and line alignment](editing-ui-configuration.md#scrolling) in Normal and Visual modes. | `editor.lua` |
 | `folke/snacks.nvim` | Optional local-image rendering. `:ImageOpen [path]` previews when enabled and supported. `:ImageOpen!` uses the system viewer. | `images.lua` |
 
 To disable one locally, add `{ "owner/repository", enabled = false }` under

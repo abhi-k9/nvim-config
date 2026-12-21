@@ -58,6 +58,46 @@ describe("centered navigation", function()
     end)
   end
 
+  it("lands on native full pages, composing pending pages with centered half pages", function()
+    for _, keys in ipairs({
+      "<C-f>",
+      "2<C-b>",
+      "<C-f><C-f><C-f>",
+      "<C-b><C-f>",
+      "<C-f><C-d><C-b><C-u>",
+    }) do
+      -- Derive the reference in this UI. Native overlap depends on window geometry.
+      local expected = eval(([[
+        function view()
+          return { vim.fn.line("."), vim.fn.col("."), vim.fn.line("w0"), vim.fn.line("w$") }
+        end
+        local saved = vim.fn.winsaveview()
+        local keys = %q
+        vim.cmd.normal({ args = {vim.keycode((keys:gsub("(<C%%-[du]>)", "%%1zz")))}, bang = true })
+        vim.cmd.redraw()
+        local target = view()
+        vim.fn.winrestview(saved)
+        vim.cmd.redraw()
+        return target
+      ]]):format(keys))
+      rpc.keys(editor, keys)
+      assert(rpc.wait_for(editor, "return not require('neoscroll').is_scrolling()", 5000, 10))
+      assert.same(expected, eval("return view()"), keys)
+    end
+  end)
+
+  it("skips animation for native pages in large files and excluded buffers", function()
+    eval([[
+      vim.b.big_file = true
+      vim.cmd.normal(vim.keycode("<C-f>"))
+      assert(not require("neoscroll").is_scrolling() and vim.fn.line(".") > 401)
+      vim.b.big_file = nil
+      vim.bo.buftype = "nofile"
+      vim.cmd.normal(vim.keycode("<C-b>"))
+      assert(not require("neoscroll").is_scrolling())
+    ]])
+  end)
+
   it("extends rapid half pages and honors a count in Visual mode", function()
     local function land(line)
       local ready = [[return vim.fn.line(".") == %d and not require("neoscroll").is_scrolling()]]
@@ -96,13 +136,13 @@ describe("centered navigation", function()
       assert(not package.loaded.snacks)
       require("snacks.image")
       assert(not package.loaded["snacks.scroll"])
-      for _, key in ipairs({ "<C-d>", "<C-u>", "zt", "zz", "zb" }) do
+      for _, key in ipairs({ "<C-d>", "<C-u>", "<C-f>", "<C-b>", "zt", "zz", "zb" }) do
         assert(vim.fn.maparg(key, "s") == "", key)
         for _, mode in ipairs({ "n", "x" }) do
           assert(vim.fn.maparg(key, mode, false, true).desc:find("Neoscroll", 1, true), key)
         end
       end
-      for _, key in ipairs({ "<C-e>", "<C-y>", "<C-f>", "<C-b>" }) do
+      for _, key in ipairs({ "<C-e>", "<C-y>" }) do
         assert(vim.fn.maparg(key, "n") == "", key)
       end
       require("telescope.builtin").buffers({ initial_mode = "normal", previewer = false })

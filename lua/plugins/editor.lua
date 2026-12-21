@@ -42,8 +42,9 @@ return {
         and not settings.get("ui.reduced_motion", false)
     end,
     opts = {
-      mappings = { "<C-d>", "<C-u>", "zt", "zz", "zb" },
+      mappings = { "<C-d>", "<C-u>", "<C-f>", "<C-b>", "zt", "zz", "zb" },
       center_half_page = true,
+      native_full_page = true,
       hide_cursor = false,
       excluded_buftypes = { "terminal", "prompt", "nofile" },
       duration = function(ctx)
