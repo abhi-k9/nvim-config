@@ -7,7 +7,7 @@ std = "luajit"
 read_globals = {
   "vim",
   "describe", "it", "before_each", "after_each", "setup", "teardown",
-  "pending", "finally", "assert", "spy", "stub", "mock",
+  "pending", "assert",
 }
 
 globals = {
@@ -32,15 +32,6 @@ files["tests/*.lua"] = {
 files["lua/config/bigfile_lsp.lua"] = {
   globals = { "vim.lsp.start", "vim.lsp.buf_attach_client" },
   read_globals = { "vim.lsp.get_clients", "vim.lsp.buf_detach_client" },
-}
-
--- These documented adapters intentionally replace exactly one public API.
--- Keep the rest of vim read-only so unrelated accidental writes still fail.
-files["lua/plugins/editor.lua"] = {
-  globals = { "vim.filetype.get_option" },
-}
-files["lua/config/selector.lua"] = {
-  globals = { "vim.ui.select" },
 }
 
 exclude_files = {
