@@ -67,6 +67,18 @@ gh run list --workflow ci.yml --event workflow_dispatch
 gh run download RUN_ID --pattern 'performance-*' --dir PATH_TO_RESULTS
 ```
 
+### Check a manual run
+
+- [ ] In Actions, open the **workflow_dispatch** run for your branch.
+  Compare its commit with the revision you pushed. If several runs are
+  active, record the run ID before opening the logs.
+- [ ] Check the Windows and macOS jobs and the Windows debugger fixture.
+  Verify that the requested tests actually ran. A queued, skipped or
+  cancelled job provides no test result.
+- [ ] For a performance run, open the job summaries and download the
+  matching artifacts. Expect one `benchmark.json` and `lifecycle.json`
+  per completed benchmark job. Check the platform before comparing.
+
 Each job writes tables to its summary. The `performance-*` artifacts retain
 `lifecycle.json` and, when requested, `benchmark.json` for 30 days. Only
 completed reports are uploaded. Keep platforms and runner architectures

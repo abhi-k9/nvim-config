@@ -18,6 +18,18 @@ Choose an unused sibling folder in place of `../nvim-bench`. These paths
 work in Bash, Zsh, Fish, PowerShell and cmd. Substitute `python` for
 `python3` if needed.
 
+### Check the comparison
+
+- [ ] Before measuring, run `git diff HEAD~1 HEAD -- lazy-lock.json`.
+  Expect no changes. Also check `git diff HEAD -- lazy-lock.json` for
+  local edits. Choose another baseline if the pins differ.
+- [ ] After the two runs, confirm `before.json` and `after.json` both
+  contain samples for the revisions you intended. Keep them outside
+  both checkouts.
+- [ ] Run the comparison. Expect timing tables for matching workloads.
+  If it reports incompatible inputs, correct the difference and rerun
+  the affected measurement before drawing conclusions.
+
 ```sh
 git worktree add --detach ../nvim-bench/base HEAD~1
 python3 scripts/portable-smoke.py --bench 10 --data-home ../nvim-bench/data --config-root ../nvim-bench/base --json-out ../nvim-bench/before.json

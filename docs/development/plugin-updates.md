@@ -10,19 +10,22 @@ To undo an update, [recover the desired lockfile first](../workflows/install-upd
 
 ## Review and test the change
 
-1. Save local work and close Neovim. Check `git status`. Preserve any
+1. [ ] Save local work and close Neovim. Look for a clean tree in `git status`. Preserve any
    existing changes to the lockfile before pulling. If necessary,
    [resolve conflicts](../workflows/update-recovery.md) first.
-2. From a clean `main` tracking the project, run `git pull --ff-only`,
+2. [ ] From a clean `main` tracking the project, run `git pull --ff-only`,
    then `git switch -c update-plugin-lock` with an unused branch name.
+   Confirm `git branch --show-current` prints the new name.
    Check [dependency drift](#dependency-audit) and the
    [compatibility checks](#forks-and-compatibility-checks) below.
-3. In Neovim, prefer a targeted update such as `:Lazy update snacks.nvim`.
+3. [ ] In Neovim, prefer a targeted update such as `:Lazy update snacks.nvim`.
    Use `:Lazy update` for a planned refresh of all eligible dependencies.
-   Wait for builds. Run `:checkhealth config`, relevant plugin health
+   Check `:Lazy` for failed builds. Restart to load the new code.
+   Run `:checkhealth config`, relevant plugin health
    checks and the affected editing, search, LSP or debugging workflows.
-4. Quit all editors so none can rewrite the lockfile during review.
+4. [ ] Quit all editors so none can rewrite the lockfile during review.
    Review `git diff HEAD -- lazy-lock.json` alongside any spec edits.
+   Confirm only the intended sources and revisions changed.
    Run [`make ci`](testing.md#testing) and relevant integration tests.
    If local tooling is missing, describe exactly what you verified
    and require hosted CI before merging.
