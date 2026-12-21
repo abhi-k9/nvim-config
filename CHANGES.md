@@ -37,7 +37,9 @@ and back up the [whole checkpoint directory](docs/workflows/state-files.md#break
   for another path. Right-click the statusline build label to inspect this
   file, or left-click to choose a build. See `:ConfigHelp compile`.
 - With clangd attached, use `<leader>ch` for the matching header or source
-  and `<leader>lS` for symbol details. Wide statuslines show Scoper's
+  and `<leader>lS` for symbol details. These shortcuts, Normal-mode code
+  actions and manual LSP formatting discard late replies after a rename
+  or server shutdown. Wide statuslines show Scoper's
   [database selection](docs/scoper/scoper-integration-notes.md#choose-the-source-database).
 - `<leader>xf` filters Trouble and `<leader>xh` opens quickfix history.
   [Git permalinks](docs/workflows/git-review.md#link-to-committed-lines)

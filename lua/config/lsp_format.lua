@@ -69,7 +69,11 @@ function M.format(buf, opts)
     if not unchanged() then return finish("Formatting discarded: buffer changed") end
     local client = clients[index]
     if not client then return finish() end
-    if not client.attached_buffers[buf] or not client:supports_method(method, buf) then
+    if
+      client:is_stopped()
+      or not client.attached_buffers[buf]
+      or not client:supports_method(method, buf)
+    then
       return next_client(index + 1)
     end
     -- Build parameters for the target buffer again for each server. The user
@@ -88,7 +92,8 @@ function M.format(buf, opts)
       if pending[buf] ~= state then return end
       state.client, state.request_id = nil, nil
       if not unchanged() then return finish("Formatting discarded: buffer changed") end
-      if not client.attached_buffers[buf] then return finish() end
+      -- Shutdown can precede the detach event that cancels this request.
+      if client:is_stopped() or not client.attached_buffers[buf] then return finish() end
       if err then return finish(client.name .. ": " .. (err.message or tostring(err))) end
       if edits and edits ~= vim.NIL then
         local applied, apply_err =

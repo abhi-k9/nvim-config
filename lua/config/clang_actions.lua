@@ -54,7 +54,7 @@ function M.request(method)
   local win, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
   local clients = vim.lsp.get_clients({ bufnr = buf, name = "clangd" })
   local client = vim.iter(clients):find(function(c)
-    return M.eligible(c, method, buf)
+    return not c:is_stopped() and M.eligible(c, method, buf)
   end)
   if not client then return vim.notify("No attached clangd supports this action") end
   local cursor = api.nvim_win_get_cursor(win)
@@ -62,13 +62,17 @@ function M.request(method)
   local params = method == M.symbol
       and vim.lsp.util.make_position_params(win, client.offset_encoding)
     or vim.lsp.util.make_text_document_params(buf)
+  -- A rename can leave the buffer, changedtick and cursor intact.
+  local uri = (params.textDocument or params).uri
   latest = params
   local sent = client:request(method, params, function(err, result)
     if
       latest ~= params
       or win ~= api.nvim_get_current_win()
       or buf ~= api.nvim_get_current_buf()
+      or client:is_stopped()
       or not client.attached_buffers[buf]
+      or vim.uri.from_buf(buf) ~= uri
       or not M.eligible(client, method, buf)
       or api.nvim_buf_get_changedtick(buf) ~= tick
       or not vim.deep_equal(cursor, api.nvim_win_get_cursor(win))

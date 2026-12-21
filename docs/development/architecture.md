@@ -35,7 +35,7 @@ helper only for decisions that must stay identical across consumers.
 | Explorer display | [Scoper adapter](../../lua/config/scoper_explorer.lua) | Markers use a name component. Only the opt-in filter borrows the renderer and releases it when switched off. |
 | Save recovery | [Session panels](../../lua/config/session_panels.lua) | Sidebars belong to a tab. An in-place tree can return only to the same split and fallback buffer. |
 | DAP UI visibility | [Layout adapter](../../lua/config/dap_ui_layout.lua) | The pinned UI lacks a public visibility query. Keep layout access here and discard saved indices when the UI replaces its layout list. |
-| Clangd extensions | [Clangd actions](../../lua/config/clang_actions.lua) | LSP mapping ownership follows attachment. Check the client, source window, cursor and revision again before applying a reply. |
+| Clangd extensions | [Clangd actions](../../lua/config/clang_actions.lua) | LSP mapping ownership follows attachment. Check the client, document URI, window, cursor and revision again before acting on a reply. |
 | Permalinks | [Git links](../../lua/config/permalink.lua) | Local Git resolves the commit and literal path. Only sanitized repository URLs reach selection and Snacks formatting. |
 | Diagnostic filters | [Trouble selector](../../lua/config/diagnostic_filter.lua) | Replace this tab's diagnostics view because Trouble reuses the original filter on open. Other publishers and lists stay independent. |
 | Statusline | [UI spec](../../lua/plugins/ui.lua) | Read Git counts from the buffer, Trouble mode from the window and the [cached scope and build label](../../lua/config/build_label.lua) from Scoper lifecycle events. Combine `build_status()` with scope and freshness off the redraw path. Only an explicit command or right-click opens the inspector. |
@@ -177,6 +177,12 @@ owner per attachment lifetime and release it on detach. LSP clients share
 one owner per buffer. `lua/config/lsp_bindings.lua` refreshes only affected
 methods after Neovim processes a capability change. Test changes against
 `tests/lsp_lifecycle_spec.lua`, including two clients and late registration.
+
+A mapping can outlive its server's last usable request. During shutdown,
+Neovim can still list a client as attached until its transport exits. Check
+`client:is_stopped()` before using a delayed action or format response.
+A rename can also preserve the buffer number and changedtick, so compare
+the original document URI. See the [clangd shutdown check](integration-checks.md#check-scoper-with-a-live-clangd).
 
 Document plugin help with `:ConfigHelp <tag>` and add the exact tag and lazy
 plugin name in `lua/config/guides.lua`. Verify the provider opens from a

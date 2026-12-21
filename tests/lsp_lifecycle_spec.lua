@@ -472,6 +472,37 @@ describe("LSP buffer and capability lifecycle", function()
     end
   )
 
+  for _, race in ipairs({ "rename", "shutdown" }) do
+    it("ignores a pending clangd header switch after " .. race, function()
+      local buf = buffer(vim.fn.tempname() .. ".cpp", "cpp")
+      vim.api.nvim_set_current_buf(buf)
+      vim.api.nvim_set_current_line("int draft;")
+      local header = vim.fn.tempname() .. ".h"
+      vim.fn.writefile({ "// old header" }, header)
+      local c, reply = client()
+      c.name = "clangd"
+      c.request = function(_, _, _, cb)
+        reply = cb
+        return true, 1
+      end
+      attach(buf, c)
+      vim.lsp.get_clients = function()
+        return { c }
+      end
+      vim.api.nvim_feedkeys(" ch", "mx", false)
+      if race == "rename" then
+        vim.api.nvim_buf_set_name(buf, vim.fn.tempname() .. ".cpp")
+      else
+        c:stop(true)
+      end
+      assert.is_truthy(c.attached_buffers[buf])
+      reply(nil, vim.uri_from_fname(header))
+      vim.fn.delete(header)
+      assert.equals(buf, vim.api.nvim_get_current_buf())
+      assert.equals("int draft;", vim.api.nvim_get_current_line())
+    end)
+  end
+
   it("shows clangd symbol info in a non-focusing preview only for supported filetypes", function()
     local c = client()
     c.name = "clangd"
@@ -602,6 +633,47 @@ describe("LSP buffer and capability lifecycle", function()
       })
       assert.equals(edit.newText, api.nvim_get_current_line())
       assert.same({}, notices)
+    end)
+
+    it("does not widen a request when its last server is shutting down", function()
+      api.nvim_feedkeys(" la", "mx", false)
+      servers[1]:stop(true)
+      requests[1].respond({})
+      assert.equals(1, #requests)
+      assert.is_nil(menu)
+    end)
+
+    it("keeps live actions but drops stopped owners before and after selection", function()
+      local second = server()
+      api.nvim_feedkeys(" la", "mx", false)
+      servers[1]:stop(true)
+      requests[1].respond({ { title = "Stale" } })
+      requests[2].respond({ fix })
+      assert.equals(1, #menu.items)
+      assert.equals(fix.title, menu.items[1].action.title)
+      second:stop(true)
+      menu.choose(menu.items[1])
+      assert.equals(2, #requests)
+    end)
+
+    it("discards a resolved edit when its owner stops before detach", function()
+      api.nvim_feedkeys(" la", "mx", false)
+      requests[1].respond({ fix })
+      menu.choose(menu.items[1])
+      servers[1]:stop(true)
+      local edit = { range = requests[1].params.range, newText = "stale" }
+      requests[2].respond({
+        title = fix.title,
+        edit = { changes = { [vim.uri_from_bufnr(buf)] = { edit } } },
+      })
+      assert.equals(line, api.nvim_get_current_line())
+    end)
+
+    it("does not offer actions for the old URI after a rename", function()
+      api.nvim_feedkeys(" la", "mx", false)
+      api.nvim_buf_set_name(buf, vim.fn.tempname() .. ".cpp")
+      requests[1].respond({ fix })
+      assert.is_nil(menu)
     end)
 
     it("waits for the other server and never widens after menu cancellation", function()
