@@ -37,6 +37,45 @@ local function telescope_search(method, kind, action)
   end
 end
 
+local function quickfix_history()
+  for nr = 1, vim.fn.getqflist({ nr = "$" }).nr do
+    if vim.fn.getqflist({ nr = nr, size = 0 }).size > 0 then
+      local builtin = require("telescope.builtin")
+      builtin.quickfixhistory({
+        attach_mappings = function(prompt, map)
+          -- History numbers shift when the stack fills. Resolve the selected
+          -- ID after closing Telescope since window hooks can push a new list.
+          local function choose(activate)
+            local picker = require("telescope.actions.state").get_current_picker(prompt)
+            local entry = picker:get_selection()
+            if not entry then return end
+            require("telescope.actions").close(prompt)
+            local list = vim.fn.getqflist({ id = entry.id, nr = 0, size = 0 })
+            if list.id ~= entry.id or list.size == 0 then
+              return vim.notify("Quickfix list is no longer available")
+            end
+            if activate then
+              vim.cmd.chistory({ count = list.nr })
+              vim.cmd("botright copen")
+            else
+              builtin.quickfix({ id = entry.id })
+            end
+          end
+          require("telescope.actions.set").select:replace(function()
+            choose(false)
+          end)
+          map({ "i", "n" }, "<C-q>", function()
+            choose(true)
+          end, { desc = "Activate and open this quickfix list" })
+          return true
+        end,
+      })
+      return
+    end
+  end
+  vim.notify("No nonempty quickfix lists")
+end
+
 local function keymaps()
   require("config.keymap_picker").open()
 end
@@ -241,6 +280,7 @@ return {
       { "<leader>fE", all_change_history,                   desc = "Change history (loaded files)" },
       { "<leader>fC", change_history,                       desc = "Change history (current file)" },
       { "<leader>fj", jump_history,                         desc = "Jump history" },
+      { "<leader>xh", quickfix_history,                     desc = "Quickfix history" },
       { "<leader>f:", "<cmd>Telescope command_history<cr>", desc = "Command history" },
       { "<leader>fR", "<cmd>Telescope registers<cr>",       desc = "Registers" },
       -- stylua: ignore end
