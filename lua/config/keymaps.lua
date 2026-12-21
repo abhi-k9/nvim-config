@@ -6,6 +6,8 @@
 local map = vim.keymap.set
 map("n", "<leader>h", "<cmd>ConfigHelp<cr>", { desc = "Workflow guides" })
 map("n", "<leader>ci", "<cmd>ClangCompileInfo<cr>", { desc = "Inspect compile commands" })
+-- Leave the command line open for Scoper's project-relative path completion.
+map("n", "<leader>cI", ":<C-u>ScoperCompileInfo ", { desc = "Inspect another source file" })
 map("n", "<leader>wp", "<cmd>ScoperShow<cr>", { desc = "Scoper panel" })
 map("n", "<leader>wi", "<cmd>WorkspaceInfo<cr>", { desc = "Workspace summary" })
 local settings = require("config.settings")

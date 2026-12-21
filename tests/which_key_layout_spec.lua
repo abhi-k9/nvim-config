@@ -21,6 +21,7 @@ describe("which-key popup labels", function()
       vim.o.lines, vim.o.columns = 44, 100
       for key, labels in pairs({
         dE = { "Exception filters", "Exception breakpoints (toggle filters)" },
+        cI = { "Inspect another source file", "Inspect another source file" },
         ci = { "Inspect compile commands", "Inspect compile commands" },
         ds = { "Breakpoint profiles", "Select or manage breakpoint profiles" },
         dX = { "Clear active breakpoints", "Clear breakpoints in the active profile" },

@@ -163,7 +163,7 @@ and run `:ScoperLspReload`. An offline installation needs the matching
 plugin and tool data in its seed. See [clangd discovery](../scoper/scoper-integration-notes.md).
 
 **No exact compile command.** Run `:WorkspaceInfo` to verify the selected build.
-Try `:ClangCompileInfo` from a source file that includes the header. After
+Use `<leader>cI` to inspect a source file that includes the header. After
 regenerating the database, press `r` in the view. See `:ConfigHelp compile`.
 
 **A saved scope looks empty.** Check **Project** under **Scoper** in

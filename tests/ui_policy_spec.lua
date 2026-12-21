@@ -77,6 +77,10 @@ describe("portable UI policies", function()
         assert.equals(before + 1, calls)
       end
       refresh("scope engine  dir:Debug")
+      -- A hint from the last project must not override the live selection.
+      package.loaded.scoper.build_status = function()
+        return { resolved = "/private/build/Debug/compile_commands.json", label = "Debug" }
+      end
       snapshot.enabled = false
       snapshot.root = [[C:\work]]
       snapshot.lsp.selection = { path = [[C:\work\Release\compile_commands.json]] }
