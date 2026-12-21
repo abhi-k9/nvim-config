@@ -187,6 +187,11 @@ list.
 
 ## Keeping a seed current
 
+Refresh the locked plugin tree when upgrading. Include `mini.splitjoin`
+for `gS` and the pinned Neoscroll fork for full pages. Both are Lua plugins
+and require no separate native build. Verify `:ConfigHelp mini.splitjoin`
+and `:checkhealth neoscroll` in the restored profile.
+
 Rebuild after a change to `lazy-lock.json`, the Mason tool or server
 lists, or the selected parsers. Include local overrides in your review.
 Documentation or keymap changes alone do not require a new seed.

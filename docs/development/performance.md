@@ -107,6 +107,14 @@ or deterministic counts such as duplicate handlers and unexpected probes.
 
 ## Measure Bufferline redraws under diagnostic load
 
+Measure Trouble separately. With 100 buffers and 10,000 diagnostics,
+time opening `<leader>xf` through the filtered results, then closing
+the panel. Compare the same severity filter via `:Trouble diagnostics filter.severity=1`.
+For build changes time selection through the next scheduled label update
+separately from 25 statusline reads. The reads should perform no filesystem
+probes. Use independent populated caches when comparing releases with
+different pins and report that difference.
+
 In a disposable terminal UI, start `nvim -u NONE -i NONE --noplugin` from
 this checkout. Supply the absolute plugin path and run the probe once. Use `cached` for
 this config's default. Repeat in a new editor with `native` for the live

@@ -121,6 +121,16 @@ For **no trusted clangd on PATH**, check the
 
 ## Choose the source database
 
+At 100 columns or wider, click the statusline scope or build to open
+`:ScoperShow`. A label such as `dir:Debug` is the selected database's
+directory name. It cannot verify the compiler's build type. `DB:root`,
+`DB:external` and `DB:selected` avoid printing full or unsuitable paths.
+`DB:?` means ambiguous discovery and `DB:!` indicates a missing selection
+or reported invalid or stale database. With no selection the build label
+stays blank. The label reflects the last Scoper update, database write
+in the editor or clangd attachment. Use the panel for live status after
+external changes and press `b` to change the build.
+
 If your build generates `out/debug/compile_commands.json`, run
 `:ScoperDatabase out/debug/compile_commands.json` from Neovim. The path is
 relative to the Scoper project root. Open `<leader>wp` (`:ScoperShow`) and

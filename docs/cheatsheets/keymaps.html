@@ -199,6 +199,8 @@
     <tr><td><kbd class="green">gzr</kbd><span class="note">{old}{new}</span></td><td>Replace surround — <code>gzr"'</code></td></tr>
     <tr><td><kbd class="green">gzf</kbd> <kbd class="green">gzF</kbd></td><td>Find surrounding (right / left)</td></tr>
     <tr><td><kbd class="green">gzh</kbd></td><td>Highlight surrounding</td></tr>
+    <tr class="divider"><td colspan="2">mini.splitjoin</td></tr>
+    <tr><td><kbd>gS</kbd></td><td>Split or join arguments (mini.splitjoin). In Visual mode select one bracket pair including its delimiters.</td></tr>
     <tr class="divider"><td colspan="2">mini.align <span class="note">column-align consecutive lines</span></td></tr>
     <tr><td><kbd class="green">ga</kbd><span class="note">{char}</span></td><td>Align on delimiter — visual-select first, then <code>ga=</code></td></tr>
     <tr><td><kbd class="green">gA</kbd><span class="note">{char}</span></td><td>Same, with live preview</td></tr>
@@ -280,6 +282,10 @@
     <tr><td><kbd class="teal">gy</kbd></td><td>Type definition</td></tr>
     <tr class="divider"><td colspan="2">Hover / info</td></tr>
     <tr><td><kbd class="teal">K</kbd></td><td>Peek a closed fold, else LSP hover <span class="note">When neither is available, Neovim passes your count to the built-in <kbd>K</kbd> command using <code>keywordprg</code>.</span></td></tr>
+    <tr class="divider"><td colspan="2">Clangd</td></tr>
+    <tr><td><kbd>&lt;leader&gt;ch</kbd></td><td>Switch header and source (clangd attached)</td></tr>
+    <tr><td><kbd>&lt;leader&gt;lS</kbd></td><td>Show symbol and container (clangd attached)</td></tr>
+    <tr class="divider"><td colspan="2">Signature help</td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;lk</kbd></td><td>Signature help <span class="note">Use this in Normal mode. Blink also shows signatures as you type arguments in Insert mode.</span></td></tr>
     <tr class="divider"><td colspan="2">Refactor</td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;lr</kbd></td><td>Rename symbol</td></tr>
@@ -336,6 +342,9 @@
     <tr class="divider"><td colspan="2">Blame</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gb</kbd></td><td>Blame current line (full)</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gB</kbd></td><td>Toggle inline blame</td></tr>
+    <tr class="divider"><td colspan="2">Permalinks (Snacks)</td></tr>
+    <tr><td><kbd>&lt;leader&gt;gy</kbd></td><td>Copy Git permalink for line or Visual range at HEAD</td></tr>
+    <tr><td><kbd>&lt;leader&gt;gY</kbd></td><td>Open Git permalink for line or Visual range at HEAD</td></tr>
     <tr class="divider"><td colspan="2">Diffview (diffview+)</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gd</kbd></td><td>Toggle diffview: working tree vs the index <span class="note">press again to close. Unstaged changes; <code>:DiffviewOpen HEAD</code> shows everything since the last commit. During a merge it opens the conflict view (see the Git workflow)</span></td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gD</kbd></td><td>Close review and return to source split</td></tr>
@@ -436,6 +445,8 @@
 <div class="card">
   <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2 id="diagnostics">Diagnostics — Trouble</h2></div>
   <table>
+    <tr><td><kbd>&lt;leader&gt;xf</kbd></td><td>Filter Trouble diagnostics by scope and severity or reset</td></tr>
+    <tr><td><kbd>&lt;leader&gt;xh</kbd></td><td>Quickfix history. Enter browses, Ctrl-q activates the list.</td></tr>
     <tr><td><kbd class="peach">&lt;leader&gt;xx</kbd></td><td>Toggle workspace diagnostics; press again to close</td></tr>
     <tr><td><kbd class="peach">&lt;leader&gt;xX</kbd></td><td>Toggle diagnostics for the current file or unnamed draft</td></tr>
     <tr><td><kbd class="peach">&lt;leader&gt;xs</kbd></td><td>Symbols (LSP outline)</td></tr>

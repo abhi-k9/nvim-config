@@ -198,6 +198,14 @@ Restart Neovim after changing local settings.
 
 ## External Clang files per project
 
+For C, C++, Objective-C, Objective-C++ and CUDA files with clangd attached,
+`<leader>ch` opens clangd's corresponding header or source in this window.
+Ctrl-o returns to the original file, including unsaved edits.
+`<leader>lS` shows the symbol name and its enclosing container when present.
+These Normal-mode actions require a matching file or symbol. Moving away
+while a request is running discards its reply. Check `:checkhealth vim.lsp`
+if the keys are absent.
+
 Use these commands when a team keeps style and analysis rules outside the
 source tree. Check the active Scoper root with `:WorkspaceInfo` first.
 Choose either file or both. The build selection is independent.

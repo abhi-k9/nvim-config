@@ -206,6 +206,12 @@ the [read-only audit](plugin-updates.md#dependency-audit) and check
 
 ## Stabilization checklist
 
+For the editing shortcuts, run `lsp_lifecycle_spec.lua`, `neoscroll_spec.lua`,
+`splitjoin_spec.lua`, `build_label_spec.lua`, `diagnostic_filter_spec.lua`,
+`permalink_spec.lua` and `quickfix_history_spec.lua` with the single-spec
+runner above. Use synthetic repositories and intercept browser and clipboard
+calls. Test a detached HEAD and a canceled remote choice.
+
 Use `git ls-files` to inventory tracked sources, including hidden files.
 Use `git status --short` to catch new files. Keep generated outputs in
 sync with their sources and leave private profiles, logs, seeds and build

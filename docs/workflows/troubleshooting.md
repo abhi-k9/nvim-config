@@ -66,6 +66,12 @@ context where an action works. For a Git hunk, open a tracked file and check
 [context help](../getting-started/context-help.md#why-a-shortcut-appears-or-disappears)
 for attachment and plugin help.
 
+If `<leader>ch` or `<leader>lS` is missing in C++, confirm clangd is
+attached to this buffer with `:checkhealth vim.lsp`. For the wrong build,
+inspect `:ScoperShow` and select the database with `b`. For missing Trouble
+rows, reset with `<leader>xf`. For missing `gS`, check `:Lazy` for
+`mini.splitjoin` and rebuild an older offline seed if needed.
+
 ## Terminal & multiplexer notes
 
 Try the same key in a terminal outside tmux or Zellij. If it works there,

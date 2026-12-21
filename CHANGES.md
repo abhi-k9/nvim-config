@@ -17,6 +17,17 @@ for older changes.
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
    An executable on PATH can work locally without being present in a seed.
 
+## Editing shortcuts
+
+- Restore the new `mini.splitjoin` checkout for `gS` and update Neoscroll for
+  animated Ctrl-f and Ctrl-b with native destinations. Rebuild offline seeds.
+- With clangd attached, use `<leader>ch` for the matching header or source
+  and `<leader>lS` for symbol details. Wide statuslines show Scoper's
+  [database selection](docs/scoper/scoper-integration-notes.md#choose-the-source-database).
+- `<leader>xf` filters Trouble and `<leader>xh` opens quickfix history.
+  [Git permalinks](docs/workflows/git-review.md#link-to-committed-lines)
+  use `<leader>gy` to copy and `<leader>gY` to open.
+
 ## Settings to review
 
 - **C and C++** can use [external Clang files](docs/configuration/tooling-configuration.md#external-clang-files-per-project)

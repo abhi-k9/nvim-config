@@ -208,6 +208,8 @@ language-server binary alone does not prove it attached to this buffer.
 | File/workspace symbol navigation | `<leader>fs` / `<leader>fS` | Server-provided symbols, not a filename search |
 | Quick Info | `K` | Peeks a closed fold first, then hover; it is not Peek Definition |
 | Rename symbol | `<leader>lr` | Workspace edits produced by the server |
+| Switch header/source or inspect symbol | `<leader>ch` / `<leader>lS` | Attached clangd in C-family files |
+| Reflow arguments | `gS` | Split or join a bracketed list. Review complex syntax before saving. |
 | Quick Actions/refactoring | `<leader>la` in Normal/Visual mode | Checks the cursor, then the line if empty. Visual mode uses your selection. |
 | Format Document | `<leader>cf` or `<leader>lf` | Conform versus LSP; see below |
 
@@ -327,6 +329,8 @@ to fix every SDK issue; allow only trusted paths needed by your toolchain.
 | Task | Keys/command |
 | --- | --- |
 | Next/previous diagnostic | `]d` / `[d` |
+| Filter Error List by severity or file | `<leader>xf` |
+| Revisit quickfix results | `<leader>xh`, then Ctrl-q to activate a list |
 | Workspace diagnostic list | `<leader>xx` |
 | Current-buffer diagnostic list | `<leader>xX` |
 | Diagnostic picker | `<leader>fd` for the workspace or `<leader>fD` for this file |
@@ -486,6 +490,9 @@ Test the real compiler/runtime/adapter combination before relying on parity with
 Visual Studio.
 
 ## Git, sessions and recovery
+
+Use `<leader>gy` on a line or Visual range to copy a [Git permalink](../workflows/git-review.md#link-to-committed-lines).
+Use `<leader>gY` to open it. Both refer to committed lines.
 
 For a small change, use `]h` / `[h` to visit hunks, `<leader>gp` to preview and
 `<leader>gs` to stage/toggle a hunk. `<leader>gd` opens Diffview; `<leader>gD`

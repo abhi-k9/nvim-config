@@ -30,6 +30,9 @@ describe("which-key popup labels", function()
         fD = { "Diagnostics (current buffer)", "Diagnostics (current buffer)" },
         fvw = { "Grep cursor word", "Grep word under cursor (filename first)" },
         fk = { "Search keymaps", "Search keymaps by key or action" },
+        xf = { "Filter Trouble diagnostics", "Filter Trouble diagnostics" },
+        xh = { "Quickfix history", "Quickfix history" },
+        gy = { "Copy Git permalink", "Copy Git permalink" },
       }) do
         popup = nil
         require("which-key").show({ mode = "n", keys = "<leader>" .. key:sub(1, -2) })

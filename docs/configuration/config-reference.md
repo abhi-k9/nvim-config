@@ -133,7 +133,7 @@ relative to `lua/plugins/`. Open `:Lazy` to see the full plugin list.
 | `folke/lazydev.nvim` | Load Lua type information for `vim.*` and plugin modules as you edit this configuration. | `lazydev.lua` |
 | `MeanderingProgrammer/render-markdown.nvim` | In-buffer rendering of Markdown (headings, bullets, code blocks, tables). `:RenderMarkdown toggle`. | `editor.lua`      |
 | `abhi-k9/neoscroll.nvim` | [Centered half pages, native full pages and line alignment](editing-ui-configuration.md#scrolling) in Normal and Visual modes. | `editor.lua` |
-| `folke/snacks.nvim` | Optional local-image rendering. `:ImageOpen [path]` previews when enabled and supported. `:ImageOpen!` uses the system viewer. | `images.lua` |
+| `folke/snacks.nvim` | Git permalinks and optional local-image rendering. `:ImageOpen [path]` previews when enabled and supported. `:ImageOpen!` uses the system viewer. | `images.lua` |
 
 To disable one locally, add `{ "owner/repository", enabled = false }` under
 `plugins` in `local.lua`. `:Lazy clean` can remove disabled plugin checkouts.

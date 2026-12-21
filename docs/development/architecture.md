@@ -35,7 +35,10 @@ helper only for decisions that must stay identical across consumers.
 | Explorer display | [Scoper adapter](../../lua/config/scoper_explorer.lua) | Markers use a name component. Only the opt-in filter borrows the renderer and releases it when switched off. |
 | Save recovery | [Session panels](../../lua/config/session_panels.lua) | Sidebars belong to a tab. An in-place tree can return only to the same split and fallback buffer. |
 | DAP UI visibility | [Layout adapter](../../lua/config/dap_ui_layout.lua) | The pinned UI lacks a public visibility query. Keep layout access here and discard saved indices when the UI replaces its layout list. |
-| Statusline | [UI spec](../../lua/plugins/ui.lua) | Read Git counts from the buffer, Trouble mode from the window and the active scope from an already loaded Scoper. A redraw must never start a plugin. |
+| Clangd extensions | [Clangd actions](../../lua/config/clang_actions.lua) | LSP mapping ownership follows attachment. Check the client, source window, cursor and revision again before applying a reply. |
+| Permalinks | [Git links](../../lua/config/permalink.lua) | Local Git resolves the commit and literal path. Only sanitized repository URLs reach selection and Snacks formatting. |
+| Diagnostic filters | [Trouble selector](../../lua/config/diagnostic_filter.lua) | Replace this tab's diagnostics view because Trouble reuses the original filter on open. Other publishers and lists stay independent. |
+| Statusline | [UI spec](../../lua/plugins/ui.lua) | Read Git counts from the buffer, Trouble mode from the window and the [cached scope and build label](../../lua/config/build_label.lua) from Scoper lifecycle events. A redraw must never start a plugin. |
 | Format inspection | [Save and trim policy](../../lua/config/format_policy.lua) and [report](../../lua/config/format_info.lua) | Share write exclusions and the direct LSP candidate lookup. Keep formatter selection in Conform. |
 | LSP attach and format-on-save | [Buffer predicates](../../lua/config/util.lua) | Both accept ordinary drafts and skip large or virtual buffers. Formatting adds write checks. Named-file consumers keep their own size and draft rules. |
 
