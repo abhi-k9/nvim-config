@@ -31,6 +31,11 @@ local function build(snapshot, hint)
   local status = snapshot.lsp or {}
   local selection = status.selection or {}
   local path = selection.path
+  -- In native and disabled modes Scoper keeps the inspector's selection
+  -- without resolving a database for clangd. Do not infer a live build.
+  if status.mode == "native" or status.mode == "disabled" then
+    return snapshot.database and "DB:saved" or ""
+  end
   if selection.ambiguous then return "DB:?" end
   if status.reason == "invalid_database" or status.freshness == "stale" then return "DB:!", path end
   if not path then return selection.requested and "DB:!" or "", selection.requested end

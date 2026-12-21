@@ -203,6 +203,7 @@ report in the file you want to inspect.
 | Why is a path missing? | Check the Scoper project, scope and rule for this file. An exclusion wins over an include. Use `:ScoperExplain <path>` for another file. |
 | Is clangd using the selected build? | Compare the selected database and preparation status with attached servers and their roots. A database can be ready while server activation is off. |
 | What happens on save? | Check the filetype, Tree-sitter state, large-file restrictions and [formatting summary](tooling-configuration.md#inspect-formatting-for-this-file). |
+| Which breakpoints will I use? | Under **Debugger**, check **Breakpoint profile** after persistence has loaded. Use `:PBProfileCurrent` to check before opening a file, or [inspect the saved entries](../workflows/breakpoint-persistence.md#inspect-and-repair-breakpoints) with `<leader>dq`. |
 | Which program will run? | Compare the next debug root and launch file with the active session's name, adapter, program and working directory. Arguments and environment tables stay private. |
 
 If **Recovery** says **swap path unavailable**, save your edits to a new

@@ -58,7 +58,7 @@
     <tr><td><kbd class="mauve">&lt;leader&gt;da</kbd> / <code>:DapLaunch</code></td><td>Choose a launch even during an active session</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dI</kbd> / <code>:DapLaunchInfo</code></td><td>Inspect program, directory and adapter before launching. Computed values wait until launch. Press q or Esc to close.</td></tr>
     <tr><td><code>:DapEditLaunch</code></td><td>Open the configured file in a split. Save, then use <kbd>&lt;leader&gt;dL</kbd> to check the file syntax.</td></tr>
-    <tr><td><code>:WorkspaceInfo</code> / <code>:ConfigHelp debugging</code></td><td>Compare roots and active debug context / read the maintained guide inside Neovim</td></tr>
+    <tr><td><code>:WorkspaceInfo</code> / <code>:ConfigHelp debugging</code></td><td>Compare launch roots and the active breakpoint profile after persistence loads. Press <kbd>r</kbd> to refresh.</td></tr>
     <tr><td><kbd class="mauve">&lt;F9&gt;</kbd></td><td>Toggle breakpoint <span class="note">persistent, like <kbd class="mauve">&lt;leader&gt;db</kbd></span></td></tr>
     <tr><td><kbd class="mauve">&lt;F10&gt;</kbd> <kbd class="mauve">&lt;F11&gt;</kbd></td><td>Step over &nbsp;·&nbsp; Step into</td></tr>
     <tr><td colspan="2" class="note">Shift+F5 (stop), Shift+F11 (step out) &amp; Ctrl+Shift+F5 (restart) are deliberately <em>not</em> bound: support depends on terminal/multiplexer key encoding and forwarding. Use <kbd class="mauve">&lt;leader&gt;dt</kbd> / <kbd class="mauve">&lt;leader&gt;dO</kbd> / <kbd class="mauve">&lt;leader&gt;dR</kbd> instead.</td></tr>
@@ -73,6 +73,7 @@
     <tr><td><kbd class="mauve">&lt;leader&gt;dB</kbd></td><td>Conditional / hit-count <span class="note">asks for a condition, then a hit count (<code>5</code>, <code>&gt;= 5</code>); leave both empty to cancel</span></td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dP</kbd></td><td>Log point — prints, no break</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dE</kbd></td><td>Exception breakpoints (toggle filters)</td></tr>
+    <tr><td><code>:PBProfileCurrent</code></td><td>Show the active profile. Use <code>:ConfigHelp profiles</code> for a walkthrough.</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;ds</kbd></td><td>Manage breakpoint profiles <span class="note"><code>:PBProfiles</code> · select a name and Activate</span></td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dS</kbd></td><td>Use previous profile <span class="note">press again to switch back</span></td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dD</kbd></td><td>Return to Default <span class="note">finish debugging before switching profiles</span></td></tr>

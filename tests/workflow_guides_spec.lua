@@ -70,6 +70,7 @@ describe("in-editor workflow references", function()
       buffers = "## Keep a useful layout and resume work",
       workspace = "## Changing directories after startup",
       compile = "## Inspect compilation commands",
+      profiles = "## Breakpoint profiles",
       breakpoints = "# Reliable breakpoint persistence",
     }) do
       vim.cmd.ConfigHelp(name)

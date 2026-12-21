@@ -19,7 +19,8 @@ for examples, precedence and project settings.
 | `:ClangTidy` | Run standalone clang-tidy on the saved C or C++ file. Open its location list with `:lopen`. |
 | `:FormatInfo` | [Save decisions and formatter availability](tooling-configuration.md#inspect-formatting-for-this-file) for the source buffer. |
 | `:ClangCompileInfo` | [Inspect recorded commands](../scoper/scoper-integration-notes.md#inspect-compilation-commands) for this file. Use `<leader>cI` to start `:ScoperCompileInfo` for another path. |
-| `:WorkspaceInfo` | [Directories and build state](search-session-configuration.md#changing-directories-after-startup), attached servers, tools and swap recovery. |
+| `:PBProfiles` | [Create or switch breakpoint profiles](../workflows/breakpoint-persistence.md#breakpoint-profiles). `:PBProfileCurrent` names the active one and `:PBList` shows its entries. |
+| `:WorkspaceInfo` | [Directories and build state](search-session-configuration.md#changing-directories-after-startup), attached servers, active breakpoint profile when loaded, tools and swap recovery. |
 | `:ConfigInfo [section or key]` | Current source order, selected values, defaults, timing and warnings. Try `:ConfigInfo search.grep_root`. |
 | `:DiagnosticShare` | A local [summary for review](../workflows/troubleshooting.md#share-diagnostics). Use `:ConfigHelp diagnostics` for the differences from `:DiagnosticDump` and `:DiagnosticDump!`. |
 | `:ConfigHelp customization` | [Inspection examples and privacy limits](customization.md#inspect-a-setting), startup order and project rules. |

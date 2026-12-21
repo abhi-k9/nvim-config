@@ -56,7 +56,7 @@ ui.reduced_motion = true in local settings for instant centered half pages.
 CHECK THE WORKSPACE ~
 
 <leader>wb              Toggle the overview scrollbar. See :ConfigHelp scrollbar.
-<leader>wi              Inspect search roots and builds with :WorkspaceInfo.
+<leader>wi              Check roots, build and profile in :WorkspaceInfo.
 <leader>wp              Open :ScoperShow. Press s for scopes, b for builds,
                         i to inspect, f to find, g to grep, r to refresh or
                         q to close.
@@ -145,11 +145,13 @@ CHECK A MAPPING ~
                         Load Diffview+ and open its native help.
 :ConfigHelp dap-adapter
                         Load the debugger and open its native help.
-:ConfigHelp breakpoints
+:ConfigHelp profiles
                         Manage profiles with <leader>ds. After debugging,
                         use <leader>dS for previous or <leader>dD for Default.
                         Review <leader>dq before clearing the active profile
-                        with <leader>dX. Use :PBExport after a failed switch.
+                        with <leader>dX.
+:ConfigHelp breakpoints
+                        Recover saved entries after a failed project switch.
 :ConfigHelp persistent-breakpoints
                         Open the plugin's command and Lua API reference.
 

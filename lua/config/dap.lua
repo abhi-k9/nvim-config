@@ -6,6 +6,17 @@ local M = {}
 local Settings = require("config.settings")
 local instances = setmetatable({}, { __mode = "k" })
 
+-- BufReadPost sets up persistence before the first breakpoint command loads
+-- its API. Session restore and inspection can use that running plugin without
+-- starting it in an empty editor or guessing the owner from the debug root.
+function M.loaded_breakpoints()
+  local api = package.loaded["persistent-breakpoints.api"]
+  if type(api) == "table" then return api end
+  if type(package.loaded["persistent-breakpoints"]) ~= "table" then return end
+  local ok, loaded = pcall(require, "persistent-breakpoints.api")
+  if ok and type(loaded) == "table" then return loaded end
+end
+
 function M.root()
   return Settings.resolve(Settings.get("debug.root", "cwd"))
 end
