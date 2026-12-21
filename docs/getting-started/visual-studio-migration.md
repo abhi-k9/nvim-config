@@ -115,7 +115,7 @@ Ordinary `Space f f` / `Space f g` searches do not automatically become Scoper
 searches. An LSP root is also not a guarantee that grep, terminals, sessions and
 debugging share that root. Configure the supported root policies when needed;
 see [customization](../configuration/customization.md#project-context-and-trust) and
-[search/session policy](../configuration/search-session-configuration.md).
+[search roots](../configuration/search-session-configuration.md#roots-and-visibility).
 
 ## Files, buffers and windows
 
@@ -485,11 +485,10 @@ and `<leader>tg` opens lazygit when that executable is installed. Gitsigns reset
 actions discard working-tree changes; review before using `<leader>gr` or
 `<leader>gR`. Committing and pushing remain explicit Git/lazygit actions.
 
-Default sessions use directory identity. `<leader>wS` saves, `<leader>wr` restores,
-and `<leader>wf` searches saved sessions. Automatic saving/restoring has guards
-for suppressed directories and short file-argument edits; see
-[session policy](../configuration/search-session-configuration.md). Sessions are executable Vim
-scripts describing files/layouts, not backups of every buffer's contents.
+Save your edits first. `<leader>wS` saves the active named layout or the
+directory layout. `<leader>wr` always restores the directory layout.
+Use `<leader>wf` to choose a [saved session](../workflows/sessions.md).
+Restore only trusted sessions because Neovim executes the saved script.
 
 Use `u` / `<C-r>` or `<leader>u` for retained undo history. For a crash, read
 [swap recovery](../workflows/swap-files.md) before deleting swap files; cleanup,

@@ -32,6 +32,10 @@ specific folder in your file manager or terminal. The examples below
 **list files for review**. Move selected items to a private backup before
 deleting them. Skip folders that do not exist.
 
+[Undo](#undo-history) · [Marks and history](#shada-marks-registers-history) ·
+[Session recovery](#sessions) · [Breakpoints](#breakpoints) ·
+[Scoper](#scoper) · [Logs](#logs)
+
 ## Undo history
 
 `undofile` is on. Eligible ordinary file writes keep undo history under
@@ -99,94 +103,35 @@ Neovim writes `shada/main.shada` when it quits. Two problems come up:
 
 ## Sessions
 
-By default auto-session saves a `.vim` file named after the editor's global cwd
-when Neovim quits, and restores it for a bare `nvim` or single-directory launch.
-Home, Downloads, configured temp paths and the filesystem root are suppressed
-by default; their subdirectories are not automatically suppressed. File-argument
-launches skip automatic restore and save only after reaching the configured
-file/tab thresholds. Manual names and local policy can change these rules;
-see [session policy](../configuration/search-session-configuration.md#sessions-and-global-buffers).
+Use the [session guide](sessions.md) to save, restart, delete or archive
+a layout. For recovery, quit other editors and back up the **whole sessions
+folder** first. Each layout can have a script, extra commands, ShaDa and a
+Git review. Keep the matching files together. Restore only trusted scripts.
 
-**Returning to a project.** Run `nvim .` from the same directory. By default
-Neo-tree opens alongside the saved layout. Closing the last editing window
-with `:q`, `:close`, `Ctrl-w c` or `<leader>wc` leaves the sidebar open.
-The next save keeps that file in its original tab while it still belongs
-there. This also works after `:only` from the sidebar. The directory stays
-in `:args` without adding a file to `H`, `L` or `<leader>fb`.
+[Interrupted saves](#interrupted-saves-and-restores) · [Missing names](#missing-or-conflicting-names) ·
+[Competing editors](#competing-editors) · [Git reviews](#git-reviews)
 
-If a previous save kept only the directory and no file names, open a
-file and quit normally to establish the layout for the next visit.
-
-**Closing the last file.** Quitting with only blank, unnamed, unmodified
-listed buffers can delete the saved layout and its unchanged companions.
-This applies only when automatic saving is allowed and the active script
-still matches the version this editor saved or restored. Suppression,
-a different directory target or a newer save from another editor protects
-the layout. Run `:AutoSession disable` before quitting to keep it for later.
-
-Sessions keep file names, argument lists, window/tab layout and selected local
-state. Save unsaved text separately. Running terminals and debuggees cannot be
-recovered from a session. Sessions are executable Vim scripts, so do
-not restore a session file from an untrusted source. Save files and keep recovery
-data independently of sessions. Restoring a session in a running editor keeps
-modified buffers in memory. You can find hidden edits with `:ls!`.
-
-For an open Git review, keep the matching `<session>.vim.diffview.json`
-beside the session script. Autosave keeps the `diffview://` panes in the
-layout even when the file panel is hidden. Entering a restored pane loads
-Diffview+ in time to reopen the review. The plugin reruns the comparison
-against the current repository. Save any index edits separately. New saves
-distinguish the review panes from editing windows showing the same file.
-If an older session leaves an [extra file tab](../development/diffview-notes.md#shared-file-after-session-restore),
-check its contents before closing it with `:tabclose` and save the layout again.
-
-Diffview+ checks new review files against the saved session script. If the
-script changed separately, it skips the mismatched review. Older companions
-without a digest remain readable. If only the working file returns, open
-the intended review again and save with `<leader>wS`. Keep a backup of the
-old session and companion until you have checked the new layout.
-
-Saving an ordinary layout over the same name retires the old review, even
-in a fresh editor that never loaded Diffview+. A failed script write keeps
-the previous review. A filtered exit leaves the saved review alone. If you
-see a stale review from an older version, back up the pair and save the
-intended layout again with the review closed.
-
-Save your edits, including hidden buffers, before pressing `ZR`. It runs
-`:AutoSession restart` and saves once before quitting. If the current layout
-is named, the new editor restores that exact name and its review even when
-a different session exists for the same directory. Disabled autosave, an
-empty layout, a session filter, a veto or a write failure leaves you in
-the current editor. Check `:messages`. A late failure can leave a new
-script on disk with older companions.
-
-The new editor waits up to five seconds for the previous process to exit
-and verifies the session and companion files. A timeout, a new draft or a
-changed file stops restoration and disables autosave. Save any drafts,
-check the files and use `:AutoSession restore NAME` for a named session
-or `:AutoSession restore` for the directory. Then run `:AutoSession enable`.
-
-For a native restart without AutoSession, use `:restart`. This is also
-available in excluded directories. Direct `:restart!` uses the usual
-automatic policies without verifying the previous save. **`9ZR` forces
-the outgoing editor to quit and can discard unsaved text.** It uses
-that unverified path.
+### Interrupted saves and restores
 
 After a crash, try `:AutoSession restore` (or `:AutoSession restore NAME`
 for a named layout). The last complete `.vim` script survives an interrupted
 overwrite. This protects the layout only. For unsaved text, follow
-[swap recovery](swap-files.md#recover-unsaved-work). The restore guard checks for an empty file, a write that stopped partway
-through the standard `let SessionLoad = 1` header, or a recognized generated
-session missing its closing `unlet SessionLoad`. It cancels the restore before
-closing your windows in those cases. Restore a trusted backup or rebuild and save the
-layout. These checks cannot detect every kind of script damage.
+[swap recovery](swap-files.md#recover-unsaved-work).
+
+AutoSession cancels the restore before closing windows if the script is
+empty, stops partway through the standard `let SessionLoad = 1` header or
+has that header but lacks the closing `unlet SessionLoad`. Restore a trusted
+backup or rebuild and save the layout. These checks cannot detect every
+kind of script damage.
 
 If another editor replaces the script or its extra commands during restore,
 inspect the open windows and `:ls!` before retrying. A failure after cleanup
 begins can leave a partial layout with autosave disabled. Save any drafts,
 verify the intended layout and use `:AutoSession enable` to resume autosaving.
 
-**An older session is missing.** Try the original logical name first.
+### Missing or conflicting names
+
+Try the original logical name first.
 For example, `one%20two.vim` belongs to `one two`. A literal `one%20two`
 has its own filename. Current names take precedence. AutoSession migrates
 unambiguous older layouts with their commands, ShaDa and Diffview metadata.
@@ -214,6 +159,15 @@ genuine extra-commands file with its original session. If `Layoutx.vim` holds
 extra commands for `Layout.vim`, `:AutoSession delete Layoutx` refuses to
 delete them as a separate session.
 
+### Competing editors
+
+AutoSession stages the layout beside the destination, checks the generated
+header and closing command, then rechecks the destination under a shared
+lock. It refuses symlinks, hard links, special files and read-only targets.
+A failed rename leaves the old layout available. When two editors save the
+same name, the last successful layout rename wins. A superseded writer
+reports failure and discards its pending updates.
+
 AutoSession locks final writes and deletions with a hidden `.save-*.lock`
 directory. Retry a busy save when the other editor finishes. After a crash,
 close **all** editors using that folder. Check the exact path in the error
@@ -223,29 +177,31 @@ Leave other writers' temporary files alone.
 
 The layout, extra commands, optional per-session ShaDa and review metadata
 are separate files. Each can be complete but belong to a different save
-after an interruption. A delayed writer that loses ownership reports
-failure. Check which layout is current before retrying or restoring. Keep
-backups for power loss and filesystems without atomic rename.
+after an interruption. Check which layout is current before retrying or
+restoring. Keep backups for power loss and filesystems without atomic rename.
 
-- **Directory layout.** `<leader>wD` and `:AutoSession delete` target the global
-  working directory even while a named layout is active.
-- **Named layout.** Include the name, for example `:AutoSession delete weekly notes`.
-  Deleting the active layout disables autosave until you enable it again
-  or restart Neovim. Deleting another layout keeps the current autosave policy.
-- **Choose from a list.** Open `<leader>wf`, then press `<CR>` to load the
-  highlighted session or `<C-d>` to delete it. The picker and command remove the
-  review, extra commands and optional session ShaDa only after deleting the
-  script. If deletion fails, Telescope keeps the session selected. Fix the
-  cause and press `<C-d>` again in the same picker.
-- **Projects that no longer exist.** Prefer the session picker. If you
-  must archive files by hand, quit all editors and copy the **entire**
-  sessions directory first. Keep each layout with its extra commands,
-  ShaDa and Diffview companions. Similar filenames can belong to different
-  sessions.
+### Git reviews
 
-A stale session can often be repaired by deleting just that session and saving
-a clean layout. Deleting it does not fix a missing plugin or restore a deleted
-source file. Keep useful sidecars and inspect the original error first.
+For an open Git review, keep the matching `<session>.vim.diffview.json`
+beside the session script. Autosave keeps the `diffview://` panes in the
+layout even when the file panel is hidden. Entering a restored pane loads
+Diffview+ in time to reopen the review. The plugin reruns the comparison
+against the current repository. Save any index edits separately. New saves
+distinguish the review panes from editing windows showing the same file.
+If an older session leaves an [extra file tab](../development/diffview-notes.md#shared-file-after-session-restore),
+check its contents before closing it with `:tabclose` and save the layout again.
+
+Diffview+ checks new review files against the saved session script. If the
+script changed separately, it skips the mismatched review. Older companions
+without a digest remain readable. If only the working file returns, open
+the intended review again and save with `<leader>wS`. Keep a backup of the
+old session and companion until you have checked the new layout.
+
+Saving an ordinary layout over the same name retires the old review, even
+in a fresh editor that never loaded Diffview+. A failed script write keeps
+the previous review. A filtered exit leaves the saved review alone. If you
+see a stale review from an older version, back up the pair and save the
+intended layout again with the review closed.
 
 ## Breakpoints
 

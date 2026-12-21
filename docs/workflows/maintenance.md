@@ -25,7 +25,7 @@ the kit installer for updates and repairs. Keep its dependency set intact.
 | Swap files after a crash | `:SwapClean` lists candidates and files it will keep. | Confirm the reviewed list. Recover modified files separately. [Swap safety](swap-files.md#clean-up-leftovers) |
 | Plugins after an update | Open `:Lazy` and check unused checkouts for local edits and disabled plugins you want to keep. | `:Lazy clean` removes unused checkouts. It is optional. |
 | Tools installed by Mason | Run `:MasonToolsClean --dry-run`, then `:messages`. Manually installed tools can appear too. | Press `X` on one package in `:Mason`. Use `:MasonToolsClean` only to remove **all** proposed packages. [Protect a package](../configuration/tooling-configuration.md#preview-cleanup-before-removing-packages) |
-| Project sessions | Press `<leader>wf` and check the selected path or name. | Ctrl-d deletes that layout and its companions. [Session deletion](state-files.md#sessions) |
+| Project sessions | Press `<leader>wf` and check the selected path or name. | Ctrl-d deletes that layout and its companions. [Session deletion](sessions.md#delete-or-archive-a-layout) |
 | Breakpoints | Check the project and saved conditions. | `<leader>dX` clears the project's breakpoints. Keep the [versioned store](state-files.md#breakpoints) to prevent old entries from returning. |
 
 The config already rotates large LSP logs and prunes old fold views by

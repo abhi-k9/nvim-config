@@ -212,7 +212,8 @@ continues to mean the **global** working directory, as described above.
 - [Tool selection, executables, LSP and offline completeness](tooling-configuration.md)
 - [Scoper state, matching and persistence](../scoper/scoper-core-notes.md)
 - [Scoper compilation databases and clangd modes](../scoper/scoper-integration-notes.md)
-- [Search, selector, explorer and sessions](search-session-configuration.md)
+- [Search, pickers and the file tree](search-session-configuration.md)
+- [Automatic sessions and shared buffers](../workflows/sessions.md#control-automatic-sessions)
 - [Debug adapters, launch files and terminals](debug-terminal-configuration.md)
 - [Large-file swap recovery](../workflows/swap-files.md#editing-large-files)
 - [Editing, UI and retention](editing-ui-configuration.md)
@@ -231,9 +232,10 @@ can contain sensitive data.
 
 Existing `vim.g` controls (large files, health reminders, swap/tar safeguards,
 parser auto-install) remain supported; put them under `globals` in `local.lua`.
-Use `:Lazy update` or `:Lazy restore` for plugins,
-Mason's update commands for selected tools, and the explicit CI action updater
-for immutable action pins.
+For [ordinary updates](../workflows/install-update-uninstall.md#update-an-installed-git-checkout),
+use `:Lazy restore` after pulling the config. [Changing the tested pins](../development/plugin-updates.md)
+and [updating tools and parsers](../workflows/install-update-uninstall.md#update-tools-and-parsers)
+are separate tasks.
 
 For implementation details, see the upstream references on
 [Neovim project trust](https://github.com/neovim/neovim/blob/v0.13.0/runtime/doc/options.txt),

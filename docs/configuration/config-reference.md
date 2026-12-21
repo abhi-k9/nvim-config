@@ -112,7 +112,7 @@ relative to `lua/plugins/`. Open `:Lazy` to see the full plugin list.
 | `dstein64/nvim-scrollview` | [Overview scrollbar](editing-ui-configuration.md#overview-scrollbar) for Git hunks, standalone edits, the latest change, diagnostics and search. Starts on at UI attachment unless `ui.scrollbar = false`. | `scrollbar.lua` |
 | `nvim-lualine/lualine.nvim` | Global statusline with a compact layout below 80 columns, LSP progress at 80+ and the active Scoper scope at 100+. | `ui.lua` |
 | `abhi-k9/nvim-ufo` | [Folding and nested previews](editing-ui-configuration.md#fold-persistence-and-split-sizing) with LSP, Tree-sitter or indentation. | `folding.lua` |
-| `abhi-k9/auto-session` | Atomic session writes, validation and restart coordination. [Session settings](search-session-configuration.md#sessions-and-global-buffers) | `session.lua` |
+| `abhi-k9/auto-session` | Atomic session writes, validation and restart coordination. [Session settings](../workflows/sessions.md#control-automatic-sessions) | `session.lua` |
 | `abhi-k9/trouble.nvim` | List panels. `[q` / `]q` use the open list in this tab or navigate quickfix without loading Trouble. | `trouble.lua` |
 | `abhi-k9/scope.nvim`              | Per-tab buffer groups for Bufferline and session restore. | `ui.lua`          |
 | `abhi-k9/scoper-lua`             | Named search scopes and compilation database selection for clangd. | `scoper.lua`      |
@@ -377,6 +377,6 @@ without a name to see all available checks.
 |----------------------|-------------|----------------------|
 | `:Undotree` (after `:packadd nvim.undotree`) | atone.nvim (`<leader>u`) | Atone previews changes and keeps node marks. Moving in the bundled tree changes the attached buffer immediately. |
 | `:DiffTool {left} {right}` (after `:packadd nvim.difftool`) | diffview-plus.nvim (`<leader>gd`) | Git-aware: working tree vs index or any revision, file and line-range history, the merge-conflict view. For two plain files or directories `:DiffTool` and `:DiffviewDiffFiles` / `:DiffviewDiffDirs` overlap; either works. |
-| `:restart` | auto-session (`ZR` runs `:AutoSession restart`) | AutoSession [verifies the exact layout and companions](../workflows/state-files.md#sessions). Plain `:restart` uses Neovim’s temporary layout. |
+| `:restart` | auto-session (`ZR` runs `:AutoSession restart`) | AutoSession [verifies the exact layout and companions](../workflows/sessions.md#restart-in-the-same-layout). Plain `:restart` uses Neovim’s temporary layout. |
 | Progress in the default statusline (`vim.ui.progress_status()`) | lualine.nvim | Lualine’s `lsp_status` component listens to `LspProgress` for servers attached to the current buffer. |
 | Incremental selection: `an` / `in`, `]n` / `[n` | — | Used as is; no plugin for it. |

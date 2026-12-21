@@ -76,7 +76,7 @@ The standalone Scoper suite manages its own Plenary revision.
 | Dependency | Contract to verify before switching source or removing a workaround |
 |---|---|
 | auto-session fork | [Check the fork writer and host hooks](integration-checks.md#checking-an-auto-session-upgrade), retry a failed deletion in Telescope and restore an active review after restart. |
-| Scope fork | Check `:ScopeList!` with a shared file and a modified draft. Verify the [session integration](../configuration/search-session-configuration.md#sessions-and-global-buffers) restores hidden files and leaves global-buffer mode alone. |
+| Scope fork | Check `:ScopeList!` with a shared file and a modified draft. Verify the [session integration](../workflows/sessions.md#tabs-and-panels) restores hidden files and leaves global-buffer mode alone. |
 | Bufferline fork | Check numeric labels against jump targets after pinning, `is_pinned(bufnr)`, diagnostic caching, and compact rendering. Restore a session with hidden buffers, a custom order and a pinned filename containing a comma. [Migration and rollback](../configuration/editing-ui-configuration.md#migrating-saved-pins) |
 | TODO comments fork | Check timestamps, comment jumps and [location-list ownership](integration-checks.md#checking-todo-marker-matches). |
 | Plenary fork | Run [the Telescope path spec](../../tests/plenary_filesystem_spec.lua) with the [host runner](testing.md#install-the-test-runner), then run `make ci`. It checks real file entries and preview contents, including POSIX symlinks and literal punctuation. |

@@ -20,7 +20,7 @@ the [developer walkthrough](development/contributing.md).
 | I want to… | Guide |
 | --- | --- |
 | Set personal defaults or configure a project | [Customization](configuration/customization.md) · [Example settings](templates/nvim/) |
-| Change search roots, explorer settings or session behavior | [Search and sessions](configuration/search-session-configuration.md) |
+| Change search roots, explorer settings or session behavior | [Search and file tree](configuration/search-session-configuration.md) · [Sessions](workflows/sessions.md) |
 | Set up a debugger or choose a terminal shell | [Debugging and terminals](configuration/debug-terminal-configuration.md) · [Launch template](templates/dap/launch.json.example) |
 | Configure language tools or format on save | [Tooling](configuration/tooling-configuration.md) · [C++ project templates](templates/cpp/README.md) |
 | Change fonts, themes, folds or image previews | [Editing and appearance](configuration/editing-ui-configuration.md) · [Image previews](configuration/image-previews.md) |

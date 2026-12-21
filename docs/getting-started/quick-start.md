@@ -129,7 +129,8 @@ For adapter setup, program input or slow CodeLLDB launches, see
   [all picker keys](../configuration/search-session-configuration.md#context-help-and-buffer-actions).
 - **Resume** a project with `nvim .`. To save a session explicitly use
   `<leader>wS`; `<leader>wf` picks a saved session. Save edited files first.
-  Sessions restore layout and file names. [Session settings](../configuration/search-session-configuration.md#sessions-and-global-buffers)
+  [Named layouts and automatic sessions](../workflows/sessions.md) preserve
+  the layout and file names.
 - **Find an unnamed draft after a session restore.** If the original editor
   is still running, use `:ls!` and look for `[No Name]` marked `+`
   (modified). Run `:buffer N` with the number at the start of that row.

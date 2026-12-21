@@ -226,6 +226,46 @@ Scope owns membership, filename resolution and visibility. Inspect
 `require("scope").buffers(tab)` or `require("scope").snapshot()` and see
 `:help scope-lua-api`. The file and draft rules live in `config.session`.
 
+### Restoring tab membership
+
+The config uses the public session API from the
+[pinned Scope fork](https://github.com/abhi-k9/scope.nvim/blob/381e03a8c1c97e0486c434a5dcba2304affd86c7/doc/scope.txt).
+Existing `ScopeState` JSON remains readable. Scope loads at startup with
+`restore_state = false`. AutoSession applies the map once after rebuilding
+the tabs, including on a verified `ZR` restart.
+
+1. On save, `scope.session.serialize_state()` records ordinary named files in
+   visual tab order, including hidden files in inactive tabs. The filter
+   checks file type and name without requiring `buflisted`, which describes
+   only the active tab. The host resets `last_tab` to zero and leaves every
+   live visibility flag alone.
+2. After auto-session recreates the windows, `deserialize_state()` validates
+   every group, skips old terminal URIs through the host filter and resolves
+   literal names. Spaces, Unicode, brackets, `%`, `#`, `$` and legal Ex
+   separators survive. A background read leaves the file in its owning tab.
+3. Even without a saved map, `scope.reconcile()` repairs missing memberships.
+   A visible file joins every tab displaying it, once per tab. A hidden file
+   without an owner joins the active tab. The host includes preserved unnamed
+   drafts and skips one-shot Git messages. Bufferline pins and order are
+   restored after this step.
+
+A tab change or nested session can interrupt a restore. If Scope cancels
+or raises an error, the config skips the remaining membership and Bufferline
+steps. If restoring pins changes the session, the old buffer order is
+discarded. Saved breakpoints still refresh independently. Scope keeps edits
+made during an interrupted lookup reachable and avoids relisting files
+that keep their tab membership.
+
+`tests/session_scope_spec.lua` covers literal names, invalid metadata, moved tabs,
+reentrant tab changes and missing scope.nvim. The native filesystem fixture
+uses the pinned fork to restore real files with literal names and check their
+contents and tab visibility. It also runs in Windows CI.
+[Scope filename lookup](https://github.com/abhi-k9/scope.nvim/blob/381e03a8c1c97e0486c434a5dcba2304affd86c7/lua/scope/utils.lua)
+
+Check the [AutoSession path matcher](https://github.com/abhi-k9/auto-session/blob/cee6fd085950542feb5dbaac687f58eca6f181ed/lua/auto-session/lib.lua#L620)
+against the [directory exclusions](../workflows/sessions.md#exclude-directories-or-named-layouts)
+after a fork change.
+
 ### Reproducing the integration checks
 
 Run on the old and proposed revisions in separate disposable environments.
