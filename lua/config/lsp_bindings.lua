@@ -229,7 +229,10 @@ function M.setup()
       k("n", "<leader>lr", vim.lsp.buf.rename, "Rename")
       -- Mode "x" keeps Space available in Select mode. A leader map
       -- there would delay typing into a selected snippet placeholder.
-      k({ "n", "x" }, "<leader>la", vim.lsp.buf.code_action, "Code action")
+      k("n", "<leader>la", function()
+        require("config.lsp_actions")()
+      end, "Code action (cursor, then line)")
+      k("x", "<leader>la", vim.lsp.buf.code_action, "Code action (selection)")
       k("n", "<leader>lf", function()
         require("config.lsp_format").format(buf)
       end, "Format")

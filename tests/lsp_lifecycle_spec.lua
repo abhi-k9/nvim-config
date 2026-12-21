@@ -421,4 +421,157 @@ describe("LSP buffer and capability lifecycle", function()
     end
     assert.are.same({ { true, one.id }, { false, one.id }, { false, two.id } }, linked)
   end)
+
+  describe("Space la", function()
+    local api = vim.api
+    local line = "  for (int i = 0; i < n; ++i) // π"
+    local buf, servers, requests, menu, notices, select
+    local fix = { title = "Use range-based for loop instead", data = { id = 7 } }
+
+    local function server()
+      local c = client({ codeActionProvider = { resolveProvider = true } })
+      c.offset_encoding = "utf-16"
+      c.request = function(_, method, params, callback)
+        table.insert(requests, {
+          method = method,
+          params = params,
+          respond = function(result, err)
+            callback(
+              err,
+              result,
+              { bufnr = buf, client_id = c.id, method = method, params = params }
+            )
+          end,
+        })
+        return true, #requests
+      end
+      attach(buf, c)
+      table.insert(servers, c)
+      return c
+    end
+
+    before_each(function()
+      select = vim.ui.select
+      buf = buffer(vim.fn.tempname() .. ".cpp", "cpp")
+      api.nvim_set_current_buf(buf)
+      api.nvim_buf_set_lines(buf, 0, -1, false, { line })
+      vim.cmd("normal! $")
+      servers, requests, menu, notices = {}, {}, nil, {}
+      local c = server()
+      local ns = vim.lsp.diagnostic.get_namespace(c.id)
+      vim.diagnostic.set(ns, buf, {
+        {
+          lnum = 0,
+          col = 2,
+          end_col = 5,
+          message = fix.title,
+          user_data = { lsp = { message = fix.title, data = { id = 7 } } },
+        },
+      })
+      vim.lsp.get_clients = function()
+        return servers
+      end
+      vim.ui.select = function(items, opts, choose)
+        menu = { items = items, choose = choose, label = opts.format_item(items[1]) }
+      end
+      vim.notify = function(msg)
+        table.insert(notices, msg)
+      end
+    end)
+
+    after_each(function()
+      vim.ui.select = select
+      vim.cmd("normal! \27")
+    end)
+
+    it("finds the fix beside an end-of-line hint and resolves it only after selection", function()
+      api.nvim_feedkeys(" la", "mx", false)
+      local cursor = requests[1].params
+      assert.same(cursor.range.start, cursor.range["end"])
+      assert.equals(0, #cursor.context.diagnostics)
+      requests[1].respond({})
+      assert.equals(2, #requests)
+      local wide = requests[2].params
+      assert.equals(0, wide.range.start.character)
+      assert.equals(vim.str_utfindex(line, "utf-16"), wide.range["end"].character)
+      assert.equals(7, wide.context.diagnostics[1].data.id)
+      requests[2].respond({ fix })
+      assert.equals(fix.title, menu.label)
+      assert.equals(line, api.nvim_get_current_line())
+      menu.choose(menu.items[1])
+      assert.equals("codeAction/resolve", requests[3].method)
+      local edit = { range = wide.range, newText = "  for (auto &x : a)" }
+      requests[3].respond({
+        title = fix.title,
+        edit = { changes = { [vim.uri_from_bufnr(buf)] = { edit } } },
+      })
+      assert.equals(edit.newText, api.nvim_get_current_line())
+      assert.same({}, notices)
+    end)
+
+    it("waits for the other server and never widens after menu cancellation", function()
+      server()
+      api.nvim_win_set_cursor(0, { 1, 2 })
+      api.nvim_feedkeys(" la", "mx", false)
+      assert.equals(1, #requests[1].params.context.diagnostics)
+      assert.equals(0, #requests[2].params.context.diagnostics)
+      requests[1].respond({})
+      assert.is_nil(menu)
+      requests[2].respond({ fix })
+      menu.choose(nil)
+      assert.equals(2, #requests)
+      assert.same({}, notices)
+    end)
+
+    it("widens a disabled-only result and runs a selected Command on its owning client", function()
+      local ran
+      servers[1].commands.example = function(_, ctx)
+        ran = ctx.bufnr
+      end
+      api.nvim_feedkeys(" la", "mx", false)
+      requests[1].respond({ { title = "Unavailable", disabled = { reason = "Read only" } } })
+      requests[2].respond({ { title = "Run", command = "example" } })
+      assert.is_nil(ran)
+      menu.choose(menu.items[1])
+      assert.equals(buf, ran)
+      assert.equals(2, #requests)
+    end)
+
+    it("does not treat server errors or superseded replies as empty results", function()
+      api.nvim_feedkeys(" la la", "mx", false)
+      requests[1].respond({})
+      requests[2].respond(nil, { code = -32603, message = "Request failed" })
+      assert.equals(2, #requests)
+      assert.same({ "Request failed" }, notices)
+    end)
+
+    it("reports an empty result once after both requests", function()
+      api.nvim_feedkeys(" la", "mx", false)
+      requests[1].respond(nil)
+      requests[2].respond({})
+      assert.equals(2, #requests)
+      assert.same({ "No code actions available" }, notices)
+    end)
+
+    it("preserves an explicit Visual range even when empty of actions", function()
+      api.nvim_feedkeys("0vl la", "mx", false)
+      assert.equals(2, requests[1].params.range["end"].character)
+      requests[1].respond({})
+      assert.equals(1, #requests)
+      assert.same({ "No code actions available" }, notices)
+    end)
+
+    it("ignores a late empty response after moving and a late fix after editing", function()
+      api.nvim_feedkeys(" la", "mx", false)
+      api.nvim_win_set_cursor(0, { 1, 0 })
+      requests[1].respond({})
+      assert.equals(1, #requests)
+      api.nvim_feedkeys(" la", "mx", false)
+      requests[2].respond({})
+      api.nvim_set_current_line("newer draft")
+      requests[3].respond({ fix })
+      assert.is_nil(menu)
+      assert.same({}, notices)
+    end)
+  end)
 end)

@@ -188,7 +188,7 @@ Foo* c = <span class="key">new</span> Foo();
     <tr><td class="code-s"><kbd>]d</kbd> &nbsp;·&nbsp; <kbd>[d</kbd></td>
         <td class="desc">Jump to next / prev diagnostic in the buffer; the same float opens on every jump.</td></tr>
     <tr><td class="code-s"><kbd>&lt;leader&gt;la</kbd></td>
-        <td class="desc">Code action menu — clang-tidy fix-its (for checks that have one) and clangd's quick fixes. Available actions depend on clangd/check support; if no suitable suppression action is offered, add a targeted <code>// NOLINT(check)</code> comment.</td></tr>
+        <td class="desc">Code action menu — clang-tidy fix-its (for checks that have one) and clangd's quick fixes. If the cursor has no actions, the menu tries the whole line. To see line fixes when the cursor already has another action, press <kbd>V</kbd> first. If no suitable suppression action is offered, add a targeted <code>// NOLINT(check)</code> comment.</td></tr>
     <tr><td class="code-s"><kbd>&lt;leader&gt;xx</kbd></td>
         <td class="desc">Trouble — full list of diagnostics with sources, jump to any.</td></tr>
     <tr><td class="code-s"><code>:log lsp</code></td>

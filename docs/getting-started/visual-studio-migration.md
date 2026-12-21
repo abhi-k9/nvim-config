@@ -208,7 +208,7 @@ language-server binary alone does not prove it attached to this buffer.
 | File/workspace symbol navigation | `<leader>fs` / `<leader>fS` | Server-provided symbols, not a filename search |
 | Quick Info | `K` | Peeks a closed fold first, then hover; it is not Peek Definition |
 | Rename symbol | `<leader>lr` | Workspace edits produced by the server |
-| Quick Actions/refactoring | `<leader>la` in Normal/Visual mode | Only actions offered by this server/context |
+| Quick Actions/refactoring | `<leader>la` in Normal/Visual mode | Checks the cursor, then the line if empty. Visual mode uses your selection. |
 | Format Document | `<leader>cf` or `<leader>lf` | Conform versus LSP; see below |
 
 For a rename, place the cursor on the symbol, invoke `<leader>lr`, enter the new
