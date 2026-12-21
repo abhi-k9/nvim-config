@@ -20,6 +20,7 @@ EXCEPTIONS = {
     "blink.cmp": "release tags, branch distance is advisory",
 }
 SLUG = r"[\w.-]+/[\w.-]+"
+SOURCE_LINK = re.compile(rf'https://github\.com/({SLUG})/(?:blob|tree)/([\w.-]+)', re.I)
 # Read literal specs and adjacent identity fields without executing plugin
 # options or the network bootstrap. Used by docs, CI caches and drift reports.
 SPEC = re.compile(rf'(?:^\s*|[{{,]\s*|\bdependencies\s*=\s*)["\']({SLUG})["\']', re.M)
@@ -91,8 +92,24 @@ def check_reference(root, rows):
     reference = (root / "docs/configuration/config-reference.md").read_text(encoding="utf-8")
     documented = set(re.findall(rf"^\| `({SLUG})`", reference, re.M))
     sources = {row["repo"] for row in rows}
-    return [f"configuration reference lists undeclared plugin {slug}"
-            for slug in sorted(documented - sources)]
+    errors = [f"configuration reference lists undeclared plugin {slug}"
+              for slug in sorted(documented - sources)]
+
+    # Lazy aliases need not match the repository name. Check full origins,
+    # including tree links that end at the revision without a trailing slash.
+    pins = {row["repo"].lower(): row["commit"] for row in rows}
+    guides = [root / "README.md", root / "CHANGES.md"]
+    guides.extend(sorted((root / "docs").rglob("*")))
+    for page in guides:
+        if page.suffix not in {".md", ".html"} or not page.is_file():
+            continue
+        for number, line in enumerate(page.read_text(encoding="utf-8").splitlines(), 1):
+            for repo, ref in SOURCE_LINK.findall(line):
+                pin = pins.get(repo.lower())
+                if pin and pin != ref:
+                    location = page.relative_to(root).as_posix()
+                    errors.append(f"{location}:{number}: {repo} links to {ref}, expected {pin}")
+    return errors
 
 
 class Unavailable(Exception):

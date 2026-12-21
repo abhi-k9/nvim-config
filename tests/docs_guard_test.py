@@ -5,7 +5,6 @@ The tests invoke the real POSIX shell guard, not a reimplementation.
 """
 
 import html
-import json
 from urllib.parse import unquote, urlsplit
 import os
 import sys
@@ -115,18 +114,9 @@ class DocumentationGuardTests(unittest.TestCase):
         sheet.write_text(data.replace("buffer-local keymaps", "changed action"), encoding="utf-8")
         self.assertIn("Stale keymap index", run().stderr)
 
-    def test_scoper_guide_links_match_the_lockfile(self):
-        pin = json.loads((self.repo / "lazy-lock.json").read_text())["scoper-lua"]["commit"]
-        base = "https://github.com/abhi-k9/scoper-lua/blob/"
-        for path in (self.repo / "docs").rglob("*"):
-            if path.suffix in {".md", ".html"}:
-                for ref in re.findall(re.escape(base) + r"([^/]+)/", path.read_text(encoding="utf-8")):
-                    self.assertEqual(pin, ref, str(path))
-
-    def test_local_guide_links_and_current_source_references(self):
+    def test_local_guide_links(self):
         # Match the inline links, ATX headings and HTML anchors used by our
         # guides. Code fences contain sample text, not navigable links.
-        pins = json.loads((self.repo / "lazy-lock.json").read_text(encoding="utf-8"))
         guides = [self.repo / "README.md", self.repo / "CHANGES.md"]
         guides.extend(p for p in (self.repo / "docs").rglob("*") if p.suffix in {".md", ".html"})
         anchors, links = {}, []
@@ -144,10 +134,6 @@ class DocumentationGuardTests(unittest.TestCase):
                     links.append((page, line_no, urlsplit(html.unescape(link))))
         for page, line_no, link in links:
             location = f"{page.relative_to(self.repo)}:{line_no} {link.geturl()}"
-            if link.netloc == "github.com":
-                ref = re.match(r"/[^/]+/([^/]+)/(?:blob|tree)/([0-9a-f]{40})/", link.path)
-                if ref and ref[1] in pins:
-                    self.assertEqual(pins[ref[1]]["commit"], ref[2], location)
             if link.scheme or link.netloc or link.path.startswith("/"):
                 continue
             target = (page.parent / unquote(link.path) if link.path else page).resolve()

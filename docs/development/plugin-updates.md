@@ -114,8 +114,11 @@ python3 scripts/audit-dependencies.py updates --json
 ```
 
 Both `make check-docs` and `make check-dependencies` run `make check-inventory`.
-This checks the documented plugin sources against the lock and the
-[Node release table](#verify-node-requirements) against runtime evidence.
+This checks the plugin sources and the [Node release table](#verify-node-requirements).
+In guides and cheatsheets, link to plugin files and trees with the full
+locked commit. The audit matches the GitHub owner and repository even
+when Lazy gives a checkout a different name. It reports the page, line
+and expected revision for each stale link.
 Run both targets in one Make invocation to share the check.
 
 Use `--resolve NAME` with a lockfile key to print the GitHub repository

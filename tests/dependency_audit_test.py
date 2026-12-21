@@ -93,6 +93,29 @@ class AuditTests(unittest.TestCase):
             self.assertEqual(["configuration reference lists undeclared plugin old/repo"],
                              audit.check_reference(root, rows))
 
+    def test_guide_links_use_the_actual_repository_and_locked_commit(self):
+        rows, _ = self.inventory({"alias": {"branch": "v1.x", "commit": SHA}})
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            guide = root / "docs/configuration/config-reference.md"
+            guide.parent.mkdir(parents=True)
+            guide.write_text(f"[File](https://github.com/ONE/repo/blob/{SHA}/doc/a.txt)",
+                             encoding="utf-8")
+            (root / "README.md").write_text(
+                f"[Tree](https://github.com/one/repo/tree/{SHA})", encoding="utf-8")
+            sheet = root / "docs/guide.html"
+            sheet.write_text('<a href="https://github.com/other/repo/blob/main/a">a</a>',
+                             encoding="utf-8")
+            self.assertEqual([], audit.check_reference(root, rows))
+            for url in ("tree/" + "b" * 40, "blob/main/doc/a.txt", "blob/" + SHA[:7] + "/a"):
+                with self.subTest(url=url):
+                    sheet.write_text(f'<a href="https://github.com/one/repo/{url}">a</a>',
+                                     encoding="utf-8")
+                    errors = audit.check_reference(root, rows)
+                    self.assertEqual(1, len(errors))
+                    self.assertIn("docs/guide.html:1", errors[0])
+                    self.assertIn(SHA, errors[0])
+
     def test_lock_integrity(self):
         for lock, reason in [
             ({}, "missing lock"), ({"alias": {}}, "invalid locked"),
