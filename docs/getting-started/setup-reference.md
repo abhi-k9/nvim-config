@@ -1,6 +1,6 @@
 # Setup reference
 
-[Required tools](#required) · [Platform recipes](#per-platform-install-recipes) · [First-time checklist](#first-time-setup-checklist) · [Setup problems](#stuck-during-setup)
+[Install the config](../workflows/install-update-uninstall.md) · [Required tools](#required) · [Platform recipes](#per-platform-install-recipes) · [First-time checklist](#first-time-setup-checklist) · [Setup problems](#stuck-during-setup)
 
 ## Prerequisites
 
@@ -19,7 +19,7 @@ set up language tools.
 | Tool                  | Why                                                                  |
 |-----------------------|----------------------------------------------------------------------|
 | **Neovim ≥ 0.13.0**   | The startup guard in `init.lua` checks this floor. The config uses 0.13 APIs for yank highlighting, LSP document URIs and window resizing. |
-| **Git** | Downloads plugins during online setup and updates. Lazy periodically checks for available updates. You choose when to install them. For an offline machine, prepare an [offline seed](../workflows/offline-install.md) first. |
+| **Git** | Downloads plugins during online setup and updates. Lazy periodically checks for available updates. You choose when to install them. For an offline machine, prepare an [offline kit](../workflows/offline-install.md) first. |
 
 ### For automatic parser builds
 
@@ -126,95 +126,100 @@ alone does not define an LSP configuration, formatter mapping or debug adapter.
 
 ### Per-platform install recipes
 
-These examples include optional tools. Choose the packages you need and
-verify versions with the [checklist](#first-time-setup-checklist).
-If you only need the basic editor, install Neovim and Git first.
+Choose your platform. Install only missing packages. Open a fresh terminal
+and check `nvim --version` and `git --version`. If your package manager
+offers an older Neovim, use an [official release](https://github.com/neovim/neovim/releases)
+for your OS and CPU. Then [install the config](../workflows/install-update-uninstall.md).
+You can return here for optional extras later.
 
-**Windows with [Scoop](https://scoop.sh)**
+#### Windows
 
-```powershell
-scoop bucket add main
-scoop install neovim git tree-sitter ripgrep fd nodejs lazygit make mingw
-# C compiler for treesitter parsers, only if you don't have the MSVC Build Tools:
-#   scoop install llvm
-#   [Environment]::SetEnvironmentVariable('CC', 'clang', 'User')   # then open a new terminal
-# Optional extras:
-scoop install bat stylua luarocks gdb
-luarocks install luacheck
+Run in PowerShell or Command Prompt with WinGet.
 
-# Then install a Nerd Font (one-off):
-scoop bucket add nerd-fonts
-scoop install nerd-fonts/JetBrainsMono-NF
+```cmd
+winget install --id Neovim.Neovim --exact
+winget install --id Git.Git --exact
 ```
 
-`mingw` provides `gcc` for telescope-fzf-native's Makefile. Without a supported
-Make toolchain, the spec can select CMake when available; there is no need to
-uninstall Make used by other projects. Treesitter parsers are compiled
-by the MSVC Build Tools (Visual Studio Build Tools, "Desktop development
-with C++"), which are found automatically; with LLVM instead, `CC=clang`
-must be set.
+If you already use [Scoop](https://scoop.sh), `scoop install neovim git`
+is an alternative. In PowerShell, pick the extras you want.
 
-**macOS with Homebrew**
+| Feature | Scoop command |
+| --- | --- |
+| Search and Git | `scoop install ripgrep fd lazygit` |
+| Parser builds | `scoop install tree-sitter` plus a C compiler |
+| Native Telescope sorter | `scoop install make mingw` for Make and GCC, or CMake with MSVC |
+| Icons | `scoop bucket add nerd-fonts` then `scoop install nerd-fonts/JetBrainsMono-NF`. Select it in the terminal. |
+| Development extras | `scoop install bat stylua luarocks gdb` then `luarocks install luacheck` |
+
+Visual Studio Build Tools with **Desktop development with C++** provide
+MSVC. Tree-sitter can discover it automatically. For LLVM instead, use
+`scoop install llvm` and set `$env:CC = 'clang'` in PowerShell or
+`set "CC=clang"` in Command Prompt before starting Neovim.
+
+#### macOS
+
+With Homebrew, run in Bash, Zsh or Fish. This includes ripgrep for text search.
 
 ```sh
-brew install neovim git tree-sitter ripgrep fd node lazygit
-brew install --cask font-jetbrains-mono-nerd-font
-# Optional extras:
-brew install bat stylua luacheck
-# CodeLLDB bundles LLDB; Xcode Command Line Tools also provide an lldb executable.
+brew install neovim git ripgrep
 ```
 
-Xcode Command Line Tools provide the C compiler (`xcode-select --install` if you haven't already).
+- Parser builds need `brew install tree-sitter` and a compiler. Use
+  `xcode-select --install` if the Command Line Tools are missing.
+  They also provide LLDB. CodeLLDB bundles its own.
+- Optional tools include `brew install fd lazygit bat stylua luacheck`.
+- For icons, run `brew install --cask font-jetbrains-mono-nerd-font`
+  and select it in the terminal.
 
-**Linux with apt on Debian or Ubuntu**
+#### Linux
+
+On Debian or Ubuntu, run these in Bash, Zsh or Fish.
 
 ```sh
-sudo apt install git build-essential curl unzip ripgrep fd-find nodejs npm python3 python3-venv
-# Install lazygit separately if your distribution/release does not package it:
-#   https://github.com/jesseduffield/lazygit#installation
-# A clipboard tool, so "+y / "+p reach the system clipboard:
-sudo apt install xclip          # X11; on Wayland: sudo apt install wl-clipboard
-# Use the upstream Neovim release if your distribution ships a version below 0.13.0.
-#   https://github.com/neovim/neovim/releases  (tarball or AppImage)
-# tree-sitter CLI: see "Installing the tree-sitter CLI" (often cargo or a
-# release binary on Debian/Ubuntu — the apt package is usually too old).
-# Optional extras:
-sudo apt install gdb luarocks
-cargo install stylua --version 2.7.0 --locked
-sudo luarocks install luacheck
-
-# Nerd Font: download a release from the GitHub releases page of
-# whichever Nerd Font you prefer and drop the .ttf files into
-# ~/.local/share/fonts/, then `fc-cache -fv`.
+sudo apt install git ripgrep
+apt-cache policy neovim
 ```
 
-`fd` is often called `fdfind` on Debian-based distributions. The config recognizes
-both executable names; an interactive shell alias is not needed and would not
-affect Neovim's subprocess lookup anyway.
+Use `sudo apt install neovim` only if the candidate meets the
+[version requirement](#required). Otherwise use the official release
+tarball or AppImage. On other distributions, check the version offered by
+your package manager before installing.
+
+- For builds and Python tools, use `sudo apt install build-essential curl unzip python3 python3-venv`
+  and [install the tree-sitter CLI](#installing-the-tree-sitter-cli).
+- `sudo apt install fd-find` provides `fdfind`. The config recognizes it
+  without an alias. See [lazygit installation](https://github.com/jesseduffield/lazygit#installation)
+  if your distribution lacks the package.
+- For clipboard access, use `sudo apt install wl-clipboard` on Wayland
+  or `sudo apt install xclip` on X11.
+- For icons, put your Nerd Font's `.ttf` files in `~/.local/share/fonts/`,
+  run `fc-cache -fv` and select the font in your terminal.
+- Optional development tools include `sudo apt install gdb luarocks`,
+  `cargo install stylua --version 2.7.0 --locked` and `sudo luarocks install luacheck`.
+
+#### Language runtimes
+
+For the default web, Python and Bash tools, use [Node.js 24 LTS](https://nodejs.org/)
+with npm. Check `node --version` and `npm --version` in the shell that
+launches Neovim. Distribution packages can supply a different version.
+See the [language table](#per-language-quick-guide) and
+[Node requirements](../configuration/tooling-configuration.md#nodejs-requirements).
 
 ## First-time setup checklist
 
-For a machine without internet, use the [offline install guide](../workflows/offline-install.md).
-For an online install, run the shell commands below in the environment
-you normally build from. On Windows that may be a Visual Studio developer shell.
+For a machine without internet, follow the [offline install guide](../workflows/offline-install.md).
+For an online install, use the same terminal you start Neovim from.
+On Windows this may be a Visual Studio developer shell.
 
-1. **Check Neovim and Git.** The remaining commands check optional features.
-   ```
-   nvim --version       # ≥ 0.13.0
-   git --version
-   tree-sitter --version   # ≥ 0.26.1, and not the npm package
-   tar --version        # optional parser-build prerequisite
-   curl --version       # optional parser-build prerequisite
-   cc --version         # or clang --version; on Windows the MSVC Build Tools needn't be on PATH
-   rg --version         # ripgrep (recommended)
-   fd --version         # (recommended)
-   ```
-   If you contribute Lua changes, also compare `stylua --version` with the
-   version in `.github/workflows/ci.yml`.
-
-2. **Clone this repository into the config folder**, or extract the zip into
-   its parent folder. See the [install guide](../workflows/install-update-uninstall.md) for platform commands and backup steps.
-   Move an existing config aside first.
+1. **Check the tools you want.** Start with `nvim --version` and
+   `git --version`. For search, check `rg --version` and optionally
+   `fd --version` or `fdfind --version`. For parser builds, check
+   `tree-sitter --version`, `tar --version`, `curl --version` and your
+   compiler. In Windows PowerShell, use `curl.exe --version`.
+2. **Install the config once.** Choose [Git](../workflows/install-update-uninstall.md#clone-directly-into-neovims-config-folder)
+   or a [release ZIP](../workflows/release-archives.md). Skip this step if
+   `init.lua` and `lazy-lock.json` are already in the right place.
 
 3. **Launch `nvim`.** Wait for lazy.nvim to install plugins and for any
    builds in progress to finish. Open `:Lazy` to check task status.

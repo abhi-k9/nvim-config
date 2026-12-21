@@ -314,30 +314,29 @@
   <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>Initial setup</h2></div>
   <table>
     <tr><td><span class="step">0</span></td><td>Have Neovim ≥ 0.13.0 and Git for an online install. Native parser builds additionally need a C compiler and tree-sitter CLI ≥ 0.26.1 (not npm); download/extraction tools and language runtimes depend on the selected packages.</td></tr>
-    <tr><td><span class="step">1</span></td><td>Back up an existing config, then clone directly into Neovim's config folder. A release zip and GitHub's source archive can have different top-level folders: inspect the archive and place <code>init.lua</code> at the config root. See <a href="../workflows/install-update-uninstall.md">platform-specific installation</a>.</td></tr>
+    <tr><td><span class="step">1</span></td><td>Already use Neovim? <a href="../workflows/install-update-uninstall.md#try-it-next-to-your-current-config">Try a separate profile</a>. <a href="../workflows/install-update-uninstall.md#clone-directly-into-neovims-config-folder">Clone with Git</a> or <a href="../workflows/release-archives.md">verify the ZIP</a>. Put <code>init.lua</code> directly in the config folder.</td></tr>
     <tr><td><span class="step">2</span></td><td>Launch <code>nvim</code> — Lazy installs plugins online; optional native tools are provisioned only when their prerequisites are available</td></tr>
     <tr><td><span class="step">3</span></td><td>Wait for installs/builds to finish, then restart. Inspect failed installs before retrying them.</td></tr>
     <tr><td><span class="step">4</span><code>:checkhealth config</code></td><td>Resolve runtime warnings before installing affected tools. For the default web tools use <a href="../configuration/tooling-configuration.md#nodejs-requirements">Node.js 24 LTS and npm</a>. For smaller profiles see <a href="../getting-started/limited-environments.md">limited environments</a>. Use <code>ui.icons=false</code> when a Nerd Font is unavailable.</td></tr>
     <tr><td><span class="step">5</span><code>:Mason</code></td><td>Confirm LSPs / formatters / adapters arrived</td></tr>
     <tr><td><span class="step">6</span><code>:TSInstall &lt;lang&gt;</code></td><td>Build a requested parser after fixing compiler/CLI prerequisites. Existing parsers can work without a local build toolchain; <code>:TSUpdate</code> refreshes installed parsers.</td></tr>
-    <tr><td colspan="2" class="note">Offline setup starts with a <a href="../workflows/offline-install.md">kit for the destination OS and architecture</a>. To copy an existing profile, use a <a href="../workflows/offline-install.md#manual-seed-for-an-existing-profile">private seed</a>. Verify the installation with <code>:checkhealth config</code>.</td></tr>
+    <tr><td colspan="2" class="note">Offline setup starts with a <a href="../workflows/offline-install.md">kit for the destination OS and architecture</a>. To copy an existing profile, use a <a href="../workflows/offline-seed.md">private seed</a>. Verify the installation with <code>:checkhealth config</code>.</td></tr>
   </table>
 </div>
 
 <!-- ═══════════════════ UPDATE / UNINSTALL ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>Update / uninstall</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>Update, clean up or uninstall</h2></div>
   <table>
-    <tr class="divider"><td colspan="2">Update to a new zip (sessions, undo, scopes are kept)</td></tr>
-    <tr><td><span class="step">1</span></td><td>Quit all Neovim instances. Rename the config folder to an unused backup name such as <code>nvim.bak</code>.</td></tr>
-    <tr><td><span class="step">2</span></td><td>Install the new config as above. Copy back your <code>local.lua</code> or <code>local.json</code> and review other edits (<code>git diff --no-index nvim.bak nvim</code>)</td></tr>
-    <tr><td><span class="step">3</span><code>:Lazy restore</code></td><td>Restore the plugin revisions in the new lockfile. Review unused plugins before removing them with <code>:Lazy clean</code>. Avoid <code>:Lazy sync</code> here because it can advance revisions.</td></tr>
-    <tr><td><span class="step">4</span><code>:checkhealth config</code></td><td>Read <code>CHANGES.md</code> and check your usual workflows before removing the backup.</td></tr>
-    <tr><td colspan="2" class="note">Roll back: swap the folders back, then <code>:Lazy restore</code>.</td></tr>
-    <tr class="divider"><td colspan="2">Uninstall (quit nvim first)</td></tr>
-    <tr><td>Windows</td><td><code>%LOCALAPPDATA%\nvim</code>, <code>%LOCALAPPDATA%\nvim-data</code>, <code>%TEMP%\nvim</code></td></tr>
-    <tr><td>Linux / macOS</td><td><code>~/.config/nvim</code>, <code>~/.local/share/nvim</code>, <code>~/.local/state/nvim</code>, <code>~/.cache/nvim</code></td></tr>
-    <tr><td colspan="2" class="note">These are default paths, not a deletion checklist. Check <code>stdpath()</code> first when using XDG overrides or <code>NVIM_APPNAME</code>; preserve wanted state. Commands and side-by-side installation details: <a href="../workflows/install-update-uninstall.md">install/update/uninstall guide</a>.</td></tr>
+    <tr class="divider"><td colspan="2">Save work, close editors and back up the profile first</td></tr>
+    <tr><td><a href="../workflows/install-update-uninstall.md#update-an-installed-git-checkout">Git</a></td><td>In the config folder check <code>git status</code>. Save local changes, record <code>git rev-parse HEAD</code>, then <code>git pull --ff-only</code>.</td></tr>
+    <tr><td><a href="../workflows/release-archives.md#update-to-a-new-zip">ZIP</a></td><td>Verify and extract separately. Keep the old folder, install the new one, then copy back personal settings.</td></tr>
+    <tr><td>After either online update</td><td>Start <code>nvim</code>, run <code>:Lazy restore</code>, wait, restart and run <code>:checkhealth config</code>. Keep the backup until verified.</td></tr>
+    <tr><td><a href="../workflows/install-update-uninstall.md#roll-back">Roll back</a></td><td>Restore the matching config and lockfile first. Then restore plugins and restart.</td></tr>
+    <tr><td><a href="../workflows/offline-install.md#update-check-or-undo">Offline kit</a></td><td>Use the kit installer to verify, update, roll back or uninstall.</td></tr>
+    <tr class="divider"><td colspan="2">Optional housekeeping</td></tr>
+    <tr><td><a href="../workflows/maintenance.md#routine-housekeeping">Review first</a></td><td>Check unused plugins in <code>:Lazy</code> before <code>:Lazy clean</code>. Preview tool removal with <code>:MasonToolsClean --dry-run</code> and read <code>:messages</code>.</td></tr>
+    <tr><td><a href="../workflows/maintenance.md#uninstall">Uninstall</a></td><td>Check actual profile paths and recover swaps. Rename the config first. Keep data and state for sessions, undo and breakpoints.</td></tr>
   </table>
 </div>
 

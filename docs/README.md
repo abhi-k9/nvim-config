@@ -1,12 +1,14 @@
 # Using this Neovim config
 
-For a new install, [choose your operating system and shell](../README.md#install).
+For a new install, [choose an installation method](workflows/install-update-uninstall.md).
 Once Neovim opens, press Space and pause to see shortcuts. Use `:ConfigHelp` to
 read guides in the editor. If you're here to change the config, start with
 the [developer walkthrough](development/contributing.md).
 
 ## Getting started
 
+- [Install with Git](workflows/install-update-uninstall.md#clone-directly-into-neovims-config-folder), [try a separate profile](workflows/install-update-uninstall.md#try-it-next-to-your-current-config) or [install a release ZIP](workflows/release-archives.md)
+- [Build an offline kit](workflows/offline-install.md) or [copy a customized profile](workflows/offline-seed.md)
 - [First editing session](getting-started/quick-start.md#first-session) and [everyday workflows](getting-started/quick-start.md)
 - [Prerequisites and platform recipes](getting-started/setup-reference.md) and [working with missing tools](getting-started/limited-environments.md)
 - [Git reviews, worktrees and merge conflicts](workflows/git-review.md)
@@ -32,8 +34,9 @@ the [developer walkthrough](development/contributing.md).
 
 ## Installation and recovery
 
-- [Update plugins, resolve a lockfile conflict, roll back or uninstall](workflows/install-update-uninstall.md)
-- [Prepare an offline installation](workflows/offline-install.md)
+- Update a [Git checkout](workflows/install-update-uninstall.md#update-an-installed-git-checkout), [release ZIP](workflows/release-archives.md#update-to-a-new-zip) or [offline kit](workflows/offline-install.md#update-check-or-undo)
+- [Fix an update or a lockfile conflict](workflows/update-recovery.md) or [roll back](workflows/install-update-uninstall.md#roll-back)
+- [Review unused plugins and tools](workflows/maintenance.md), [clear caches](workflows/maintenance.md#clear-generated-caches) or [uninstall](workflows/maintenance.md#uninstall)
 - [Recover a swap file](workflows/swap-files.md) or [locate undo history, sessions and logs](workflows/state-files.md)
 - [Recover saved breakpoints or resolve a conflict between editors](workflows/breakpoint-persistence.md)
 - [Choose a diagnostic report and review it before sharing](workflows/troubleshooting.md#share-diagnostics)
@@ -53,6 +56,6 @@ beside them when copying them offline.
 
 - [Find the code behind a feature, fork integration or shortcut](development/testing.md#finding-the-code-behind-a-feature)
 - [Run tests, lint and formatting checks](development/testing.md#testing)
-- [Check plugin sources and pinned revisions](development/testing.md#dependency-audit)
+- [Check plugin sources and pinned revisions](development/testing.md#dependency-audit) or [share a tested plugin update](development/plugin-updates.md)
 - [Reproduce Diffview+ integration issues](development/diffview-notes.md)
 - [Diagnose a CI failure or run native smoke checks](development/ci-troubleshooting.md)

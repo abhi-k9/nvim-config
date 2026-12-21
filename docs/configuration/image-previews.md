@@ -40,7 +40,7 @@ works independently. Disabling Snacks with `{ "folke/snacks.nvim",
 enabled = false }` under `plugins` leaves the command and fallback available.
 Use `:Lazy restore snacks.nvim` for the current lockfile revision. To undo
 an update, first recover the previous lockfile. See the
-[plugin-update and rollback workflow](../workflows/install-update-uninstall.md#update-and-share-plugin-versions-git-checkout).
+[plugin-update and rollback workflow](../development/plugin-updates.md).
 
 ## Platforms and dependencies
 

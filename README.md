@@ -4,73 +4,26 @@ Use Neovim to search a project, review Git changes and resume a saved layout
 on Windows, macOS or Linux. For C and C++ projects, you can also select a
 compilation database for clangd and debug with breakpoints.
 
-[Install](#install) · [First session](#first-session) · [Guides by task](#guides-by-task) · [Developer walkthrough](docs/development/contributing.md) · [Upgrade notes](CHANGES.md)
+[Install](#install) · [First session](#first-session) · [Update](#upgrading-an-older-checkout) · [Guides by task](#guides-by-task) · [Developer walkthrough](docs/development/contributing.md) · [Upgrade notes](CHANGES.md)
 
 ## Install
 
-For a first online install, you need **Neovim ≥ 0.13.0**, **Git** and an
-internet connection. Check `nvim --version` and `git --version` in the terminal
-you plan to use. Add ripgrep (`rg`) for project text search. Compilers, language
-servers and debug adapters can wait until you need them.
+Start with **Neovim ≥ 0.13.0**, **Git** and internet access. Check
+`nvim --version` and `git --version` in the terminal you use for editing.
+[Install missing tools](docs/getting-started/setup-reference.md#per-platform-install-recipes)
+or choose an offline kit.
 
-**Already use Neovim?** Try this [side by side with your current config](docs/workflows/install-update-uninstall.md#try-it-next-to-your-current-config)
-or [back up your existing installation](docs/workflows/install-update-uninstall.md#if-the-config-folder-already-contains-files).
-The clone commands below expect an empty or unused destination.
+| Your setup | Recommended next step |
+| --- | --- |
+| New to Neovim | [Install with Git](docs/workflows/install-update-uninstall.md#clone-directly-into-neovims-config-folder) for easy updates. Pick your shell on Windows, macOS or Linux. |
+| Already use Neovim | [Try a separate profile](docs/workflows/install-update-uninstall.md#try-it-next-to-your-current-config) and keep your current setup. |
+| Prefer a packaged release | [Verify and install the release ZIP](docs/workflows/release-archives.md). Plugins download separately. |
+| No internet on the destination | [Build an offline kit](docs/workflows/offline-install.md) on a matching machine. |
 
-Choose one installation method.
-
-- **Git checkout** works well if you plan to contribute or update with Git. Follow the instructions for your shell below.
-- **Release archive** includes the config and lockfile. Download [nvim-config.zip](https://github.com/abhi-k9/nvim-config/releases/latest/download/nvim-config.zip) and its [SHA-256 checksum](https://github.com/abhi-k9/nvim-config/releases/latest/download/nvim-config.zip.sha256), then [verify and extract the archive](docs/workflows/install-update-uninstall.md#install-from-a-zip). Plugins install separately.
-- **No internet on the destination?** [Build an offline kit](docs/workflows/offline-install.md) on a matching Windows, Linux or macOS machine. Choose Core, C++ or Full and optionally include Neovim. For an existing profile, follow the [manual seed and privacy guidance](docs/workflows/offline-install.md#manual-seed-for-an-existing-profile).
-
-### Windows · PowerShell
-
-If you need Neovim or Git, install the missing packages with WinGet, then open
-a new terminal. These two package commands also work in Command Prompt.
-
-```powershell
-winget install --id Neovim.Neovim --exact
-winget install --id Git.Git --exact
-```
-
-Clone into the default config directory. If you set `NVIM_APPNAME` or
-`XDG_CONFIG_HOME`, substitute the directory shown by `:echo stdpath('config')`
-in Neovim in either Windows example.
-
-```powershell
-git clone https://github.com/abhi-k9/nvim-config.git "$env:LOCALAPPDATA\nvim"
-```
-
-### Windows · Command Prompt (cmd.exe)
-
-```cmd
-git clone https://github.com/abhi-k9/nvim-config.git "%LOCALAPPDATA%\nvim"
-```
-
-### macOS and Linux · Bash or Zsh
-
-On macOS with Homebrew, run `brew install neovim git ripgrep`. On Linux, use
-your distribution’s packages (for example, `sudo apt install git ripgrep` on
-Debian or Ubuntu). If its Neovim package is
-older than 0.13.0, use a [Neovim release](https://github.com/neovim/neovim/releases).
-
-```bash
-git clone https://github.com/abhi-k9/nvim-config.git "${XDG_CONFIG_HOME:-$HOME/.config}/${NVIM_APPNAME:-nvim}"
-```
-
-### Linux or macOS · Fish
-
-Ask Neovim for the config directory so the command also works with a custom
-profile or XDG location.
-
-```fish
-set config_dir (nvim --headless -u NONE -i NONE +'lua io.write(vim.fn.stdpath("config"))' +qa)
-and git clone https://github.com/abhi-k9/nvim-config.git "$config_dir"
-```
-
-For the default web, Python and Bash tools, use **Node.js 24 LTS** with
-npm. You can start Neovim without either. See
-[Node requirements by tool](docs/configuration/tooling-configuration.md#nodejs-requirements).
+Add **ripgrep** (`rg`) for project text search. We recommend **Node.js 24 LTS**
+with npm for the default web, Python and Bash tools. Other
+[language prerequisites](docs/getting-started/setup-reference.md#per-language-quick-guide)
+can wait until you need them.
 
 ## First session
 
@@ -138,7 +91,8 @@ current editor open. For a native restart without AutoSession, use `:restart`.
 | Change settings on this machine | [Personal and project settings](docs/configuration/customization.md) · [Search roots and sessions](docs/configuration/search-session-configuration.md) |
 | Edit a large file safely | [Choose swap recovery or use `:BigFileSwap` for one buffer](docs/workflows/swap-files.md#editing-large-files) |
 | Ask for troubleshooting help | Run [`:DiagnosticShare`](docs/workflows/troubleshooting.md#share-diagnostics) and review the local summary before sending it. Use `:ConfigHelp diagnostics` for the report options. |
-| Update, roll back or recover work | [Install and update guide](docs/workflows/install-update-uninstall.md) · [Recover unsaved edits](docs/workflows/swap-files.md#recover-unsaved-work) · [Troubleshooting](docs/workflows/troubleshooting.md) |
+| Maintain or remove this setup | [Update](#upgrading-an-older-checkout) · [Housekeeping](docs/workflows/maintenance.md) · [Uninstall](docs/workflows/maintenance.md#uninstall) |
+| Recover work or undo an update | [Recover unsaved edits](docs/workflows/swap-files.md#recover-unsaved-work) · [Roll back](docs/workflows/install-update-uninstall.md#roll-back) · [Troubleshooting](docs/workflows/troubleshooting.md) |
 | Make a first change | [Trace a shortcut and run its test](docs/development/contributing.md) · [Layout, plugins and keymaps](docs/configuration/config-reference.md) |
 | Maintain a plugin integration | [Integration ownership](docs/development/testing.md#integration-ownership) · [Dependency audit](docs/development/testing.md#dependency-audit) · [Node requirements audit](docs/development/testing.md#verify-node-requirements) · [Benchmarks](docs/development/testing.md#paired-editor-measurements) |
 
@@ -146,10 +100,9 @@ current editor open. For a native restart without AutoSession, use `:restart`.
 
 ## Upgrading an older checkout
 
-Save local config and plugin edits before [updating the checkout](docs/workflows/install-update-uninstall.md#update-an-installed-git-checkout).
-Startup installs missing plugins. To align existing plugins with the new
-lockfile, start Neovim without a file, run `:Lazy restore` and restart.
-
-See the [upgrade notes](CHANGES.md) for tool changes and offline updates.
-Lazy installs [scoper-lua](https://github.com/abhi-k9/scoper-lua). Saved scopes
-and build selections carry over in the same profile and project.
+Read the [upgrade notes](CHANGES.md) and save your work. For a
+[Git checkout](docs/workflows/install-update-uninstall.md#update-an-installed-git-checkout),
+pull the config, then run `:Lazy restore` and restart to match the tested
+plugin versions. For a [release ZIP](docs/workflows/release-archives.md#update-to-a-new-zip)
+or [offline kit](docs/workflows/offline-install.md#update-check-or-undo),
+use the instructions for that installation method.

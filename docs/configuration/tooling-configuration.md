@@ -420,7 +420,7 @@ alone. A first report can precede the automatic installation of a server.
 
 The report checks files and known runtime prerequisites without starting
 language servers or debugger sessions. A package with no declared launcher
-gets an informational entry. For offline machines, [check the seed](../workflows/offline-install.md)
+gets an informational entry. For offline machines, [check the seed](../workflows/offline-seed.md#build-a-manual-seed-online)
 on the build host. See [troubleshooting](../workflows/troubleshooting.md#a-selected-tool-is-missing)
 for shell checks.
 

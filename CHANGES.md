@@ -9,7 +9,7 @@ for older changes.
 
 1. Save your work, close other editors using the profile and check for
    local changes. Follow the [Git update](docs/workflows/install-update-uninstall.md#update-an-installed-git-checkout)
-   or [archive update](docs/workflows/install-update-uninstall.md#update-to-a-new-zip) instructions.
+   or [archive update](docs/workflows/release-archives.md#update-to-a-new-zip) instructions.
 2. Start Neovim 0.13.0 or newer without a file. Online, run `:Lazy restore`
    and restart after it finishes. Update installed parsers with `:TSUpdate`
    if automatic builds are disabled. Offline, use a [matching kit or seed](docs/workflows/offline-install.md).
@@ -30,7 +30,7 @@ for older changes.
   and folding in every file window and restores prior settings on shrink.
 - **Search and navigation** use Telescope. Check the
   [shortcut and settings changes](docs/configuration/search-session-configuration.md#moving-from-fzf-lua).
-  If TODO results use the old plugin, [check the loaded checkout](docs/workflows/install-update-uninstall.md#upgrading-todo-search).
+  If TODO results use the old plugin, [check the loaded checkout](docs/workflows/update-recovery.md#upgrading-todo-search).
 - **Scrolling** now uses the maintained Neoscroll fork. Snacks still renders
   images on demand. If you disabled scrolling in your Snacks options, switch
   to the [Neoscroll opt-out](docs/configuration/editing-ui-configuration.md#scrolling).
