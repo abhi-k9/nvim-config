@@ -6,6 +6,7 @@ return {
   cmd = "Trouble",
   keys = {
     -- stylua: ignore start
+    { "<leader>xf", function() require("config.diagnostic_filter")() end, desc = "Filter Trouble diagnostics" },
     { "<leader>xx", "<cmd>Trouble diagnostics toggle<cr>",                            desc = "Diagnostics" },
     { "<leader>xX", "<cmd>Trouble diagnostics toggle filter.buf=0<cr>",               desc = "Buffer diagnostics" },
     { "<leader>xs", "<cmd>Trouble symbols toggle focus=false<cr>",                    desc = "Symbols (LSP)" },
