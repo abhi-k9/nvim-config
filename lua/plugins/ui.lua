@@ -122,18 +122,8 @@ return {
             { "filename", path = 0, cond = compact },
           },
           lualine_x = {
-            -- Redraws must never discover databases, build a matcher or load
-            -- the plugin. The public component only reads enabled/name.
             {
-              function()
-                local scoper = package.loaded.scoper
-                if type(scoper) == "table" and type(scoper.lualine) == "function" then
-                  local label = scoper.lualine()
-                  if not icons.enabled then return (label:gsub("^◎ ", "scope ")) end
-                  return label
-                end
-                return ""
-              end,
+              require("config.build_label").setup(icons.enabled),
               cond = function()
                 return vim.o.columns >= 100
               end,
