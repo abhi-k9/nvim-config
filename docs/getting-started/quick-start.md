@@ -102,14 +102,14 @@ use `:WorkspaceInfo` to compare the [directories used by each feature](../config
   See [TODO searches](../configuration/config-reference.md#todo-markers).
 - **Replace text** — [Check the target and save your edits](../configuration/search-session-configuration.md#check-a-project-replacement) first.
   `<leader>sf` searches the current saved file and `<leader>sr` opens
-  a project search. Review the paths and
-  preview before pressing `\r` (backslash, then `r`) in grug-far's Normal mode.
-  This applies the Replace field to all matches. For manual changes, wait for
-  the search to finish and edit within the result line (for example, `ciw`).
-  Replacing the entire line with `cc` can break its link to the source file.
-  Use `\l` for the current line, `\v` for the current file or `\s` for all
-  edits. If you see “no changes to sync”, check the file before closing the
-  results and copy any unsaved edits into the file directly.
+  a project search. Wait for grug-far to finish searching and review the paths.
+  - **One replacement for all matches.** Fill in **Replace**, check the preview
+    and press `\r` (backslash, then `r`) in Normal mode.
+  - **Different edits per match.** Leave **Replace** empty. On a result, use
+    `ciw` to change a word or `cc` to change the whole line. Type the new text
+    and press Escape. Use `\l` to sync that line, `\v` for the current file
+    or `\s` for all edits. To exclude a result before syncing, press `dd`.
+    The source line stays in the file.
 - **Compare undo states** — Open `<leader>u`, highlight the first state and
   press `=`. Move to the second state to preview the diff. Enter restores it.
   Use `q` to dismiss a centered preview without applying a state.

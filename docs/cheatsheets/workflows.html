@@ -84,8 +84,9 @@
     <tr><td colspan="2" class="note">For non-symbol text use grug-far below.</td></tr>
     <tr class="divider"><td colspan="2">Find/replace across project</td></tr>
     <tr><td><span class="step">1</span><kbd class="green">&lt;leader&gt;sr</kbd></td><td>Open grug-far buffer <span class="note">from Visual mode the selection prefills <code>Search</code></span></td></tr>
-    <tr><td><span class="step">2</span></td><td>Fill <code>Search</code> &amp; <code>Replace</code> fields <span class="note"><kbd>&lt;Tab&gt;</kbd> moves to the next field</span></td></tr>
-    <tr><td><span class="step">3</span><kbd class="green">\r</kbd></td><td>Apply the Replace field to all matches. Edit within result lines. <kbd>cc</kbd> can prevent syncing. Use <kbd>\l</kbd> for one line or <kbd>\s</kbd> for all edited results.</td></tr>
+    <tr><td><span class="step">2</span></td><td>Fill <code>Search</code> and review the matches. <kbd>&lt;Tab&gt;</kbd> moves to the next field.</td></tr>
+    <tr><td><span class="step">3a</span><kbd class="green">\r</kbd></td><td>For one replacement across all matches, fill <code>Replace</code>, check the preview and press <kbd>\r</kbd>.</td></tr>
+    <tr><td><span class="step">3b</span><kbd class="green">cc</kbd></td><td>For individual edits, leave <code>Replace</code> empty. Change a result line with <kbd>cc</kbd>, type the new text and press <kbd>Esc</kbd>. Sync one line with <kbd>\l</kbd> or all edits with <kbd>\s</kbd>.</td></tr>
     <tr class="divider"><td colspan="2">Wrap with brackets / quotes</td></tr>
     <tr><td><kbd class="green">gzaiw)</kbd></td><td>Surround word → parens. <code>i</code>=inner, <code>w</code>=word, <code>)</code>=()</td></tr>
     <tr><td><kbd class="green">gzaip"</kbd></td><td>Surround paragraph with quotes</td></tr>
