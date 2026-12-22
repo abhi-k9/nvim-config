@@ -1,3 +1,4 @@
+local drain = dofile("tests/fixtures/drain.lua")
 -- Hold only our revision probes. No clock sleeps or Git changes in this suite.
 describe("Git review requests", function()
   local api = vim.api
@@ -9,13 +10,7 @@ describe("Git review requests", function()
   end
   local function finish(index, result)
     requests[index].done(result)
-    local drained = false
-    vim.schedule(function()
-      drained = true
-    end)
-    assert.is_true(vim.wait(1000, function()
-      return drained
-    end))
+    drain()
   end
 
   before_each(function()

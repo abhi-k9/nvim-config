@@ -319,16 +319,10 @@ local function collect(opts)
   end
 
   section("LSP log tail (last 64 KiB)")
-  -- The LSP log is the highest-yield single artefact for diagnosing
-  -- hangs — a misbehaving language server flooding requests or stuck on
-  -- a slow operation shows up here in plain text.
-  table.insert(out, file_tail(vim.lsp.log.get_filename(), 64 * 1024))
-
-  -- The previous generation too: autocmds/lsplog.lua rotates lsp.log to
-  -- lsp.log.old at startup once it passes retention.log_max_bytes (20 MiB
-  -- by default), so after a hang and a
-  -- restart the relevant lines are usually THERE, not in the fresh file.
-  local old = vim.lsp.log.get_filename() .. ".old"
+  -- Startup rotation can move the relevant messages into the previous log.
+  local log = vim.lsp.log.get_filename()
+  table.insert(out, file_tail(log, 64 * 1024))
+  local old = log .. ".old"
   if vim.uv.fs_stat(old) then
     section("Previous LSP log (lsp.log.old) tail (last 64 KiB)")
     table.insert(out, file_tail(old, 64 * 1024))
@@ -340,9 +334,6 @@ end
 
 local function write(body, share)
   local label = share and "Diagnostic summary" or "Diagnostic dump"
-  -- The log directory may not exist on a fresh nvim install — stdpath
-  -- returns the path, doesn't create it. mkdir -p is a no-op if the
-  -- directory already exists.
   local log_dir = vim.fn.stdpath("log")
   local made, mkdir_error = pcall(vim.fn.mkdir, log_dir, "p")
   if not made then

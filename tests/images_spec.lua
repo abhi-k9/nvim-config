@@ -1,3 +1,4 @@
+local drain = dofile("tests/fixtures/drain.lua")
 describe("optional local-image previews", function()
   local module = require("config.images")
   local settings = require("config.settings")
@@ -116,13 +117,7 @@ describe("optional local-image previews", function()
         return err
       end,
     })
-    local drained = false
-    vim.schedule(function()
-      drained = true
-    end)
-    assert.is_true(vim.wait(100, function()
-      return drained
-    end, 1))
+    drain(100)
   end
   local function start(path)
     local count = #jobs
@@ -428,13 +423,7 @@ describe("optional local-image previews", function()
       return nil, "unexpected snapshot"
     end
     callback()
-    local drained = false
-    vim.schedule(function()
-      drained = true
-    end)
-    assert.is_true(vim.wait(1000, function()
-      return drained
-    end))
+    drain()
     assert.equals(0, copies)
     assert.equals(1, #notes)
     assert.equals(0, #jobs)

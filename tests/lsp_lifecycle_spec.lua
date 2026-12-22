@@ -1,3 +1,4 @@
+local drain = dofile("tests/fixtures/drain.lua")
 describe("LSP buffer and capability lifecycle", function()
   local original_client, original_detach, original_inlay, original_linked, original_clients
   local original_notify, old_buf, buffers, clients, detached, hints, linked
@@ -44,13 +45,7 @@ describe("LSP buffer and capability lifecycle", function()
   local function attach(buf, c)
     start_attach(buf, c)
     -- Drain callbacks queued by LspAttach, including deferred detaches.
-    local drained = false
-    vim.schedule(function()
-      drained = true
-    end)
-    assert.is_true(vim.wait(1000, function()
-      return drained
-    end))
+    drain()
   end
 
   local enabled_configs, previous_hints, previous_linked
