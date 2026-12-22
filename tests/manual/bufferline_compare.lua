@@ -2,7 +2,7 @@
 -- (native, cached, barbar, cokeline or mini), the candidate checkout path
 -- and optionally the buffer count. Each buffer gets 100 diagnostics.
 -- See "Measure Bufferline redraws under diagnostic load" in
--- docs/development/testing.md for the comparison procedure.
+-- docs/development/performance.md for the comparison procedure.
 assert(#vim.api.nvim_list_uis() > 0, "this probe requires an attached UI")
 local kind, path = arg[1], arg[2]
 local count = tonumber(arg[3] or "100")

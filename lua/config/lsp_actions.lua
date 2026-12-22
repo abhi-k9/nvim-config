@@ -5,6 +5,16 @@ local api, lsp = vim.api, vim.lsp
 local method = "textDocument/codeAction"
 local generation = 0
 
+-- diagnostic.get({ lnum = row }) includes both endpoint rows. Only the
+-- start row has a lower column bound. The end position is exclusive, except
+-- that a zero-width hint belongs to its exact position. nil means whole line.
+local function intersects(d, row, col)
+  local point = d.lnum == d.end_lnum and d.col == d.end_col
+  if not col then return d.lnum == row or row < d.end_lnum or d.end_col > 0 end
+  return (d.lnum < row or d.col <= col)
+    and (row < d.end_lnum or col < d.end_col or (point and col == d.col))
+end
+
 local function diagnostics(client, buf, row, col)
   -- Send each server only its own original LSP diagnostics, including opaque
   -- data that servers use to look up fixes. Pull providers can have distinct IDs.
@@ -21,11 +31,7 @@ local function diagnostics(client, buf, row, col)
   local result = {}
   for ns in pairs(namespaces) do
     for _, d in ipairs(vim.diagnostic.get(buf, { lnum = row, namespace = ns })) do
-      local last = d.end_col or d.col
-      local inside = col
-        and col >= d.col
-        and ((d.end_lnum or row) > row or col < last or (col == d.col and col == last))
-      if (not col or inside) and d.user_data and d.user_data.lsp then
+      if d.user_data and d.user_data.lsp and intersects(d, row, col) then
         table.insert(result, d.user_data.lsp)
       end
     end

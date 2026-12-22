@@ -475,8 +475,8 @@ The opt-in native smoke runner checks real DAP UI toolbar presence, buffer
 recreation and stable control-handler counts; it does not require launching a
 debuggee. The fork carries its own focused control-lifecycle regression tests.
 
-References: [nvim-dap configurations and providers](https://github.com/mfussenegger/nvim-dap/blob/master/doc/dap.txt),
-[nvim-dap VS Code launch support](https://github.com/mfussenegger/nvim-dap/blob/master/lua/dap/ext/vscode.lua),
+References: [nvim-dap configurations and providers](https://github.com/mfussenegger/nvim-dap/blob/844fb68fb8716fb85e68e133668f4f195ac7aa5f/doc/dap.txt),
+[nvim-dap VS Code launch support](https://github.com/mfussenegger/nvim-dap/blob/844fb68fb8716fb85e68e133668f4f195ac7aa5f/lua/dap/ext/vscode.lua),
 and [Toggleterm configuration](https://github.com/abhi-k9/toggleterm.nvim#setup).
 
 ## Saved breakpoints

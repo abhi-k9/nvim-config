@@ -1,3 +1,4 @@
+local drain = dofile("tests/fixtures/drain.lua")
 local api = vim.api
 local function cd(dir)
   vim.cmd.cd(vim.fn.fnameescape(dir))
@@ -5,7 +6,7 @@ end
 
 describe("external C/C++ policies", function()
   local base, root, other, style, tidy, build, file, cwd, buf
-  local system, executable, jobs
+  local system, executable, jobs, restore_snapshot
 
   before_each(function()
     system, executable, jobs = vim.system, vim.fn.executable, {}
@@ -31,6 +32,10 @@ describe("external C/C++ policies", function()
   end)
 
   after_each(function()
+    if restore_snapshot then
+      restore_snapshot()
+      restore_snapshot = nil
+    end
     vim.system, vim.fn.executable = system, executable
     vim.cmd("tabclose!")
     if api.nvim_buf_is_valid(buf) then api.nvim_buf_delete(buf, { force = true }) end
@@ -125,13 +130,7 @@ describe("external C/C++ policies", function()
       signal = 0,
       stdout = file .. ":1:10: warning: use nullptr [modernize-use-nullptr]\n",
     })
-    local done = false
-    vim.schedule(function()
-      done = true
-    end)
-    assert(vim.wait(1000, function()
-      return done
-    end))
+    drain()
   end
 
   it(
@@ -173,6 +172,70 @@ describe("external C/C++ policies", function()
       finish(jobs[2])
     end
   )
+
+  it("leaves newer location lists and in-place updates alone", function()
+    mock_tidy()
+    local function list()
+      return vim.fn.getloclist(0, { id = 0, title = 0, items = 0, changedtick = 0 })
+    end
+    for i, action in ipairs({ " ", "r" }) do
+      vim.cmd.ClangTidy()
+      vim.fn.setloclist(0, {}, action, {
+        title = "newer list " .. i,
+        items = { { bufnr = buf, lnum = 1, text = "keep me" } },
+      })
+      local expected = list()
+      finish(jobs[i])
+      assert.same(expected, list())
+    end
+  end)
+
+  it("keeps forward history when browsing an earlier location list", function()
+    mock_tidy()
+    local function push(title)
+      vim.fn.setloclist(0, {}, " ", {
+        title = title,
+        items = { { bufnr = buf, lnum = 1, text = title } },
+      })
+    end
+    local function tail()
+      return vim.fn.getloclist(0, { id = 0, nr = "$", title = 0 })
+    end
+    push("first")
+    vim.cmd.ClangTidy()
+    push("second")
+    vim.cmd.lolder()
+    local second = tail()
+    finish(jobs[1])
+    assert.same(second, tail())
+    assert.equals("first", vim.fn.getloclist(0, { title = 0 }).title)
+    vim.cmd.ClangTidy()
+    finish(jobs[2])
+    assert.matches("clang%-tidy", tail().title)
+    vim.cmd.lolder()
+    assert.equals("second", vim.fn.getloclist(0, { title = 0 }).title)
+  end)
+
+  it("reads the project and selected database from one snapshot per check", function()
+    mock_tidy()
+    local scoper, counts = require("scoper"), { state = 0, status = 0 }
+    local snapshot, status = scoper.snapshot, scoper.status_snapshot
+    restore_snapshot = function()
+      scoper.snapshot, scoper.status_snapshot = snapshot, status
+    end
+    scoper.snapshot = function()
+      counts.state = counts.state + 1
+      return snapshot()
+    end
+    scoper.status_snapshot = function()
+      counts.status = counts.status + 1
+      return status()
+    end
+    vim.cmd.ClangTidy()
+    finish(jobs[1])
+    assert.same({ state = 0, status = 2 }, counts)
+    assert.equals(1, #vim.fn.getloclist(0))
+  end)
 
   it("rejects a stale build, a missing policy or an unavailable executable", function()
     mock_tidy()

@@ -5,7 +5,7 @@ Use these checks when changing the [plugin spec](../../lua/plugins/git.lua),
 the [review commands](../../lua/config/git_review.lua) or the
 [session integration](../../lua/config/session_review.lua).
 
-The config pins [Diffview+ 1b6da47](https://github.com/dlyongemallo/diffview-plus.nvim/tree/1b6da475fb7dc37f3182b2f9491de0d2c49dcfc1).
+The config pins [Diffview+ 2744746](https://github.com/dlyongemallo/diffview-plus.nvim/tree/2744746b017a2c0e2e8a29323d616ed551997f54).
 Keep the commit in `lua/plugins/git.lua` and `lazy-lock.json` together.
 See [session ownership](#session-ownership-and-upgrade-checks) before
 changing how the host handles saves and exits.
@@ -40,16 +40,12 @@ In an ordinary editing tab, `<leader>cs` swaps parameters. In a review,
 that same prefix starts a whole-file choice. Press `o` for OURS, `t` for
 THEIRS or `b` for BASE with the fourth pane visible. The same file can
 be open in both tabs, so the buffer alone cannot identify the action.
-Previously, pausing for 400 ms could swap `add(alpha, beta)` and a late
-`o` could insert a line.
 
-The Tree-sitter callback checks the active review tab and live buffer-local
-side callbacks, including in the one-pane layout with diff mode off. Direct
-chords invoke Diffview. A temporary shorter mapping with `nowait` could
-swallow them or overwrite an existing local binding.
+The Tree-sitter callback checks the review tab and its live buffer-local
+bindings, even in the one-pane layout with diff mode off. Keep direct chords
+available to Diffview. A shorter `nowait` mapping can swallow them.
 
-Replaying a delayed chord after a tab switch can run the swap in the source
-tab. The which-key filter excludes only Diffview's three side bindings.
+The which-key filter excludes only Diffview's three side bindings.
 Its dynamic choices capture the window, buffer, change tick and callback
 and check them again before dispatch. Without which-key, the same actions
 are available through a single-key prompt. Neither path installs a map.

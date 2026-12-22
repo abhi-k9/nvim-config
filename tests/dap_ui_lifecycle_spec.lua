@@ -1,3 +1,4 @@
+local drain = dofile("tests/fixtures/drain.lua")
 describe("DAP UI session ownership", function()
   local notify, notes
   local Settings = require("config.settings")
@@ -48,16 +49,6 @@ describe("DAP UI session ownership", function()
     vim.notify = notify
     Settings.reset()
   end)
-
-  local function drain_cleanup()
-    local drained = false
-    vim.schedule(function()
-      drained = true
-    end)
-    assert.is_true(vim.wait(1000, function()
-      return drained
-    end, 1))
-  end
 
   local function terminate_key()
     for _, key in ipairs(spec[1].keys) do
@@ -157,7 +148,7 @@ describe("DAP UI session ownership", function()
     dap.listeners.before.attach.dapui_config(failed)
     failed.closed = true
     failed.on_close.dapui_config()
-    drain_cleanup()
+    drain()
     assert.equals(0, closed)
   end)
 
@@ -167,12 +158,12 @@ describe("DAP UI session ownership", function()
     failed.closed = true
     failed.on_close.dapui_config()
     roots = { {} }
-    drain_cleanup()
+    drain()
     assert.equals(0, closed)
     roots = {}
     failed.on_close.dapui_config()
     vim.g.dap_autoclose_ui = false
-    drain_cleanup()
+    drain()
     assert.equals(0, closed)
   end)
 
@@ -200,7 +191,7 @@ describe("DAP UI session ownership", function()
     session.closed, current, roots = true, nil, {}
     session.on_close.dapui_config()
     completion()
-    drain_cleanup()
+    drain()
     assert.equals(1, closed)
   end)
 

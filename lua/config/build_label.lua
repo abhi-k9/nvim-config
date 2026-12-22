@@ -2,7 +2,7 @@
 -- information that build_status() deliberately omits. Read both on events
 -- so a redraw needs only the finished string.
 local M = {}
-local cached, pending, owner, selected
+local cached, pending, owner, selected, scope_prefix
 
 local function path_key(path)
   if vim.fn.has("win32") == 1 then return path:gsub("\\", "/"):lower() end
@@ -61,7 +61,7 @@ local function update()
     local ok, snapshot, hint = pcall(read_status, scoper)
     if not ok or pending then return end
     local parts = {}
-    if snapshot.enabled then table.insert(parts, "◎ " .. snapshot.scope) end
+    if snapshot.enabled then table.insert(parts, scope_prefix .. snapshot.scope) end
     local label, path = build(snapshot, hint)
     selected = path and path_key(path)
     if label ~= "" then table.insert(parts, label) end
@@ -75,8 +75,11 @@ function M.on_click(_, button)
   if button ~= "l" and button ~= "r" then return end
   local api = vim.api
   local win, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
+  local file = api.nvim_buf_get_name(buf)
   vim.schedule(function()
     if win ~= api.nvim_get_current_win() or buf ~= api.nvim_get_current_buf() then return end
+    -- :file can repurpose a buffer without changing its number.
+    if button == "r" and api.nvim_buf_get_name(buf) ~= file then return end
     if button == "r" then
       vim.cmd.ClangCompileInfo()
     elseif vim.fn.exists(":ScoperShow") == 2 then
@@ -86,6 +89,7 @@ function M.on_click(_, button)
 end
 
 function M.setup(icons)
+  scope_prefix = icons and "◎ " or "scope "
   local group = vim.api.nvim_create_augroup("config_build_label", { clear = true })
   local function on(event, pattern, callback)
     vim.api.nvim_create_autocmd(
@@ -110,7 +114,6 @@ function M.setup(icons)
   update()
   return function()
     if not cached or owner ~= package.loaded.scoper then return "" end
-    if not icons then return (cached:gsub("^◎ ", "scope ")) end
     return cached
   end
 end

@@ -237,10 +237,12 @@ survives restarts and follows the project across scope and build changes.
   and the LSP fallback use clangd's own style discovery.
 - **Check** a saved C or C++ file with `:ClangTidy`. Install standalone
   `clang-tidy` on PATH and use trusted builds and rules. The command runs
-  asynchronously with `--config-file=<path>`. Open the window's results
-  with `:lopen` and step through them with `:lnext` and `:lprevious`.
-  It applies no fixes. A new check in that window supersedes the previous
-  one. Save and rerun after editing or switching projects.
+  asynchronously and passes `--config-file=<path>` when you selected rules.
+  It applies no fixes. Use `:lopen` in the original window, then `:lnext`
+  and `:lprevious`. A new check supersedes the previous one in that window.
+  If you edit the file, switch projects or change that window's location
+  list while the check runs, Neovim discards the late results. Save and
+  rerun `:ClangTidy` when ready.
 - **Build flags** come from the original database selected with
   `:ScoperDatabase` or resolved by Scoper, even when clangd uses a
   filtered copy. The `-p` option needs a directory containing a file named
@@ -537,8 +539,8 @@ Relevant upstream contracts:
 
 - [Mason automatic enable and server installation](https://github.com/mason-org/mason-lspconfig.nvim#configuration)
 - [Mason tool installer conditions and versions](https://github.com/abhi-k9/mason-tool-installer.nvim#configuration)
-- [Mason's Python discovery](https://github.com/mason-org/mason.nvim/blob/main/lua/mason-core/installer/managers/pypi.lua)
+- [Mason's Python discovery](https://github.com/mason-org/mason.nvim/blob/2a6940af80375532e5e9e7c1f2fc6319a1b7a69d/lua/mason-core/installer/managers/pypi.lua)
 - [CMake compiler selection](https://cmake.org/cmake/help/latest/variable/CMAKE_LANG_COMPILER.html)
-- [Telescope native sorter's Makefile](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/main/Makefile)
+- [Telescope native sorter's Makefile](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/b25b749b9db64d375d782094e2b9dce53ad53a40/Makefile)
 - [Neovim LSP configuration](https://neovim.io/doc/user/lsp/#vim.lsp.config())
 - [Lazy plugin specification and options](https://lazy.folke.io/spec)

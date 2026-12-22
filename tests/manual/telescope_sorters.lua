@@ -1,4 +1,4 @@
--- Run with -u NONE -l in a disposable editor (see docs/development/testing.md).
+-- Run with -u NONE -l in a disposable editor (see docs/development/integration-checks.md).
 -- Measure scoring only. Enumeration, sorting the final rows, previews and
 -- redraws depend on the picker, the filesystem and the UI.
 local plugins = arg[1] or vim.fs.joinpath(vim.fn.stdpath("data"), "lazy")

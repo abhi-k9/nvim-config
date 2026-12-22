@@ -260,7 +260,7 @@ Writes a timestamped report to `stdpath('log')` containing:
 - scoper: root, active scope, the clangd cmd last applied, the last
   compile_commands filter result and how the last background run ended
 - DAP session state with values under `env`, `environment`, `envVars`,
-  `envFile` and HTTP headers redacted. Sensitive keys include `api_key`,
+  `envFile`, `environmentFile`, `environmentVariables` and HTTP headers redacted. Sensitive keys include `api_key`,
   `clientKey`, `passphrase`, `bearer` and `connectionString`. Matching
   ignores case and separators.
   Launch argument lists hide values after flags such as `--password`,

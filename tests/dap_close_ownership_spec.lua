@@ -1,3 +1,4 @@
+local drain = dofile("tests/fixtures/drain.lua")
 describe("DAP callbacks after shared panels close", function()
   local original_dap, original_ui, preference
   local before, sessions, opened, closed
@@ -43,13 +44,7 @@ describe("DAP callbacks after shared panels close", function()
     last.closed, sessions = true, {}
     assert.equals(1, closed)
     package.loaded.dapui.open()
-    local drained = false
-    vim.schedule(function()
-      drained = true
-    end)
-    assert.is_true(vim.wait(1000, function()
-      return drained
-    end))
+    drain()
     assert.equals(1, closed)
   end)
 
