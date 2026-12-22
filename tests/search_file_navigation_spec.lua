@@ -1,4 +1,4 @@
-describe("search result file navigation", function()
+describe("grug-far search results", function()
   local root, previous, old_cwd, instance, buf, headers
 
   before_each(function()
@@ -16,7 +16,7 @@ describe("search result file navigation", function()
     buf = instance:get_buf()
     assert.is_true(vim.wait(3000, function()
       local info = instance:get_status_info()
-      return info.stats and info.stats.matches == 6
+      return info.status == "success" and info.stats and info.stats.matches == 6
     end))
     headers = {}
     for row, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
@@ -32,6 +32,36 @@ describe("search result file navigation", function()
     vim.api.nvim_set_current_dir(old_cwd)
     if vim.api.nvim_buf_is_valid(previous) then vim.api.nvim_set_current_buf(previous) end
     vim.fn.delete(root, "rf")
+  end)
+
+  local function sync(key)
+    vim.cmd.normal(vim.g.maplocalleader .. key)
+    assert.is_true(vim.wait(3000, function()
+      return instance:get_status_info().status ~= "progress"
+    end))
+    assert.equals("success", instance:get_status_info().status)
+  end
+
+  it("syncs only the current result after cc on the last match", function()
+    vim.api.nvim_win_set_cursor(0, { headers[1] + 1, 0 })
+    vim.cmd.normal("ccpending\027")
+    vim.api.nvim_win_set_cursor(0, { headers[2] + 3, 0 })
+    vim.cmd.normal("ccshort\027")
+    sync("l")
+    assert.same({ "third", "", "short" }, vim.fn.readfile(root .. "/b.txt"))
+    assert.same({ "first", "", "second" }, vim.fn.readfile(root .. "/a.txt"))
+  end)
+
+  it("syncs whole-line edits across files but skips results removed with dd", function()
+    vim.api.nvim_win_set_cursor(0, { headers[2] + 3, 0 })
+    vim.cmd.normal("ccnew fourth\027")
+    vim.api.nvim_win_set_cursor(0, { headers[1] + 3, 0 })
+    vim.cmd.normal("ccnew second\027")
+    vim.api.nvim_win_set_cursor(0, { headers[1] + 1, 0 })
+    vim.cmd.normal("ccdiscard\027dd")
+    sync("s")
+    assert.same({ "first", "", "new second" }, vim.fn.readfile(root .. "/a.txt"))
+    assert.same({ "third", "", "new fourth" }, vim.fn.readfile(root .. "/b.txt"))
   end)
 
   it("skips matching source lines after blank matches in both directions", function()
