@@ -121,7 +121,7 @@
   <table>
     <tr class="divider"><td colspan="2">Commands</td></tr>
     <tr><td><code>:TSInstall &lt;lang&gt;</code></td><td>Install a missing parser. Use <code>:TSInstall! &lt;lang&gt;</code> to rebuild an installed parser.</td></tr>
-    <tr><td><code>:TSUpdate</code></td><td>Update installed parsers to match the plugin. The plugin update hook runs this when automatic builds are enabled and the build tools are available.</td></tr>
+    <tr><td><code>:TSUpdate</code></td><td>Match installed parsers to the plugin’s queries. Run after <code>:Lazy restore</code> if automatic builds were disabled or build tools were missing. Check <code>:checkhealth nvim-treesitter</code> when the update finishes.</td></tr>
     <tr><td><code>:TSUninstall</code><span class="note"> &lt;lang&gt;</span></td><td>Remove a parser</td></tr>
     <tr><td><code>:checkhealth nvim-treesitter</code></td><td>CLI presence + every installed parser and its queries <span class="note">(the <code>main</code> branch has no <code>:TSInstallInfo</code>)</span></td></tr>
     <tr class="divider"><td colspan="2">What's wired up</td></tr>

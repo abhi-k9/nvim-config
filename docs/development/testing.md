@@ -141,6 +141,12 @@ changes. It ignores untracked build outputs. The standalone Scoper launcher
 also checks tracked changes when Git is available. The portable smoke preparation step can restore its own
 dedicated cache and verifies the result against the same source lock.
 
+If `workflow_guides_spec.lua` fails on a plugin help tag, check the
+test checkout's `doc/tags` file. A manual Git checkout can match the
+pin and lack that generated index. Let Lazy install the missing checkout
+or [rebuild its tags](../getting-started/context-help.md#read-a-guide-or-inspect-the-workspace)
+using the **test cache** path.
+
 ### What the suites exercise
 
 - [Config startup](../../tests/config_spec.lua) verifies that Lazy loaded

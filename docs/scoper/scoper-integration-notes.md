@@ -138,7 +138,9 @@ On a narrow screen use `<leader>wp` and `<leader>ci`.
 With no selection the build hint stays blank. The label refreshes on Scoper
 changes, writes to `compile_commands.json` or the selected JSON file in
 Neovim, and clangd attachment. After an external change, check the panel
-for current details. Redrawing the bar never reads compiler arguments.
+for current details. Redrawing the bar uses a cached label. A pending
+right-click is ignored if the window, buffer or filename changes before
+the inspector opens.
 
 If your build generates `out/debug/compile_commands.json`, run
 `:ScoperDatabase out/debug/compile_commands.json` from Neovim. The path is

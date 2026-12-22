@@ -40,16 +40,12 @@ In an ordinary editing tab, `<leader>cs` swaps parameters. In a review,
 that same prefix starts a whole-file choice. Press `o` for OURS, `t` for
 THEIRS or `b` for BASE with the fourth pane visible. The same file can
 be open in both tabs, so the buffer alone cannot identify the action.
-Previously, pausing for 400 ms could swap `add(alpha, beta)` and a late
-`o` could insert a line.
 
-The Tree-sitter callback checks the active review tab and live buffer-local
-side callbacks, including in the one-pane layout with diff mode off. Direct
-chords invoke Diffview. A temporary shorter mapping with `nowait` could
-swallow them or overwrite an existing local binding.
+The Tree-sitter callback checks the review tab and its live buffer-local
+bindings, even in the one-pane layout with diff mode off. Keep direct chords
+available to Diffview. A shorter `nowait` mapping can swallow them.
 
-Replaying a delayed chord after a tab switch can run the swap in the source
-tab. The which-key filter excludes only Diffview's three side bindings.
+The which-key filter excludes only Diffview's three side bindings.
 Its dynamic choices capture the window, buffer, change tick and callback
 and check them again before dispatch. Without which-key, the same actions
 are available through a single-key prompt. Neither path installs a map.

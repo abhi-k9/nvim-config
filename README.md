@@ -66,6 +66,7 @@ remove the active layout. Use `:AutoSession disable` to keep it. See
 | Set up a language | [Tool selection](docs/configuration/tooling-configuration.md) · [External Clang files](docs/configuration/tooling-configuration.md#external-clang-files-per-project) · [C++ builds and project scopes](docs/README.md#scoper-and-large-projects) |
 | Customize the editor | [Personal and project settings](docs/configuration/customization.md) · [Feature guides](docs/README.md#configuration) |
 | Find out why something happened | `:WorkspaceInfo` for project paths, `:FormatInfo` for saves or `:ConfigValidate` for settings. [Troubleshooting](docs/workflows/troubleshooting.md) |
+| Share a troubleshooting summary | Run [`:DiagnosticShare`](docs/workflows/troubleshooting.md#share-diagnostics) and review the file before sending it. Keep detailed dumps local. |
 | Recover or maintain this installation | [Unsaved edits](docs/workflows/swap-files.md#recover-unsaved-work) · [Housekeeping](docs/workflows/maintenance.md) · [Uninstall](docs/workflows/maintenance.md#uninstall) |
 | Make a change to this repository | [First contribution](docs/development/contributing.md) · [Development guides](docs/README.md#development) |
 
@@ -76,6 +77,7 @@ remove the active layout. Use `:AutoSession disable` to keep it. See
 Read the [upgrade notes](CHANGES.md) and save your work. For a
 [Git checkout](docs/workflows/install-update-uninstall.md#update-an-installed-git-checkout),
 pull the config, then run `:Lazy restore` and restart to match the tested
-plugin versions. For a [release ZIP](docs/workflows/release-archives.md#update-to-a-new-zip)
+plugin versions. If you manage parsers manually, run `:TSUpdate` and check
+`:checkhealth nvim-treesitter`. For a [release ZIP](docs/workflows/release-archives.md#update-to-a-new-zip)
 or [offline kit](docs/workflows/offline-install.md#update-check-or-undo),
 use the instructions for that installation method.

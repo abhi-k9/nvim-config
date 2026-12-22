@@ -12,7 +12,9 @@ for older changes.
    or [archive update](docs/workflows/release-archives.md#update-to-a-new-zip) instructions.
 2. Start Neovim 0.13.0 or newer without a file. Online, run `:Lazy restore`
    and restart after it finishes. Update installed parsers with `:TSUpdate`
-   if automatic builds are disabled. Offline, use a [matching kit or seed](docs/workflows/offline-install.md).
+   if automatic builds are disabled. The comment, SCSS and GraphQL queries
+   need matching parsers. Check `:checkhealth nvim-treesitter` when the
+   update finishes. Offline, use a [matching kit or seed](docs/workflows/offline-install.md).
 3. Run `:checkhealth config`. It checks selected tools, Mason receipts and
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
    An executable on PATH can work locally without being present in a seed.
@@ -33,8 +35,9 @@ and back up the [whole checkpoint directory](docs/workflows/state-files.md#break
 
 ## Editing shortcuts
 
-- Restore the new `mini.splitjoin` checkout for `gS` and update Neoscroll for
-  animated Ctrl-f and Ctrl-b with native destinations. Rebuild offline seeds.
+- Use `gS` to split or join arguments. Ctrl-f and Ctrl-b animate to the
+  native page destinations. In Normal mode, `<leader>la` now includes
+  diagnostics that start on an earlier line and cover the cursor.
 - Use `<leader>ci` or `:ClangCompileInfo` for this file and `<leader>cI`
   for another path. Right-click the statusline build label to inspect this
   file, or left-click to choose a build. In native and disabled modes,
@@ -52,9 +55,9 @@ and back up the [whole checkpoint directory](docs/workflows/state-files.md#break
 
 - **C and C++** can use [external Clang files](docs/configuration/tooling-configuration.md#external-clang-files-per-project)
   per project. `:ClangFormatFile` selects a style for Conform and
-  `:ClangTidyFile` selects rules for the new standalone `:ClangTidy` command.
-  Existing projects keep automatic discovery until you select a file.
-
+  `:ClangTidyFile` selects rules for `:ClangTidy`. Discovery stays automatic
+  until you choose a file. If the window's location list changes during
+  a check, rerun it. New results preserve forward history.
 - **TOML** uses Tombi. Replace Taplo in custom server lists and
   [port project rules](docs/configuration/tooling-configuration.md#upgrading-from-taplo).
 - **Picker visibility** now applies directory exclusions only to the mapped
@@ -88,7 +91,6 @@ and back up the [whole checkpoint directory](docs/workflows/state-files.md#break
 Use `:ConfigValidate` for local settings, `:WorkspaceInfo` for directory
 and scope selection and `:FormatInfo` for save behavior. Start with
 [`:DiagnosticShare`](docs/workflows/troubleshooting.md#share-diagnostics)
-when asking for help. Review the summary locally. Diagnostic dumps hide common
-credential flags, assignments, authorization headers and URL credentials
-in debugger settings. Free-form text can still contain private details.
-Keep detailed dumps local.
+when asking for help. Review the summary before sending it. `:DiagnosticDump`
+covers more debugger environment and argument names, but paths, logs and
+messages can still contain private details. Keep detailed dumps local.
