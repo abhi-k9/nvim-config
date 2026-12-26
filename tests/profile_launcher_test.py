@@ -87,10 +87,17 @@ class ProfileLauncher(unittest.TestCase):
         self.assertEqual(report["file"], "file with spaces.txt")
         self.assertEqual(len(report["files"]), 1)
         self.assertTrue((self.config / "launcher/which.lua").samefile(report["files"][0]))
-        app = "test-editor-data" if os.name == "nt" else "test-editor"
         for kind, path in report["paths"].items():
+            # Windows appends -data for data and state only. A path can
+            # reach the right files but still contain unsafe expansions.
+            app = self.env["NVIM_APPNAME"]
+            if os.name == "nt" and kind in ("data", "state"):
+                app += "-data"
             expected = self.config if kind == "config" else self.profile / kind / app
+            self.assertTrue(expected.exists(), f"{kind} expected {expected}, got {path}")
             self.assertTrue(expected.samefile(path), path)
+            self.assertNotIn("$PROFILE_TEST", path)
+            self.assertNotIn("[ab]", path)
             self.assertEqual((expected / (kind + ".txt")).read_text().strip(), kind)
         return report["paths"]
 
@@ -129,6 +136,12 @@ class ProfileLauncher(unittest.TestCase):
 
     def test_standalone_checkout(self):
         self.prepare("work [ab]", "standalone")
+        self.check_editor()
+
+    @unittest.skipUnless(os.name == "nt", "Windows TEMP fallback")
+    def test_windows_implicit_cache(self):
+        self.prepare()
+        self.env["TEMP"] = self.env.pop("XDG_CACHE_HOME")
         self.check_editor()
 
     def test_concurrent_launches(self):

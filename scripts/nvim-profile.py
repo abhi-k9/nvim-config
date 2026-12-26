@@ -57,6 +57,8 @@ def alias(target, app=None):
     if not root.is_absolute() or needs_alias(root) or ".." in root.parts:
         raise ValueError("Set NVIM_PROFILE_DIR to a plain absolute path in a private directory")
     directory, destination = root.resolve(), target.resolve()
+    if os.name == "nt" and needs_alias(directory):
+        raise ValueError("Use a plain physical directory for NVIM_PROFILE_DIR")
     if directory == destination or destination in directory.parents:
         raise ValueError("Set NVIM_PROFILE_DIR outside the profile directories")
     private_directory(root)
@@ -65,9 +67,9 @@ def alias(target, app=None):
     key = hashlib.sha256(os.fsencode(target)).hexdigest()[:24]
     link = root / key
     if app:
-        # A standalone checkout need not be named like the selected profile.
-        # Give it its own XDG_CONFIG_HOME containing exactly that app name.
-        link = root / ("config-" + key)
+        # Give the application a real parent directory and put the link
+        # one level down. This also supports an arbitrarily named checkout.
+        link = root / ("home-" + key)
         private_directory(link)
         link /= app
 
@@ -104,7 +106,8 @@ def profile_environment(checkout):
     home = Path.home()
     if os.name == "nt":
         local = Path(env.get("LOCALAPPDATA") or home / "AppData/Local")
-        defaults = {"DATA": local, "STATE": local, "CACHE": local / "Temp"}
+        cache = Path(env.get("TEMP") or home / "AppData/Local/Temp")
+        defaults = {"DATA": local, "STATE": local, "CACHE": cache}
     else:
         defaults = {"DATA": home / ".local/share", "STATE": home / ".local/state",
                     "CACHE": home / ".cache"}
@@ -113,7 +116,13 @@ def profile_environment(checkout):
         path = Path(env.get(name) or default)
         if not path.is_absolute() or ".." in path.parts:
             raise ValueError(f"Use an absolute path without '..' for {name}")
-        if needs_alias(path):
+        if os.name == "nt" and kind == "CACHE":
+            # Neovim 0.13 resolves the cache home BEFORE appending the app
+            # name (stdpaths_get_xdg_var). A junction at the home itself
+            # would expose the original characters again.
+            if needs_alias(path) or needs_alias(path.resolve()):
+                env[name] = str(alias(path / app, app).parent)
+        elif needs_alias(path):
             env[name] = str(alias(path))
     return env
 
