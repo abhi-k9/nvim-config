@@ -126,13 +126,16 @@ well as directories. These are filtered entries, not `never_show` entries, so
 Neo-tree's `H` toggle can reveal them. They do not limit replacement operations.
 
 If you hide dotfiles, Neo-tree's external search honors explicit
-`always_show` names. Clearing or repeating a search can still report
-`attempt to compare number with function` in `filter_external.lua`.
-A late result can also reopen a closed sidebar and take focus. If that
-happens, return to your editing split before typing. For repeated file
-searches, use Telescope with `<leader>ff`. [Neo-tree #2132](https://github.com/nvim-neo-tree/neo-tree.nvim/pull/2132)
-tracks both issues. See the [cancellation checks](../development/integration-checks.md#verify-neo-tree-external-search)
-when updating Neo-tree.
+`always_show` names. Use `/` for the filename filter or `#` for fuzzy
+matching. In `#`, each word is a literal subsequence and words can match
+in any order. For example, `test c++` matches `C++ [test].cpp`. Replacing
+or clearing a query cancels that tree's search. Other tabs keep theirs.
+
+Press `P` to preview a file. Neo-tree shows unsaved edits from loaded
+buffers. For unopened files it reads up to 64 KiB and shows up to 200
+lines. Binary data containing a NUL byte gives an empty text preview.
+Escape closes the preview. The [upgrade steps](../workflows/update-recovery.md#neo-tree)
+cover switching an existing checkout to the maintained fork.
 
 Both file pickers can use extended fzf operators such as `!test cpp$` with
 the optional compiled Telescope sorter. It works without the `fzf` executable.

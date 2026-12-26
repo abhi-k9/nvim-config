@@ -44,6 +44,9 @@ describe("offline startup", function()
     run([[
       local options = require("lazy.core.config").options
       assert(not options.install.missing and not options.checker.enabled)
+      require("lazy").load({ plugins = { "neo-tree.nvim" } })
+      assert(require("neo-tree.sources.filesystem.lib.filter_external").begin)
+      assert(require("neo-tree.sources.common.preview_content").read)
       assert(not require("mason.settings").current.registry_cache.refresh)
       assert(not require("mason-tool-installer.config").current.run_on_start)
       local intent = require("config.tool_intent")

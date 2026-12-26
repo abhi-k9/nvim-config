@@ -125,28 +125,23 @@ open. In Neo-tree, press `/`, type a distinctive filename, replace the
 query and clear the filter. Check the results, focus and draft after
 switching roots and tabs. Include a dotfile named in `always_show`.
 
-The upstream `tests/neo-tree/sources/filesystem/filter_external_spec.lua`
-suite also exercises cancellation in teardown. Run it against the installed
-Plenary revision. When testing a revision that exposes numeric PIDs, use a
-disposable editor with a logging shell that intercepts `kill` and `taskkill`.
-A successful suite alone cannot prove that a saved PID is safe to signal.
+Run `tests/explorer_search_spec.lua` with the host runner. The native
+smoke test also runs the same fixture with the installed plugins. In the
+[fork](https://github.com/abhi-k9/neo-tree.nvim), run the filesystem
+`filter_external_spec.lua` and `search_lifecycle_spec.lua` with the
+locked Plenary and NUI versions. Keep the [per-tree search changes](https://github.com/nvim-neo-tree/neo-tree.nvim/pull/2132)
+when updating the pin.
 
-Check both cases before removing the
-[search warning](../configuration/search-session-configuration.md#roots-and-visibility).
-
-- **Cancellation.** Neo-tree `0375b1b` treats Plenary's `job.pid` method as
-  a number. Hold one search open, replace it, and check that the first
-  callback cannot cancel the second search or a search in another tab.
-  Plenary's [`job:shutdown()`](https://github.com/abhi-k9/plenary.nvim#plenaryjob)
-  closes pipes and finishes callbacks. Its exit watcher collects the child
-  when it exits. Signalling a saved PID afterwards can affect a different
-  process. Leave cancellation to the search owner.
-- **Late completion.** Hold the filesystem search's `on_exit` callback after
-  `fd` returns a match. Clear the filter, close the sidebar, then release
-  the callback. Repeat with the callback delivered before closing and
-  again with it discarded. In all three cases, check that clearing the
-  filter succeeds, the tree stays closed, focus stays in the source
-  window, and both the draft and original file contents survive.
+- Hold one search open, replace it and start another in a second tab.
+  The first request must lose ownership before its job stops. Verify
+  that delayed output cannot change either current query.
+- Hold the completion callback after a match. Clear the filter, close
+  the sidebar and release the callback. Repeat with completion before
+  closing and with the callback discarded. Verify the tree stays closed,
+  the source keeps focus and the draft and disk contents are unchanged.
+- Preview a generated single-line file and a modified source buffer.
+  Check the 64 KiB limit and live edits. Verify that Escape, tree closure
+  and tab closure leave no preview window or loaded file buffers behind.
 
 ## Check Scoper with a live clangd
 

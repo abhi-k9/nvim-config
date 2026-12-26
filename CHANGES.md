@@ -21,6 +21,20 @@ for older changes.
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
    An executable on PATH can work locally without being present in a seed.
 
+## Neo-tree upgrade
+
+The explorer now uses [abhi-k9/neo-tree.nvim](https://github.com/abhi-k9/neo-tree.nvim).
+If you have the upstream checkout, [move it aside before restoring](docs/workflows/update-recovery.md#neo-tree).
+Lazy preserves checkouts whose origin differs from the plugin spec.
+Use a matching new seed for offline installs.
+
+- Replacing a search cancels only that tree's previous request. Use `#`
+  for literal fuzzy terms such as `C++`, `[test]` or `界`.
+- `P` previews the first 200 lines or 64 KiB of unopened files, whichever
+  comes first. Escape dismisses the preview and `q` closes the tree.
+- The Git status panel skips individual ignored build outputs. Untracked
+  files remain individually stageable and a lone merge conflict is visible.
+
 ## Fold headers, snippets and startup
 
 - Closed folds keep text after highlighted tabs and display a compact

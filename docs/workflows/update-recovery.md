@@ -127,6 +127,25 @@ or settings still import `promise` or `async`, declare their dependency or
 before removing the old checkout. Review all entries in `:Lazy` before
 running `:Lazy clean`.
 
+### Neo-tree
+
+The maintained explorer uses `abhi-k9/neo-tree.nvim`. Find its directory with
+`:lua print(require("lazy.core.config").plugins["neo-tree.nvim"].dir)`.
+Check `git remote get-url origin` and `git status` in that directory.
+
+If the remote still points to `nvim-neo-tree/neo-tree.nvim`, quit every
+editor using this profile and move that checkout outside the Lazy plugin
+directory. Keep it for rollback, including local changes. Start online
+without a file, run `:Lazy restore neo-tree.nvim`, then restart. A fresh
+profile needs no move. Verify the new origin and compare `git rev-parse HEAD`
+with [the lockfile](../../lazy-lock.json). Open the explorer and check that
+`:lua =vim.api.nvim_get_runtime_file("lua/neo-tree/init.lua", true)`
+lists just one copy.
+
+For rollback, restore the previous config and lockfile together and swap
+the saved checkout back with editors closed. For offline profiles, build
+a [matching seed](offline-seed.md#keeping-a-seed-current) online first.
+
 ### AutoSession
 
 Before upgrading, back up the complete sessions directory,

@@ -130,7 +130,7 @@ local function replace_listing(buf, directory)
 end
 
 return {
-  "nvim-neo-tree/neo-tree.nvim",
+  "abhi-k9/neo-tree.nvim",
   -- The main branch provides quick jump (Ctrl-s), multi-select (Tab)
   -- and clear selection (Ctrl-;). Some terminals intercept the last key.
   branch = "main",
