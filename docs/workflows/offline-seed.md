@@ -187,6 +187,12 @@ list.
 
 ## Keeping a seed current
 
+For the [Lazy cleanup fix](maintenance.md#before-cleaning-plugins), include
+the new manager in the seed. Offline startup uses the installed copy.
+Before a forced seed install, save local checkouts outside `lazy/`.
+The installer replaces the whole plugin directory, including personal
+projects that Lazy itself would preserve.
+
 Refresh the locked plugin tree when upgrading. Include `mini.splitjoin`
 for `gS` and the pinned Neoscroll fork for full pages. Both are Lua plugins
 and require no separate native build. Verify `:ConfigHelp mini.splitjoin`

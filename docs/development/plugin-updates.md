@@ -8,10 +8,21 @@ To undo an update, [recover the desired lockfile first](../workflows/install-upd
 [Explicit pins and fork checks](#forks-and-compatibility-checks) ·
 [Dependency audit](#dependency-audit) · [Node requirements](#verify-node-requirements)
 
-For Lazy, follow the [fork review checklist](https://github.com/abhi-k9/lazy.nvim/blob/c46dc15e495a988607ff67ae56a08e7e468ea9e9/FORK.md).
+For Lazy, follow the [fork review checklist](https://github.com/abhi-k9/lazy.nvim/blob/f6c76238b606cdf7f96d6bab936088580e765e0e/FORK.md).
 Pin the tested merge on `abhi-k9/lazy.nvim` main. Its inherited `stable`
 reference belongs to upstream. Check the manager origin after a restore,
 an update in a disposable profile and a full restart.
+
+For a manager upgrade, run `python3 tests/bootstrap_git_test.py` for
+first installs, interrupted downloads and legacy migrations. Run
+`nvim --headless --noplugin -u NONE -l tests/run.lua tests/lock_upgrade_spec.lua`
+to verify automatic installation, restore and cleanup with a nested local
+override. The fixture checks the staged version, worktree, untracked file
+and lockfile, and removes a separate unused repository. Run the fork's
+`tests/manage/cleanup_spec.lua` for sync, links and concurrent editors.
+Rebuild [offline seeds](../workflows/offline-seed.md#keeping-a-seed-current)
+from the restored pins. A seed contains only the locked plugin list.
+Keep local development work and backups separate.
 
 ## Review and test the change
 
