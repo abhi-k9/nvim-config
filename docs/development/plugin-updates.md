@@ -78,6 +78,7 @@ The standalone Scoper suite manages its own Plenary revision.
 
 | Dependency | Contract to verify before switching source or removing a workaround |
 |---|---|
+| Tree-sitter, context and textobjects | Review all three pins together. Run `tests/config_runtime_spec.lua` with the bundled Vim parser, then check `]f` and sticky context in a Vim script with the parser from the candidate registry. Both paths matter when parser builds are disabled or still running. |
 | auto-session fork | [Check the fork writer and host hooks](integration-checks.md#checking-an-auto-session-upgrade), retry a failed deletion in Telescope and restore an active review after restart. |
 | Scope fork | Check `:ScopeList!` with a shared file and a modified draft. Verify the [session integration](../workflows/sessions.md#tabs-and-panels) restores hidden files and leaves global-buffer mode alone. |
 | Bufferline fork | Check numeric labels against jump targets after pinning, `is_pinned(bufnr)`, diagnostic caching, and compact rendering. Restore a session with hidden buffers, a custom order and a pinned filename containing a comma. [Migration and rollback](../configuration/editing-ui-configuration.md#migrating-saved-pins) |
