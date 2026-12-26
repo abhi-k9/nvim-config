@@ -1,10 +1,28 @@
 describe("configuration runtime path during cold installation", function()
-  it("loads Vim context and text objects before any parser builds", function()
-    -- A new grammar can change node names while Neovim still ships the old
-    -- parser. Check both query providers with automatic installs disabled.
+  it("keeps Vimscript editing safe before parser builds and enables matching queries", function()
     require("lazy").load({ plugins = { "nvim-treesitter-context" } })
-    assert.is_truthy(vim.treesitter.query.get("vim", "context"))
-    assert.is_truthy(vim.treesitter.query.get("vim", "textobjects"))
+    local lines = { "let g:x = 0", "function! Sample(x) abort", "  return a:x", "endfunction" }
+    vim.cmd.enew()
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+    vim.bo.filetype = "vim"
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+    assert.is_truthy(vim.treesitter.query.get("vim", "highlights"))
+    assert.is_truthy(vim.treesitter.query.get("vim", "folds"))
+    vim.cmd.normal("]f")
+    -- Identify the older grammar independently of the plugin queries. A
+    -- broken query with a compatible parser must still fail this test.
+    if pcall(vim.treesitter.query.parse, "vim", "(elseif_statement)") then
+      assert.equals(1, vim.fn.line("."))
+      vim.cmd.normal("daf")
+      vim.cmd.normal(vim.g.mapleader .. "cC")
+      assert.same(lines, vim.api.nvim_buf_get_lines(0, 0, -1, false))
+      assert.is_truthy(vim.fn.execute("messages"):find(":TSInstall! vim", 1, true))
+    else
+      assert.is_truthy(vim.treesitter.query.get("vim", "context"))
+      assert.is_truthy(vim.treesitter.query.get("vim", "textobjects"))
+      assert.equals(2, vim.fn.line("."))
+    end
+    vim.api.nvim_buf_delete(0, { force = true })
   end)
 
   it("keeps checkout specs visible after lazy resets its discovery cache", function()

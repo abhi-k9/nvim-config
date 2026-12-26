@@ -122,6 +122,6 @@ These files exercise the checks without changing your installed tools.
 - [Microsoft's Python installation and Store-shortcut FAQ](https://github.com/MicrosoftDocs/windows-dev-docs/blob/docs/hub/dev-environment/python.md#frequently-asked-questions).
 - [Mason LSP version parsing](https://github.com/mason-org/mason-lspconfig.nvim/blob/761d376b5fbe6b21f659432ffadc1205c660176c/lua/mason-lspconfig/features/ensure_installed.lua).
 - [Mason installer readiness checks](https://github.com/abhi-k9/mason-tool-installer.nvim/blob/8b6ce59bff24fe930f38f14b4b8dfdb89d73e726/lua/mason-tool-installer/mason.lua).
-- [Treesitter source download and compilation](https://github.com/nvim-treesitter/nvim-treesitter/blob/7691d6af4e970f33c80369e25bd151c62b21d04d/lua/nvim-treesitter/install.lua).
+- [Treesitter source download and compilation](https://github.com/nvim-treesitter/nvim-treesitter/blob/e5761b293d91875585ff3d96b60fb9d7d778d30a/lua/nvim-treesitter/install.lua).
 - [Blink native/Lua matcher choices](https://github.com/Saghen/blink.cmp/blob/78336bc89ee5365633bcf754d93df01678b5c08f/lua/blink/cmp/config/fuzzy.lua).
 - [Telescope native sorter Makefile](https://github.com/nvim-telescope/telescope-fzf-native.nvim/blob/b25b749b9db64d375d782094e2b9dce53ad53a40/Makefile).

@@ -78,7 +78,7 @@ The standalone Scoper suite manages its own Plenary revision.
 
 | Dependency | Contract to verify before switching source or removing a workaround |
 |---|---|
-| Tree-sitter, context and textobjects | Review all three pins together. Run `tests/config_runtime_spec.lua` with the bundled Vim parser, then check `]f` and sticky context in a Vim script with the parser from the candidate registry. Both paths matter when parser builds are disabled or still running. |
+| Tree-sitter, context and textobjects | Update all three lock entries together. Run `tests/config_runtime_spec.lua` with the bundled Vim parser. Check that an older grammar gets [rebuild guidance](../configuration/tooling-configuration.md#refresh-tree-sitter-parsers). With the matching parser, verify `]f` and sticky context in a Vim script. |
 | auto-session fork | [Check the fork writer and host hooks](integration-checks.md#checking-an-auto-session-upgrade), retry a failed deletion in Telescope and restore an active review after restart. |
 | Scope fork | Check `:ScopeList!` with a shared file and a modified draft. Verify the [session integration](../workflows/sessions.md#tabs-and-panels) restores hidden files and leaves global-buffer mode alone. |
 | Bufferline fork | Check numeric labels against jump targets after pinning, `is_pinned(bufnr)`, diagnostic caching, and compact rendering. Restore a session with hidden buffers, a custom order and a pinned filename containing a comma. [Migration and rollback](../configuration/editing-ui-configuration.md#migrating-saved-pins) |
@@ -130,13 +130,20 @@ An unknown name or any inventory error stops the fetch.
 The online modes use public GitHub metadata. Set `GH_TOKEN` or `GITHUB_TOKEN`
 in the environment for larger scans. The weekly **Dependency report** workflow
 also accepts manual runs. It uses a read-only token. The scan stops at 250
-requests, ten pages of public repositories or a rate limit. Check warnings
+requests, ten pages per repository or tag listing, or a rate limit. Check warnings
 before interpreting an empty updates list. Incomplete remote evidence stays
 advisory. Local integrity errors fail the check.
 
-- `new` counts locked-branch commits absent from the lock. `lock_only` counts
-  the reverse. Review branch mismatches, archives, renames and explicit pins
-  before considering a change. Blink completion tracks releases.
+- `updates` checks every locked plugin, including third-party sources, and
+  reports differences without discovering unused forks. `all` includes the
+  complete inventory. Use `maintained` for the owner's repositories or
+  `forks` for comparisons with their parents.
+- `new` counts commits at the target that are absent from the lock.
+  `lock_only` counts the reverse. The target is the locked branch tip
+  unless the spec selects stable releases with `version = "*"`, as Blink
+  does. In that case `tag` identifies the highest stable version and
+  `head` is its commit. Review branch mismatches, archives, renames and
+  explicit pins before considering a change.
 - `fork_only` and `upstream_only` compare default branches. Both positive
   indicates divergence. Inspect the commits for equivalent patches. A count
   alone cannot establish a missing fix.

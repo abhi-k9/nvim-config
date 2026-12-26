@@ -125,9 +125,9 @@
     <tr><td><code>:TSUninstall</code><span class="note"> &lt;lang&gt;</span></td><td>Remove a parser</td></tr>
     <tr><td><code>:checkhealth nvim-treesitter</code></td><td>CLI presence + every installed parser and its queries <span class="note">(the <code>main</code> branch has no <code>:TSInstallInfo</code>)</span></td></tr>
     <tr class="divider"><td colspan="2">What's wired up</td></tr>
-    <tr><td colspan="2" class="note">Highlight &amp; indent (via a FileType autocmd) ·
-      textobjects (select / move / swap) — plugin is on the rewritten <code>main</code> branch
-      of <code>nvim-treesitter</code> + <code>nvim-treesitter-textobjects</code>.</td></tr>
+    <tr><td colspan="2" class="note">Highlighting and indentation on file open · text objects for selection, movement and swapping.
+      If Vimscript context or <kbd>]f</kbd> warns about the bundled parser,
+      <a href="../configuration/tooling-configuration.md#refresh-tree-sitter-parsers">run <code>:TSInstall! vim</code> and restart</a>.</td></tr>
     <tr class="divider"><td colspan="2">Requires (one-time)</td></tr>
     <tr><td colspan="2" class="note">Neovim 0.13.0+, <code>tar</code> and <code>curl</code>, the
       <code>tree-sitter</code> CLI 0.26.1+ on <code>PATH</code> (<strong>not npm</strong>), and a C
