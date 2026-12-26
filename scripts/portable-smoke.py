@@ -345,8 +345,10 @@ def main():
                            SHELL="cmd.exe" if os.name == "nt" else "/bin/sh")
                 report = benchmark(nvim, config, env, root, args.bench)
             else:
-                # A separate local Git profile checks mixed-version upgrades on each OS.
-                run_phase([*command, str(REPO / "tests/fixtures/lock_upgrade.lua")], REPO, env, 30)
+                # Test the first parser install and a mixed-version upgrade
+                # in separate editors without touching the verified cache.
+                for startup in ("cold_install.lua", "lock_upgrade.lua"):
+                    run_phase([*command, str(REPO / "tests/fixtures" / startup)], REPO, env, 30)
                 # Exercise the actual checkhealth FileType event, Windows launcher
                 # shims and a disposable local registry before the UI loads LSP.
                 for health in ("health_profile.lua", "health_registry.lua"):

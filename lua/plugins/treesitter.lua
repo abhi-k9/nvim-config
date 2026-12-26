@@ -60,6 +60,30 @@ local function query_ready(buf, group)
   return false
 end
 
+-- Neovim caches only existing directories when it first searches runtimepath.
+-- The installer creates data/site just after User TSUpdate, before yielding
+-- to build a parser. Completion also fires this event without installing.
+local function watch_first_install(group)
+  local site = vim.fs.joinpath(vim.fn.stdpath("data"), "site")
+  for _, path in ipairs(vim.api.nvim_list_runtime_paths()) do
+    if vim.fs.normalize(path, { plain = true }) == site then return end
+  end
+  local id
+  id = vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = "TSUpdate",
+    callback = vim.schedule_wrap(function()
+      if vim.fn.isdirectory(site) == 0 or #vim.api.nvim_get_autocmds({ id = id }) == 0 then
+        return
+      end
+      -- Refresh once without changing the order, escaping or custom globs.
+      -- A queued callback from a previous setup must leave its replacement alone.
+      vim.api.nvim_del_autocmd(id)
+      vim.go.rtp = vim.go.rtp
+    end),
+  })
+end
+
 return {
   -- -------------------------------------------------------------------------
   -- Install the selected parsers and attach them on file open or restore.
@@ -224,8 +248,10 @@ return {
         maybe_install(buf, ft, lang)
       end
 
+      local group = vim.api.nvim_create_augroup("user_treesitter", { clear = true })
+      watch_first_install(group)
       filetype_handler = vim.api.nvim_create_autocmd("FileType", {
-        group = vim.api.nvim_create_augroup("user_treesitter", { clear = true }),
+        group = group,
         callback = function(args)
           on_filetype(args.buf)
         end,

@@ -113,10 +113,6 @@ end
 local runtime_path = dofile(config_root .. "/lua/config/runtime_path.lua")
 vim.opt.rtp:prepend(runtime_path(lazypath))
 
--- Neovim caches which runtime directories exist on its first search.
--- Create the parser destination before that search so a later install is
--- visible immediately. Read-only profiles can still use bundled parsers.
-pcall(vim.fn.mkdir, vim.fs.joinpath(data, "site"), "p")
 local options = {
   lockfile = lockfile,
   -- No plugin needs LuaRocks. Avoid installing and checking a second toolchain.
