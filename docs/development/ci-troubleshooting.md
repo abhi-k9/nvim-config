@@ -134,9 +134,12 @@ file's undo history. Never clear the file's undo history to test this.
 the lifecycle step and seven for optional measurements. Plugin preparation
 allows 180 seconds. The default UI check allows 45 seconds including 15 for
 the loop. At 100 cycles those budgets increase to 90 and 60 seconds. Each
-benchmark editor has a separate startup and workload deadline. Timeouts
-stop the test process tree. Warm plugin caches matching the lockfile skip
-`Lazy restore` and its downloads.
+benchmark editor has separate startup and workload deadlines. After a
+reply, the editor has five seconds to exit following `qa!`. A shutdown
+timeout identifies the phase, process ID and RPC reader state. For a
+benchmark, `warm-0` primes the cache and `cold-2` is the cold run of the
+second pair. Timeouts stop the test process tree. Warm plugin caches
+matching the lockfile skip `Lazy restore` and its downloads.
 
 On Windows and macOS the separate six-minute installer step builds an offline archive with the
 locked plugins, Mason StyLua and Lua and JavaScript parsers. It restores

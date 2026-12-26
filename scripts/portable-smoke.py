@@ -72,7 +72,19 @@ def run_phase(command, directory, env, seconds):
         raise RuntimeError(f"Neovim exited with status {code}")
 
 
-def run_ui(nvim, fixture, phase, directory, env):
+def wait_for_shutdown(process, reader, label):
+    """Distinguish a slow exit after the UI replied from a workload timeout."""
+    try:
+        status = process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        state = "running" if reader.is_alive() else "stopped"
+        raise RuntimeError(f"{label} replied but shutdown exceeded 5s after qa! "
+                           f"(PID {process.pid}, RPC reader {state})") from None
+    if status:
+        raise RuntimeError(f"{label} shutdown failed with status {status} (0x{status & 0xffffffff:08x})")
+
+
+def run_ui(nvim, fixture, phase, directory, env, *, sample=None):
     import msgpack
 
     timeout = max(45, 30 + int(env["NVIM_STRESS_CYCLES"]) * 0.6) if phase == "stress" else 45
@@ -148,8 +160,7 @@ end})"""
             # Let Neovim reap outstanding jobs after measurement. In
             # particular, taskkill can race a short-lived Windows child.
             process.stdin.write(msgpack.packb([2, "nvim_command", ["qa!"]]))
-            if process.wait(timeout=5):
-                raise RuntimeError("embedded editor failed during shutdown")
+            wait_for_shutdown(process, reader, f"{phase} {sample}" if sample else phase)
             if phase == "bench":
                 return dict(reply[3], init_to_enter=ready[0], process_to_redraw=ready[1])
             report = reply[3]
@@ -203,7 +214,7 @@ def benchmark(nvim, config, env, root, pairs):
         child = dict(env, HOME=str(case), USERPROFILE=str(case), TMP=str(case), TMPDIR=str(case),
                      TEMP=str(case), XDG_CACHE_HOME=str(cache), XDG_STATE_HOME=str(case / "state"),
                      NVIM_BENCH_ROOT=str(config))
-        row = run_ui(nvim, fixture, "bench", config, child)
+        row = run_ui(nvim, fixture, "bench", config, child, sample=case.name)
         # Park generated sessions, history and project state outside the
         # data path before the next editor. The case dies with the run.
         for entry in list(data.iterdir()):

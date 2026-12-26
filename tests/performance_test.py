@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from scripts import performance
 
@@ -28,6 +28,20 @@ def benchmark():
 
 
 class PortableReports(unittest.TestCase):
+    def test_shutdown_diagnostic_identifies_sample_without_echoing_command(self):
+        shutdown = runpy.run_path(str(RUNNER))["wait_for_shutdown"]
+        process, reader = Mock(pid=42), Mock()
+        process.wait.side_effect = subprocess.TimeoutExpired(["nvim", "--cmd", "private"], 5)
+        reader.is_alive.return_value = True
+        with self.assertRaisesRegex(RuntimeError, r"bench cold-2 replied.*5s.*PID 42, RPC reader running") as error:
+            shutdown(process, reader, "bench cold-2")
+        process.wait.assert_called_once_with(timeout=5)
+        self.assertNotIn("private", str(error.exception))
+        process.wait.side_effect = None
+        process.wait.return_value = -1
+        with self.assertRaisesRegex(RuntimeError, r"smoke shutdown failed.*-1.*0xffffffff"):
+            shutdown(process, reader, "smoke")
+
     def test_disposable_ui_profile_isolates_shell_and_editor_overrides(self):
         isolated = runpy.run_path(str(RUNNER))["isolated_environment"]
         overrides = dict.fromkeys(("BASH_ENV", "ENV", "ZDOTDIR", "SCOPER_STATE_DIR", "NVIM_LISTEN_ADDRESS",
