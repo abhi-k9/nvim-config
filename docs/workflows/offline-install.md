@@ -137,6 +137,13 @@ SDKs and project dependencies stay separate.
 
 ### Update, check or undo
 
+Keep each kit's config, plugin manager and lockfile together. Older kits can
+keep using their bundled upstream manager. To migrate, build a new kit
+from the updated checkout and use `update` below. Offline startup skips
+manager migration. After `verify` succeeds, launch twice and check that
+`:Lazy` opens both times. The new kit includes `:ConfigHelp manager`.
+Use the bundled verifier even if Git is unavailable.
+
 Close the offline editor first. Run these commands in the transfer folder
 containing `kit.py`. Repeat your original `--parent` option if you used one.
 On Windows use `py -3` in place of `python3`. The PowerShell shortcuts

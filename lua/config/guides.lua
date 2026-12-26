@@ -68,6 +68,12 @@ local topics = {
   },
   { "tools", "Missing tools and limited systems", "getting-started/limited-environments.md" },
   { "images", "Optional local-image previews", "configuration/image-previews.md" },
+  {
+    "manager",
+    "Migrate and verify lazy.nvim",
+    "workflows/install-update-uninstall.md",
+    "## Migrate the plugin manager",
+  },
   { "install", "Install, update and roll back", "workflows/install-update-uninstall.md" },
   {
     "offline",

@@ -281,6 +281,7 @@ After restarting, check the effective value with `:ConfigInfo`.
 | Choose servers or parsers | `tools.servers` and `tools.parsers` replace their respective defaults. Use `tools.parsers_on_demand = false` to skip first-use builds. See [tool selection and manual installs](tooling-configuration.md#selection-and-merge-rules). |
 | Change the health reminder | Set `globals.tooling_reminder_days` to `7` for weekly reminders or `0` to disable them. [The default is 30 days](../getting-started/limited-environments.md#periodic-reminder). |
 | Work offline | Set `globals.nvim_offline = true` or `NVIM_OFFLINE=1` to stop automatic downloads. The [offline kit](../workflows/offline-install.md) enables this for you. |
+| Check the plugin manager | Use `:ConfigHelp manager` to [verify the maintained fork](../workflows/install-update-uninstall.md#migrate-the-plugin-manager). Startup installs missing plugins and preserves the lockfile. |
 | Change plugin versions | Use `:Lazy restore` for the current lockfile. `:Lazy update` can rewrite it. See [rollback](../workflows/install-update-uninstall.md#roll-back), [conflicts](../workflows/update-recovery.md) or [deliberate updates](../development/plugin-updates.md). |
 | Change debugger panels | Review [DAP UI settings and migration](debug-terminal-configuration.md#dap-ui-fork-and-toolbar-lifecycle). |
 | Run project-local Lua | Enable `options.exrc` only for code you have reviewed. See [trust and project overlays](customization.md#project-context-and-trust). |

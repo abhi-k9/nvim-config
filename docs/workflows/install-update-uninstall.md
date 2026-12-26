@@ -170,10 +170,71 @@ lists individual files, retention settings and recovery options.
 3. [ ] **Pull the config.** Run `git pull --ff-only`. Expect a fast-forward
    or an already up-to-date message. Check `git status` again for a clean tree.
    If Git stops, [resolve the problem](update-recovery.md) before opening Neovim.
-4. [ ] [Restore the tested plugins](#restore-the-tested-plugins). In a
+4. [ ] On the first update to the maintained fork, [migrate Lazy](#migrate-the-plugin-manager).
+   [Restore the tested plugins](#restore-the-tested-plugins). In a
    familiar project, run `:ConfigValidate`. Check that your personal
    settings file loaded if you use one. Keep your backup until you have
    tried your usual workflows.
+
+## Migrate the plugin manager
+
+This config uses [abhi-k9/lazy.nvim](https://github.com/abhi-k9/lazy.nvim)
+for safer Git operations, reliable shutdown and lockfile protection. Its
+reviewed `main` commit is in `lazy-lock.json`. A fresh online profile
+checks out that commit before loading the manager. Only a missing lockfile
+falls back to `main`. Recover an unexpectedly missing lockfile first.
+
+1. **Close all editors using the profile.** Back up your configuration and
+   local plugin edits. Pull the config or unpack the new release. For an
+   [offline kit](offline-install.md#update-check-or-undo), update the whole kit.
+2. **Start one editor online** with Git available. A clean, detached
+   `https://github.com/folke/lazy.nvim.git` checkout at `306a0552` or
+   `bd97f994` is saved under `lazy-upstream-306a0552` or
+   `lazy-upstream-bd97f994` in the data folder. This includes its generated
+   help index. A verified download takes its place in `lazy/lazy.nvim`.
+   Expect one manager in `:Lazy`. An existing maintained checkout stays in place.
+3. **Restore and restart.** Run `:Lazy restore`, wait for completion and
+   quit. Start Neovim again. Already loaded Lua code stays in memory until exit.
+4. **Verify the installation.** Use `:lua print(vim.fn.stdpath("data") .. "/lazy/lazy.nvim")`.
+   In a terminal opened in that folder, run these commands in any shell.
+
+   ```sh
+   git config --get remote.origin.url
+   git rev-parse HEAD
+   git status --short
+   ```
+
+   Expect `https://github.com/abhi-k9/lazy.nvim.git`, the full `lazy.nvim`
+   commit from the config's `lazy-lock.json` and no pending changes.
+   `:lua print(debug.getinfo(require("lazy").plugin_state, "S").source)`
+   should point inside this folder. `:Lazy` and `<leader>L` still open the dashboard.
+
+### If migration stops
+
+Read `:messages` and open `:ConfigHelp manager` even without plugins.
+Use [the actual profile paths](#where-things-live). Keep config and runtime
+folders free of glob characters and environment references. Neovim may
+expand these before it can find a module.
+
+- **Unrecognized checkout.** Inspect the three Git results above, `git remote -v`
+  and `git status --ignored`. Older versions, development branches, extra files,
+  links and worktrees need review. Close editors and preserve the whole
+  checkout outside the `lazy` directory. For a linked checkout, keep the
+  target intact and use a separate profile or Git's worktree tools.
+  Start online with the manager path vacant, then repeat steps 3 and 4.
+  Reapply personal changes only after review. Never reset a custom remote.
+- **Download failed or profile is read-only.** Keep the existing installation.
+  Retry in a writable profile with Git and connectivity, or install a matching kit.
+- **Interrupted migration.** Close all writers. Inspect `lazy-migration.lock`
+  in the data folder, any `lazy.nvim.tmp-*` directory, the manager and
+  the upstream backup. Preserve them before moving a stale guard or partial
+  checkout aside. Leave a complete replacement in place. If the destination
+  is empty, restart online and verify the new download. Keep any previous
+  backup outside the plugin root.
+- **Rollback across the migration.** With all editors closed, move the
+  maintained checkout to a separate backup, [restore the earlier config and lock](#roll-back)
+  and return the matching upstream backup to `lazy/lazy.nvim` before launching.
+  Check the original origin and revision, then restore plugins and restart.
 
 ## Restore the tested plugins
 

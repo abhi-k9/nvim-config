@@ -2,6 +2,7 @@
 
 | Symptom | First check |
 | --- | --- |
+| Lazy cannot start or reports a migration in progress | Read `:messages`, then `:ConfigHelp manager` for [backup and recovery](install-update-uninstall.md#if-migration-stops). |
 | A file saves without formatting or still loses trailing spaces | Check both pause flags, LSP candidates and the independent trim rules in [`:FormatInfo`](../configuration/tooling-configuration.md#inspect-formatting-for-this-file). |
 | Ruff reports invalid client settings | Check `lsp.servers.ruff.init_options.settings` in local and project overrides. Remove an empty table or check the [supported editor settings](../configuration/tooling-configuration.md#python-provider-coordination). |
 | A local setting has no effect | Restart, run `:ConfigValidate`, then [inspect the winning value](../configuration/customization.md#inspect-a-setting) with `:ConfigInfo`. |

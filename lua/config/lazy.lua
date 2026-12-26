@@ -111,7 +111,7 @@ end
 
 local guard = vim.fn.stdpath("data") .. "/lazy-migration.lock"
 local recovery =
-  "Close other editors and see :ConfigHelp install for migration and backup recovery."
+  "Close other editors and see :ConfigHelp manager for migration and backup recovery."
 if vim.uv.fs_lstat(guard) then
   bootstrap_failed("Manager migration in progress or interrupted: " .. guard, recovery)
   return

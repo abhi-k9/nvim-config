@@ -66,6 +66,7 @@ describe("in-editor workflow references", function()
   it("opens the intended sections and provides native topic selection and completion", function()
     for name, heading in pairs({
       git = "# Review Git changes and resolve conflicts",
+      manager = "## Migrate the plugin manager",
       navigation = "## Find files, text and symbols",
       buffers = "## Keep a useful layout and resume work",
       workspace = "## Changing directories after startup",

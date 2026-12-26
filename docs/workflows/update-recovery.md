@@ -67,6 +67,11 @@ Reapply [intentional plugin updates](../development/plugin-updates.md) separatel
 
 ## Recover an incomplete lazy.nvim checkout
 
+For a manager upgrade, [inspect the saved checkout and migration guard](install-update-uninstall.md#if-migration-stops)
+first. If a lockfile write reports an existing `lazy-lock.json.lock`,
+close all writers, preserve both files and compare the main file with
+the intended pins. Move the stale sibling aside before retrying.
+
 If startup reports an incomplete lazy.nvim checkout, close editors using that
 data directory and move the exact checkout named in the message to a backup
 location. Start Neovim again with Git and network access to reinstall the
@@ -86,8 +91,10 @@ installation may already have saved the wrong commits there.
   and commit. In **that plugin directory**, `git rev-parse HEAD` should
   match the full commit in the config’s `lazy-lock.json` for that plugin.
 
-Back up plugin edits before running `:Lazy restore`. A changed origin can
-replace a checkout. Wait for completion, restart, then try `<leader>bs`,
+If Lazy reports an unexpected origin, check the plugin's `git remote -v`
+and your overrides. Close Neovim and preserve that checkout outside the
+plugin root before reinstalling. Start online and run `:Lazy restore`.
+Wait for completion, restart, then try `<leader>bs`,
 `:ScopeList!` in tab-local mode and `:TermManage`. Check missing commands
 in `:Lazy` before changing mappings. The targeted checks below are for
 specific upgrades. Offline, rebuild the seed online after restoring.
@@ -156,8 +163,8 @@ to check for duplicate installations if it persists.
 
 ### Upgrading TODO search
 
-Save any edits in the old plugin checkout first. Lazy replaces the checkout
-when its origin changes. Run `:Lazy restore todo-comments.nvim` and restart.
+If the owner changed, preserve the old checkout outside the plugin root
+before starting online. Run `:Lazy restore todo-comments.nvim` and restart.
 After opening a file, use
 `:lua =debug.getinfo(require("todo-comments.search").search, "S").source`
 to locate the loaded search module. In its directory check `git remote get-url origin`

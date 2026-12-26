@@ -205,8 +205,12 @@ focus on links and print preview. The local asset guard runs with `make check-do
 
 ## Plugin manager boundaries
 
-Keep Lazy's private installation flags and merged option lookup in
-`config.plugin_spec`. Run `tests/plugin_spec_spec.lua` and
+`config.plugin_spec` reads `lazy.plugins()` and uses `lazy.plugin_state` for
+installation, load and task state. `lazy.plugin_opts` resolves inherited
+options. Its `peek` mode reads a copy without running option functions.
+Use `install.write_lockfile = false` to protect the checkout on startup.
+The parser destination is still created for first-use installs. Lazy itself
+preserves the bundled parser directory. Run `tests/plugin_spec_spec.lua` and
 `tests/lock_upgrade_spec.lua`. The latter and native smoke use local Git
 remotes. Verify that automatic installation preserves pulled pins, an
 immediate restore reads those pins and an explicit update can write the lock.
