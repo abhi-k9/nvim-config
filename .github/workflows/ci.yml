@@ -322,10 +322,12 @@ jobs:
           "$py" -m pip install --disable-pip-version-check msgpack==1.2.1
           printf 'PORTABLE_PYTHON=%s\n' "$py" >> "$GITHUB_ENV"
 
-      - name: Exercise Git editors and manager migration with local remotes
+      - name: Exercise Git editors, manager migration and profile startup
         timeout-minutes: 3
         shell: bash
-        run: '"$PORTABLE_PYTHON" scripts/ci-run.py "$PORTABLE_PYTHON" tests/bootstrap_git_test.py -v'
+        run: |
+          "$PORTABLE_PYTHON" scripts/ci-run.py "$PORTABLE_PYTHON" tests/bootstrap_git_test.py -v
+          "$PORTABLE_PYTHON" scripts/ci-run.py "$PORTABLE_PYTHON" tests/profile_launcher_test.py -v
 
       - name: Native startup and bounded lifecycle checks
         timeout-minutes: 5

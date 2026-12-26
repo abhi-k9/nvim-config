@@ -45,6 +45,7 @@ hooks:
 
 test:
 	$(PYTHON) tests/bootstrap_git_test.py
+	$(PYTHON) tests/profile_launcher_test.py
 	$(NVIM) --headless --noplugin -u NONE -l tests/run.lua
 
 test-scoper:

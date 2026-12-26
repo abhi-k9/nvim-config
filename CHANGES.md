@@ -28,8 +28,9 @@ listener. If you reloaded icons before updating, restart once to drop
 callbacks left by the old config.
 
 The manager preserves literal directory names when loading plugins.
-For profiles with glob syntax or a defined environment variable, see
-[runtime path expansion](docs/workflows/install-update-uninstall.md#runtime-path-expansion).
+If Neovim expands brackets or a literal `$NAME` in a profile path, use
+the [optional launcher](docs/workflows/install-update-uninstall.md#runtime-path-expansion).
+It prepares and verifies the directory links automatically before startup.
 
 ## Maintained plugin manager
 
