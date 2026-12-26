@@ -348,6 +348,10 @@ return {
       local function map_move(lhs, fn, query, desc)
         vim.keymap.set({ "n", "x", "o" }, lhs, function()
           if not query_ready(0, "textobjects") then return end
+          -- Without a parser the motion plugin scores an empty range as
+          -- a match. Ask Neovim on each keypress so a new parser or a
+          -- filetype change takes effect without reopening the buffer.
+          if not vim.treesitter.get_parser(0) then return end
           fn(query, "textobjects")
         end, { desc = desc })
       end

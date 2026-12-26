@@ -30,6 +30,8 @@ for older changes.
   error instead of silently changing where Tab takes you.
 - Git tracing no longer blocks a clean plugin manager migration. If
   `lazy-lock.json` is a broken symlink, repair its target before installing.
+- Function, class and argument motions now leave the cursor and text
+  alone when a buffer has no parser. They work once a parser is available.
 - The update steps above restore six revised plugins. TODO comments use
   Neovim's current capture API and Trouble skips highlighting when a
   parser is unavailable. Diffview+ improves Kitty ribbons in tmux,
