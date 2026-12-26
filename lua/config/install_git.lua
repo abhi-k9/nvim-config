@@ -25,5 +25,8 @@ return function(argv)
     return vim.system(argv, { clear_env = true, env = env, text = true }):wait()
   end)
   if not ok then return tostring(result), false end
-  return (result.stdout or "") .. (result.stderr or ""), result.code == 0 and result.signal == 0
+  -- Migration compares Git's stdout with exact revisions and remote URLs.
+  -- Diagnostics such as GIT_TRACE go to stderr even on successful reads.
+  if result.code == 0 and result.signal == 0 then return result.stdout or "", true end
+  return (result.stdout or "") .. (result.stderr or ""), false
 end

@@ -8,10 +8,16 @@
 -- Only first installs and migrations reach this file. Lazy cannot restore
 -- itself yet, so check the lock before running any code from the clone.
 local function locked_commit(lockfile)
-  local stat, err, code = vim.uv.fs_stat(lockfile)
+  -- stat alone reports ENOENT for both a missing lock and a broken link.
+  -- Only the first case permits installing the tip of the manager branch.
+  local stat, err, code = vim.uv.fs_lstat(lockfile)
   if not stat then
     if code == "ENOENT" then return nil end -- A checkout without a lock follows main.
     return nil, "Cannot inspect plugin lockfile: " .. tostring(err)
+  end
+  if stat.type == "link" then
+    stat, err = vim.uv.fs_stat(lockfile)
+    if not stat then return nil, "Cannot resolve plugin lockfile: " .. tostring(err) end
   end
   if stat.type ~= "file" then return nil, "Expected a regular plugin lockfile: " .. lockfile end
   local ok, lock = pcall(function()

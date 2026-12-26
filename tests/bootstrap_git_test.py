@@ -57,6 +57,7 @@ if arg[1] then vim.fn.writefile({'editor'}, arg[1]) end
                         # Windows Neovim launched by a hook cannot open.
                         EDITOR_SCRIPT=(root / "editor.lua").as_posix(),
                         GIT_EDITOR='nvim --headless -u NONE -i NONE -l "$EDITOR_SCRIPT"')
+        self.editor = ["nvim", "--headless", "-u", "NONE", "-l", self.root / "editor.lua"]
         self.manager = root / "data" / ("nvim-data" if os.name == "nt" else "nvim") / "lazy/lazy.nvim"
         self.git("init", "-b", "main")
         for name in ["a", "b"]:
@@ -96,9 +97,7 @@ if arg[1] then vim.fn.writefile({'editor'}, arg[1]) end
     def test_expanding_directory_stops_before_clone(self):
         # The same literal dollar path works in the other tests. Setting
         # the variable makes Neovim expand the directory a second time.
-        result = subprocess.run(["nvim", "--headless", "-u", "NONE", "-l", self.root / "editor.lua"],
-                                env=dict(self.env, literal="sibling"), cwd=self.project,
-                                check=True, timeout=20, capture_output=True)
+        result = self.launch(literal="sibling")
         self.assertIn(b"Neovim can expand $literal", result.stdout + result.stderr)
         self.assertFalse(self.manager.exists())
 
@@ -162,12 +161,36 @@ if arg[1] then vim.fn.writefile({'editor'}, arg[1]) end
         # Trust only our synthetic revision in this disposable copy.
         migration = self.root / "config/nvim/lua/config/lazy_migration.lua"
         migration.write_text(migration.read_text().replace("306a05526ada86a7b30af95c5cc81ffba93fef97", rev))
-        self.editor = ["nvim", "--headless", "-u", "NONE", "-l", self.root / "editor.lua"]
         return self.manager.parent.parent / ("lazy-upstream-" + rev[:8])
 
     def launch(self, **env):
         return subprocess.run(self.editor, env=dict(self.env, **env), cwd=self.project,
                               check=True, timeout=20, capture_output=True)
+
+    def test_git_tracing_does_not_change_migration_decisions(self):
+        backup = self.legacy()
+        self.launch(GIT_TRACE="1", EXPECT_SETUP="1")
+        self.check_manager()
+        self.assertEqual(self.git("config", "remote.origin.url", cwd=backup), self.upstream)
+
+    def test_broken_lock_link_is_not_an_unpinned_install(self):
+        lock = self.root / "config/nvim/lazy-lock.json"
+        target = lock.with_name("shared-lock.json")
+        content = lock.read_bytes()
+        lock.unlink()
+        try:
+            lock.symlink_to(target.name)
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"File symlinks unavailable: {exc}")
+        result = self.launch()
+        self.assertFalse(self.manager.exists(), "bootstrap installed an unpinned manager")
+        self.assertIn(b"lockfile", result.stdout + result.stderr)
+        self.assertTrue(lock.is_symlink())
+        target.write_bytes(content)
+        self.launch(EXPECT_SETUP="1")
+        self.check_manager()
+        self.assertTrue(lock.is_symlink())
+        self.assertEqual(target.read_bytes(), content)
 
     def test_concurrent_upgrade_and_restart(self):
         backup = self.legacy()
@@ -235,9 +258,8 @@ if arg[1] then vim.fn.writefile({'editor'}, arg[1]) end
                        GIT_DIR=".git", GIT_WORK_TREE=".", GIT_COMMON_DIR=str(self.project / ".git"),
                        GIT_OBJECT_DIRECTORY=str(self.project / ".git/objects"))
             env["XDG_DATA_HOME"] += str(relative)
-            cmd = ["nvim", "--headless", "-u", "NONE", "-l", self.root / "editor.lua"]
-            with subprocess.Popen(cmd, env=env, cwd=self.project) as other:
-                subprocess.run(cmd, env=env, cwd=self.project, check=True, timeout=15)
+            with subprocess.Popen(self.editor, env=env, cwd=self.project) as other:
+                subprocess.run(self.editor, env=env, cwd=self.project, check=True, timeout=15)
                 self.assertEqual(other.wait(15), 0)
             self.assertEqual(alternate.read_bytes(), before)
             self.manager = Path(env["XDG_DATA_HOME"]) / self.manager.relative_to(self.root / "data")
