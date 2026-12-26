@@ -61,29 +61,33 @@ return {
     -- Reserve display cells for the hidden line count before truncating the
     -- first line. A glyph can occupy more than one screen column.
     fold_virt_text_handler = function(virtText, lnum, endLnum, width, truncate)
-      local newVirtText = {}
-      local suffix = (" " .. require("config.icons").misc.fold .. " %d "):format(endLnum - lnum)
-      local sufWidth = vim.fn.strdisplaywidth(suffix)
-      local targetWidth = width - sufWidth
-      local curWidth = 0
+      local icon = require("config.icons").misc.fold
+      local count = tostring(endLnum - lnum)
+      local suffix = " " .. icon .. " " .. count .. " "
+      local available = width - vim.fn.strdisplaywidth(suffix)
+      if available < 0 then
+        -- Never show a partial line count in a very narrow split.
+        return { { width >= #count and count or truncate(icon, width), "MoreMsg" } }
+      end
+
+      local result, used = {}, 0
       for _, chunk in ipairs(virtText) do
-        local chunkText = chunk[1]
-        local chunkWidth = vim.fn.strdisplaywidth(chunkText)
-        if targetWidth > curWidth + chunkWidth then
-          table.insert(newVirtText, chunk)
-        else
-          chunkText = truncate(chunkText, targetWidth - curWidth)
-          table.insert(newVirtText, { chunkText, chunk[2] })
-          chunkWidth = vim.fn.strdisplaywidth(chunkText)
-          if curWidth + chunkWidth < targetWidth then
-            suffix = suffix .. (" "):rep(targetWidth - curWidth - chunkWidth)
-          end
+        if used == available then break end
+        -- Highlight boundaries can split a line before a tab. UFO's
+        -- truncator and strdisplaywidth both need the starting column.
+        local size = vim.fn.strdisplaywidth(chunk[1], used)
+        if used + size > available then
+          local text = truncate(chunk[1], available - used, used)
+          table.insert(result, { text, chunk[2] })
+          local gap = available - used - vim.fn.strdisplaywidth(text, used)
+          suffix = suffix .. (" "):rep(math.max(0, gap))
           break
         end
-        curWidth = curWidth + chunkWidth
+        table.insert(result, chunk)
+        used = used + size
       end
-      table.insert(newVirtText, { suffix, "MoreMsg" })
-      return newVirtText
+      table.insert(result, { suffix, "MoreMsg" })
+      return result
     end,
   },
 }
