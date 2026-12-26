@@ -7,6 +7,33 @@
 
 local M = { enabled = require("config.settings").get("ui.icons", true) ~= false }
 
+-- Lazy can reread the plugin specs while the old module is still live.
+-- Keep its registration ID here so the next deactivate can still find it.
+local background_id
+
+function M.setup_devicons(_, opts)
+  -- The pinned module registers refresh during require(), before setup().
+  -- Record just that ID now. A user can later register the same function.
+  local devicons = require("nvim-web-devicons")
+  local listeners = vim.api.nvim_get_autocmds({ event = "OptionSet", pattern = "background" })
+  for _, listener in ipairs(listeners) do
+    if not listener.group and listener.callback and listener.callback == devicons.refresh then
+      background_id = listener.id
+      break
+    end
+  end
+  devicons.setup(opts)
+end
+
+function M.deactivate_devicons()
+  -- :Lazy reload drops the Lua module, but Neovim retains its callback
+  -- and all the old icon tables. The user may already have removed it.
+  if background_id then
+    pcall(vim.api.nvim_del_autocmd, background_id)
+    background_id = nil
+  end
+end
+
 M.diagnostics = {
   -- stylua: ignore start
   error = "\u{F057} ", -- nf-fa-times_circle
