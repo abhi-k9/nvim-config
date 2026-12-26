@@ -156,10 +156,16 @@ if arg[1] then vim.fn.writefile({'editor'}, arg[1]) end
 
     def test_concurrent_upgrade_and_restart(self):
         backup = self.legacy()
+        tags = self.manager / "doc/tags"
+        tags.parent.mkdir(exist_ok=True)
+        tags.write_text("generated")
+        (self.manager / ".git/info").mkdir(exist_ok=True)
+        (self.manager / ".git/info/exclude").write_text("/doc/tags\n")
         with subprocess.Popen(self.editor, env=self.env, cwd=self.project, stderr=subprocess.PIPE) as other:
             self.launch()
             self.assertEqual(other.wait(20), 0)
         self.check_manager()
+        self.assertEqual((backup / "doc/tags").read_text(), "generated")
         self.assertEqual(self.git("config", "remote.origin.url", cwd=backup), self.upstream)
         self.assertEqual(self.git("config", "remote.origin.url", cwd=self.manager),
                          self.env["GIT_CONFIG_VALUE_0"])

@@ -14,17 +14,32 @@ end
 local function recognized(path, git)
   -- Reject linked worktrees, custom branches, alternate remotes and edits,
   -- including ignored build products. Keep the entire old clone for rollback.
-  if package.loaded.lazy or not directory(path) or not directory(path .. "/.git") then return end
+  if package.loaded.lazy or package.loaded["lazy.core.config"] then return end
+  if
+    not directory(vim.fs.dirname(path))
+    or not directory(path)
+    or not directory(path .. "/.git")
+  then
+    return
+  end
   if uv.fs_lstat(path .. "/.git/worktrees") then return end
   local function read(...)
     local out, ok = git({ "git", "--no-optional-locks", "-C", path, ... })
     return ok and vim.trim(out) or nil
   end
   local origin = read("config", "--local", "--get-all", "remote.origin.url")
-  if origin ~= "https://github.com/folke/lazy.nvim.git" then return end
+  if origin ~= "https://github.com/folke/lazy.nvim.git" or read("remote") ~= "origin" then
+    return
+  end
   local head = read("rev-parse", "HEAD")
   if not previous[head] or read("rev-parse", "--abbrev-ref", "HEAD") ~= "HEAD" then return end
-  if read("status", "--porcelain", "--untracked-files=all", "--ignored=matching") ~= "" then
+  local status = read("status", "--porcelain", "--untracked-files=all", "--ignored=matching")
+  -- A normal installation generates this ignored help index. Preserve it
+  -- with the old checkout. Other extra files require manual review.
+  if status == "!! doc/tags" then
+    local tags = uv.fs_lstat(path .. "/doc/tags")
+    if not tags or tags.type ~= "file" then return end
+  elseif status ~= "" then
     return
   end
   return head
