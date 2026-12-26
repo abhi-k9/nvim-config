@@ -212,9 +212,8 @@ falls back to `main`. Recover an unexpectedly missing lockfile first.
 ### If migration stops
 
 Read `:messages` and open `:ConfigHelp manager` even without plugins.
-Use [the actual profile paths](#where-things-live). Keep config and runtime
-folders free of glob characters and environment references. Neovim may
-expand these before it can find a module.
+Use [the actual profile paths](#where-things-live). If a directory contains
+brackets or a dollar sign, check [runtime path expansion](#runtime-path-expansion).
 
 - **Unrecognized checkout.** Inspect the three Git results above, `git remote -v`
   and `git status --ignored`. Older versions, development branches, extra files,
@@ -235,6 +234,45 @@ expand these before it can find a module.
   maintained checkout to a separate backup, [restore the earlier config and lock](#roll-back)
   and return the matching upstream backup to `lazy/lazy.nvim` before launching.
   Check the original origin and revision, then restore plugins and restart.
+
+### Runtime path expansion
+
+Spaces and Unicode work directly. Bootstrap and Lazy now quote commas,
+brackets and literal dollar signs when finding Lua modules. Lazy also
+loads plugin scripts whose names contain `#` or `%`.
+
+Neovim 0.13 has two additional places where it can expand a name.
+It may expand a defined `$NAME` before reading `init.lua`. Later, native
+searches such as `:runtime` can treat `work [ab]` as a pattern and find
+files in `work a`. The shell's quotes cannot prevent either lookup. If the
+manager detects a defined variable, it stops before cloning or migrating.
+
+For names containing glob syntax or a variable, use a plain path to the
+profile. You can keep the files where they are. Create a directory link
+with an unused name and launch through it. The example assumes your
+existing profile has `config/nvim/init.lua` and `data/nvim/lazy` under
+`work [ab]`. Adapt the parent folders to your layout.
+
+```sh
+ln -s "$HOME/work [ab]" "$HOME/editor-profile"
+XDG_CONFIG_HOME="$HOME/editor-profile/config" XDG_DATA_HOME="$HOME/editor-profile/data" nvim
+```
+
+On Windows, use a directory junction to the parent folder. The default
+profile uses `nvim` for config and `nvim-data` for data. If both are under
+`C:\work [ab]`, run these commands in a new PowerShell window.
+
+```powershell
+New-Item -ItemType Junction -Path C:\editor-profile -Target 'C:\work [ab]'
+$env:XDG_CONFIG_HOME = 'C:\editor-profile'
+$env:XDG_DATA_HOME = 'C:\editor-profile'
+nvim
+```
+
+Check `:lua =vim.api.nvim_get_runtime_file("lua/config/settings.lua", true)`.
+Expect one result under the link. Keep using the same paths for updates.
+The [offline kit](offline-install.md) checks its actual destination, so
+choose a plain physical folder for a kit.
 
 ## Restore the tested plugins
 
