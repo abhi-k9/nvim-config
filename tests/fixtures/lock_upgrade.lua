@@ -15,7 +15,7 @@ vim.opt.packpath = { vim.env.VIMRUNTIME }
 
 local function git(...)
   local r = vim.system({ "git", ... }, { text = true }):wait()
-  assert(r.code == 0, r.stderr)
+  assert(r.code == 0 and r.signal == 0, r.stderr)
   return vim.trim(r.stdout)
 end
 local function head(dir)
@@ -36,10 +36,14 @@ for _, module in ipairs({ "lazy", "plugin_spec", "runtime_path" }) do
   local name = "/lua/config/" .. module .. ".lua"
   assert(vim.uv.fs_copyfile(vim.fn.getcwd() .. name, config .. name))
 end
-vim.fn.writefile(
-  { "return { plugin_specs = function() return {} end }" },
-  config .. "/lua/config/settings.lua"
-)
+-- A local override must survive both the automatic installation reload
+-- and a later cleanup with the pinned manager.
+local work = data .. "/projects/my checkout"
+vim.fn.writefile({
+  ("return { plugin_specs = function() return { { dir = %q, name = 'local-alias' } } end }"):format(
+    work
+  ),
+}, config .. "/lua/config/settings.lua")
 git("init", "-b", "main", remote)
 local function commit(text)
   git(
@@ -59,6 +63,12 @@ local function commit(text)
 end
 local old = commit("old")
 git("clone", remote, data .. "/present")
+git("clone", remote, data .. "/unused")
+git("clone", remote, work)
+assert(vim.fn.writefile({ "staged" }, work .. "/tracked") == 0)
+git("-C", work, "add", "tracked")
+assert(vim.fn.writefile({ "working" }, work .. "/tracked") == 0)
+assert(vim.fn.writefile({ "private" }, work .. "/untracked") == 0)
 local new = commit("new")
 -- Lazy identifies duplicate plugin specs by URL as well as name.
 git("clone", "--bare", remote, remote .. ".git")
@@ -95,4 +105,11 @@ assert(
   written.present.commit == new and written.missing.commit == new,
   "explicit update lost its lock"
 )
+local clean = require("lazy").clean({ wait = true, show = false })
+assert(not clean:is_running() and not clean:has_errors())
+assert(not vim.uv.fs_stat(data .. "/unused"), "unused plugin survived cleanup")
+assert(head(work) == old and git("-C", work, "show", ":tracked") == "staged")
+assert(vim.fn.readfile(work .. "/tracked")[1] == "working")
+assert(vim.fn.readfile(work .. "/untracked")[1] == "private")
+assert(vim.deep_equal(written, vim.json.decode(table.concat(vim.fn.readfile(file)))))
 vim.fn.delete(root, "rf")

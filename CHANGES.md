@@ -55,11 +55,17 @@ An already loaded grammar still needs a restart after replacement.
 
 ## Maintained plugin manager
 
+**Restore and restart before cleaning plugins.** Earlier Lazy versions can
+delete a nested or renamed development checkout. After updating, `:Lazy clean`
+and `:Lazy sync` preserve declared local directories and their containers.
+[Review unused managed checkouts](docs/workflows/maintenance.md#before-cleaning-plugins)
+first, even when they contain local edits.
+
 Plugin loads now preserve runtime wildcards and directories that will be
 created later. Failed manager migrations show the original error once.
 For help with special characters in a profile path, run `:ConfigHelp launcher`.
 
-[The Lazy fork](https://github.com/abhi-k9/lazy.nvim/blob/c46dc15e495a988607ff67ae56a08e7e468ea9e9/FORK.md)
+[The Lazy fork](https://github.com/abhi-k9/lazy.nvim/blob/f6c76238b606cdf7f96d6bab936088580e765e0e/FORK.md)
 reports failed jobs, closes process handles and protects pulled pins during
 startup. Start one editor online. The two previous clean, detached manager
 pins migrate with a backup. Run `:Lazy restore` and restart. Use
