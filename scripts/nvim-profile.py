@@ -144,8 +144,14 @@ def prepare_profile(checkout, *, allow_links):
             # Neovim 0.13 resolves the cache home BEFORE appending the app
             # name (stdpaths_get_xdg_var). A junction at the home itself
             # would expose the original characters again.
-            if needs_alias(path) or needs_alias(path.resolve()):
+            physical = path.resolve()
+            if needs_alias(path) or needs_alias(physical):
                 env[name] = str(linked_home(name, path / app, app).parent)
+            elif env.get(name):
+                # Neovim's realpath only succeeds after the cache exists.
+                # Resolve the existing parent now so an 8.3 spelling does
+                # not turn into a different cache key on the next launch.
+                env[name] = str(physical)
         elif needs_alias(path):
             env[name] = str(linked_home(name, path))
     return env, config / "init.lua"
