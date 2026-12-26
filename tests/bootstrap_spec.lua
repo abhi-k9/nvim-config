@@ -9,6 +9,7 @@ local function bootstrap(lock, options)
   dirs[#dirs + 1] = dir
   local config = dir .. "/checkout"
   vim.fn.mkdir(config .. "/lua/config", "p")
+  assert(vim.uv.fs_copyfile("lua/config/install_git.lua", config .. "/lua/config/install_git.lua"))
   vim.fn.writefile(source, config .. "/lua/config/lazy.lua")
   vim.fn.writefile(vim.fn.readfile("lua/config/settings.lua"), config .. "/lua/config/settings.lua")
   if lock then vim.fn.writefile({ lock }, config .. "/lazy-lock.json") end
@@ -39,15 +40,15 @@ elseif options.winner_during_publish then
     return rename(from, to)
   end
 end
-vim.v = setmetatable({ shell_error = 0 }, { __index = vim.v })
+local status = 0
 package.preload.lazy = function()
   return { setup = function(opts)
     calls[#calls + 1] = { setup = true, lockfile = opts.lockfile }
   end }
 end
-vim.fn.system = function(args)
+local function run(args)
   calls[#calls + 1] = args
-  vim.v.shell_error = 0
+  status = 0
   if args[2] == 'clone' then
     if options.incomplete_clone then
       vim.fn.mkdir(args[#args], 'p')
@@ -57,15 +58,20 @@ vim.fn.system = function(args)
     if options.winner_during_clone then manager(lazypath, 'winner') end
     if options.empty_target_during_clone then vim.fn.mkdir(lazypath, 'p') end
     if options.clone_fails then
-      vim.v.shell_error = 1
+      status = 1
       return 'clone failed'
     end
   end
   if args[4] == 'checkout' and options.checkout_fails then
-    vim.v.shell_error = 1
+    status = 1
     return 'checkout failed'
   end
   return ''
+end
+vim.system = function(args, opts)
+  assert(opts.clear_env and not opts.env.GIT_INDEX_FILE)
+  local out = run(args)
+  return { wait = function() return { code = status, signal = 0, stderr = out } end }
 end
 dofile(%q)
 vim.fn.writefile({ vim.json.encode({

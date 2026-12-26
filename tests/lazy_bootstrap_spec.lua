@@ -13,7 +13,7 @@ describe("unusable lazy.nvim destination", function()
             if name == path then return { type = "link" } end
             return lstat(name, ...)
           end
-          vim.fn.system = function() error("unexpected bootstrap download") end
+          vim.system = function() error("unexpected bootstrap download") end
           dofile("lua/config/lazy.lua")
           local messages = vim.api.nvim_exec2("messages", { output = true }).output
           assert(messages:find(path, 1, true) and messages:find("move", 1, true), messages)

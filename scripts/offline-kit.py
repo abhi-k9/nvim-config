@@ -66,10 +66,22 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def git_environment():
+    # This script also ships standalone. Preserve transport and Git configuration
+    # overrides, but never read or refresh the invoking project's index.
+    env = os.environ.copy()
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
+                 "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+                 "GIT_IMPLICIT_WORK_TREE", "GIT_PREFIX", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE",
+                 "GIT_REPLACE_REF_BASE", "GIT_QUARANTINE_PATH", "GIT_NAMESPACE"):
+        env.pop(name, None)
+    return env
+
+
 def environment(root, offline=True):
     # XDG roots alone cannot isolate startup. Neovim sources a remote-plugin
     # manifest named by the parent even if it belongs to another profile.
-    env = os.environ.copy()
+    env = os.environ.copy() if offline else git_environment()
     for key in ("NVIM", "NVIM_LISTEN_ADDRESS", "NVIM_LOG_FILE", "NVIM_RPLUGIN_MANIFEST",
                 "VIMINIT", "EXINIT",
                 "VIMRUNTIME", "VIM", "NVIM_KIT_LUA", "NVIM_OFFLINE"):
@@ -139,7 +151,7 @@ def pin_matcher(root):
     lib = release / ("libblink_cmp_fuzzy." + suffix)
     marker = release / "version"
     tag = subprocess.check_output(["git", "describe", "--exact-match", "--tags", "HEAD"],
-                                  cwd=plugin, text=True).strip()
+                                  cwd=plugin, env=git_environment(), text=True).strip()
     require(marker.read_text().strip() == tag, "Blink release tag mismatch")
     sha = digest(lib)
     require(sha == Path(str(lib) + ".sha256").read_text().split()[0], "Blink checksum mismatch")
@@ -153,6 +165,8 @@ def restore_help_tags(lazy, env=None):
     # checked-in doc/tags (notably nvim-scrollview) even in an empty profile.
     # Only touch the disposable builder. Keep untracked, generated tags and
     # let the seed reject changes to any tracked source as usual.
+    if env is None:
+        env = git_environment()
     for tags in lazy.glob("*/doc/tags"):
         plugin = tags.parent.parent
         if not (plugin / ".git").is_dir() or tags.is_symlink() or tags.parent.is_symlink():
@@ -281,11 +295,12 @@ def build(args):
     require(shutil.which("git"), "Run build from a Git checkout with Git on PATH.")
     check_prerequisites(args.profile)
     git = ["git", "-C", str(repo)]
-    top = subprocess.check_output(git + ["rev-parse", "--show-toplevel"], text=True).strip()
+    env = git_environment()
+    top = subprocess.check_output(git + ["rev-parse", "--show-toplevel"], env=env, text=True).strip()
     require(Path(top).resolve() == repo.resolve(), "Build from the nvim-config Git checkout.")
-    require(not subprocess.check_output(git + ["status", "--porcelain", "--untracked-files=no"]),
+    require(not subprocess.check_output(git + ["status", "--porcelain", "--untracked-files=no"], env=env),
             "Build from a clean Git checkout. Save tracked changes first.")
-    commit = subprocess.check_output(git + ["rev-parse", "HEAD"], text=True).strip()
+    commit = subprocess.check_output(git + ["rev-parse", "HEAD"], env=env, text=True).strip()
     name = f"nvim-{args.profile}-{platform_id()}-{commit[:8]}"
     out = args.out_dir.resolve() / name
     check_location(out, "--out-dir")
@@ -300,7 +315,7 @@ def build(args):
         # home, projects, credentials, sessions, or untracked plugin copies.
         archive = work / "source.zip"
         subprocess.run(git + ["archive", "--format=zip", "--prefix=nvim/",
-                              "-o", str(archive), commit], check=True)
+                              "-o", str(archive), commit], env=env, check=True)
         with zipfile.ZipFile(archive) as source:
             source.extractall(work / "app/config")
         if args.nvim_dir:
