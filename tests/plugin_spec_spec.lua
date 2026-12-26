@@ -17,6 +17,8 @@ describe("plugin metadata", function()
     assert.is_nil(package.loaded.lazy)
     assert.has_error(specs.missing)
     package.loaded.lazy = {
+      plugin_state = lazy.plugin_state,
+      plugin_opts = lazy.plugin_opts,
       plugins = function()
         return {}
       end,
@@ -27,6 +29,8 @@ describe("plugin metadata", function()
   it("reads the current public list without caching stale installation flags", function()
     local plugin = { name = "example", _ = { installed = false } }
     package.loaded.lazy = {
+      plugin_state = lazy.plugin_state,
+      plugin_opts = lazy.plugin_opts,
       plugins = function()
         return { plugin }
       end,
@@ -47,6 +51,8 @@ describe("plugin metadata", function()
     }, { pkg = false })
     local reads = 0
     package.loaded.lazy = {
+      plugin_state = lazy.plugin_state,
+      plugin_opts = lazy.plugin_opts,
       plugins = function()
         reads = reads + 1
         return vim.tbl_values(plugin.plugins)

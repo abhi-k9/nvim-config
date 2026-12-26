@@ -181,6 +181,8 @@ local options = {
   },
   install = {
     missing = not vim.g.nvim_offline,
+    -- Pulls can mix new pins with older installed checkouts until :Lazy restore.
+    write_lockfile = false,
     -- During installation, try Catppuccin and fall back to the built-in Habamax.
     colorscheme = { "catppuccin", "habamax" },
   },
@@ -212,19 +214,6 @@ local options = {
   },
 }
 
--- Only an automatic install needs a private lock. Ordinary starts do no
--- lockfile I/O here. Explicit Lazy operations still use the checkout.
-local restore_lock
-local guard = vim.api.nvim_create_autocmd("User", {
-  pattern = "LazyInstallPre",
-  callback = function()
-    if not restore_lock then restore_lock = require("config.plugin_spec").protect_install_lock() end
-  end,
-})
-
-local ok, err = xpcall(require("lazy").setup, debug.traceback, options)
-vim.api.nvim_del_autocmd(guard)
-if restore_lock then restore_lock() end
-if not ok then error(err, 0) end
+require("lazy").setup(options)
 
 vim.keymap.set("n", "<leader>L", "<cmd>Lazy<cr>", { desc = "Lazy.nvim UI" })
