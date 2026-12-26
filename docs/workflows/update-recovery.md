@@ -91,6 +91,12 @@ installation may already have saved the wrong commits there.
   and commit. In **that plugin directory**, `git rev-parse HEAD` should
   match the full commit in the config’s `lazy-lock.json` for that plugin.
 
+If an update stops on local changes, check `git status --ignored`,
+`git diff` and `git diff --cached` in that plugin's directory. Lazy
+preserves tracked help indexes and refuses to overwrite an ignored file
+with an incoming tracked file. Save the entire checkout outside the
+plugin root before retrying in a fresh directory.
+
 If Lazy reports an unexpected origin, check the plugin's `git remote -v`
 and your overrides. Close Neovim and preserve that checkout outside the
 plugin root before reinstalling. Start online and run `:Lazy restore`.
