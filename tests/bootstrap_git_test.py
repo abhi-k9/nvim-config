@@ -25,6 +25,8 @@ class GitEditor(unittest.TestCase):
         source = root / "source"
         (source / "lua/lazy").mkdir(parents=True)
         (source / "lua/lazy/init.lua").write_text("return {setup=function() end}")
+        (source / "doc").mkdir()
+        (source / "doc/lazy-fork.txt").write_text("fixture")
         self.git("init", "-b", "main", cwd=source)
         self.git("add", ".", cwd=source)
         self.git("commit", "-m", "manager", cwd=source)
@@ -33,7 +35,8 @@ class GitEditor(unittest.TestCase):
         config = root / "config/nvim"
         (config / "lua/config").mkdir(parents=True)
         shutil.copyfile("lua/config/lazy.lua", config / "lua/config/lazy.lua")
-        shutil.copyfile("lua/config/install_git.lua", config / "lua/config/install_git.lua")
+        for mod in ("install_git", "lazy_migration"):
+            shutil.copyfile(f"lua/config/{mod}.lua", config / f"lua/config/{mod}.lua")
         (config / "lazy-lock.json").write_text(json.dumps({"lazy.nvim": {"commit": self.pin}}))
         (root / "editor.lua").write_text("""
 local before = vim.fn.environ()
@@ -46,8 +49,11 @@ end
 if arg[1] then vim.fn.writefile({'editor'}, arg[1]) end
 """)
         self.env.update(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="url." + source.as_posix() + ".insteadOf",
-                        GIT_CONFIG_VALUE_0="https://github.com/folke/lazy.nvim.git",
-                        GIT_EDITOR='nvim --headless -u NONE -i NONE -l "$HOME/editor.lua"')
+                        GIT_CONFIG_VALUE_0="https://github.com/abhi-k9/lazy.nvim.git",
+                        # Git Bash rewrites HOME into a POSIX path that a native
+                        # Windows Neovim launched by a hook cannot open.
+                        EDITOR_SCRIPT=(root / "editor.lua").as_posix(),
+                        GIT_EDITOR='nvim --headless -u NONE -i NONE -l "$EDITOR_SCRIPT"')
         self.manager = root / "data" / ("nvim-data" if os.name == "nt" else "nvim") / "lazy/lazy.nvim"
         self.git("init", "-b", "main")
         for name in ["a", "b"]:
@@ -61,7 +67,7 @@ if arg[1] then vim.fn.writefile({'editor'}, arg[1]) end
 
     def check_manager(self):
         self.assertEqual(self.git("rev-parse", "HEAD", cwd=self.manager), self.pin)
-        self.assertEqual(self.git("ls-files", cwd=self.manager), "lua/lazy/init.lua")
+        self.assertEqual(self.git("ls-files", cwd=self.manager), "doc/lazy-fork.txt\nlua/lazy/init.lua")
         self.assertEqual(self.git("status", "--porcelain", cwd=self.manager), "")
 
     def check_commit(self, *flags):
@@ -95,9 +101,22 @@ if arg[1] then vim.fn.writefile({'editor'}, arg[1]) end
         self.project = self.root / "linked"
         self.check_commit("b")
 
+    def test_rebase_editor(self):
+        (self.project / "a").write_text("topic")
+        self.git("commit", "-am", "before")
+        # Git passes its own editor state while rewording a commit.
+        self.env["GIT_SEQUENCE_EDITOR"] = 'sed -i.bak "1s/^pick/reword/"'
+        self.git("rebase", "-i", "HEAD~")
+        self.assertEqual(self.git("log", "-1", "--format=%s"), "editor")
+        self.assertEqual(self.git("show", "HEAD:a"), "topic")
+        self.assertEqual(self.git("ls-files"), "a\nb")
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.check_manager()
+
     def test_hook(self):
         hook = self.project / ".git/hooks/pre-commit"
-        hook.write_text('#!/bin/sh\n' + self.env["GIT_EDITOR"] + '\n')
+        hook.parent.mkdir(exist_ok=True)
+        hook.write_bytes(('#!/bin/sh\n' + self.env["GIT_EDITOR"] + '\n').encode())
         hook.chmod(0o755)
         self.env["GIT_EDITOR"] = "false"
         (self.project / "a").write_text("hook")
@@ -116,6 +135,70 @@ if arg[1] then vim.fn.writefile({'editor'}, arg[1]) end
         self.assertEqual(self.git("show", ":a"), "first")
         lock.write_bytes(original)
         self.check_commit("-a")
+
+    def legacy(self):
+        source = self.root / "source"
+        old = self.root / "legacy"
+        self.git("clone", "-q", str(source), str(old))
+        self.git("rm", "-q", "doc/lazy-fork.txt", cwd=old)
+        self.git("commit", "-qm", "legacy", cwd=old)
+        self.git("clone", "-q", str(old), str(self.manager))
+        self.git("checkout", "-q", "--detach", cwd=self.manager)
+        self.upstream = "https://github.com/folke/lazy.nvim.git"
+        self.git("remote", "set-url", "origin", self.upstream, cwd=self.manager)
+        rev = self.git("rev-parse", "HEAD", cwd=old)
+        # Trust only our synthetic revision in this disposable copy.
+        migration = self.root / "config/nvim/lua/config/lazy_migration.lua"
+        migration.write_text(migration.read_text().replace("306a05526ada86a7b30af95c5cc81ffba93fef97", rev))
+        self.editor = ["nvim", "--headless", "-u", "NONE", "-l", self.root / "editor.lua"]
+        return self.manager.parent.parent / ("lazy-upstream-" + rev[:8])
+
+    def launch(self, **env):
+        return subprocess.run(self.editor, env=dict(self.env, **env), cwd=self.project,
+                              check=True, timeout=20, capture_output=True)
+
+    def test_concurrent_upgrade_and_restart(self):
+        backup = self.legacy()
+        tags = self.manager / "doc/tags"
+        tags.parent.mkdir(exist_ok=True)
+        tags.write_text("generated")
+        (self.manager / ".git/info").mkdir(exist_ok=True)
+        (self.manager / ".git/info/exclude").write_text("/doc/tags\n")
+        with subprocess.Popen(self.editor, env=self.env, cwd=self.project, stderr=subprocess.PIPE) as other:
+            self.launch()
+            self.assertEqual(other.wait(20), 0)
+        self.check_manager()
+        self.assertEqual((backup / "doc/tags").read_text(), "generated")
+        self.assertEqual(self.git("config", "remote.origin.url", cwd=backup), self.upstream)
+        self.assertEqual(self.git("config", "remote.origin.url", cwd=self.manager),
+                         self.env["GIT_CONFIG_VALUE_0"])
+        self.launch(GIT_ALLOW_PROTOCOL="none")
+        self.check_manager()
+
+    def test_preserve_legacy(self):
+        backup = self.legacy()
+        personal = self.manager / "personal"
+        personal.write_text("keep")
+        self.launch()
+        self.assertEqual(personal.read_text(), "keep")
+        personal.unlink()
+        tracked = self.manager / "lua/lazy/init.lua"
+        original = tracked.read_bytes()
+        tracked.write_text("modified")
+        self.launch()
+        self.assertEqual(tracked.read_text(), "modified")
+        tracked.write_bytes(original)
+        self.launch(GIT_ALLOW_PROTOCOL="none")
+        self.assertFalse(backup.exists())
+        guard = backup.parent / "lazy-migration.lock"
+        guard.mkdir()
+        self.launch()
+        self.assertTrue(guard.exists())
+        guard.rmdir()
+        self.git("remote", "set-url", "origin", "other", cwd=self.manager)
+        self.launch()
+        self.assertFalse(backup.exists())
+        self.assertEqual(self.git("config", "remote.origin.url", cwd=self.manager), "other")
 
     def test_alternate_indexes(self):
         for relative in (True, False):

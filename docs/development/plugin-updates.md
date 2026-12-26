@@ -8,6 +8,11 @@ To undo an update, [recover the desired lockfile first](../workflows/install-upd
 [Explicit pins and fork checks](#forks-and-compatibility-checks) ·
 [Dependency audit](#dependency-audit) · [Node requirements](#verify-node-requirements)
 
+For Lazy, follow the [fork review checklist](https://github.com/abhi-k9/lazy.nvim/blob/cfb7fe5d4aa6e2d7baba7063a40ed713e42a8eca/FORK.md).
+Pin the tested merge on `abhi-k9/lazy.nvim` main. Its inherited `stable`
+reference belongs to upstream. Check the manager origin after a restore,
+an update in a disposable profile and a full restart.
+
 ## Review and test the change
 
 1. [ ] Save local work and close Neovim. Look for a clean tree in `git status`. Preserve any

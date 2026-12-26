@@ -23,54 +23,45 @@ function M.find(name, list)
   end
 end
 
--- Lazy has no public resolver for inherited and function-valued options.
--- Build and init hooks already have the exact spec being configured.
+-- Older managers synthesize commands through __index. Only use real public
+-- functions, including when inspection runs during setup or recovery.
+local function capability(key)
+  local lazy = package.loaded.lazy
+  if type(lazy) == "table" then return rawget(lazy, key) end
+end
+
 function M.options(spec, list)
   if type(spec) == "string" then spec = M.find(spec, list) end
   if not spec then return {} end
-  return require("lazy.core.plugin").values(spec, "opts", false)
+  local resolve = capability("plugin_opts")
+  if resolve then return resolve(spec) or {} end
+  return type(spec.opts) == "table" and spec.opts or {}
 end
 
--- Inspection must never resolve opts just to answer a question. Prefer the
--- table Lazy already merged. Without its cache only the top declaration is
--- visible, which may itself be a function. Neither result is ours to mutate.
 function M.peek_options(spec)
-  local cache = spec._ and spec._.cache
-  if type(cache) == "table" and type(cache.opts) == "table" then return cache.opts, true end
+  local resolve = capability("plugin_opts")
+  local cached = resolve and resolve(spec, { peek = true })
+  if cached then return cached, true end
   return spec.opts, false
 end
 
 function M.is_loaded(spec)
-  return not not (spec._ and spec._.loaded)
+  local inspect = capability("plugin_state")
+  local state = inspect and inspect(spec)
+  return state and state.loaded or false
 end
 
--- Lazy's automatic install writes *all* installed revisions to the lock,
--- including older checkouts a subsequent :Lazy restore needs to upgrade.
--- The pinned manager has no read-only lock option. Keep both the redirect
--- and its in-memory cache reset here, confined to startup installs.
-function M.protect_install_lock()
-  local options = require("lazy.core.config").options
-  local source = options.lockfile
-  if vim.fn.filereadable(source) == 0 then return end
-  local lock = require("lazy.manage.lock")
-  lock.load()
-  local scratch = vim.fn.tempname()
-  options.lockfile = scratch
-  return function()
-    options.lockfile = source
-    lock._loaded = false
-    vim.fn.delete(scratch)
-  end
-end
-
--- The offline installer needs a definitive list. Stop if Lazy cannot report
--- its state, since an existing directory can contain a partial checkout.
+-- A missing manager, a failed build or an incomplete checkout must never
+-- certify an offline kit. Read a fresh inventory on each inspection.
 function M.missing()
   local specs = assert(M.list(), "Lazy is unavailable")
   assert(#specs > 0, "Lazy reported no plugin specifications")
+  local inspect = assert(capability("plugin_state"), "Install the matching lazy.nvim revision")
   local missing = {}
   for _, spec in ipairs(specs) do
-    if not spec._.installed then table.insert(missing, spec.name) end
+    local state = assert(inspect(spec), "Unknown plugin state for " .. spec.name)
+    assert(not state.has_errors, "Plugin operation failed for " .. spec.name)
+    if not state.installed then table.insert(missing, spec.name) end
   end
   return missing
 end

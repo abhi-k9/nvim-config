@@ -15,7 +15,13 @@ describe("nvim config", function()
     it("loaded the plugin manager", function()
       -- minimal_init.lua sourced init.lua → config.lazy → require("lazy").
       -- If the require succeeded, `package.loaded["lazy"]` is non-nil.
-      assert.is_not_nil(package.loaded["lazy"])
+      local lazy = assert(package.loaded["lazy"])
+      local manager = assert(require("config.plugin_spec").find("lazy.nvim"))
+      assert.equals("https://github.com/abhi-k9/lazy.nvim.git", manager.url)
+      assert.equals("main", manager.branch)
+      assert.is_true(lazy.plugin_state(manager).loaded)
+      local file = vim.fs.normalize(debug.getinfo(lazy.setup, "S").source:sub(2))
+      assert.equals(vim.fs.normalize(manager.dir .. "/lua/lazy/init.lua"), file)
     end)
 
     it("matches resolved Git plugins and explicit revisions to the lockfile", function()

@@ -23,14 +23,14 @@ end
 local download_recovery =
   "Fix the download problem and restart Neovim, or open the offline seed guide with :ConfigHelp offline"
 
-local function clone_manager()
+local function clone_manager(migrate)
   if vim.fn.executable("git") == 0 then
     bootstrap_failed("git is not on PATH; it is needed to download lazy.nvim.", download_recovery)
     return
   end
   -- Lazy cannot restore itself before it starts. When the checkout has
   -- a lockfile, validate and check out its manager pin before running Lua
-  -- from the clone. A missing lockfile falls back to the stable branch.
+  -- from the clone. A missing lockfile falls back to the main branch.
   local commit
   local stat, stat_error, code = vim.uv.fs_stat(lockfile)
   if not stat and code ~= "ENOENT" then
@@ -56,7 +56,7 @@ local function clone_manager()
       return
     end
   end
-  local lazyrepo = "https://github.com/folke/lazy.nvim.git"
+  local lazyrepo = "https://github.com/abhi-k9/lazy.nvim.git"
   -- Two editors may start at once. Give each clone a private directory
   -- and move it into place only after verifying the checkout.
   local staging = lazypath .. ".tmp-" .. vim.fn.getpid() .. "-" .. vim.uv.hrtime()
@@ -65,13 +65,14 @@ local function clone_manager()
     "git",
     "clone",
     "--filter=blob:none",
-    "--branch=stable",
+    "--origin=origin",
+    "--branch=main",
     lazyrepo,
     staging,
   })
   if not success then
     vim.fn.delete(staging, "rf")
-    if not manager_installed() then
+    if migrate or not manager_installed() then
       bootstrap_failed("git clone " .. lazyrepo .. " failed:\n" .. out, download_recovery)
       return
     end
@@ -92,11 +93,13 @@ local function clone_manager()
     -- Leave existing paths alone. If another editor installed Lazy
     -- between the existence check and the rename, reuse its checkout.
     local published, err
-    if not vim.uv.fs_lstat(lazypath) then
+    if migrate then
+      published, err = migrate(staging)
+    elseif not vim.uv.fs_lstat(lazypath) then
       published, err = vim.uv.fs_rename(staging, lazypath)
     end
     vim.fn.delete(staging, "rf")
-    if not published and not manager_installed() then
+    if not published and (migrate or not manager_installed()) then
       bootstrap_failed(
         "Cannot publish lazy.nvim checkout: " .. (err or "destination already exists")
       )
@@ -104,6 +107,28 @@ local function clone_manager()
     end
   end
   return true
+end
+
+local guard = vim.fn.stdpath("data") .. "/lazy-migration.lock"
+local recovery =
+  "Close other editors and see :ConfigHelp manager for migration and backup recovery."
+if vim.uv.fs_lstat(guard) then
+  bootstrap_failed("Manager migration in progress or interrupted: " .. guard, recovery)
+  return
+end
+if
+  manager_installed()
+  and not vim.g.nvim_offline
+  and not vim.uv.fs_stat(lazypath .. "/doc/lazy-fork.txt")
+  and vim.uv.fs_lstat(lazypath .. "/.git")
+then
+  local migrate = dofile(config_root .. "/lua/config/lazy_migration.lua")
+  local git = dofile(config_root .. "/lua/config/install_git.lua")
+  local ok, err = migrate(lazypath, guard, git, clone_manager)
+  if not ok then
+    bootstrap_failed(tostring(err) .. ": " .. lazypath, recovery)
+    return
+  end
 end
 
 if not manager_installed() then
@@ -156,6 +181,8 @@ local options = {
   },
   install = {
     missing = not vim.g.nvim_offline,
+    -- Pulls can mix new pins with older installed checkouts until :Lazy restore.
+    write_lockfile = false,
     -- During installation, try Catppuccin and fall back to the built-in Habamax.
     colorscheme = { "catppuccin", "habamax" },
   },
@@ -187,19 +214,6 @@ local options = {
   },
 }
 
--- Only an automatic install needs a private lock. Ordinary starts do no
--- lockfile I/O here. Explicit Lazy operations still use the checkout.
-local restore_lock
-local guard = vim.api.nvim_create_autocmd("User", {
-  pattern = "LazyInstallPre",
-  callback = function()
-    if not restore_lock then restore_lock = require("config.plugin_spec").protect_install_lock() end
-  end,
-})
-
-local ok, err = xpcall(require("lazy").setup, debug.traceback, options)
-vim.api.nvim_del_autocmd(guard)
-if restore_lock then restore_lock() end
-if not ok then error(err, 0) end
+require("lazy").setup(options)
 
 vim.keymap.set("n", "<leader>L", "<cmd>Lazy<cr>", { desc = "Lazy.nvim UI" })

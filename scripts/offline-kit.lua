@@ -2,6 +2,8 @@
 -- Headless startup doesn't open a file or enter Insert mode. Explicitly
 -- prepare the same optional tools a user would otherwise trigger later.
 local function prepare()
+  local missing = require("config.plugin_spec").missing()
+  assert(#missing == 0, "Incomplete plugin installation: " .. table.concat(missing, ", "))
   local intent = require("config.tool_intent")
   local wanted = intent.resolved()
   local packages = {}

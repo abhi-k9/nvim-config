@@ -21,6 +21,15 @@ for older changes.
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
    An executable on PATH can work locally without being present in a seed.
 
+## Maintained plugin manager
+
+[The Lazy fork](https://github.com/abhi-k9/lazy.nvim/blob/cfb7fe5d4aa6e2d7baba7063a40ed713e42a8eca/FORK.md)
+reports failed jobs, closes process handles and protects pulled pins during
+startup. Start one editor online. The two previous clean, detached manager
+pins migrate with a backup. Run `:Lazy restore` and restart. Use
+`:ConfigHelp manager` for [manual recovery and rollback](docs/workflows/install-update-uninstall.md#migrate-the-plugin-manager).
+Changed plugin remotes now require review. Update offline kits as a unit.
+
 ## First launch from Git
 
 The first plugin download now leaves the calling repository's index and

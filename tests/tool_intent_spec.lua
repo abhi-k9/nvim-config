@@ -196,7 +196,8 @@ describe("declared tool intent", function()
         "vim.opt.rtp:prepend(" .. string.format("%q", vim.fn.getcwd()) .. ")",
         "vim.g.treesitter_auto_install = " .. tostring(automatic),
         "package.loaded.lazy = { plugins = function() return {{name='nvim-treesitter', _={installed=true}, opts={parsers={'python'}}}} end }",
-        "package.loaded['lazy.core.plugin'] = { values = function(p) return p.opts end }",
+        "package.loaded.lazy.plugin_opts = function(p) return p.opts end",
+        "package.loaded.lazy.plugin_state = function() return { installed = true } end",
         "package.loaded['nvim-treesitter.config'] = { get_installed = function() return {} end }",
         -- No compiler/download tools: this must not erase enabled intent.
         "vim.fn.executable = function() return 0 end",

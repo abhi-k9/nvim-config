@@ -77,7 +77,9 @@ remove the active layout. Use `:AutoSession disable` to keep it. See
 Read the [upgrade notes](CHANGES.md) and save your work. For a
 [Git checkout](docs/workflows/install-update-uninstall.md#update-an-installed-git-checkout),
 pull the config, then run `:Lazy restore` and restart to match the tested
-plugin versions. If you manage parsers manually, run `:TSUpdate` and check
+plugin versions. For an existing upstream Lazy checkout, see the
+[manager migration and backup guide](docs/workflows/install-update-uninstall.md#migrate-the-plugin-manager).
+If you manage parsers manually, run `:TSUpdate` and check
 `:checkhealth nvim-treesitter`. For a [release ZIP](docs/workflows/release-archives.md#update-to-a-new-zip)
 or [offline kit](docs/workflows/offline-install.md#update-check-or-undo),
 use the instructions for that installation method.

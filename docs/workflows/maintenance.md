@@ -15,6 +15,11 @@ as long as they are useful.
 
 ## Routine housekeeping
 
+Keep `lazy-upstream-*` backups in the data folder through
+[manager verification](install-update-uninstall.md#migrate-the-plugin-manager).
+Before uninstalling, copy any checkout you want to retain outside the
+profile. Remove a backup only after checking it for local work.
+
 Every few months, or before moving to another machine, review just the
 items you care about. Commands in this section run **inside Neovim**.
 For a managed [offline kit](offline-install.md#update-check-or-undo), use

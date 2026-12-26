@@ -9,6 +9,7 @@ inside a tool, ask that tool for its keys.
 | Explore related actions | Press Space and wait for the which-key menu. |
 | Find a shortcut by name | `<leader>fk` searches mappings. Use `:ConfigHelp keymaps` for full descriptions and `/` to search that list. |
 | Look up a command or help topic | `<leader>fc` finds commands and `<leader>fh` finds help topics. |
+| Check a manager upgrade | `:ConfigHelp manager` explains the saved checkout, origin check and rollback. It works without plugins. |
 | Read a walkthrough | `:ConfigHelp` opens the topic list. In a guide press `gf` on a relative Markdown link to follow it inside `docs/`, `b` for topics or `q` to return to your editor. External links stay in the text. |
 
 [Check overrides](#why-a-shortcut-appears-or-disappears) ·

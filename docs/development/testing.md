@@ -54,7 +54,7 @@ Override a tool path with a Make variable such as `make check-docs PYTHON=python
 
 Both suites use temporary config and state directories. The host copies the
 checkout's runtime files, including uncommitted changes, and its lockfile.
-Lazy can rewrite that copy during installation. The tests ignore private
+Only deliberate updates should rewrite that copy. The tests ignore private
 `local.lua` and `local.json` files. Both entry points clear inherited
 startup commands, RPC addresses, remote-plugin manifests and Scoper
 overrides before starting child editors. Dependencies persist under
@@ -352,4 +352,8 @@ when the destination is offline.
 Run `python3 tests/bootstrap_git_test.py` with Neovim and Git on PATH.
 It uses only local repositories. Each editor checks its inherited Git
 environment. The parent checks both indexes, committed content and
-pending edits. Run the bootstrap specs too for simulated publication races.
+pending edits. Native smoke includes the same hooks, rebase and concurrent
+migration checks. Run the bootstrap specs for simulated publication races
+and `tests/lock_upgrade_spec.lua` for a pull followed by an immediate restore.
+For a pin change, use a disposable profile to [check the migration](../workflows/install-update-uninstall.md#migrate-the-plugin-manager)
+from each supported pin and test a fresh offline kit.
