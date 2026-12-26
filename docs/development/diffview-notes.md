@@ -5,7 +5,7 @@ Use these checks when changing the [plugin spec](../../lua/plugins/git.lua),
 the [review commands](../../lua/config/git_review.lua) or the
 [session integration](../../lua/config/session_review.lua).
 
-The config pins [Diffview+ 2744746](https://github.com/dlyongemallo/diffview-plus.nvim/tree/2744746b017a2c0e2e8a29323d616ed551997f54).
+The config pins [Diffview+ b70dd3b](https://github.com/dlyongemallo/diffview-plus.nvim/tree/b70dd3b9ecbfb327ffc43c77ee66e8edf773a97f).
 Keep the commit in `lua/plugins/git.lua` and `lazy-lock.json` together.
 See [session ownership](#session-ownership-and-upgrade-checks) before
 changing how the host handles saves and exits.
