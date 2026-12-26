@@ -112,13 +112,10 @@ describe("runtime path after Lazy setup", function()
     )
     vim.fn.mkdir(checkout .. "/lua/config", "p")
     vim.fn.mkdir(checkout .. "/lua/plugins", "p")
-    vim.fn.writefile(vim.fn.readfile("lua/config/lazy.lua"), checkout .. "/lua/config/lazy.lua")
-    local helper = "/lua/config/runtime_path.lua"
-    assert(vim.uv.fs_copyfile("." .. helper, checkout .. helper))
-    vim.fn.writefile(
-      vim.fn.readfile("lua/config/settings.lua"),
-      checkout .. "/lua/config/settings.lua"
-    )
+    for _, module in ipairs({ "lazy", "runtime_path", "settings" }) do
+      local file = "/lua/config/" .. module .. ".lua"
+      assert(vim.uv.fs_copyfile("." .. file, checkout .. file))
+    end
     vim.fn.writefile(
       { 'return { { "audit/cold-fixture" } }' },
       checkout .. "/lua/plugins/probe.lua"

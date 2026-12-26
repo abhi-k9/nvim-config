@@ -13,8 +13,7 @@ describe("nvim config", function()
     end)
 
     it("loaded the plugin manager", function()
-      -- minimal_init.lua sourced init.lua → config.lazy → require("lazy").
-      -- If the require succeeded, `package.loaded["lazy"]` is non-nil.
+      -- Inspect the module startup loaded. Calling require here could hide a missing bootstrap.
       local lazy = assert(package.loaded["lazy"])
       local manager = assert(require("config.plugin_spec").find("lazy.nvim"))
       assert.equals("https://github.com/abhi-k9/lazy.nvim.git", manager.url)
@@ -30,7 +29,7 @@ describe("nvim config", function()
       assert.equals(vim.fs.normalize(vim.fn.stdpath("config") .. "/lazy-lock.json"), copy)
       local source = vim.fs.normalize(vim.fn.getcwd() .. "/lazy-lock.json")
       assert.is_not.equal(source, copy)
-      -- A cold install may rewrite its private copy. Validate the shipped pins.
+      -- Compare with the shipped pins, independently of the runner’s private lockfile.
       local lock = vim.json.decode(table.concat(vim.fn.readfile(source), "\n"))
       for name, plugin in pairs(config.plugins) do
         if not plugin._.is_local then
