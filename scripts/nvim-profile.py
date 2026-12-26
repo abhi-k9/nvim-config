@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Start the checkout containing this script. Pass normal file arguments to nvim."""
+"""Start the checkout containing this script, preserving the caller's working directory.
+
+Neovim can expand a profile path before it reads init.lua. Prepare a safe
+spelling for each affected home, then pass the selected init.lua with -u.
+See docs/workflows/install-update-uninstall.md for launch examples.
+"""
 
 import hashlib
 import os
 from pathlib import Path
 import shutil
 import stat
-import subprocess
 import sys
-import tempfile
 
 
 def needs_alias(path):
@@ -44,6 +47,7 @@ def create_link(target, link):
     # rename so a concurrent editor never sees an empty directory. On Windows
     # rename fails if the destination already exists.
     import _winapi
+    import tempfile
 
     with tempfile.TemporaryDirectory(dir=link.parent) as tmp:
         staged = Path(tmp) / "junction"
@@ -65,13 +69,14 @@ def alias(target, app=None):
     # Plugin caches and tool launchers store absolute paths. A temporary
     # directory per launch would break those paths as soon as the editor exits.
     key = hashlib.sha256(os.fsencode(target)).hexdigest()[:24]
-    link = root / key
     if app:
         # Give the application a real parent directory and put the link
         # one level down. This also supports an arbitrarily named checkout.
         link = root / ("home-" + key)
         private_directory(link)
         link /= app
+    else:
+        link = root / key
 
     # Clearing an XDG cache can remove its target while the alias survives.
     # Create only the requested path, never a path read back from the link.
@@ -87,7 +92,26 @@ def alias(target, app=None):
     return link
 
 
-def profile_environment(checkout):
+def default_homes(env):
+    """Mirror :help standard-path to detect unsafe implicit paths.
+
+    Ordinary defaults stay unset in the editor's environment. Windows
+    uses LOCALAPPDATA for data and state, but TEMP for the cache.
+    """
+    home = Path.home()
+    if os.name == "nt":
+        local = Path(env.get("LOCALAPPDATA") or home / "AppData/Local")
+        cache = Path(env.get("TEMP") or home / "AppData/Local/Temp")
+        return {"XDG_DATA_HOME": local, "XDG_STATE_HOME": local, "XDG_CACHE_HOME": cache}
+    return {
+        "XDG_DATA_HOME": home / ".local/share",
+        "XDG_STATE_HOME": home / ".local/state",
+        "XDG_CACHE_HOME": home / ".cache",
+    }
+
+
+def prepare_profile(checkout):
+    """Return the child environment and init file using the same config path."""
     env = os.environ.copy()
     app = env.get("NVIM_APPNAME", "nvim")
     if not app or app in (".", "..") or Path(app).name != app or needs_alias(app):
@@ -97,26 +121,16 @@ def profile_environment(checkout):
     # sibling directories there, e.g. Git looks in XDG_CONFIG_HOME/git.
     if checkout.name == app:
         parent = checkout.parent
-        env["XDG_CONFIG_HOME"] = str(alias(parent) if needs_alias(parent) else parent)
+        config = alias(parent) / app if needs_alias(parent) else checkout
     else:
-        env["XDG_CONFIG_HOME"] = str(alias(checkout, app).parent)
+        config = alias(checkout, app)
+    env["XDG_CONFIG_HOME"] = str(config.parent)
 
-    # Mirror :help standard-path only to detect a special character in an
-    # implicit home. Leave ordinary defaults unset for Neovim to choose.
-    home = Path.home()
-    if os.name == "nt":
-        local = Path(env.get("LOCALAPPDATA") or home / "AppData/Local")
-        cache = Path(env.get("TEMP") or home / "AppData/Local/Temp")
-        defaults = {"DATA": local, "STATE": local, "CACHE": cache}
-    else:
-        defaults = {"DATA": home / ".local/share", "STATE": home / ".local/state",
-                    "CACHE": home / ".cache"}
-    for kind, default in defaults.items():
-        name = "XDG_" + kind + "_HOME"
+    for name, default in default_homes(env).items():
         path = Path(env.get(name) or default)
         if not path.is_absolute() or ".." in path.parts:
             raise ValueError(f"Use an absolute path without '..' for {name}")
-        if os.name == "nt" and kind == "CACHE":
+        if os.name == "nt" and name == "XDG_CACHE_HOME":
             # Neovim 0.13 resolves the cache home BEFORE appending the app
             # name (stdpaths_get_xdg_var). A junction at the home itself
             # would expose the original characters again.
@@ -124,7 +138,7 @@ def profile_environment(checkout):
                 env[name] = str(alias(path / app, app).parent)
         elif needs_alias(path):
             env[name] = str(alias(path))
-    return env
+    return env, config / "init.lua"
 
 
 def main():
@@ -134,11 +148,12 @@ def main():
     checkout = Path(__file__).absolute().parent.parent
     if not (checkout / "init.lua").is_file():
         raise ValueError(f"Missing init.lua in {checkout}")
-    env = profile_environment(checkout)
+    env, init = prepare_profile(checkout)
     # Supply -u ourselves so even VIMINIT cannot select a different profile.
-    init = Path(env["XDG_CONFIG_HOME"]) / env.get("NVIM_APPNAME", "nvim") / "init.lua"
     argv = [editor, "-u", str(init), *sys.argv[1:]]
     if os.name == "nt":
+        import subprocess
+
         return subprocess.call(argv, env=env)
     os.execve(editor, argv, env)  # Keep the terminal, process ID and exit status.
 
