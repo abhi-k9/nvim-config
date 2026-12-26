@@ -70,7 +70,9 @@ end
 ---@param publish? fun(staging:string):boolean?,string?
 ---@return boolean, string?
 return function(manager, publish)
-  if vim.fn.executable("git") == 0 then return false, "Git is needed to download lazy.nvim." end
+  if vim.fn.executable("git") == 0 then
+    return false, "git is not on PATH. Install Git to download lazy.nvim."
+  end
   local commit, err = locked_commit(manager.lockfile)
   if err then return false, err end
 
