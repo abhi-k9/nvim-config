@@ -223,11 +223,26 @@ quotes one directory before Lua can import the manager. Lazy includes
 the selected profile by default. A checkout passed with `-u` outside
 that profile needs an extra entry so a second scan can find its specs.
 
-The fork keeps glob patterns and future directories when inserting
-plugins. Neovim still caches the directories it finds during a search.
-Create the parser destination before setup so the first asynchronous
-install works without a reload. For names Neovim expands before Lua
-starts, use the [profile launcher](../workflows/install-update-uninstall.md#runtime-path-expansion).
+The fork preserves patterns and future directories when inserting plugins.
+Neovim can still expand variables before it reads `init.lua` and interpret
+the resulting directories as patterns during a native search. The
+[profile launcher](../workflows/install-update-uninstall.md#runtime-path-expansion)
+uses safe paths directly. In `--no-links` mode it stops before opening an
+ambiguous profile. Never rely on a zero exit code to identify the checkout.
+
+### First parser installation
+
+Tree-sitter owns `stdpath("data")/site`. Lazy includes it in `runtimepath`
+even while it is absent. Neovim caches only existing directories, so a
+new parser can be present on disk and still invisible to a buffer.
+[watch_first_install](../../lua/plugins/treesitter.lua) listens only when
+the site is missing from the search results. The pinned installer fires
+`User TSUpdate` before creating storage. On the next event loop turn, if
+the directory exists, the handler removes itself and assigns the unchanged
+option to refresh Neovim's cache. This preserves user entries and escaping.
+Completion fires the same event, so it must leave the handler armed when
+the directory is absent. Recheck that order on a Tree-sitter upgrade with
+the [cold install test](../../tests/fixtures/cold_install.lua).
 
 [The icon adapter](../../lua/config/icons.lua) records the background
 listener created by the pinned devicons module. Reload removes only

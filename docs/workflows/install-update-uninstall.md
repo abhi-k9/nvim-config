@@ -240,18 +240,40 @@ brackets or a dollar sign, check [runtime path expansion](#runtime-path-expansio
 Open this section with `:ConfigHelp launcher`. If Neovim already loaded
 the wrong config, close it and run the launcher from the intended checkout.
 
-Spaces and Unicode work directly. Bootstrap and Lazy now quote commas,
-brackets and literal dollar signs when finding Lua modules. Lazy also
-loads plugin scripts whose names contain `#` or `%`.
+**Using a filesystem without directory links?** Spaces, Unicode, commas,
+`#` and `%` work directly, as does `|` on Unix. For a standard profile
+you can start `nvim` normally. To run a particular checkout and make sure
+the launcher never creates a symlink or junction, run this from the
+directory containing `init.lua` (use `py -3` on Windows).
 
-Neovim 0.13 has two additional places where it can expand a name.
+```sh
+python3 scripts/nvim-profile.py --no-links
+```
+
+Put `--no-links` first, followed by any Neovim options and files. If a
+directory needs an alias, the launcher stops before starting the editor
+or creating folders. It names the affected setting. For a link-free setup
+
+1. Use a checkout folder named `nvim` or the value of `NVIM_APPNAME`.
+   Changing the app name also selects different data, state and cache.
+2. Use absolute config, data, state and cache paths without glob syntax
+   or dollar signs, for example `work-ab` in place of `work [ab]`. Check
+   the default homes too. On Windows, the default cache uses `TEMP`.
+3. To change an existing location, [back up the profile and close all
+   editors](maintenance.md#before-moving-files) first. The launcher never
+   copies or moves a profile. Keep old links while tools still use them.
+
+This option controls the launcher's own links. It leaves existing links
+and plugin-specific installation requirements alone.
+
+**Why some names still need a link.** Neovim 0.13 can expand a name twice.
 It may expand a defined `$NAME` before reading `init.lua`. Later, native
 searches such as `:runtime` can treat `work [ab]` as a pattern and find
 files in `work a`. The shell's quotes cannot prevent either lookup. If the
 manager detects a defined variable, it stops before cloning or migrating.
 
-For affected profiles, run the [profile launcher](../../scripts/nvim-profile.py)
-instead of `nvim` or `nvim -u …`. It starts the checkout containing the
+To keep those paths, run the [profile launcher](../../scripts/nvim-profile.py)
+without `--no-links`. It starts the checkout containing the
 script. You need Python 3.9+ and `nvim` on PATH. No packages, manual
 links or changes to shell startup files are needed. Keep your usual
 `NVIM_APPNAME` and data, state and cache settings. Pass filenames and
