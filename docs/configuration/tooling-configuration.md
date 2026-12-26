@@ -118,6 +118,25 @@ it automatically, include `{ "package-name", condition = false }` in your
 existing `tools.packages` list. An empty list for both servers and tools
 leaves every registered global package eligible for removal.
 
+Selecting a language does not infer every formatter, debugger or parser.
+Keep the three lists coherent. Ruff's server and Conform formatters share one
+binary. The shipped defaults install `ruff` only through the server list to
+avoid concurrent installers. If disabling its server but retaining formatting,
+request `ruff` in `tools.packages` instead.
+
+### Refresh Tree-sitter parsers
+
+After `:Lazy restore`, run `:TSUpdate` to refresh installed parsers.
+Wait for builds to finish and restart Neovim. If a parser is missing,
+install it with `:TSInstall LANG`.
+
+Neovim 0.13.0 bundles an older Vimscript parser. Highlighting and folds
+still work with it. If the context or text object queries need the newer
+grammar, Neovim shows a warning once and skips the affected features,
+including motions such as `]f`. With the [build tools](../getting-started/setup-reference.md#for-automatic-parser-builds)
+available, run `:TSInstall! vim` and restart. Offline, use a
+[matching seed](../workflows/offline-seed.md) that includes the Vim parser.
+
 With automatic builds enabled, a failed on-demand parser build can retry
 when you open another buffer for that language after five minutes. A
 missing tool can be detected as soon as it is on PATH. To retry manually,
@@ -127,12 +146,6 @@ Set `globals = { treesitter_auto_install = false }` to skip parser build
 prerequisites and offline parser requirements even with a nonempty list.
 With automatic builds enabled, an offline seed still needs the selected
 parsers even if the machine lacks a compiler or download tools.
-
-Selecting a language does not infer every formatter/debugger/parser package.
-Keep the three lists coherent. Ruff's server and Conform formatters share one
-binary; the shipped defaults install `ruff` only through the server list to
-avoid concurrent installers. If disabling its server but retaining formatting,
-request `ruff` in `tools.packages` instead.
 
 ## TOML with Tombi
 

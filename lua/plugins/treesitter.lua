@@ -46,6 +46,20 @@ local PARSERS = {
 -- are configured separately. The pinned parser registry has no jsonc
 -- entry, so JSON with comments uses Neovim's syntax highlighting.
 
+-- Neovim 0.13.0 can load its bundled Vim parser before the new grammar
+-- finishes building. Check each plugin's query on use so highlighting
+-- and other languages keep working even when builds are disabled.
+local function query_ready(buf, group)
+  if vim.bo[buf].filetype ~= "vim" then return true end
+  local ok, query = pcall(vim.treesitter.query.get, "vim", group)
+  if ok and query then return true end
+  vim.notify_once(
+    "Vimscript context and text objects need a matching parser. Run :TSInstall! vim and restart Neovim.",
+    vim.log.levels.WARN
+  )
+  return false
+end
+
 return {
   -- -------------------------------------------------------------------------
   -- Install the selected parsers and attach them on file open or restore.
@@ -283,6 +297,7 @@ return {
       local select = require("nvim-treesitter-textobjects.select")
       local function map_select(lhs, query, desc)
         vim.keymap.set({ "x", "o" }, lhs, function()
+          if not query_ready(0, "textobjects") then return end
           select.select_textobject(query, "textobjects")
         end, { desc = desc })
       end
@@ -306,6 +321,7 @@ return {
       local move = require("nvim-treesitter-textobjects.move")
       local function map_move(lhs, fn, query, desc)
         vim.keymap.set({ "n", "x", "o" }, lhs, function()
+          if not query_ready(0, "textobjects") then return end
           fn(query, "textobjects")
         end, { desc = desc })
       end
@@ -325,9 +341,11 @@ return {
         -- Leave the map itself alone so user overrides and other tabs survive.
         local review = package.loaded["config.git_review"]
         if review and review.side_prefix() then return review.show_sides() end
+        if not query_ready(0, "textobjects") then return end
         swap.swap_next("@parameter.inner")
       end, { desc = "Swap parameter forward outside merge panes" })
       vim.keymap.set("n", "<leader>cS", function()
+        if not query_ready(0, "textobjects") then return end
         swap.swap_previous("@parameter.inner")
       end, { desc = "Swap parameter backward" })
     end,
@@ -345,6 +363,7 @@ return {
       {
         "<leader>cC",
         function()
+          if not query_ready(0, "context") then return end
           require("treesitter-context").go_to_context(vim.v.count1)
         end,
         desc = "Jump to context",
@@ -356,7 +375,7 @@ return {
       -- Context parses independently of highlighting, so stopping the
       -- highlighter alone does not enforce the large-file opt-out.
       on_attach = function(buf)
-        return not vim.b[buf].big_file
+        return not vim.b[buf].big_file and query_ready(buf, "context")
       end,
     },
   },

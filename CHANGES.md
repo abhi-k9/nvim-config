@@ -12,8 +12,10 @@ for older changes.
    or [archive update](docs/workflows/release-archives.md#update-to-a-new-zip) instructions.
 2. Start Neovim 0.13.0 or newer without a file. Online, run `:Lazy restore`
    and restart after it finishes. Update installed parsers with `:TSUpdate`
-   if automatic builds are disabled. The comment, SCSS and GraphQL queries
-   need matching parsers. Check `:checkhealth nvim-treesitter` when the
+   if automatic builds are disabled. The Vimscript, comment, SCSS and GraphQL
+   queries need matching parsers. If Vimscript motions are unavailable,
+   [rebuild the Vim parser](docs/configuration/tooling-configuration.md#refresh-tree-sitter-parsers)
+   and restart. Check `:checkhealth nvim-treesitter` when the
    update finishes. Offline, use a [matching kit or seed](docs/workflows/offline-install.md).
 3. Run `:checkhealth config`. It checks selected tools, Mason receipts and
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
