@@ -2,11 +2,12 @@
 -- which would bypass the first runtimepath lookup in init.lua.
 local function launch(root, checkout, profile, mode)
   local args = { vim.v.progpath, "-u", checkout .. "/init.lua" }
-  if mode == "launcher" then
+  if mode == "launcher" or mode == "no_links" then
     local script = checkout .. "/scripts/nvim-profile.py"
     vim.fn.mkdir(checkout .. "/scripts", "p")
     assert(vim.uv.fs_copyfile("scripts/nvim-profile.py", script))
     args = { vim.fn.has("win32") == 1 and "python" or "python3", script }
+    if mode == "no_links" then table.insert(args, "--no-links") end
   end
   vim.list_extend(args, {
     "--headless",
@@ -65,6 +66,13 @@ describe("configuration runtime path during cold installation", function()
 
   it("launches the full profile before Neovim can expand its path", function()
     launch(root, checkout, root .. "/empty", "launcher")
+  end)
+
+  it("loads a literal comma and Ex punctuation without creating profile links", function()
+    local profile = root .. "/project, α #50%"
+    assert(vim.uv.fs_rename(vim.fs.dirname(checkout), profile))
+    launch(root, profile .. "/nvim", profile, "no_links")
+    assert.is_nil(vim.uv.fs_lstat(root .. "/aliases"))
   end)
 
   it("preserves a plain profile link for native runtime searches", function()
