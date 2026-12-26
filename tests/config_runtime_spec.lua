@@ -1,4 +1,73 @@
+-- Start a real editor. The test runner normally prepends the config itself,
+-- which would bypass the first runtimepath lookup in init.lua.
+local function launch(root, checkout, profile, linked)
+  local result = vim
+    .system({
+      vim.v.progpath,
+      "--headless",
+      "-i",
+      "NONE",
+      "--cmd",
+      linked and "let $literal = 'sibling'" or "unlet! $literal",
+      "-u",
+      checkout .. "/init.lua",
+      "-c",
+      "lua dofile(vim.env.RUNTIME_PROBE)",
+      "-c",
+      "qa!",
+    }, {
+      text = true,
+      env = {
+        RUNTIME_PROBE = vim.fs.abspath("tests/fixtures/runtime_probe.lua"),
+        EXPECTED_CHECKOUT = checkout,
+        NVIM_OFFLINE = "1",
+        GIT_ALLOW_PROTOCOL = "file",
+        XDG_CONFIG_HOME = profile,
+        XDG_STATE_HOME = root .. "/state",
+        XDG_CACHE_HOME = root .. "/cache",
+      },
+    })
+    :wait(20000)
+  assert.equals(0, result.code, result.stderr)
+  assert.is_truthy(result.stdout:find("literal checkout verified", 1, true), result.stderr)
+end
+
 describe("configuration runtime path during cold installation", function()
+  local root, checkout
+  before_each(function()
+    root = vim.fn.tempname()
+    checkout = root .. "/work [ab], α #% $literal/nvim"
+    -- Reuse only the verified plugins and the runner's isolated config.
+    for file, kind in vim.fs.dir(vim.env.NVIM_TEST_CONFIG, { depth = math.huge }) do
+      if kind == "file" then
+        local target = checkout .. "/" .. file
+        vim.fn.mkdir(vim.fs.dirname(target), "p")
+        assert(vim.uv.fs_copyfile(vim.env.NVIM_TEST_CONFIG .. "/" .. file, target))
+      end
+    end
+  end)
+  after_each(function()
+    vim.fn.delete(root, "rf")
+  end)
+
+  it("loads the requested -u checkout even when its brackets match a sibling", function()
+    local sibling = checkout:gsub("%[ab%]", "a")
+    vim.fn.mkdir(sibling .. "/lua/config", "p")
+    vim.fn.writefile({ "error('wrong checkout')" }, sibling .. "/lua/config/settings.lua")
+    launch(root, checkout, root .. "/empty", false)
+  end)
+
+  it("preserves a plain profile link for native runtime searches", function()
+    -- Simulate a defined $literal in the physical path. The link is the
+    -- only safe spelling for both the Lua loader and :runtime.
+    local profile = root .. "/plain"
+    local windows = vim.fn.has("win32") == 1
+    assert(vim.uv.fs_symlink(vim.fs.dirname(checkout), profile, { dir = true, junction = windows }))
+    launch(root, profile .. "/nvim", profile, true)
+  end)
+end)
+
+describe("runtime path after Lazy setup", function()
   it("keeps Vimscript editing safe before parser builds and enables matching queries", function()
     require("lazy").load({ plugins = { "nvim-treesitter-context" } })
     local lines = { "let g:x = 0", "function! Sample(x) abort", "  return a:x", "endfunction" }
@@ -34,6 +103,8 @@ describe("configuration runtime path during cold installation", function()
     vim.fn.mkdir(checkout .. "/lua/config", "p")
     vim.fn.mkdir(checkout .. "/lua/plugins", "p")
     vim.fn.writefile(vim.fn.readfile("lua/config/lazy.lua"), checkout .. "/lua/config/lazy.lua")
+    local helper = "/lua/config/runtime_path.lua"
+    assert(vim.uv.fs_copyfile("." .. helper, checkout .. helper))
     vim.fn.writefile(
       vim.fn.readfile("lua/config/settings.lua"),
       checkout .. "/lua/config/settings.lua"
