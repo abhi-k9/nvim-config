@@ -67,6 +67,7 @@ describe("in-editor workflow references", function()
     for name, heading in pairs({
       git = "# Review Git changes and resolve conflicts",
       manager = "## Migrate the plugin manager",
+      launcher = "### Runtime path expansion",
       navigation = "## Find files, text and symbols",
       buffers = "## Keep a useful layout and resume work",
       workspace = "## Changing directories after startup",

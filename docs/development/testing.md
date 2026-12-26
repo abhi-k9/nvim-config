@@ -36,7 +36,7 @@ whose spec paths are relative to the plugin checkout.
 | `make check-performance` | Tests report statistics, compatibility and the native seed import offline. |
 | `make check-actions` | Checks GitHub Actions pins and tests the updater offline. |
 | `make check-dependencies` | Validates plugin declarations and pins, then tests the dependency auditor offline. |
-| `make test` | Runs the full config suite through `tests/run.lua`. |
+| `make test` | Runs the Git editor and profile launcher tests, then the full config suite through `tests/run.lua`. |
 | `make test-scoper` | Runs the standalone suite at the locked scoper-lua revision. |
 | `make test-seed` | Tests offline installation with Python and a simulated Neovim executable. |
 | `make all` | Runs `check`, `check-docs` and `test`. This is also the default for `make`. |
@@ -49,7 +49,8 @@ The Lua suites fetch their own Plenary test runners on first use. The host
 uses the same Lazy-managed Plenary fork for plugins and tests. Standalone
 Scoper caches its own pinned fork. For linting and formatting, see the
 [tool setup reference](../getting-started/setup-reference.md#optional).
-Python 3 and a POSIX shell such as Git Bash run the documentation checks.
+Use Python 3.9+ for the launcher tests and a POSIX shell such as Git Bash
+for the documentation checks. Keep `git` and `nvim` on PATH for the child editors.
 Override a tool path with a Make variable such as `make check-docs PYTHON=python`.
 
 Both suites use temporary config and state directories. The host copies the
@@ -99,17 +100,26 @@ must still exercise the full mapping timeout.
 ### Run without Make
 
 Run these commands separately in Bash, Zsh, Fish, cmd.exe or PowerShell.
+Substitute `python` or `py -3` if needed. Start with the three commands
+that make up `make test`.
 
 ```sh
+python3 tests/bootstrap_git_test.py
+python3 tests/profile_launcher_test.py
 nvim --headless --noplugin -u NONE -l tests/run.lua
+```
+
+For Scoper, offline seed tests, lint and formatting, run
+
+```sh
 nvim --headless --noplugin -u NONE -l tests/run_scoper.lua
+python3 -m unittest discover -s tests -p "offline_seed_test.py"
 luacheck init.lua lua scripts tests
 stylua --check init.lua lua scripts tests
 ```
 
 For the equivalent of `make check-docs`, run these commands in a POSIX
-shell such as Git Bash from the repository root. Use `python` in place of
-`python3` if that is your Python 3 command.
+shell such as Git Bash from the repository root.
 
 ```sh
 python3 scripts/audit-dependencies.py offline --check-docs
@@ -364,7 +374,9 @@ Run `python3 tests/bootstrap_git_test.py` with Neovim and Git on PATH.
 It uses only local repositories. Each editor checks its inherited Git
 environment. The parent checks both indexes, committed content and
 pending edits. Native smoke includes the same hooks, rebase and concurrent
-migration checks. Run the bootstrap specs for simulated publication races
-and `tests/lock_upgrade_spec.lua` for a pull followed by an immediate restore.
+migration checks. The failed migration case verifies one actionable error
+and a successful retry. Run `tests/bootstrap_spec.lua` for simulated
+publication races, dangling links and cleanup after a failed rename.
+Use `tests/lock_upgrade_spec.lua` for a pull followed by an immediate restore.
 For a pin change, use a disposable profile to [check the migration](../workflows/install-update-uninstall.md#migrate-the-plugin-manager)
 from each supported pin and test a fresh offline kit.

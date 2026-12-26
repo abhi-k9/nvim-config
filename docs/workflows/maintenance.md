@@ -142,6 +142,13 @@ to reinstall dependencies. [Back up your work](#before-moving-files).
 from the transfer folder. It moves the kit aside for review. Leave your
 regular Neovim profile alone.
 
+**Used the [profile launcher](install-update-uninstall.md#runtime-path-expansion)?**
+Check the physical paths before moving any files. For example, run
+`:lua =vim.uv.fs_realpath(vim.fn.stdpath("config"))` in that editor.
+The names in `~/.nvim-profile-paths` or `NVIM_PROFILE_DIR` may lead to
+shared XDG folders. Never clear those folders through the links. Remove
+only a link you have verified is unused, leaving its target intact.
+
 For a Git, ZIP or manually seeded profile, [back up and close Neovim](#before-moving-files)
 first. Use the [rename commands](#move-a-folder-aside) or your file manager.
 Choose how much to remove.

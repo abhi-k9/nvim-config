@@ -74,6 +74,12 @@ local topics = {
     "workflows/install-update-uninstall.md",
     "## Migrate the plugin manager",
   },
+  {
+    "launcher",
+    "Start a profile with special characters in its path",
+    "workflows/install-update-uninstall.md",
+    "### Runtime path expansion",
+  },
   { "install", "Install, update and roll back", "workflows/install-update-uninstall.md" },
   {
     "offline",

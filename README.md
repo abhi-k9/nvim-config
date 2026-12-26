@@ -17,6 +17,7 @@ or choose an offline kit.
 | --- | --- |
 | New to Neovim | [Install with Git](docs/workflows/install-update-uninstall.md#clone-directly-into-neovims-config-folder) for easy updates. Pick your shell on Windows, macOS or Linux. |
 | Already use Neovim | [Try a separate profile](docs/workflows/install-update-uninstall.md#try-it-next-to-your-current-config) and keep your current setup. |
+| Profile folder contains brackets or a literal `$NAME` | [Start with the profile launcher](docs/workflows/install-update-uninstall.md#runtime-path-expansion) to avoid loading files from a matching folder. |
 | Prefer a packaged release | [Verify and install the release ZIP](docs/workflows/release-archives.md). Plugins download separately. |
 | No internet on the destination | [Build an offline kit](docs/workflows/offline-install.md) on a matching machine. |
 

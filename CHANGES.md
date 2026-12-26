@@ -34,6 +34,10 @@ It prepares and verifies the directory links automatically before startup.
 
 ## Maintained plugin manager
 
+Plugin loads now preserve runtime wildcards and directories that will be
+created later. Failed manager migrations show the original error once.
+For help with special characters in a profile path, run `:ConfigHelp launcher`.
+
 [The Lazy fork](https://github.com/abhi-k9/lazy.nvim/blob/c46dc15e495a988607ff67ae56a08e7e468ea9e9/FORK.md)
 reports failed jobs, closes process handles and protects pulled pins during
 startup. Start one editor online. The two previous clean, detached manager
