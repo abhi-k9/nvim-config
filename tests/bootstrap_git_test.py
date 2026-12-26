@@ -98,9 +98,22 @@ if arg[1] then vim.fn.writefile({'editor'}, arg[1]) end
         self.project = self.root / "linked"
         self.check_commit("b")
 
+    def test_rebase_editor(self):
+        (self.project / "a").write_text("topic")
+        self.git("commit", "-am", "before")
+        # Git passes its own editor state while rewording a commit.
+        self.env["GIT_SEQUENCE_EDITOR"] = 'sed -i.bak "1s/^pick/reword/"'
+        self.git("rebase", "-i", "HEAD~")
+        self.assertEqual(self.git("log", "-1", "--format=%s"), "editor")
+        self.assertEqual(self.git("show", "HEAD:a"), "topic")
+        self.assertEqual(self.git("ls-files"), "a\nb")
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.check_manager()
+
     def test_hook(self):
         hook = self.project / ".git/hooks/pre-commit"
-        hook.write_text('#!/bin/sh\n' + self.env["GIT_EDITOR"] + '\n')
+        hook.parent.mkdir(exist_ok=True)
+        hook.write_bytes(('#!/bin/sh\n' + self.env["GIT_EDITOR"] + '\n').encode())
         hook.chmod(0o755)
         self.env["GIT_EDITOR"] = "false"
         (self.project / "a").write_text("hook")
