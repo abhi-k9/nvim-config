@@ -15,8 +15,19 @@ end
 vim.g.config_min_nvim = MIN_NVIM
 
 local config_root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h")
+-- Neovim can resolve a directory link before it runs init.lua. Keep the
+-- profile's spelling when it leads to this same checkout. A plain link
+-- lets native runtime searches avoid glob syntax in the physical path.
+local profile = vim.fn.stdpath("config")
+if config_root ~= profile then
+  local target = vim.uv.fs_realpath(profile)
+  if target and target == vim.uv.fs_realpath(config_root) then config_root = profile end
+end
+
 -- An explicit -u selects this file without adding its directory to runtimepath.
-if vim.opt.rtp:get()[1] ~= config_root then vim.opt.rtp:prepend(config_root) end
+local runtime_path = dofile(config_root .. "/lua/config/runtime_path.lua")
+local entry = runtime_path(config_root)
+if vim.opt.rtp:get()[1] ~= entry then vim.opt.rtp:prepend(entry) end
 
 -- Capture any options set before startup and load local globals first.
 -- Apply the shipped defaults, then restore explicit choices. Leader keys

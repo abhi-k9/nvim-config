@@ -10,6 +10,9 @@ local function bootstrap(lock, options)
   local config = dir .. "/checkout"
   vim.fn.mkdir(config .. "/lua/config", "p")
   assert(vim.uv.fs_copyfile("lua/config/install_git.lua", config .. "/lua/config/install_git.lua"))
+  assert(
+    vim.uv.fs_copyfile("lua/config/runtime_path.lua", config .. "/lua/config/runtime_path.lua")
+  )
   vim.fn.writefile(source, config .. "/lua/config/lazy.lua")
   vim.fn.writefile(vim.fn.readfile("lua/config/settings.lua"), config .. "/lua/config/settings.lua")
   if lock then vim.fn.writefile({ lock }, config .. "/lazy-lock.json") end

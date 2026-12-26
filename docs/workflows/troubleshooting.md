@@ -134,7 +134,9 @@ When using `nvim -u`, check whether the config path contains a literal
 `$NAME` that matches an environment variable. Neovim can expand it before
 loading the config, even when the shell passed the path as one argument.
 Use a config path without that component. If it occurs in a symlink's name,
-passing the resolved target path works.
+passing the resolved target path works. If the physical path contains it,
+follow [runtime path expansion](install-update-uninstall.md#runtime-path-expansion)
+to start through a plain directory link.
 
 ## Scoper after an update
 

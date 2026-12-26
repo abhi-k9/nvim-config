@@ -16,6 +16,21 @@ local function bootstrap_failed(msg, recovery)
   }, true, {})
 end
 
+-- Even after a literal runtimepath lookup, Neovim 0.13's Lua loader
+-- normalizes directories again. A defined $NAME can redirect that scan.
+-- Check before cloning or migrating so recovery never needs to undo it.
+for _, path in ipairs({ config_root, lazypath }) do
+  for name in path:gmatch("%${?([%w_]+)") do
+    if vim.env[name] then
+      bootstrap_failed(
+        "Neovim can expand $" .. name .. " in " .. path,
+        "Use a plain directory link for this profile. See :ConfigHelp manager."
+      )
+      return
+    end
+  end
+end
+
 local function manager_installed()
   return vim.fn.filereadable(lazypath .. "/lua/lazy/init.lua") == 1
 end
@@ -157,7 +172,10 @@ if not manager_installed() then
     return
   end
 end
-vim.opt.rtp:prepend(lazypath)
+-- Lazy handles subsequent runtimepath rebuilds. This first require still
+-- goes through Neovim's built-in module search, before Lazy can help.
+local runtime_path = dofile(config_root .. "/lua/config/runtime_path.lua")
+vim.opt.rtp:prepend(runtime_path(lazypath))
 
 -- Lazy rebuilds runtimepath using existing directories. Create the parser
 -- destination before setup so the first asynchronous install is visible

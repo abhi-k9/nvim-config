@@ -21,9 +21,19 @@ for older changes.
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
    An executable on PATH can work locally without being present in a seed.
 
+## Plugin reloads and profile paths
+
+`:Lazy reload nvim-web-devicons` now releases the previous background
+listener. If you reloaded icons before updating, restart once to drop
+callbacks left by the old config.
+
+The manager preserves literal directory names when loading plugins.
+For profiles with glob syntax or a defined environment variable, see
+[runtime path expansion](docs/workflows/install-update-uninstall.md#runtime-path-expansion).
+
 ## Maintained plugin manager
 
-[The Lazy fork](https://github.com/abhi-k9/lazy.nvim/blob/cfb7fe5d4aa6e2d7baba7063a40ed713e42a8eca/FORK.md)
+[The Lazy fork](https://github.com/abhi-k9/lazy.nvim/blob/72aa3657f9462d3a27d95567d27239892ec5d1ea/FORK.md)
 reports failed jobs, closes process handles and protects pulled pins during
 startup. Start one editor online. The two previous clean, detached manager
 pins migrate with a backup. Run `:Lazy restore` and restart. Use

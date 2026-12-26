@@ -16,6 +16,8 @@ class GitEditor(unittest.TestCase):
         self.project = root / "project"
         self.project.mkdir(parents=True)
         self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        self.env.pop("literal", None)
+        self.env.pop("EXPECT_SETUP", None)
         self.env.update(HOME=str(root), GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
                         GIT_ALLOW_PROTOCOL="file", GIT_AUTHOR_NAME="Test", GIT_COMMITTER_NAME="Test",
                         GIT_AUTHOR_EMAIL="test@example.org", GIT_COMMITTER_EMAIL="test@example.org",
@@ -24,7 +26,7 @@ class GitEditor(unittest.TestCase):
                         XDG_CACHE_HOME=str(root / "cache"))
         source = root / "source"
         (source / "lua/lazy").mkdir(parents=True)
-        (source / "lua/lazy/init.lua").write_text("return {setup=function() end}")
+        (source / "lua/lazy/init.lua").write_text("return {setup=function() vim.g.fixture_setup = true end}")
         (source / "doc").mkdir()
         (source / "doc/lazy-fork.txt").write_text("fixture")
         self.git("init", "-b", "main", cwd=source)
@@ -35,14 +37,16 @@ class GitEditor(unittest.TestCase):
         config = root / "config/nvim"
         (config / "lua/config").mkdir(parents=True)
         shutil.copyfile("lua/config/lazy.lua", config / "lua/config/lazy.lua")
-        for mod in ("install_git", "lazy_migration"):
+        for mod in ("install_git", "lazy_migration", "runtime_path"):
             shutil.copyfile(f"lua/config/{mod}.lua", config / f"lua/config/{mod}.lua")
         (config / "lazy-lock.json").write_text(json.dumps({"lazy.nvim": {"commit": self.pin}}))
         (root / "editor.lua").write_text("""
 local before = vim.fn.environ()
 package.preload['config.settings'] = function() return {plugin_specs=function() return {} end} end
-package.preload.lazy = function() return {setup=function() end} end
+-- Load the module from the checkout in the bracketed path. Preloading a
+-- dummy module here used to hide runtimepath failures after a good clone.
 dofile(vim.fn.stdpath('config') .. '/lua/config/lazy.lua')
+if vim.env.EXPECT_SETUP then assert(vim.g.fixture_setup, 'manager did not run') end
 for name, value in pairs(before) do
   if name:match('^GIT_') then assert(vim.fn.environ()[name] == value, name) end
 end
@@ -89,6 +93,15 @@ if arg[1] then vim.fn.writefile({'editor'}, arg[1]) end
 
     def test_commit_all(self):
         self.check_commit("-a")
+
+    def test_expanding_directory_stops_before_clone(self):
+        # The same literal dollar path works in the other tests. Setting
+        # the variable makes Neovim expand the directory a second time.
+        result = subprocess.run(["nvim", "--headless", "-u", "NONE", "-l", self.root / "editor.lua"],
+                                env=dict(self.env, literal="sibling"), cwd=self.project,
+                                check=True, timeout=20, capture_output=True)
+        self.assertIn(b"Neovim can expand $literal", result.stdout + result.stderr)
+        self.assertFalse(self.manager.exists())
 
     def test_staged(self):
         self.check_commit()
@@ -172,7 +185,7 @@ if arg[1] then vim.fn.writefile({'editor'}, arg[1]) end
         self.assertEqual(self.git("config", "remote.origin.url", cwd=backup), self.upstream)
         self.assertEqual(self.git("config", "remote.origin.url", cwd=self.manager),
                          self.env["GIT_CONFIG_VALUE_0"])
-        self.launch(GIT_ALLOW_PROTOCOL="none")
+        self.launch(GIT_ALLOW_PROTOCOL="none", EXPECT_SETUP="1")
         self.check_manager()
 
     def test_preserve_legacy(self):
