@@ -107,6 +107,7 @@ end
 return {
   {
     "saghen/blink.cmp",
+    version = "*", -- select release tags; lazy-lock.json records the exact revision
     config = function(plugin, opts)
       if vim.g.nvim_offline then
         -- Blink checks for a manual build before honoring download=false.
@@ -132,7 +133,6 @@ return {
       require("blink.cmp").setup(opts)
       label_tabs(opts)
     end,
-    version = "*", -- select release tags; lazy-lock.json records the exact revision
     event = { "InsertEnter", "CmdlineEnter" },
     -- Blink reads VS Code collections from the runtime path on first use.
     -- Neogen and completion share Neovim's active snippet and tab stops.

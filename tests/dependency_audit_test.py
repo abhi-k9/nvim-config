@@ -143,6 +143,47 @@ class AuditTests(unittest.TestCase):
         self.assertEqual("abhi-k9/new", row["renamed"])
         self.assertEqual(("c", 2, 3, 4), (row["default_head"], row["new"], row["fork_only"], row["upstream_only"]))
 
+    def test_updates_reports_third_party_changes_without_scanning_forks(self):
+        rows, errors = self.inventory({"alias": {"branch": "v1.x", "commit": SHA}})
+        responses = {
+            "repos/one/repo": dict(full_name="one/repo", default_branch="v1.x", archived=False),
+            "repos/one/repo/branches/v1.x": {"commit": {"sha": "b"}},
+            f"repos/one/repo/compare/{SHA}...b?per_page=1": dict(status="ahead", ahead_by=1, behind_by=0),
+        }
+        with patch.object(audit, "inventory", return_value=(rows, errors)), \
+                patch.object(audit, "GitHub", return_value=responses.__getitem__), \
+                patch("sys.stdout", new_callable=io.StringIO) as output, \
+                patch("sys.argv", ["audit", "updates", "--json"]):
+            self.assertEqual(0, audit.main())
+        report = audit.json.loads(output.getvalue())
+        self.assertEqual([], report["warnings"])
+        self.assertEqual([("one/repo", 1)], [(r["repo"], r["new"]) for r in report["rows"]])
+
+    def test_blink_compares_to_highest_stable_tag_instead_of_branch(self):
+        rows, errors = audit.inventory(audit.ROOT)
+        self.assertEqual([], errors)
+        row = next(r for r in rows if r["name"] == "blink.cmp")
+        self.assertEqual("*", row["version"])
+        repo = row["repo"]
+        responses = {
+            f"repos/{repo}": dict(full_name=repo, default_branch="dev", archived=False),
+            f"repos/{repo}/tags?per_page=100&page=1": [dict(name="v2.0.0-alpha")] * 99 + [dict(name="v1.9.0")],
+            f"repos/{repo}/tags?per_page=100&page=2": [dict(name="v1.10.2", commit=dict(sha=SHA))],
+            f"repos/{repo}/compare/{'b' * 40}...{SHA}?per_page=1": dict(status="ahead", ahead_by=3, behind_by=0),
+        }
+        for locked, new in [(SHA, None), ("b" * 40, 3)]:
+            candidate = dict(row, commit=locked)
+            warnings = []
+            audit.inspect_remote(responses.__getitem__, [candidate], "updates", warnings)
+            self.assertEqual([], warnings)
+            self.assertEqual(("v1.10.2", SHA, new), (candidate["tag"], candidate["head"], candidate.get("new")))
+            self.assertNotIn("branch_mismatch", candidate)
+
+    def test_incomplete_tag_scans_cannot_claim_a_stable_target(self):
+        for tags in ([], [dict(name="v2.0.0-rc.1")], [dict(name="1.0.0")] * 100):
+            with self.assertRaises(audit.Unavailable):
+                audit.stable_tag(lambda path: tags, "one/repo")
+
     def test_pagination_unused_and_intentional_upstream(self):
         def get(path):
             if path.endswith("page=1"):

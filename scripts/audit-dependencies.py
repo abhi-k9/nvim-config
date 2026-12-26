@@ -17,7 +17,6 @@ OWNER = "abhi-k9"
 RESPONSE_LIMIT = 4_000_000
 EXCEPTIONS = {
     "diffview-plus.nvim": "deliberately upstream, review branches only",
-    "blink.cmp": "release tags, branch distance is advisory",
 }
 SLUG = r"[\w.-]+/[\w.-]+"
 SOURCE_LINK = re.compile(rf'https://github\.com/({SLUG})/(?:blob|tree)/([\w.-]+)', re.I)
@@ -78,6 +77,8 @@ def inventory(root):
                 errors.append(f"{slug}: declared {key} differs from lock")
         rows[name] = dict(name=name, repo=slug, branch=branch, commit=commit, explicit="commit" in options,
                           maintained=slug.startswith(OWNER + "/"))
+        if "version" in options:
+            rows[name]["version"] = options["version"]
     errors.extend(f"{name}: undeclared lock entry" for name in sorted(lock.keys() - rows.keys()))
     return list(rows.values()), errors
 
@@ -193,6 +194,31 @@ def compare(get, repo, base, head):
     return get(f"repos/{repo}/compare/{refs}?per_page=1")
 
 
+def stable_tag(get, repo):
+    """Lazy's '*' selects the highest stable version, regardless of tag dates."""
+    best = None
+    for page in range(1, 11):
+        tags = get(f"repos/{repo}/tags?per_page=100&page={page}")
+        if not isinstance(tags, list):
+            raise Unavailable("expected a list of tags")
+        for tag in tags:
+            match = re.fullmatch(r"v?([0-9]+)(?:\.([0-9]+))?(?:\.([0-9]+))?(?:\+[\w.-]+)?", tag["name"])
+            if not match:
+                continue
+            version = tuple(int(part) for part in match.groups("0"))
+            if best is None or version > best[0]:
+                best = version, tag
+        if len(tags) < 100:
+            if best is None:
+                raise Unavailable("no stable version tags")
+            # The tags endpoint resolves annotated tags to the commit we lock.
+            sha = best[1]["commit"]["sha"]
+            if not re.fullmatch("[0-9a-f]{40}", sha):
+                raise Unavailable("invalid tag commit")
+            return best[1]["name"], sha
+    raise Unavailable("tag page limit reached")
+
+
 def inspect_remote(get, rows, mode, warnings):
     # Missing or mistyped fields are advisory. Keep checking independent
     # repositories without copying response bodies into the CI summary.
@@ -206,7 +232,7 @@ def inspect_remote(get, rows, mode, warnings):
     used = {r["repo"] for r in rows if not r.get("unused")}
     for row in rows:
         repo = row["repo"]
-        if mode != "all" and not row["maintained"]:
+        if mode in ("maintained", "forks") and not row["maintained"]:
             continue
         try:
             info = get("repos/" + repo)
@@ -218,7 +244,10 @@ def inspect_remote(get, rows, mode, warnings):
             default = row["default"] = info["default_branch"]
             if "commit" in row and mode != "forks":
                 branch = row["branch"]
-                head = get(f"repos/{canonical}/branches/{quote(branch, safe='')}")["commit"]["sha"]
+                if row.get("version") == "*":
+                    row["tag"], head = stable_tag(get, canonical)
+                else:
+                    head = get(f"repos/{canonical}/branches/{quote(branch, safe='')}")["commit"]["sha"]
                 row["head"] = head
                 if head != row["commit"]:
                     try:
@@ -226,7 +255,7 @@ def inspect_remote(get, rows, mode, warnings):
                     except Unavailable as exc:
                         raise Unavailable(f"verify locked commit and history ({exc})") from None
                     row.update(drift=delta["status"], new=delta["ahead_by"], lock_only=delta["behind_by"])
-                if branch != default:
+                if "tag" not in row and branch != default:
                     row["branch_mismatch"] = True
                     path = f"repos/{canonical}/branches/{quote(default, safe='')}"
                     row["default_head"] = get(path)["commit"]["sha"]
@@ -241,7 +270,7 @@ def inspect_remote(get, rows, mode, warnings):
                                relation=diff["status"])
                 else:
                     row["standalone"] = True
-        except (AttributeError, KeyError, TypeError):
+        except (AttributeError, KeyError, TypeError, ValueError):
             warnings.append(f"{repo}: invalid repository metadata")
         except Unavailable as exc:
             warnings.append(f"{repo}: {exc}")
@@ -283,7 +312,7 @@ def main():
         name = row["repo"].split("/")[1]
         if name in EXCEPTIONS:
             row["policy"] = EXCEPTIONS[name]
-    if args.mode not in ("offline", "all"):
+    if args.mode in ("maintained", "forks"):
         rows = [row for row in rows if row["maintained"]]
     if args.mode == "updates":
         rows = [r for r in rows if r.get("new") or r.get("default_head") or r.get("lock_only")]

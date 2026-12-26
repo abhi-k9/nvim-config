@@ -36,7 +36,7 @@ jobs:
         run: |
           {
             echo '## Node requirements'
-            echo 'Review drift before changing evidence. See docs/development/testing.md under Verify Node requirements.'
+            echo "Review drift before changing evidence. See [Verify Node requirements]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/development/plugin-updates.md#verify-node-requirements)."
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"
           python3 scripts/audit-node-requirements.py check --check-docs \
