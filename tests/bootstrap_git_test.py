@@ -50,7 +50,10 @@ if arg[1] then vim.fn.writefile({'editor'}, arg[1]) end
 """)
         self.env.update(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="url." + source.as_posix() + ".insteadOf",
                         GIT_CONFIG_VALUE_0="https://github.com/abhi-k9/lazy.nvim.git",
-                        GIT_EDITOR='nvim --headless -u NONE -i NONE -l "$HOME/editor.lua"')
+                        # Git Bash rewrites HOME into a POSIX path that a native
+                        # Windows Neovim launched by a hook cannot open.
+                        EDITOR_SCRIPT=(root / "editor.lua").as_posix(),
+                        GIT_EDITOR='nvim --headless -u NONE -i NONE -l "$EDITOR_SCRIPT"')
         self.manager = root / "data" / ("nvim-data" if os.name == "nt" else "nvim") / "lazy/lazy.nvim"
         self.git("init", "-b", "main")
         for name in ["a", "b"]:
