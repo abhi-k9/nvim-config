@@ -66,7 +66,10 @@ return function(path, guard, git, clone)
       end
       return true
     end
-    assert(clone(publish), "Could not install the maintained manager")
+    -- Propagate the original failure through the guard. The caller reports
+    -- it once, after this editor has released the migration lock.
+    local installed, reason = clone(publish)
+    if not installed then error(reason, 0) end
   end)
   uv.fs_rmdir(guard)
   return ok, failure

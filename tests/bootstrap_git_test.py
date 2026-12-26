@@ -36,8 +36,7 @@ class GitEditor(unittest.TestCase):
         self.git("tag", "stable", cwd=source)
         config = root / "config/nvim"
         (config / "lua/config").mkdir(parents=True)
-        shutil.copyfile("lua/config/lazy.lua", config / "lua/config/lazy.lua")
-        for mod in ("install_git", "lazy_migration", "runtime_path"):
+        for mod in ("lazy", "install_git", "lazy_install", "lazy_migration", "runtime_path"):
             shutil.copyfile(f"lua/config/{mod}.lua", config / f"lua/config/{mod}.lua")
         (config / "lazy-lock.json").write_text(json.dumps({"lazy.nvim": {"commit": self.pin}}))
         (root / "editor.lua").write_text("""
@@ -186,6 +185,20 @@ if arg[1] then vim.fn.writefile({'editor'}, arg[1]) end
         self.assertEqual(self.git("config", "remote.origin.url", cwd=self.manager),
                          self.env["GIT_CONFIG_VALUE_0"])
         self.launch(GIT_ALLOW_PROTOCOL="none", EXPECT_SETUP="1")
+        self.check_manager()
+
+    def test_failed_migration_reports_the_underlying_error_once(self):
+        backup = self.legacy()
+        # Only this child loses its local clone transport. The old checkout
+        # must still work, with no stale guard blocking a later retry.
+        result = self.launch(GIT_ALLOW_PROTOCOL="none")
+        output = result.stdout + result.stderr
+        self.assertEqual(output.count(b"lazy.nvim bootstrap failed"), 1, output)
+        self.assertIn(b"git clone", output)
+        self.assertFalse(backup.exists())
+        self.assertFalse((backup.parent / "lazy-migration.lock").exists())
+        self.assertEqual(self.git("config", "remote.origin.url", cwd=self.manager), self.upstream)
+        self.launch(EXPECT_SETUP="1")
         self.check_manager()
 
     def test_preserve_legacy(self):

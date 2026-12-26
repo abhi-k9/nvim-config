@@ -26,6 +26,18 @@ describe("plugin metadata", function()
     assert.has_error(specs.missing)
   end)
 
+  it("does not mistake a command fallback for an inspection API", function()
+    package.loaded.lazy = setmetatable({}, {
+      __index = function(_, key)
+        error("unexpected Lazy command: " .. key)
+      end,
+    })
+    assert.is_nil(specs.list())
+    assert.same({}, specs.options("missing"))
+    assert.is_false(specs.is_loaded("missing"))
+    assert.has_error(specs.missing)
+  end)
+
   it("reads the current public list without caching stale installation flags", function()
     local plugin = { name = "example", _ = { installed = false } }
     package.loaded.lazy = {

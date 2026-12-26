@@ -9,25 +9,25 @@ function M.lsp_events()
   return { "BufReadPre", "BufNewFile", [[FileType \(checkhealth$\)\@!*]] }
 end
 
+-- Lazy's __index turns unknown keys into commands. Probes must stay
+-- passive, even before setup or when recovering with an older checkout.
+local function capability(key)
+  local lazy = package.loaded.lazy
+  local fn = type(lazy) == "table" and rawget(lazy, key)
+  if type(fn) == "function" then return fn end
+end
+
 -- A caller inspecting several plugins can share one list for that operation.
 -- Do not cache it across setup, Lazy reloads or configuration changes.
 function M.list()
-  local lazy = package.loaded.lazy
-  if type(lazy) ~= "table" or type(lazy.plugins) ~= "function" then return end
-  return lazy.plugins()
+  local plugins = capability("plugins")
+  if plugins then return plugins() end
 end
 
 function M.find(name, list)
   for _, spec in ipairs(list or M.list() or {}) do
     if spec.name == name then return spec end
   end
-end
-
--- Older managers synthesize commands through __index. Only use real public
--- functions, including when inspection runs during setup or recovery.
-local function capability(key)
-  local lazy = package.loaded.lazy
-  if type(lazy) == "table" then return rawget(lazy, key) end
 end
 
 function M.options(spec, list)

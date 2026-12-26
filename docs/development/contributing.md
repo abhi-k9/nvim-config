@@ -65,9 +65,10 @@ The order explains why moving a `require` can change when a plugin loads.
 
 | Stage | What to look for |
 | --- | --- |
+| Profile selection | The [optional launcher](../workflows/install-update-uninstall.md#runtime-path-expansion) prepares names before Neovim opens `init.lua`. [runtime_path.lua](../../lua/config/runtime_path.lua) quotes each directory for the first Lua import. |
 | Settings and options | [settings.lua](../../lua/config/settings.lua) captures options set before startup and reads the local config. [options.lua](../../lua/config/options.lua) sets defaults, including the leader key. Startup reapplies earlier options and then the local `options` table. |
 | Core editor behavior | [Keymaps](../../lua/config/keymaps.lua), [event handlers](../../lua/config/autocmds/init.lua) and [commands](../../lua/config/commands.lua) register before the plugin manager starts. Keep optional plugin imports inside callbacks when possible. |
-| Plugin setup | [lazy.lua](../../lua/config/lazy.lua) installs the manager if needed, imports [plugin specs](../../lua/plugins/) and applies local overrides. A spec describes where a plugin comes from, what loads it and how to configure it. |
+| Plugin setup | [lazy.lua](../../lua/config/lazy.lua) checks the manager, then imports [plugin specs](../../lua/plugins/) and applies local overrides. Follow the [installation and migration paths](architecture.md#plugin-manager-boundaries) when debugging startup. |
 | After startup | [health_reminder.lua](../../lua/config/health_reminder.lua) schedules reminders for interactive sessions. Run `:checkhealth config` to inspect the current setup. |
 
 ## Pick checks for your change

@@ -205,12 +205,42 @@ focus on links and print preview. The local asset guard runs with `make check-do
 
 ## Plugin manager boundaries
 
+Start at [prepare_manager](../../lua/config/lazy.lua). The config must
+decide which manager is safe to load before it can call any Lazy API.
+The core commands, including `:ConfigHelp manager`, already work here.
+
+| Situation | Code to follow | What to verify |
+| --- | --- | --- |
+| Existing maintained checkout | [lazy.lua](../../lua/config/lazy.lua) checks the entry point and fork help file. | The installer stays unloaded. Offline startup requires a prepared checkout. |
+| First online launch | [lazy_install.lua](../../lua/config/lazy_install.lua) validates the pin, clones into a private sibling and moves the verified checkout into place. | A failed attempt cleans only its own files. A concurrent editor can safely finish first. |
+| Recognized upstream checkout | [lazy_migration.lua](../../lua/config/lazy_migration.lua) checks ownership under a guard and supplies the installer's final move. | Check the old clone again after the download, keep its backup and release the guard before reporting a failure. |
+| Git starts the editor | [install_git.lua](../../lua/config/install_git.lua) filters repository variables in the child process. | The original Git command must retain its own index, including staged changes. |
+
+### Runtime paths and plugin reloads
+
+Keep filesystem paths literal. [The bootstrap encoder](../../lua/config/runtime_path.lua)
+quotes one directory before Lua can import the manager. Lazy includes
+the selected profile by default. A checkout passed with `-u` outside
+that profile needs an extra entry so a second scan can find its specs.
+
+The fork keeps glob patterns and future directories when inserting
+plugins. Neovim still caches the directories it finds during a search.
+Create the parser destination before setup so the first asynchronous
+install works without a reload. For names Neovim expands before Lua
+starts, use the [profile launcher](../workflows/install-update-uninstall.md#runtime-path-expansion).
+
+[The icon adapter](../../lua/config/icons.lua) records the background
+listener created by the pinned devicons module. Reload removes only
+that registration. Removing every callback with the same function could
+also remove a user's listener.
+
+### Inspect plugin state
+
 `config.plugin_spec` reads `lazy.plugins()` and uses `lazy.plugin_state` for
 installation, load and task state. `lazy.plugin_opts` resolves inherited
 options. Its `peek` mode reads a copy without running option functions.
 Use `install.write_lockfile = false` to protect the checkout on startup.
-The parser destination is still created for first-use installs. Lazy itself
-preserves the bundled parser directory. Run `tests/plugin_spec_spec.lua` and
+Run `tests/plugin_spec_spec.lua` and
 `tests/lock_upgrade_spec.lua`. The latter and native smoke use local Git
 remotes. Verify that automatic installation preserves pulled pins, an
 immediate restore reads those pins and an explicit update can write the lock.

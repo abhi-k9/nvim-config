@@ -98,6 +98,11 @@ describe("Git permalink actions", function()
   it("ignores canceled or stale repository choices and detects disk-only changes", function()
     f.git("remote", "add", "mirror", "https://bitbucket.org/example/mirror")
     vim.fn.writefile({ "different" }, api.nvim_buf_get_name(buf))
+    -- Finish the external reload before requesting a permalink. Otherwise
+    -- a later checktime can change the buffer revision while Git runs and
+    -- correctly cancel the very picker this test is waiting for.
+    vim.cmd("checktime " .. buf)
+    assert.is_false(vim.bo[buf].modified)
     press(" gy", function()
       return choices ~= nil
     end)

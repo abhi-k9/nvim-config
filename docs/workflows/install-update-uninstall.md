@@ -237,6 +237,9 @@ brackets or a dollar sign, check [runtime path expansion](#runtime-path-expansio
 
 ### Runtime path expansion
 
+Open this section with `:ConfigHelp launcher`. If Neovim already loaded
+the wrong config, close it and run the launcher from the intended checkout.
+
 Spaces and Unicode work directly. Bootstrap and Lazy now quote commas,
 brackets and literal dollar signs when finding Lua modules. Lazy also
 loads plugin scripts whose names contain `#` or `%`.
@@ -254,11 +257,16 @@ links or changes to shell startup files are needed. Keep your usual
 `NVIM_APPNAME` and data, state and cache settings. Pass filenames and
 editor options after the script. The launcher supplies `-u` itself.
 
-For example, suppose the config is in `work [ab]/config/nvim` and
-plugins are under `work [ab]/data/nvim/lazy`. In Bash or Zsh, use
+From the directory containing `init.lua`, run `python3 scripts/nvim-profile.py`
+or `py -3 scripts/nvim-profile.py` on Windows. To keep your project as
+the working directory, use the full script path. The following examples
+also set a custom data home. Omit that setting for standard data locations.
+
+In Bash or Zsh, for a config in `work [ab]/config/nvim` with plugins in
+`work [ab]/data/nvim/lazy`, open the current directory with
 
 ```sh
-XDG_DATA_HOME="$HOME/work [ab]/data" python3 "$HOME/work [ab]/config/nvim/scripts/nvim-profile.py"
+XDG_DATA_HOME="$HOME/work [ab]/data" python3 "$HOME/work [ab]/config/nvim/scripts/nvim-profile.py" .
 ```
 
 On Windows, if both `nvim` and `nvim-data` are under `C:\work [ab]`, use
@@ -266,12 +274,11 @@ a new PowerShell window and run
 
 ```powershell
 $env:XDG_DATA_HOME = 'C:\work [ab]'
-py -3 'C:\work [ab]\nvim\scripts\nvim-profile.py'
+py -3 'C:\work [ab]\nvim\scripts\nvim-profile.py' .
 ```
 
-Use single quotes around a literal `$NAME` in either shell. For a
-standard data location, omit the `XDG_DATA_HOME` assignment. To check
-the result, run `:lua =vim.api.nvim_get_runtime_file("lua/config/settings.lua", true)`.
+Use single quotes around a literal `$NAME` in either shell.
+To check the result, run `:lua =vim.api.nvim_get_runtime_file("lua/config/settings.lua", true)`.
 Expect exactly one file. Use the same launch command on each restart.
 
 **How it works.** Before starting Neovim the launcher gives ambiguous

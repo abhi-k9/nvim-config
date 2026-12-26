@@ -8,7 +8,7 @@ To undo an update, [recover the desired lockfile first](../workflows/install-upd
 [Explicit pins and fork checks](#forks-and-compatibility-checks) ·
 [Dependency audit](#dependency-audit) · [Node requirements](#verify-node-requirements)
 
-For Lazy, follow the [fork review checklist](https://github.com/abhi-k9/lazy.nvim/blob/72aa3657f9462d3a27d95567d27239892ec5d1ea/FORK.md).
+For Lazy, follow the [fork review checklist](https://github.com/abhi-k9/lazy.nvim/blob/c46dc15e495a988607ff67ae56a08e7e468ea9e9/FORK.md).
 Pin the tested merge on `abhi-k9/lazy.nvim` main. Its inherited `stable`
 reference belongs to upstream. Check the manager origin after a restore,
 an update in a disposable profile and a full restart.

@@ -1,6 +1,5 @@
 -- First-boot tests run in clean child editors with fake Git and lazy.nvim.
 -- No network, plugin installation, or shared Neovim data is used.
-local source = vim.fn.readfile("lua/config/lazy.lua")
 local commit = string.rep("a", 40)
 local dirs = {}
 
@@ -9,12 +8,10 @@ local function bootstrap(lock, options)
   dirs[#dirs + 1] = dir
   local config = dir .. "/checkout"
   vim.fn.mkdir(config .. "/lua/config", "p")
-  assert(vim.uv.fs_copyfile("lua/config/install_git.lua", config .. "/lua/config/install_git.lua"))
-  assert(
-    vim.uv.fs_copyfile("lua/config/runtime_path.lua", config .. "/lua/config/runtime_path.lua")
-  )
-  vim.fn.writefile(source, config .. "/lua/config/lazy.lua")
-  vim.fn.writefile(vim.fn.readfile("lua/config/settings.lua"), config .. "/lua/config/settings.lua")
+  for _, module in ipairs({ "lazy", "install_git", "lazy_install", "runtime_path", "settings" }) do
+    local file = "/lua/config/" .. module .. ".lua"
+    assert(vim.uv.fs_copyfile("." .. file, config .. file))
+  end
   if lock then vim.fn.writefile({ lock }, config .. "/lazy-lock.json") end
   local script = ([=[
 vim.opt.rtp:prepend(%q)
@@ -27,6 +24,14 @@ local function manager(path, owner)
   if owner then vim.fn.writefile({ owner }, path .. '/owner') end
 end
 if options.existing_incomplete then vim.fn.mkdir(lazypath, 'p') end
+if options.dangling_link then
+  -- Simulate a dangling manager link without Windows symlink privileges.
+  local lstat = vim.uv.fs_lstat
+  vim.uv.fs_lstat = function(path, ...)
+    if path == lazypath then return { type = "link" } end
+    return lstat(path, ...)
+  end
+end
 if options.cleanup_fails then
   local delete = vim.fn.delete
   vim.fn.delete = function(path, flags)
@@ -34,7 +39,9 @@ if options.cleanup_fails then
     return delete(path, flags)
   end
 end
-if options.publish_fails then
+if options.publish_throws then
+  vim.uv.fs_rename = function() error('publisher interrupted') end
+elseif options.publish_fails then
   vim.uv.fs_rename = function() return nil, 'permission denied' end
 elseif options.winner_during_publish then
   local rename = vim.uv.fs_rename
@@ -240,6 +247,20 @@ describe("locked first-boot plugin manager", function()
     assert.equals(1, #result.calls)
     assert.is_false(result.directory_exists)
     assert.equals(0, #result.partials)
+  end)
+
+  it("cleans the staging directory if publishing raises an error", function()
+    local result = bootstrap(nil, { publish_throws = true })
+    assert.equals(1, #result.calls)
+    assert.equals(0, #result.partials)
+    assert.is_truthy(result.messages:find("publisher interrupted", 1, true))
+  end)
+
+  it("reports a dangling manager link without trying to clone", function()
+    local result = bootstrap(nil, { dangling_link = true })
+    assert.equals(0, #result.calls)
+    assert.is_truthy(result.messages:find("/lazy/lazy.nvim", 1, true))
+    assert.is_truthy(result.messages:find("move the incomplete checkout aside", 1, true))
   end)
 
   it("leaves an existing incomplete checkout intact and reports bootstrap failure", function()
