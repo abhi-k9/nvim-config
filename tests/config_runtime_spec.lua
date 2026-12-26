@@ -1,4 +1,12 @@
 describe("configuration runtime path during cold installation", function()
+  it("loads Vim context and text objects before any parser builds", function()
+    -- A new grammar can change node names while Neovim still ships the old
+    -- parser. Check both query providers with automatic installs disabled.
+    require("lazy").load({ plugins = { "nvim-treesitter-context" } })
+    assert.is_truthy(vim.treesitter.query.get("vim", "context"))
+    assert.is_truthy(vim.treesitter.query.get("vim", "textobjects"))
+  end)
+
   it("keeps checkout specs visible after lazy resets its discovery cache", function()
     local dir = vim.fn.tempname()
     local checkout = dir .. "/checkout"
