@@ -43,13 +43,13 @@ elseif options.winner_at_publish then
     return rename(from, to)
   end
 end
-vim.v = setmetatable({ shell_error = 0 }, { __index = vim.v })
-vim.fn.system = function(args)
+local status = 0
+local function run(args)
   calls[#calls + 1] = args
   vim.fn.writefile({ vim.json.encode(calls) }, %q)
   if args[2] == "-C" then
     assert(args[6] == install:sub(-40))
-    vim.v.shell_error = options.checkout_fails and 1 or 0
+    status = options.checkout_fails and 1 or 0
     return options.checkout_fails and "checkout failed" or ""
   end
   assert(args[#args - 1] == "https://github.com/abhi-k9/scoper-lua")
@@ -60,8 +60,13 @@ vim.fn.system = function(args)
   end
   if options.winner_during_clone then ready(install, 'winner') end
   if options.empty_target_during_clone then vim.fn.mkdir(install, 'p') end
-  vim.v.shell_error = options.clone_fails and 1 or 0
+  status = options.clone_fails and 1 or 0
   return options.clone_fails and 'clone failed' or ''
+end
+vim.system = function(args, opts)
+  assert(opts.clear_env and not opts.env.GIT_INDEX_FILE)
+  local out = run(args)
+  return { wait = function() return { code = status, signal = 0, stderr = out } end }
 end
 dofile(%q)(vim.fn.getcwd())
 ]=]):format(

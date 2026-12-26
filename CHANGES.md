@@ -19,6 +19,13 @@ for older changes.
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
    An executable on PATH can work locally without being present in a seed.
 
+## First launch from Git
+
+The first plugin download now leaves the calling repository's index and
+object store alone, including during partial commits and hooks. Existing
+installations need no repair unless a previous launch damaged an index.
+See [installation checks](docs/workflows/install-update-uninstall.md#first-launch-from-git).
+
 ## Breakpoint profiles
 
 Use `<leader>ds` to manage [breakpoint profiles](docs/workflows/breakpoint-persistence.md#breakpoint-profiles).

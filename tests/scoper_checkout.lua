@@ -30,18 +30,19 @@ return function(repo)
 
   -- Publish a complete checkout atomically. Leave another runner's work alone.
   local staging = install .. ".tmp-" .. vim.fn.getpid() .. "-" .. vim.uv.hrtime()
-  local out = vim.fn.system({
+  local git = dofile(repo .. "/lua/config/install_git.lua")
+  local out, success = git({
     "git",
     "clone",
     "--no-checkout",
     "https://github.com/abhi-k9/scoper-lua",
     staging,
   })
-  if vim.v.shell_error == 0 then
-    out = vim.fn.system({ "git", "-C", staging, "checkout", "--detach", revision })
+  if success then
+    out, success = git({ "git", "-C", staging, "checkout", "--detach", revision })
   end
   local published, err
-  if vim.v.shell_error == 0 and ready(staging) and not vim.uv.fs_lstat(install) then
+  if success and ready(staging) and not vim.uv.fs_lstat(install) then
     published, err = vim.uv.fs_rename(staging, install)
   end
   vim.fn.delete(staging, "rf")

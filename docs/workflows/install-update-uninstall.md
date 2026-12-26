@@ -232,3 +232,17 @@ After a Git or plugin rollback, [restore plugins](#restore-the-tested-plugins)
 and verify your work. Repeat after returning to the newer branch.
 Mason packages and parsers have their own versions. A Git rollback
 does not restore deleted files or saved state.
+
+## First launch from Git
+
+If Git opens Neovim to edit a commit, the installer gives its own Git
+commands a separate index. After committing, check `git status` and
+`git diff --cached`. Only your remaining changes should appear.
+
+If an older installation left plugin files in the project index or Git
+reports missing objects, stop before staging or resetting anything. Back
+up the working tree and Git directory, including any alternate index.
+Compare `git ls-files` with `git ls-tree -r --name-only HEAD`. Recover
+staged work from a known good index or backup before rebuilding an index.
+Keep an incomplete manager directory aside until you have verified its
+replacement in a fresh editor.

@@ -118,9 +118,21 @@ def lock_problem(expected_hash):
     return None
 
 
+def git_environment():
+    # This script also ships standalone. Preserve transport and Git configuration
+    # overrides, but never read or refresh the invoking project's index.
+    env = os.environ.copy()
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
+                 "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+                 "GIT_IMPLICIT_WORK_TREE", "GIT_PREFIX", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE",
+                 "GIT_REPLACE_REF_BASE", "GIT_QUARANTINE_PATH", "GIT_NAMESPACE"):
+        env.pop(name, None)
+    return env
+
+
 def git(*args):
     try:
-        res = subprocess.run(["git", *args], capture_output=True, text=True)
+        res = subprocess.run(["git", *args], env=git_environment(), capture_output=True, text=True)
     except FileNotFoundError:
         return None
     return res.stdout.strip() if res.returncode == 0 else ""
@@ -130,7 +142,7 @@ def nvim_env(data_dir):
     """Environment that makes Neovim load THIS config and read data_dir, or None."""
     if data_dir.name != data_dir_name():
         return None
-    env = dict(os.environ)
+    env = git_environment()
     # The invoking shell may belong to another Neovim profile. Keep its
     # startup overrides, RPC endpoint and remote plugins out of this check.
     for name in ("NVIM", "VIMINIT", "EXINIT", "NVIM_LISTEN_ADDRESS", "NVIM_RPLUGIN_MANIFEST"):

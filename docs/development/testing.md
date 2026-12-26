@@ -346,3 +346,10 @@ $hash = (Get-FileHash -LiteralPath ./nvim-config.zip -Algorithm SHA256).Hash
 
 Transfer the pair with a [seed built for the same lockfile](../workflows/offline-seed.md#build-a-manual-seed-online)
 when the destination is offline.
+
+### First launch from Git
+
+Run `python3 tests/bootstrap_git_test.py` with Neovim and Git on PATH.
+It uses only local repositories. Each editor checks its inherited Git
+environment. The parent checks both indexes, committed content and
+pending edits. Run the bootstrap specs too for simulated publication races.

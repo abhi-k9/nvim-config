@@ -60,7 +60,8 @@ local function clone_manager()
   -- Two editors may start at once. Give each clone a private directory
   -- and move it into place only after verifying the checkout.
   local staging = lazypath .. ".tmp-" .. vim.fn.getpid() .. "-" .. vim.uv.hrtime()
-  local out = vim.fn.system({
+  local git = dofile(config_root .. "/lua/config/install_git.lua")
+  local out, success = git({
     "git",
     "clone",
     "--filter=blob:none",
@@ -68,7 +69,7 @@ local function clone_manager()
     lazyrepo,
     staging,
   })
-  if vim.v.shell_error ~= 0 then
+  if not success then
     vim.fn.delete(staging, "rf")
     if not manager_installed() then
       bootstrap_failed("git clone " .. lazyrepo .. " failed:\n" .. out, download_recovery)
@@ -76,8 +77,8 @@ local function clone_manager()
     end
   else
     if commit then
-      out = vim.fn.system({ "git", "-C", staging, "checkout", "--detach", commit })
-      if vim.v.shell_error ~= 0 then
+      out, success = git({ "git", "-C", staging, "checkout", "--detach", commit })
+      if not success then
         vim.fn.delete(staging, "rf")
         bootstrap_failed("Cannot check out locked lazy.nvim commit " .. commit .. ":\n" .. out)
         return

@@ -44,6 +44,7 @@ hooks:
 	@echo "pre-commit hook enabled (core.hooksPath = .githooks)"
 
 test:
+	$(PYTHON) tests/bootstrap_git_test.py
 	$(NVIM) --headless --noplugin -u NONE -l tests/run.lua
 
 test-scoper:
