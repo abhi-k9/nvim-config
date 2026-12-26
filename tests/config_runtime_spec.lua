@@ -1,23 +1,29 @@
 -- Start a real editor. The test runner normally prepends the config itself,
 -- which would bypass the first runtimepath lookup in init.lua.
-local function launch(root, checkout, profile, linked)
+local function launch(root, checkout, profile, mode)
+  local args = { vim.v.progpath, "-u", checkout .. "/init.lua" }
+  if mode == "launcher" then
+    local script = checkout .. "/scripts/nvim-profile.py"
+    vim.fn.mkdir(checkout .. "/scripts", "p")
+    assert(vim.uv.fs_copyfile("scripts/nvim-profile.py", script))
+    args = { vim.fn.has("win32") == 1 and "python" or "python3", script }
+  end
+  vim.list_extend(args, {
+    "--headless",
+    "-i",
+    "NONE",
+    "--cmd",
+    mode == "direct" and "unlet! $literal" or "let $literal = 'sibling'",
+    "-c",
+    "lua dofile(vim.env.RUNTIME_PROBE)",
+    "-c",
+    "qa!",
+  })
   local result = vim
-    .system({
-      vim.v.progpath,
-      "--headless",
-      "-i",
-      "NONE",
-      "--cmd",
-      linked and "let $literal = 'sibling'" or "unlet! $literal",
-      "-u",
-      checkout .. "/init.lua",
-      "-c",
-      "lua dofile(vim.env.RUNTIME_PROBE)",
-      "-c",
-      "qa!",
-    }, {
+    .system(args, {
       text = true,
       env = {
+        NVIM_PROFILE_DIR = root .. "/aliases",
         RUNTIME_PROBE = vim.fs.abspath("tests/fixtures/runtime_probe.lua"),
         EXPECTED_CHECKOUT = checkout,
         NVIM_OFFLINE = "1",
@@ -54,7 +60,11 @@ describe("configuration runtime path during cold installation", function()
     local sibling = checkout:gsub("%[ab%]", "a")
     vim.fn.mkdir(sibling .. "/lua/config", "p")
     vim.fn.writefile({ "error('wrong checkout')" }, sibling .. "/lua/config/settings.lua")
-    launch(root, checkout, root .. "/empty", false)
+    launch(root, checkout, root .. "/empty", "direct")
+  end)
+
+  it("launches the full profile before Neovim can expand its path", function()
+    launch(root, checkout, root .. "/empty", "launcher")
   end)
 
   it("preserves a plain profile link for native runtime searches", function()
@@ -63,7 +73,7 @@ describe("configuration runtime path during cold installation", function()
     local profile = root .. "/plain"
     local windows = vim.fn.has("win32") == 1
     assert(vim.uv.fs_symlink(vim.fs.dirname(checkout), profile, { dir = true, junction = windows }))
-    launch(root, profile .. "/nvim", profile, true)
+    launch(root, profile .. "/nvim", profile, "link")
   end)
 end)
 

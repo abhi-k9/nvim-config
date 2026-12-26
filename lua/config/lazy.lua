@@ -24,7 +24,7 @@ for _, path in ipairs({ config_root, lazypath }) do
     if vim.env[name] then
       bootstrap_failed(
         "Neovim can expand $" .. name .. " in " .. path,
-        "Use a plain directory link for this profile. See :ConfigHelp manager."
+        "Start with scripts/nvim-profile.py. See :ConfigHelp install for instructions."
       )
       return
     end

@@ -91,6 +91,7 @@ nvim/
 │   ├── audit-dependencies.py      check plugin docs and pins, fingerprint checkouts and report fork divergence
 │   ├── audit-node-requirements.py  compare reviewed Node minimums with Mason-selected releases
 │   ├── update-ci-actions.py       explicitly refresh immutable action pins
+│   ├── nvim-profile.py           start profiles whose directory names Neovim can expand
 │   ├── offline-kit.py            build and manage a separate offline installation
 │   ├── offline-kit.lua           prepare selected dependencies in an empty profile
 │   ├── offline-seed.py           pack / install plugins + Mason tools + parsers for an offline machine

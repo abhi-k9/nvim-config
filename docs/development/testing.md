@@ -347,6 +347,17 @@ $hash = (Get-FileHash -LiteralPath ./nvim-config.zip -Algorithm SHA256).Hash
 Transfer the pair with a [seed built for the same lockfile](../workflows/offline-seed.md#build-a-manual-seed-online)
 when the destination is offline.
 
+### Profile launcher
+
+Run `python3 tests/profile_launcher_test.py -v` with Neovim on PATH.
+The fixture creates matching sibling directories, launches real editors
+and checks which startup and runtime scripts ran. A zero exit code alone
+can hide a lookup in the wrong directory. It also checks the physical
+destinations of XDG writes, concurrent starts, restarts and conflicts.
+These tests run in `make test` and in the native Windows and macOS jobs.
+Run `tests/config_runtime_spec.lua` through the host runner for a second
+check with the full config, pinned plugins and a devicons reload.
+
 ### First launch from Git
 
 Run `python3 tests/bootstrap_git_test.py` with Neovim and Git on PATH.

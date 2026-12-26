@@ -247,30 +247,53 @@ searches such as `:runtime` can treat `work [ab]` as a pattern and find
 files in `work a`. The shell's quotes cannot prevent either lookup. If the
 manager detects a defined variable, it stops before cloning or migrating.
 
-For names containing glob syntax or a variable, use a plain path to the
-profile. You can keep the files where they are. Create a directory link
-with an unused name and launch through it. The example assumes your
-existing profile has `config/nvim/init.lua` and `data/nvim/lazy` under
-`work [ab]`. Adapt the parent folders to your layout.
+For affected profiles, run the [profile launcher](../../scripts/nvim-profile.py)
+instead of `nvim` or `nvim -u …`. It starts the checkout containing the
+script. You need Python 3.9+ and `nvim` on PATH. No packages, manual
+links or changes to shell startup files are needed. Keep your usual
+`NVIM_APPNAME` and data, state and cache settings. Pass filenames and
+editor options after the script. The launcher supplies `-u` itself.
+
+For example, suppose the config is in `work [ab]/config/nvim` and
+plugins are under `work [ab]/data/nvim/lazy`. In Bash or Zsh, use
 
 ```sh
-ln -s "$HOME/work [ab]" "$HOME/editor-profile"
-XDG_CONFIG_HOME="$HOME/editor-profile/config" XDG_DATA_HOME="$HOME/editor-profile/data" nvim
+XDG_DATA_HOME="$HOME/work [ab]/data" python3 "$HOME/work [ab]/config/nvim/scripts/nvim-profile.py"
 ```
 
-On Windows, use a directory junction to the parent folder. The default
-profile uses `nvim` for config and `nvim-data` for data. If both are under
-`C:\work [ab]`, run these commands in a new PowerShell window.
+On Windows, if both `nvim` and `nvim-data` are under `C:\work [ab]`, use
+a new PowerShell window and run
 
 ```powershell
-New-Item -ItemType Junction -Path C:\editor-profile -Target 'C:\work [ab]'
-$env:XDG_CONFIG_HOME = 'C:\editor-profile'
-$env:XDG_DATA_HOME = 'C:\editor-profile'
-nvim
+$env:XDG_DATA_HOME = 'C:\work [ab]'
+py -3 'C:\work [ab]\nvim\scripts\nvim-profile.py'
 ```
 
-Check `:lua =vim.api.nvim_get_runtime_file("lua/config/settings.lua", true)`.
-Expect one result under the link. Keep using the same paths for updates.
+Use single quotes around a literal `$NAME` in either shell. For a
+standard data location, omit the `XDG_DATA_HOME` assignment. To check
+the result, run `:lua =vim.api.nvim_get_runtime_file("lua/config/settings.lua", true)`.
+Expect exactly one file. Use the same launch command on each restart.
+
+**How it works.** Before starting Neovim the launcher gives ambiguous
+profile directories stable, plain names using private symlinks on Unix
+or local directory junctions on Windows. A checkout whose folder name
+differs from `NVIM_APPNAME` gets a separate config home containing a
+link to the checkout. Only the editor and its children see the adjusted
+XDG paths. Edits, installs and updates still write to the original files.
+Existing manual links and normal `nvim` launches keep working.
+
+**Storage and recovery.** The launcher verifies each link before use.
+It keeps them under `~/.nvim-profile-paths` because installed tools can
+remember these names. If your home path also contains special characters,
+set `NVIM_PROFILE_DIR` to a plain absolute path under an existing private
+parent outside the profile trees. Use a local filesystem that supports
+links. On Unix the directory must belong to you and have mode `0700`.
+If the launcher reports an unexpected entry, leave it untouched and
+inspect the target before proceeding. Never delete files through a link.
+
+Use absolute XDG paths and one plain folder name for `NVIM_APPNAME`.
+The launcher covers the config, data, state and cache homes. It does
+not rewrite filenames, additional runtime directories or system paths.
 The [offline kit](offline-install.md) checks its actual destination, so
 choose a plain physical folder for a kit.
 

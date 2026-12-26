@@ -5,7 +5,15 @@ local function path(p)
 end
 
 local source = debug.getinfo(require("config.settings").get, "S").source
-local expected = vim.env.EXPECTED_CHECKOUT .. "/lua/config/settings.lua"
+local checkout = vim.env.EXPECTED_CHECKOUT
+if vim.env.literal then
+  -- The launcher chooses a stable spelling. Verify the actual checkout
+  -- independently before checking that Lua and :runtime use that spelling.
+  local profile = vim.fn.stdpath("config")
+  assert(vim.uv.fs_realpath(profile) == assert(vim.uv.fs_realpath(checkout)), profile)
+  checkout = profile
+end
+local expected = checkout .. "/lua/config/settings.lua"
 assert(path(source:sub(2)) == path(expected), source)
 assert(require("lazy").plugin_state("nvim-web-devicons").installed)
 vim.cmd("Lazy reload nvim-web-devicons")
