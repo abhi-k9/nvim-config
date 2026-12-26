@@ -128,7 +128,9 @@ request `ruff` in `tools.packages` instead.
 
 After `:Lazy restore`, run `:TSUpdate` to refresh installed parsers.
 Wait for builds to finish and restart Neovim. If a parser is missing,
-install it with `:TSInstall LANG`.
+install it with `:TSInstall LANG`. Function, class and argument motions
+do nothing in buffers without a parser, including plain text. Try the
+motion again after the parser loads or you set the correct filetype.
 
 Neovim 0.13.0 bundles an older Vimscript parser. Highlighting and folds
 still work with it. If the context or text object queries need the newer

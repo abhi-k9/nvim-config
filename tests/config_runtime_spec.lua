@@ -86,6 +86,32 @@ describe("configuration runtime path during cold installation", function()
 end)
 
 describe("runtime path after Lazy setup", function()
+  it("skips structural motions without a parser and retries after a filetype change", function()
+    local lines = { "-- first", "local function a() end", "local function b() end" }
+    vim.cmd.enew()
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+    vim.bo.filetype = "test_missing_parser"
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+    assert.is_nil((vim.treesitter.get_parser(0)))
+    for _, keys in ipairs({ "]f", "[f", "]k", "[k", "]a", "[a", "d]f" }) do
+      vim.cmd.normal(keys)
+      assert.same({ 1, 0 }, vim.api.nvim_win_get_cursor(0), keys)
+      assert.same(lines, vim.api.nvim_buf_get_lines(0, 0, -1, false), keys)
+    end
+    vim.cmd.normal("v]f")
+    assert.equals("v", vim.fn.mode())
+    assert.same({ 1, 0 }, vim.api.nvim_win_get_cursor(0))
+    vim.cmd("normal! " .. string.char(27))
+
+    -- The bundled Lua parser is available even in an offline Core profile.
+    vim.bo.filetype = "lua"
+    vim.cmd.normal("2]f")
+    assert.equals(3, vim.fn.line("."))
+    vim.cmd.normal("[f")
+    assert.equals(2, vim.fn.line("."))
+    vim.api.nvim_buf_delete(0, { force = true })
+  end)
+
   it("keeps Vimscript editing safe before parser builds and enables matching queries", function()
     require("lazy").load({ plugins = { "nvim-treesitter-context" } })
     local lines = { "let g:x = 0", "function! Sample(x) abort", "  return a:x", "endfunction" }

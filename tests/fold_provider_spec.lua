@@ -72,3 +72,27 @@ describe("standalone fold providers", function()
     assert.is_nil(package.loaded.async)
   end)
 end)
+
+describe("fold headers", function()
+  it("measures tabs from their actual column and fits narrow splits", function()
+    require("lazy").load({ plugins = { "nvim-ufo" } })
+    local render = dofile("lua/plugins/folding.lua").opts.fold_virt_text_handler
+    local truncate = require("ufo.utils").truncateStrByWidth
+    local suffix = " " .. require("config.icons").misc.fold .. " 12 "
+    local text = { { "abc", "Comment" }, { "\tX", "String" }, { "界", "Number" } }
+    local function header(width)
+      local parts = {}
+      for _, chunk in ipairs(render(text, 1, 13, width, truncate)) do
+        table.insert(parts, chunk[1])
+      end
+      return table.concat(parts)
+    end
+    local prefix = "abc\tX"
+    local width = vim.fn.strdisplaywidth(prefix .. suffix)
+    assert.equals(prefix .. suffix, header(width))
+    assert.equals(prefix .. suffix .. " ", header(width + 1))
+    for columns = 0, width + 2 do
+      assert.is_true(vim.fn.strdisplaywidth(header(columns)) <= columns, "width " .. columns)
+    end
+  end)
+end)

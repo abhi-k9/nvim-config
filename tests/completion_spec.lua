@@ -71,11 +71,29 @@ describe("Blink native expansion", function()
         table.insert(calls, text)
         error("snippet parsing failed")
       end
-      local mirrored = "${1:value ${2:inner}} $2"
+      for _, body in ipairs({
+        "${1:value ${2:inner}} $2",
+        "${1:value ${2:inner}} ${2}",
+        "${1:value ${2:inner}} ${2:mirror}",
+        "${1:value ${2:inner}} ${2|first,second|}",
+        "${1:value ${2:inner}} ${3:other ${2:inner}}",
+        "${1:value ${0:last}}",
+      }) do
+        calls = {}
+        assert.has_error(function()
+          opts.snippets.expand(body)
+        end)
+        assert.same({ body }, calls)
+      end
+
+      -- Tabstop 20 is independent of 2. Only the single-use inner
+      -- placeholder can safely become plain text in a parsing retry.
+      local body = "${1:value ${2:inner}} $20"
+      calls = {}
       assert.has_error(function()
-        opts.snippets.expand(mirrored)
+        opts.snippets.expand(body)
       end)
-      assert.same({ mirrored }, calls)
+      assert.same({ body, "${1:value inner} $20" }, calls)
     end)
     blink.setup, vim.snippet.expand = setup, expand
     assert.is_true(ok, tostring(err))

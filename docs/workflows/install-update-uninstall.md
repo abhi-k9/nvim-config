@@ -183,6 +183,9 @@ for safer Git operations, reliable shutdown and lockfile protection. Its
 reviewed `main` commit is in `lazy-lock.json`. A fresh online profile
 checks out that commit before loading the manager. Only a missing lockfile
 falls back to `main`. Recover an unexpectedly missing lockfile first.
+If you link the lockfile from another directory, check that the target
+exists and is readable. A broken link stops installation so you can
+repair it without losing the pin.
 
 1. **Close all editors using the profile.** Back up your configuration and
    local plugin edits. Pull the config or unpack the new release. For an

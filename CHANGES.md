@@ -21,6 +21,23 @@ for older changes.
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
    An executable on PATH can work locally without being present in a seed.
 
+## Fold headers, snippets and startup
+
+- Closed folds keep text after highlighted tabs and display a compact
+  line count in narrow splits. Closing a tab releases its fold state.
+- If Neovim rejects a nested snippet, the retry leaves linked fields and
+  the final cursor stop intact. Unsupported snippets report the original
+  error instead of silently changing where Tab takes you.
+- Git tracing no longer blocks a clean plugin manager migration. If
+  `lazy-lock.json` is a broken symlink, repair its target before installing.
+- Function, class and argument motions now leave the cursor and text
+  alone when a buffer has no parser. They work once a parser is available.
+- The update steps above restore six revised plugins. TODO comments use
+  Neovim's current capture API and Trouble skips highlighting when a
+  parser is unavailable. Diffview+ improves Kitty ribbons in tmux,
+  render-markdown adjusts table widths and nvim-treesitter refreshes
+  parser revisions including C++ and GraphQL.
+
 ## Plugin reloads and profile paths
 
 `:Lazy reload nvim-web-devicons` now releases the previous background

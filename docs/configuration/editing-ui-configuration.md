@@ -118,8 +118,9 @@ If Neovim rejects a simple nested default, Blink retries with the outer
 placeholder containing the default text. For example, accept `ase` in Python
 and advance past the expected and actual values. The last selection includes
 the comma and quoted message. Backspace removes that whole optional argument.
-Prefer separate numbered stops in your own snippets. Escaped and mirrored
-fields can still require a rewrite.
+The retry only flattens a single-use inner field. It skips escaped snippets
+and preserves linked fields and the final cursor stop (`$0`). If expansion
+still fails, use separate numbered stops in your own snippet.
 
 Place the cursor on a declaration before pressing `<leader>cd`. In Lua,
 `local greet = function(name) end` gets a parameter annotation and
@@ -424,6 +425,10 @@ UFO tries LSP first. Its fallback is Tree-sitter when the parser has a
 folds query, or indentation otherwise. Python and Vim script use
 indentation directly. UFO skips the `git` filetype, special buffers and
 large files.
+
+Fold headers measure tabs from their position in the line, even across
+syntax highlights. In narrow splits the count appears on its own. If
+the full number cannot fit, only the fold marker is shown when it fits.
 
 Use `zM` to close all folds and `zR` to open them
 without changing `'foldlevel'`. With the shipped settings, `zr` also opens

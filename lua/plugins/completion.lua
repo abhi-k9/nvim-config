@@ -10,13 +10,19 @@ local function expand_native(body)
   local ok, err = pcall(vim.snippet.expand, body)
   if ok then return end
   if tostring(err):find("snippet parsing failed", 1, true) and not body:find("\\", 1, true) then
+    -- Count references once, including defaults, choices and transforms.
+    -- Flattening a shared stop would silently unlink it. Stop 0 controls
+    -- the final cursor position even when it occurs only once.
+    local uses = {}
+    for digits in body:gmatch("%${?(%d+)") do
+      local index = tonumber(digits)
+      uses[index] = (uses[index] or 0) + 1
+    end
     local flat = body:gsub(
       "(%${%d+:[^${}]*)%${(%d+):([^${}]*)}([^${}]*})",
       function(prefix, id, text, suffix)
-        -- A mirrored tabstop must keep its original value and linkage.
-        if body:find("%$" .. id .. "%f[%D]") or body:find("${" .. id .. "}", 1, true) then
-          return
-        end
+        local index = tonumber(id)
+        if index == 0 or uses[index] ~= 1 then return end
         return prefix .. text .. suffix
       end
     )
