@@ -23,6 +23,18 @@ local function search(command, term, expected)
     end, 10),
     command .. " timed out"
   )
+  if command == "where" and done ~= 0 then
+    local diagnostics = {}
+    for _, path in ipairs({ root .. "\\", root, "." }) do
+      for _, pattern in ipairs({ "*", "*.*" }) do
+        local run = vim
+          .system({ "where", "/r", path, pattern }, { cwd = root, text = true })
+          :wait(5000)
+        diagnostics[#diagnostics + 1] = { path, pattern, run.code, run.stderr, run.stdout }
+      end
+    end
+    error(vim.inspect(diagnostics))
+  end
   assert(done == 0, command .. " exited with " .. tostring(done))
   assert(vim.deep_equal({ expected }, result), command .. " returned " .. vim.inspect(result))
 end
