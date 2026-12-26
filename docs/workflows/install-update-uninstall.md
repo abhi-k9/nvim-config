@@ -242,7 +242,10 @@ the wrong config, close it and run the launcher from the intended checkout.
 
 **Using a filesystem without directory links?** Spaces, Unicode, commas,
 `#` and `%` work directly, as does `|` on Unix. For a standard profile
-you can start `nvim` normally. To run a particular checkout and make sure
+you can start `nvim` normally. If the state path contains a comma, use
+the launcher to keep Neovim 0.13's default log under `stdpath("log")`.
+Otherwise Neovim can write `nvim.log` into the current project. An explicit
+`NVIM_LOG_FILE` takes precedence. To run a particular checkout and make sure
 the launcher never creates a symlink or junction, run this from the
 directory containing `init.lua` (use `py -3` on Windows).
 
