@@ -29,6 +29,7 @@ local result = {
   scripts = vim.g.which_scripts,
   files = vim.api.nvim_get_runtime_file("launcher/which.lua", true),
   token = vim.env.PROFILE_TEST,
+  log = vim.env.NVIM_LOG_FILE,
   file = vim.fn.argv(0),
 }
 io.stdout:write(vim.json.encode(result) .. "\\n")
@@ -148,6 +149,27 @@ class ProfileLauncher(unittest.TestCase):
         result = self.run_editor(no_links=True, filename="--no-links")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)["file"], "--no-links")
+
+    def test_default_log_stays_in_a_state_home_with_a_comma(self):
+        self.prepare("work, α #50%")
+        # The test suite normally provides its own log file. Exercise the
+        # real default on first launch and restart, before init.lua runs.
+        self.env.pop("NVIM_LOG_FILE")
+        for no_links in (False, True):
+            result = self.run_editor(no_links=no_links)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse((self.root / "nvim.log").exists(), result.stderr)
+            report = json.loads(result.stdout)
+            expected = Path(report["paths"]["state"]) / "logs" / "nvim.log"
+            self.assertTrue(expected.is_file(), result.stderr)
+            self.assertTrue(expected.samefile(report["log"]))
+            self.assertFalse(self.store.exists())
+
+    def test_explicit_log_wins_over_a_state_home_with_a_comma(self):
+        self.prepare("work, α")
+        result = self.run_editor(no_links=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(Path(self.env["NVIM_LOG_FILE"]).samefile(json.loads(result.stdout)["log"]))
 
     def test_no_links_rejects_expansion_before_starting_the_editor(self):
         self.prepare()

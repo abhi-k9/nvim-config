@@ -136,7 +136,8 @@ def prepare_profile(checkout, *, allow_links):
         config = linked_home("XDG_CONFIG_HOME", checkout, app)
     env["XDG_CONFIG_HOME"] = str(config.parent)
 
-    for name, default in default_homes(env).items():
+    defaults = default_homes(env)
+    for name, default in defaults.items():
         path = Path(env.get(name) or default)
         if not path.is_absolute() or ".." in path.parts:
             raise ValueError(f"Use an absolute path without '..' for {name}")
@@ -154,6 +155,18 @@ def prepare_profile(checkout, *, allow_links):
                 env[name] = str(physical)
         elif needs_alias(path):
             env[name] = str(linked_home(name, path))
+
+    # Neovim 0.13 escapes commas in its default log filename as though it
+    # were a list option. Opening that filename can fall back to ./nvim.log
+    # before init.lua runs. An explicit log path is opened literally.
+    state = Path(env.get("XDG_STATE_HOME") or defaults["XDG_STATE_HOME"])
+    profile = state / (app + "-data" if os.name == "nt" else app)
+    if "," in str(profile) and not env.get("NVIM_LOG_FILE"):
+        # Only prepare storage after every --no-links check has passed.
+        profile.mkdir(mode=0o700, parents=True, exist_ok=True)
+        logs = profile / "logs"
+        logs.mkdir(mode=0o700, exist_ok=True)
+        env["NVIM_LOG_FILE"] = str(logs / "nvim.log")
     return env, config / "init.lua"
 
 
