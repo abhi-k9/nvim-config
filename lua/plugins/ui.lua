@@ -35,6 +35,9 @@ return {
   {
     "nvim-tree/nvim-web-devicons",
     lazy = true,
+    -- Remove these hooks once devicons owns reload cleanup (see devicons_reload_spec).
+    config = icons.setup_devicons,
+    deactivate = icons.deactivate_devicons,
     opts = {
       -- The terminal needs a Nerd Font to display these icons.
       color_icons = true,
