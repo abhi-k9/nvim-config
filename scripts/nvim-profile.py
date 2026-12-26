@@ -3,6 +3,7 @@
 
 Neovim can expand a profile path before it reads init.lua. Prepare a safe
 spelling for each affected home, then pass the selected init.lua with -u.
+Pass --no-links first to refuse any profile that requires a launcher link.
 See docs/workflows/install-update-uninstall.md for launch examples.
 """
 
@@ -16,8 +17,9 @@ import sys
 
 def needs_alias(path):
     # Neovim expands variables while sourcing init.lua, then treats resolved
-    # directories as patterns again in :runtime. Shell quoting cannot fix that.
-    special = "[]{}*?,$%#|`" + ("\\" if os.name != "nt" else "")
+    # directories as patterns again in :runtime. Commas are already escaped
+    # in runtimepath. Passing argv directly keeps #, % and | out of Ex commands.
+    special = "[]{}*?$`" + ("\\" if os.name != "nt" else "")
     return any(c in special or not c.isprintable() for c in str(path))
 
 
@@ -110,8 +112,16 @@ def default_homes(env):
     }
 
 
-def prepare_profile(checkout):
+def prepare_profile(checkout, *, allow_links):
     """Return the child environment and init file using the same config path."""
+    def linked_home(name, target, app=None):
+        # Check before alias() touches either the store or the target.
+        if not allow_links:
+            if name == "XDG_CONFIG_HOME" and app:
+                raise ValueError(f"--no-links requires the checkout name to match NVIM_APPNAME ({app})")
+            raise ValueError(f"--no-links requires a plain path for {name}: {target}")
+        return alias(target, app)
+
     env = os.environ.copy()
     app = env.get("NVIM_APPNAME", "nvim")
     if not app or app in (".", "..") or Path(app).name != app or needs_alias(app):
@@ -121,9 +131,9 @@ def prepare_profile(checkout):
     # sibling directories there, e.g. Git looks in XDG_CONFIG_HOME/git.
     if checkout.name == app:
         parent = checkout.parent
-        config = alias(parent) / app if needs_alias(parent) else checkout
+        config = linked_home("XDG_CONFIG_HOME", parent) / app if needs_alias(parent) else checkout
     else:
-        config = alias(checkout, app)
+        config = linked_home("XDG_CONFIG_HOME", checkout, app)
     env["XDG_CONFIG_HOME"] = str(config.parent)
 
     for name, default in default_homes(env).items():
@@ -134,10 +144,16 @@ def prepare_profile(checkout):
             # Neovim 0.13 resolves the cache home BEFORE appending the app
             # name (stdpaths_get_xdg_var). A junction at the home itself
             # would expose the original characters again.
-            if needs_alias(path) or needs_alias(path.resolve()):
-                env[name] = str(alias(path / app, app).parent)
+            physical = path.resolve()
+            if needs_alias(path) or needs_alias(physical):
+                env[name] = str(linked_home(name, path / app, app).parent)
+            elif env.get(name):
+                # Neovim's realpath only succeeds after the cache exists.
+                # Resolve the existing parent now so an 8.3 spelling does
+                # not turn into a different cache key on the next launch.
+                env[name] = str(physical)
         elif needs_alias(path):
-            env[name] = str(alias(path))
+            env[name] = str(linked_home(name, path))
     return env, config / "init.lua"
 
 
@@ -148,9 +164,15 @@ def main():
     checkout = Path(__file__).absolute().parent.parent
     if not (checkout / "init.lua").is_file():
         raise ValueError(f"Missing init.lua in {checkout}")
-    env, init = prepare_profile(checkout)
+    # Consume only the leading launcher option. Leave Neovim flags, -- and
+    # filenames (including a literal "--no-links") in their original order.
+    args = sys.argv[1:]
+    no_links = args[:1] == ["--no-links"]
+    if no_links:
+        args = args[1:]
+    env, init = prepare_profile(checkout, allow_links=not no_links)
     # Supply -u ourselves so even VIMINIT cannot select a different profile.
-    argv = [editor, "-u", str(init), *sys.argv[1:]]
+    argv = [editor, "-u", str(init), *args]
     if os.name == "nt":
         import subprocess
 

@@ -2,11 +2,12 @@
 -- which would bypass the first runtimepath lookup in init.lua.
 local function launch(root, checkout, profile, mode)
   local args = { vim.v.progpath, "-u", checkout .. "/init.lua" }
-  if mode == "launcher" then
+  if mode == "launcher" or mode == "no_links" then
     local script = checkout .. "/scripts/nvim-profile.py"
     vim.fn.mkdir(checkout .. "/scripts", "p")
     assert(vim.uv.fs_copyfile("scripts/nvim-profile.py", script))
     args = { vim.fn.has("win32") == 1 and "python" or "python3", script }
+    if mode == "no_links" then table.insert(args, "--no-links") end
   end
   vim.list_extend(args, {
     "--headless",
@@ -67,6 +68,13 @@ describe("configuration runtime path during cold installation", function()
     launch(root, checkout, root .. "/empty", "launcher")
   end)
 
+  it("loads a literal comma and Ex punctuation without creating profile links", function()
+    local profile = root .. "/project, α #50%"
+    assert(vim.uv.fs_rename(vim.fs.dirname(checkout), profile))
+    launch(root, profile .. "/nvim", profile, "no_links")
+    assert.is_nil(vim.uv.fs_lstat(root .. "/aliases"))
+  end)
+
   it("preserves a plain profile link for native runtime searches", function()
     -- Simulate a defined $literal in the physical path. The link is the
     -- only safe spelling for both the Lua loader and :runtime.
@@ -104,67 +112,22 @@ describe("runtime path after Lazy setup", function()
     vim.api.nvim_buf_delete(0, { force = true })
   end)
 
-  it("keeps checkout specs visible after lazy resets its discovery cache", function()
-    local dir = vim.fn.tempname()
-    local checkout = dir .. "/checkout"
-    local manager = vim.fs.dirname(
-      vim.fs.dirname(vim.fs.dirname(debug.getinfo(require("lazy").setup, "S").source:sub(2)))
-    )
-    vim.fn.mkdir(checkout .. "/lua/config", "p")
-    vim.fn.mkdir(checkout .. "/lua/plugins", "p")
-    for _, module in ipairs({ "lazy", "runtime_path", "settings" }) do
-      local file = "/lua/config/" .. module .. ".lua"
-      assert(vim.uv.fs_copyfile("." .. file, checkout .. file))
-    end
-    vim.fn.writefile(
-      { 'return { { "audit/cold-fixture" } }' },
-      checkout .. "/lua/plugins/probe.lua"
-    )
-    local script = ([=[
-vim.opt.rtp:prepend(%q)
-vim.opt.rtp:append(%q)
-require('lazy')
-local marker = vim.fn.stdpath('data') .. '/lazy/lazy.nvim/lua/lazy'
-vim.fn.mkdir(marker, 'p')
-vim.fn.writefile({ '-- already loaded manager' }, marker .. '/init.lua')
-local installs = 0
-package.preload['lazy.manage'] = function()
-  return { install = function()
-    installs = installs + 1
-    -- Real plugin build hooks require new modules while installation is
-    -- running, refreshing lazy's runtime discovery after its rtp reset.
-    pcall(require, 'cold_install_uncached_module')
-    vim.fn.mkdir(vim.fn.stdpath('data') .. '/lazy/cold-fixture', 'p')
-  end }
-end
-vim.go.loadplugins = true
-dofile(%q)
-assert(installs == 1, 'fixture did not force a cold installation round')
-assert(require('lazy.core.config').plugins['cold-fixture'], 'spec lost after cold install reset')
-local site = vim.fn.stdpath('data') .. '/site'
-assert(vim.fn.mkdir(site .. '/parser', 'p') == 1)
-vim.fn.writefile({}, site .. '/parser/discovery-fixture')
-assert(#vim.api.nvim_get_runtime_file('parser/discovery-fixture', false) == 1,
-  'first-start parser installation directory dropped from runtimepath')
-io.stdout:write('checkout specs survived cold reset\n')
-]=]):format(checkout, manager, checkout .. "/lua/config/lazy.lua")
-    vim.fn.writefile(vim.split(script, "\n", { plain = true }), dir .. "/run.lua")
+  it("keeps checkout specs and the first parser visible after a cold install", function()
     local result = vim
-      .system({ vim.v.progpath, "--headless", "-u", "NONE", "-l", dir .. "/run.lua" }, {
-        text = true,
-        env = {
-          XDG_CONFIG_HOME = dir .. "/unrelated-config",
-          XDG_DATA_HOME = dir .. "/data",
-          XDG_STATE_HOME = dir .. "/state",
-          XDG_CACHE_HOME = dir .. "/cache",
-          NVIM_APPNAME = "nvim",
-          NVIM_LOG_FILE = dir .. "/nvim.log",
-        },
-      })
+      .system({
+        vim.v.progpath,
+        "--headless",
+        "--noplugin",
+        "-u",
+        "NONE",
+        "-i",
+        "NONE",
+        "-l",
+        "tests/fixtures/cold_install.lua",
+      }, { text = true })
       :wait(10000)
-    vim.fn.delete(dir, "rf")
     assert.equals(0, result.signal, result.stderr)
     assert.equals(0, result.code, result.stderr)
-    assert.is_truthy(result.stdout:find("checkout specs survived cold reset", 1, true))
+    assert.is_truthy(result.stdout:find("first parser survived cold reset", 1, true), result.stderr)
   end)
 end)

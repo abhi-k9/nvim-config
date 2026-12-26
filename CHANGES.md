@@ -27,10 +27,14 @@ for older changes.
 listener. If you reloaded icons before updating, restart once to drop
 callbacks left by the old config.
 
-The manager preserves literal directory names when loading plugins.
-If Neovim expands brackets or a literal `$NAME` in a profile path, use
-the [optional launcher](docs/workflows/install-update-uninstall.md#runtime-path-expansion).
-It prepares and verifies the directory links automatically before startup.
+The [profile launcher](docs/workflows/install-update-uninstall.md#runtime-path-expansion)
+now uses paths containing commas, `#` or `%` directly. Pass `--no-links` first
+to require direct paths. By default the launcher still prepares links
+for names Neovim expands, such as `work [ab]` or a literal `$NAME`.
+
+Startup no longer creates the parser directory. Tree-sitter creates its
+own storage, and the first install becomes visible in the same session.
+An already loaded grammar still needs a restart after replacement.
 
 ## Maintained plugin manager
 

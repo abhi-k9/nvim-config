@@ -30,8 +30,8 @@ vim.cmd("Lazy reload nvim-web-devicons")
 assert(require("nvim-web-devicons").get_icon("init.lua"))
 assert(vim.treesitter.language.add("vim"))
 
--- Native file discovery expands patterns again. Exercise the documented
--- directory link with a defined variable in the underlying directory.
+-- Native file discovery expands patterns again. Both direct and linked
+-- profiles must resolve the settings module exactly once.
 if vim.env.literal then
   local files = vim.api.nvim_get_runtime_file("lua/config/settings.lua", true)
   assert(#files == 1 and path(files[1]) == path(expected), vim.inspect(files))

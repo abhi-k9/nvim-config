@@ -71,14 +71,15 @@ class ProfileLauncher(unittest.TestCase):
         self.launcher = self.config / "scripts/nvim-profile.py"
         shutil.copyfile("scripts/nvim-profile.py", self.launcher)
 
-    def run_editor(self, command="qa!"):
+    def run_editor(self, command="qa!", *, no_links=False, filename="file with spaces.txt"):
+        options = ["--no-links"] if no_links else []
         return subprocess.run(
-            [sys.executable, str(self.launcher), "--headless", "-i", "NONE", "-n",
-             "-c", "lua dofile(vim.env.PROBE)", "-c", command, "--", "file with spaces.txt"],
+            [sys.executable, str(self.launcher), *options, "--headless", "-i", "NONE", "-n",
+             "-c", "lua dofile(vim.env.PROBE)", "-c", command, "--", filename],
             cwd=self.root, env=self.env, timeout=20, capture_output=True, encoding="utf-8")
 
-    def check_editor(self):
-        result = self.run_editor()
+    def check_editor(self, *, no_links=False):
+        result = self.run_editor(no_links=no_links)
         self.assertEqual(result.returncode, 0, result.stderr)
         report = json.loads(result.stdout)
         self.assertEqual(report["init"], "right")
@@ -133,6 +134,45 @@ class ProfileLauncher(unittest.TestCase):
         self.check_editor()
         self.assertFalse(self.store.exists())
         self.assertEqual(self.run_editor("cquit 17").returncode, 17)
+
+    def test_literal_punctuation_needs_no_store_even_on_restart(self):
+        name = "work, α #50%" + (" | tools" if os.name != "nt" else "")
+        self.prepare(name)
+        paths = self.check_editor()
+        self.assertFalse(self.store.exists())
+        self.assertEqual(paths, self.check_editor(no_links=True))
+        self.assertFalse(self.store.exists())
+
+    def test_no_links_after_double_dash_is_a_filename(self):
+        self.prepare("ordinary")
+        result = self.run_editor(no_links=True, filename="--no-links")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["file"], "--no-links")
+
+    def test_no_links_rejects_expansion_before_starting_the_editor(self):
+        self.prepare()
+        result = self.run_editor(no_links=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("XDG_CONFIG_HOME", result.stderr)
+        self.assertFalse(self.store.exists())
+        self.assertFalse((self.config / "config.txt").exists())
+        self.assertFalse((self.profile / "data").exists())
+
+    def test_no_links_names_the_affected_home(self):
+        self.prepare("ordinary")
+        self.env["XDG_DATA_HOME"] = str(self.root / "data [ab]")
+        result = self.run_editor(no_links=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("XDG_DATA_HOME", result.stderr)
+        self.assertFalse(self.store.exists())
+        self.assertFalse((self.root / "data [ab]").exists())
+
+    def test_no_links_explains_a_standalone_checkout(self):
+        self.prepare("ordinary", "standalone")
+        result = self.run_editor(no_links=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("NVIM_APPNAME", result.stderr)
+        self.assertFalse(self.store.exists())
 
     def test_standalone_checkout(self):
         self.prepare("work [ab]", "standalone")

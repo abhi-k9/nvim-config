@@ -364,9 +364,20 @@ The fixture creates matching sibling directories, launches real editors
 and checks which startup and runtime scripts ran. A zero exit code alone
 can hide a lookup in the wrong directory. It also checks the physical
 destinations of XDG writes, concurrent starts, restarts and conflicts.
+For direct paths the alias store must stay absent. With `--no-links`,
+ambiguous names must fail before the editor starts or creates any folders.
 These tests run in `make test` and in the native Windows and macOS jobs.
 Run `tests/config_runtime_spec.lua` through the host runner for a second
 check with the full config, pinned plugins and a devicons reload.
+
+### First parser discovery
+
+The same spec and native smoke run [cold_install.lua](../../tests/fixtures/cold_install.lua)
+in a separate editor. It forces a plugin install during discovery, then
+primes a failed parser lookup. The real `:TSInstall` command creates the
+storage for a local fixture. A renamed copy of the bundled Lua parser
+stands in for the build, so the test needs no compiler or network. Loading
+it by name must succeed before a restart or any further plugin load.
 
 ### First launch from Git
 
