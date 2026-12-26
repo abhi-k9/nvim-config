@@ -34,7 +34,7 @@ It prepares and verifies the directory links automatically before startup.
 
 ## Maintained plugin manager
 
-[The Lazy fork](https://github.com/abhi-k9/lazy.nvim/blob/72aa3657f9462d3a27d95567d27239892ec5d1ea/FORK.md)
+[The Lazy fork](https://github.com/abhi-k9/lazy.nvim/blob/c46dc15e495a988607ff67ae56a08e7e468ea9e9/FORK.md)
 reports failed jobs, closes process handles and protects pulled pins during
 startup. Start one editor online. The two previous clean, detached manager
 pins migrate with a backup. Run `:Lazy restore` and restart. Use
