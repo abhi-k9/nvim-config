@@ -23,7 +23,7 @@ for older changes.
 
 ## Maintained plugin manager
 
-[The Lazy fork](https://github.com/abhi-k9/lazy.nvim/blob/23b5a4a1ca58cea8bfa26571d0bacb6010cfebb1/FORK.md)
+[The Lazy fork](https://github.com/abhi-k9/lazy.nvim/blob/c8414bd0ab9fe0d36fc318633bc42bc0620553c1/FORK.md)
 reports failed jobs, closes process handles and protects pulled pins during
 startup. Start one editor online. The two previous clean, detached manager
 pins migrate with a backup. Run `:Lazy restore` and restart. Use
