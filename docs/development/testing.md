@@ -177,6 +177,10 @@ using the **test cache** path.
   deletion, debugger fallbacks, big files, swap recovery, folds, formatting
   and other editing operations. Check the file's `describe` blocks for
   individual cases. Feature-specific specs cover [integration behavior](architecture.md#integration-ownership).
+- [clangd initialization](../../tests/clangd_initialization_spec.lua)
+  checks the effective command and the JSON sent to a stdio peer with
+  the locked LSP and completion plugins. It runs without LLVM. For
+  real edits and latency checks, see [live clangd verification](integration-checks.md#check-scoper-with-a-live-clangd).
 - [Offline installation](../../tests/offline_seed_test.py) uses temporary
   directories and a simulated Neovim executable. It checks path traversal,
   unsafe links, duplicate entries, size limits, checksums, lockfiles and
