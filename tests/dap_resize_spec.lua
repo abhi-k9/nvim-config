@@ -136,21 +136,30 @@ describe("debugger layout changes in an attached UI", function()
       end
     ]])
     wait_for("return nested(32,87)")
-    for _, width in ipairs({ 32, 36, 36 }) do
-      eval("ui.toggle(); side, tray = layouts[1].opened_wins, layouts[2].opened_wins")
+    local function opened(width, columns)
+      -- Allow for the 40-column sidebar and two vertical separators.
       wait_for(
-        ("return api.nvim_win_get_height(tray[2]) == 10 and nested(%d,%d)"):format(
+        ("return vim.o.columns == %d and api.nvim_win_get_height(tray[2]) == 10 and nested(%d,%d)"):format(
+          columns,
           width,
-          78 - width
+          columns - width - 42
         )
       )
-      if width == 32 then
-        eval("api.nvim_win_resize(tree, 36, -1)")
-        wait_for("return nested(36,42)")
-      end
-      eval("ui.toggle()")
-      wait_for("return nested(36,83)")
     end
+    eval("ui.toggle(); tray = layouts[2].opened_wins")
+    opened(32, 120)
+    eval("api.nvim_win_resize(tree, 36, -1)")
+    opened(36, 120)
+    for _, screen in ipairs({ { 180, 54 }, { 120, 42 } }) do
+      vim.rpcrequest(editor.id, "nvim_ui_try_resize", unpack(screen))
+      opened(36, screen[1])
+    end
+    eval("ui.toggle()")
+    wait_for("return nested(36,83)")
+    eval("ui.toggle(); tray = layouts[2].opened_wins")
+    opened(36, 120)
+    eval("ui.toggle()")
+    wait_for("return nested(36,83)")
   end)
 
   it("keeps horizontal tools, editor splits and zoom independent of DAP", function()
