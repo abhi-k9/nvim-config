@@ -189,7 +189,7 @@ The weekly **Dependency report** runs a separate read-only Node job on
 Mondays at 08:23 UTC and on manual dispatch. Read its job summary or
 download the `node-requirements` JSON artifact within 30 days. The job uses
 public metadata without credentials. It cannot install tools, edit policy
-or open a PR. The ordinary CI checks use only local data and test fixtures.
+or open a PR. The Node inventory checks in ordinary CI use local data and test fixtures.
 
 ```sh
 make check-dependencies

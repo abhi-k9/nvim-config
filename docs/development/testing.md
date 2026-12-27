@@ -35,7 +35,7 @@ whose spec paths are relative to the plugin checkout.
 | `make check-docs` | Verifies plugin and Node inventories, layout, mappings, commands, version, templates, guide links and generated keymap index. |
 | `make check-performance` | Tests report statistics, compatibility, C++ fixtures, process cleanup and the native seed import offline. |
 | `make check-actions` | Checks GitHub Actions pins and tests the updater offline. |
-| `make check-dependencies` | Validates plugin declarations and pins, then tests the dependency auditor offline. |
+| `make check-dependencies` | Checks plugin pins and Node requirements, then runs both auditors’ offline tests. |
 | `make test` | Runs the Git editor and profile launcher tests, then the full config suite through `tests/run.lua`. |
 | `make test-scoper` | Runs the standalone suite at the locked scoper-lua revision. |
 | `make test-seed` | Tests offline installation with Python and a simulated Neovim executable. |
@@ -239,8 +239,15 @@ The JSON samples give Lua heap before and after collection (`heap` and
 `collected`) and resident memory (`rss`, when available), all in KiB.
 The probe checks for leftover marks, extra `WinClosed` handlers and active
 timer or process growth separately from the optional name check. These
-handles belong to the Lua event loop. For actual rendered cells and
-window isolation, run `tests/scrollbar_spec.lua` with the host runner.
+handles belong to the Lua event loop. If you see
+`active processes or timers did not settle`, compare the JSON samples
+and repeat in a fresh process. On Neovim 0.13.0 the final `vim.wait()`
+can itself add a timer while counting handles. With a zero-timer baseline
+the assertion can fail even when all three samples report zero. Check
+for persistent growth outside the wait before attributing it to Gitsigns.
+
+For rendered cells and window isolation, run `tests/scrollbar_spec.lua`
+with the host runner.
 See [interpreting namespace growth](performance.md#gitsigns-namespace-growth)
 before comparing memory figures.
 
@@ -261,8 +268,11 @@ after closing and reopening a split before adopting a future revision.
 Keep the same buffer attached during the split loop. With this pin,
 explicitly detaching and reattaching a loaded buffer 40 times left 41
 `gitsigns.attach` write handlers and dispatched one edit 41 times. Ordinary
-split churn kept one handler. Treat repeated attachment as a separate
-experiment and avoid cycling attachment as a cleanup strategy.
+split churn kept one handler. To check this separately, count buffer-local
+`BufWritePre` handlers in the `gitsigns.attach` group before and after
+reattaching. The [attachment code](https://github.com/lewis6991/gitsigns.nvim/blob/af9d944f1975414b5642cc189fb80af65f04d547/lua/gitsigns/attach.lua#L424-L447)
+registers buffer callbacks and a write handler on each attach. Avoid
+cycling attachment as a cleanup strategy.
 
 ## Finding the code behind a feature
 
