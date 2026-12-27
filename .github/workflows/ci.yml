@@ -16,7 +16,7 @@ on:
       cpp:
         description: Run a dedicated C++ workload instead of native smoke and Windows debug
         type: choice
-        options: [none, smoke, large, stress, bare, direct]
+        options: [none, smoke, large, stress, bare, direct, alias]
         default: none
       include_tests:
         description: Also run the regular lint, host, Scoper and offline-seed suites
@@ -394,7 +394,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-26-intel]
+        # Keep the strict short-name diagnostic independent of canonical runs.
+        os: ${{ fromJSON(inputs.cpp == 'alias' && '["windows-latest"]' || '["windows-latest","ubuntu-latest","macos-26-intel"]') }}
         nvim: *nvim-versions
     env:
       CPP_PROFILE: ${{ inputs.cpp }}
@@ -407,12 +408,15 @@ jobs:
       - *plugin-inventory
       - *portable-cache
       - *portable-python
+      - name: Check portable process handling on the native host
+        shell: bash
+        run: '"$PORTABLE_PYTHON" -m unittest discover -s tests -p "cpp_performance_test.py"'
       - name: Verify clangd and build the pinned C++ parser
         timeout-minutes: 4
         shell: bash
         run: bash tests/manual/cpp-tools.sh
       - name: Measure the disposable workspace
-        env: &cpp-data
+        env:
           PORTABLE_DATA_HOME: ${{ runner.temp }}/portable-nvim-data
         shell: bash
         run: |
@@ -421,12 +425,6 @@ jobs:
           args=(--data-home "$PORTABLE_DATA_HOME" --cpp-parser "$RUNNER_TEMP/cpp.so")
           if [[ "$CPP_PROFILE" == direct ]]; then args=(); fi
           "$PORTABLE_PYTHON" scripts/ci-run.py "$PORTABLE_PYTHON" scripts/portable-smoke.py --cpp "$CPP_PROFILE" --clangd "$CPP_CLANGD" "${args[@]}" --json-out "$out/cpp.json"
-      - name: Check short-path ownership with prepared plugins
-        env: *cpp-data
-        if: runner.os == 'Windows' && inputs.cpp == 'smoke'
-        shell: bash
-        run: |
-          "$PORTABLE_PYTHON" scripts/ci-run.py "$PORTABLE_PYTHON" scripts/portable-smoke.py --cpp alias --offline --data-home "$PORTABLE_DATA_HOME" --cpp-parser "$RUNNER_TEMP/cpp.so" --clangd "$CPP_CLANGD" --json-out "$RUNNER_TEMP/portable-results/alias.json"
       - name: Report completed checkpoints, including failures
         if: ${{ !cancelled() }}
         shell: bash

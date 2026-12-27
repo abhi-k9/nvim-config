@@ -46,13 +46,13 @@ gh run download RUN_ID --dir ../cpp-results
 Replace `RUN_ID` with the matching run number shown by `gh run list`
 (the numeric ID). Choose `smoke`, `large`, `stress`, `bare` or `direct`.
 These run on Windows, Ubuntu and macOS Intel with a 30-minute job limit.
+Use `-f cpp=alias` for the separate Windows short-path regression check.
 The regular **stress** and **performance** checkboxes only apply with
 **cpp** set to **none**. **include_tests** still enables the regular
 suites. Collection is manual to avoid scheduled large builds.
 
 Open the step summary or download each platform's 30-day
-`performance-*` artifact. It contains `cpp.json` and, for Windows smoke
-where available, `alias.json`. Keep different runs in separate directories.
+`performance-*` artifact. Each contains one `cpp.json`. Keep different runs in separate directories.
 See [the comparison guide](performance.md#compare-c-revisions) for local
 commands. The job uploads only report JSON, including partial measurements
 when the workload fails. A setup failure can precede report creation.
@@ -67,7 +67,11 @@ when the workload fails. A setup failure can precede report creation.
   request timings exclude unfinished requests.
 - **Windows path differences**. Normal runs expand temporary paths. Check
   whether the server executable and explicit database passed verification.
-  The extra smoke probe uses an actual short alias when supported.
+  Inspect `launches` for the matching executable, known flags and database
+  identity. If the alias run finds zero directory flags, clangd may still
+  navigate by discovering the database on its own. This fails the launch
+  assertion because Scoper did not explicitly select the database.
+  Compare a canonical smoke run on the same revision.
 - **Shutdown stall**. Inspect the last live checkpoint and survival counts.
   The runner waits for the server process, independently checks client
   removal, waits for editor exit and checks tracked descendants. Forced
