@@ -739,6 +739,74 @@ describe("LSP buffer and capability lifecycle", function()
       assert.is_nil(menu)
     end)
 
+    it("shows a live result when a peer cannot send its request", function()
+      local peer = server()
+      peer.request = function()
+        return false
+      end
+      api.nvim_feedkeys(" la", "mx", false)
+      requests[1].respond({ fix })
+      assert.is_not_nil(menu)
+      assert.equals(fix.title, menu.items[1].action.title)
+      assert.same({}, notices)
+    end)
+
+    it("owns at most one detach listener and never widens a failed send", function()
+      local function watches()
+        return #api.nvim_get_autocmds({ group = "user_lsp_actions", event = "LspDetach" })
+      end
+      api.nvim_feedkeys(" la la", "mx", false)
+      assert.equals(1, watches())
+      requests[1].respond({})
+      assert.equals(1, watches())
+      servers[1].request = function()
+        return false
+      end
+      api.nvim_feedkeys(" la", "mx", false)
+      assert.equals(0, watches())
+      requests[2].respond({ fix })
+      assert.is_nil(menu)
+      assert.equals(1, #notices)
+      assert.matches("request failed", notices[1])
+    end)
+
+    it("finishes after a silent detach even when a client replied inline", function()
+      local peer = server()
+      local send = servers[1].request
+      servers[1].request = function(...)
+        local ok, id = send(...)
+        requests[id].respond({ fix })
+        return ok, id
+      end
+      api.nvim_feedkeys(" la", "mx", false)
+      assert.is_nil(menu)
+      api.nvim_exec_autocmds("LspDetach", { buf = buf, data = { client_id = peer.id } })
+      peer.attached_buffers[buf] = nil
+      drain()
+      assert.is_not_nil(menu)
+      local shown = menu
+      requests[2].respond({ { title = "Too late" } })
+      assert.equals(shown, menu)
+      assert.equals(1, #menu.items)
+    end)
+
+    it("reports an unsent resolve and keeps a usable original edit", function()
+      api.nvim_feedkeys(" la", "mx", false)
+      local edit = { range = requests[1].params.range, newText = "fixed" }
+      requests[1].respond({
+        fix,
+        { title = "Local edit", edit = { changes = { [vim.uri_from_bufnr(buf)] = { edit } } } },
+      })
+      servers[1].request = function()
+        return false
+      end
+      menu.choose(menu.items[1])
+      assert.matches("resolve", notices[1])
+      menu.choose(menu.items[2])
+      assert.matches("fixed", api.nvim_get_current_line())
+      assert.equals(1, #notices)
+    end)
+
     it("keeps live actions but drops stopped owners before and after selection", function()
       local second = server()
       api.nvim_feedkeys(" la", "mx", false)
