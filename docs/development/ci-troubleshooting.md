@@ -33,6 +33,51 @@ A newer run can cancel an older one on the same ref. Cancellations, reruns
 and GitHub notification settings affect the number of emails you receive.
 Check the Actions run history for the event and commit that started each run.
 
+## Manual C++ checks
+
+In **Actions → CI → Run workflow**, select **cpp** or use the CLI.
+
+```sh
+gh workflow run ci.yml --ref main -f cpp=large
+gh run list --workflow ci.yml --event workflow_dispatch
+gh run download RUN_ID --dir ../cpp-results
+```
+
+Replace `RUN_ID` with the matching run number shown by `gh run list`
+(the numeric ID). Choose `smoke`, `large`, `stress`, `bare` or `direct`.
+These run on Windows, Ubuntu and macOS Intel with a 30-minute job limit.
+Use `-f cpp=alias` for the separate Windows short-path regression check.
+The regular **stress** and **performance** checkboxes only apply with
+**cpp** set to **none**. **include_tests** still enables the regular
+suites. Collection is manual to avoid scheduled large builds.
+
+Open the step summary or download each platform's 30-day
+`performance-*` artifact. Each contains one `cpp.json`. Keep different runs in separate directories.
+See [the comparison guide](performance.md#compare-c-revisions) for local
+commands. The job uploads only report JSON, including partial measurements
+when the workload fails. A setup failure can precede report creation.
+
+- **Tool or cache error**. Check the requested executable and digest.
+  Use a fresh dedicated cache online if offline verification rejects
+  missing, edited or stale plugins. Keep private Neovim data separate.
+- **Attachment or navigation failure**. Check `outcome.stage`, operation
+  and visit number. Compare the same unit count with `--cpp bare`, then
+  `--cpp direct` for compilation. A hover timeout can occur after rapid
+  edits even while indexing advances. Keep the failed report. Successful
+  request timings exclude unfinished requests.
+- **Windows path differences**. Normal runs expand temporary paths. Check
+  whether the server executable and explicit database passed verification.
+  Inspect `launches` for the matching executable, known flags and database
+  identity. If the alias run finds zero directory flags, clangd may still
+  navigate by discovering the database on its own. This fails the launch
+  assertion because Scoper did not explicitly select the database.
+  Compare a canonical smoke run on the same revision.
+- **Shutdown stall**. Inspect the last live checkpoint and survival counts.
+  The runner waits for the server process, independently checks client
+  removal, waits for editor exit and checks tracked descendants. Forced
+  cleanup after a timeout still fails the run. Never terminate other
+  editors or servers by name.
+
 ## Manual native smoke and stress checks
 
 For startup, UI or plugin changes, open **Actions → CI → Run workflow**.

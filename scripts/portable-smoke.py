@@ -51,7 +51,7 @@ def stop_tree(process):
             os.killpg(process.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
-    process.wait()
+    process.wait(timeout=5)
 
 
 def process_options():
@@ -59,7 +59,7 @@ def process_options():
 
 
 def run_phase(command, directory, env, seconds):
-    start = time.monotonic()
+    start = time.perf_counter()
     with subprocess.Popen(command, cwd=directory, env=env, **process_options()) as process:
         try:
             code = process.wait(timeout=seconds)
@@ -67,7 +67,7 @@ def run_phase(command, directory, env, seconds):
             # Stop only this fixture's process tree, including any git children.
             stop_tree(process)
             raise
-    print(f"{command[-1]} phase: {time.monotonic() - start:.2f}s (limit {seconds}s)", flush=True)
+    print(f"{command[-1]} phase: {time.perf_counter() - start:.2f}s (limit {seconds}s)", flush=True)
     if code:
         raise RuntimeError(f"Neovim exited with status {code}")
 
@@ -84,25 +84,27 @@ def wait_for_shutdown(process, reader, label):
         raise RuntimeError(f"{label} shutdown failed with status {status} (0x{status & 0xffffffff:08x})")
 
 
-def run_ui(nvim, fixture, phase, directory, env, *, sample=None):
+def run_ui(nvim, fixture, phase, directory, env, *, sample=None, session=None):
     import msgpack
 
     timeout = max(45, 30 + int(env["NVIM_STRESS_CYCLES"]) * 0.6) if phase == "stress" else 45
-    start, replies = time.monotonic(), queue.Queue()
+    start, replies = time.perf_counter(), queue.Queue()
     command = [nvim, "--embed", "--headless", "--noplugin", "-u", "NONE", "-i", "NONE"]
-    if phase == "bench":
+    if phase == "bench" or session:
         # A real startup waits for UI attach. A scheduled VimEnter callback
         # acknowledges the first redraw before we send any timed workloads.
         startup = """lua local start = vim.uv.hrtime()
 vim.api.nvim_create_autocmd('VimEnter', {once=true, callback=function()
   local init = (vim.uv.hrtime() - start) / 1e6
-  require("lazy.core.config").options.checker.enabled = false
+  if package.loaded.lazy then require("lazy.core.config").options.checker.enabled = false end
   vim.schedule(function()
     vim.cmd('redraw!')
     vim.rpcnotify(1, 'bench_ready', init)
   end)
 end})"""
         command = [nvim, "--embed", "-i", "NONE", "--cmd", startup]
+        if session and session.bare:
+            command.extend(["-u", "NONE", "--noplugin"])
     with tempfile.TemporaryFile() as log, subprocess.Popen(
         command,
         cwd=directory, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -111,20 +113,18 @@ end})"""
         def receive():
             answered = False
             try:
-                for packet in msgpack.Unpacker(process.stdout, raw=False, read_size=4096):
+                for packet in msgpack.Unpacker(process.stdout, raw=False, unicode_errors="replace", read_size=4096):
                     if packet[0] == 2 and packet[1] == "bench_ready":
-                        replies.put((packet[2][0], (time.monotonic() - start) * 1000))
+                        replies.put((packet[2][0], (time.perf_counter() - start) * 1000))
                     if packet[0] == 2 and packet[1] == "portable_smoke_stage":
                         print(f"Native smoke - {packet[2][0]}", flush=True)
                         continue
                     # Drain redraw notifications; only responses finish the check.
-                    if packet[0] == 1 and (packet[1] == 2 or packet[2] is not None):
+                    if packet[0] == 1 and (packet[1] != 1 or packet[2] is not None):
                         replies.put(packet)
-                        if packet[2] is not None:
-                            return
                         # Drain the UI through a normal exit, too.
                         answered = True
-                if answered:
+                if answered and not session:
                     return
                 # A closed stdout can precede the process exit notification.
                 # Keep the wait bounded if a live process closed only its pipe.
@@ -137,46 +137,63 @@ end})"""
             except Exception as error:
                 replies.put(error)
 
-        reader = threading.Thread(target=receive, daemon=True)
-        reader.start()
-        try:
-            process.stdin.write(msgpack.packb([0, 1, "nvim_ui_attach", [180, 60, {"ext_linegrid": True}]]))
-            if phase == "bench":
-                ready = replies.get(timeout=30)
-                if not isinstance(ready, tuple):
-                    raise RuntimeError(str(ready))
-            process.stdin.write(msgpack.packb([0, 2, "nvim_exec_lua", [
-                "local path, phase = ...; arg = { phase }; return dofile(path)",
-                [str(fixture), phase],
-            ]]))
+        # Requests are sequential. Keep draining redraws and stderr (redirected
+        # straight to a file) while Lua waits for LSP, and through process exit.
+        def request(method, params, seconds=timeout):
+            process.stdin.write(msgpack.packb([0, 2, method, params]))
             try:
-                reply = replies.get(timeout=timeout)
+                reply = replies.get(timeout=seconds)
             except queue.Empty as error:
-                raise RuntimeError(f"embedded {phase} exceeded {timeout:g} seconds") from error
+                raise TimeoutError(f"embedded {phase} exceeded {seconds:g} seconds") from error
             if isinstance(reply, Exception):
                 raise RuntimeError(str(reply))
             if reply[2] is not None:
                 raise RuntimeError(str(reply[2]))
+            return reply[3]
+
+        reader = threading.Thread(target=receive, daemon=True)
+        reader.start()
+        try:
+            if session:
+                session.track(process)
+            process.stdin.write(msgpack.packb([0, 1, "nvim_ui_attach", [180, 60, {"ext_linegrid": True}]]))
+            if phase == "bench" or session:
+                ready = replies.get(timeout=30)
+                if not isinstance(ready, tuple):
+                    raise RuntimeError(str(ready))
+            if session:
+                session.exercise(request, ready)
+            else:
+                report = request("nvim_exec_lua", [
+                    "local path, phase = ...; arg = { phase }; return dofile(path)",
+                    [str(fixture), phase],
+                ])
+            ending = time.perf_counter()
             # Let Neovim reap outstanding jobs after measurement. In
             # particular, taskkill can race a short-lived Windows child.
             process.stdin.write(msgpack.packb([2, "nvim_command", ["qa!"]]))
             wait_for_shutdown(process, reader, f"{phase} {sample}" if sample else phase)
+            if session:
+                return session.finished(ending)
             if phase == "bench":
-                return dict(reply[3], init_to_enter=ready[0], process_to_redraw=ready[1])
-            report = reply[3]
+                return dict(report, init_to_enter=ready[0], process_to_redraw=ready[1])
             # terminal-parity.py shares the transport and consumes stdout.
             if phase not in ("stress", "smoke"):
                 print(json.dumps(report), flush=True)
         except queue.Empty as error:
-            raise RuntimeError("timed out waiting for VimEnter") from error
+            raise TimeoutError("timed out waiting for VimEnter") from error
         finally:
-            stop_tree(process)
-            reader.join(timeout=1)
+            try:
+                if session:
+                    session.cleanup()
+            finally:
+                stop_tree(process)
+                reader.join(timeout=2)
             log.seek(0)
-            details = log.read().decode("utf-8", errors="replace")
+            details = log.read(4096).decode("utf-8", errors="replace")
             if details:
                 print(details, flush=True)
-    print(f"{phase} phase: {time.monotonic() - start:.2f}s (limit {timeout:g}s)", flush=True)
+    print(f"{phase} phase: {time.perf_counter() - start:.2f}s (limit {timeout:g}s)", flush=True)
     return report
 
 
@@ -286,7 +303,10 @@ def main():
     # seed_roundtrip.py reads PREFERENCES via runpy without adding scripts to sys.path.
     import performance
 
+    import cpp_session
+
     parser = argparse.ArgumentParser(description=__doc__)
+    cpp_session.options(parser)
     parser.add_argument("--stress", action="store_true", help="also run 25 bounded lifecycle cycles")
     parser.add_argument("--data-home", type=Path, help="reuse a dedicated test data cache; never use your normal Neovim data")
     parser.add_argument("--nvim", default="nvim", help="Neovim executable (default: nvim on PATH)")
@@ -297,11 +317,12 @@ def main():
     args = parser.parse_args()
     if args.cycles is not None and (not args.stress or not 1 <= args.cycles <= 200):
         parser.error("--cycles needs --stress and accepts 1 to 200")
+    cpp_session.validate(parser, args)
     source = REPO
     if args.config_root:
         source = args.config_root.resolve()
-        if not args.bench or not (source / "init.lua").is_file():
-            parser.error("--config-root requires --bench and a configuration checkout")
+        if not (args.bench or args.cpp) or not (source / "init.lua").is_file():
+            parser.error("--config-root requires --bench or --cpp and a configuration checkout")
         try:
             matched = performance.same_lock(REPO, source)
         except (OSError, ValueError) as error:
@@ -311,7 +332,11 @@ def main():
 
     if args.bench is not None and (args.stress or not 1 <= args.bench <= 50):
         parser.error("--bench accepts 1 to 50 pairs and runs separately from --stress")
-    nvim, msgpack = ui_requirements(parser, args.nvim)
+    if args.cpp == "direct":
+        nvim, msgpack = None, None
+    else:
+        nvim, msgpack = ui_requirements(parser, args.nvim)
+        args.nvim = nvim
     try:
         metadata = performance.metadata(source, nvim, msgpack, args.data_home is not None)
     except (OSError, subprocess.TimeoutExpired) as error:
@@ -319,16 +344,18 @@ def main():
     # Copy only shipped config surfaces. Ignore private local.lua; Lazy can
     # rewrite only the copied lockfile, leaving the working checkout untouched.
     with tempfile.TemporaryDirectory(prefix="nvim-portable-") as temporary:
-        root = Path(temporary)
+        root = Path(temporary).resolve()
         config = root / "config" / "nvim"
         config.mkdir(parents=True)
         for name in ("init.lua", "lazy-lock.json", "README.md", "CHANGES.md"):
             shutil.copy2(source / name, config / name)
         for name in ("lua", "docs", "doc"):
-            if args.bench and name == "doc" and not (source / name).exists():
+            if (args.bench or args.cpp) and name == "doc" and not (source / name).exists():
                 continue  # Older benchmark baselines predate native help.
             shutil.copytree(source / name, config / name)
         (config / "local.lua").write_text(PREFERENCES, encoding="utf-8")
+        if args.cpp:
+            return cpp_session.run(args, root, config, metadata, isolated_environment, run_phase, run_ui, process_options)
         env = isolated_environment(root, args.data_home)
         env["NVIM_STRESS_CYCLES"] = str(args.cycles or 25)
         fixture = REPO / "tests" / "manual" / "portable_smoke.lua"

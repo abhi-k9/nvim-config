@@ -41,6 +41,13 @@ The 1 MiB large-file threshold and recovery settings are unchanged.
   for each new window that displays an attached file. Preview marks clear
   on close. The plugin revision and Git shortcuts are unchanged.
 
+## Optional C++ reliability checks
+
+Use `python3 scripts/portable-smoke.py --cpp smoke` or select **cpp** in
+the manual CI workflow to measure real clangd operations, repeated file
+visits and resources after closing buffers. See the [C++ measurement guide](docs/development/performance.md#long-running-c-sessions)
+for dependencies, larger profiles, controls and comparable JSON reports.
+
 ## Workspace reports and tool checks
 
 - `:ConfigInfo search.alternate` now shows inherited search settings,

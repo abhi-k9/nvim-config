@@ -85,6 +85,9 @@ nvim/
 │   ├── check-docs.sh             checks the tree, keymaps, commands, version floor, templates and health
 │   ├── keymap-index.py           regenerate searchable guide rows from keymaps.html
 │   ├── ci-run.py                 stream CI output and annotate bounded failure details
+│   ├── cpp_fixture.py            generate disposable C++ projects and compilation databases
+│   ├── cpp_process.py            sample and check editor and language server processes
+│   ├── cpp_session.py            run optional C++ workloads through portable-smoke.py
 │   ├── performance.py            summarize portable reports and compare measured revisions
 │   ├── portable-smoke.py         isolated native smoke/stress runner with process deadlines
 │   ├── terminal-parity.py        opt-in terminal comparison using installed test plugins

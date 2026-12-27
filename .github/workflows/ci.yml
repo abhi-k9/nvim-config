@@ -13,6 +13,11 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      cpp:
+        description: Run a dedicated C++ workload instead of native smoke and Windows debug
+        type: choice
+        options: [none, smoke, large, stress, bare, direct, alias]
+        default: none
       include_tests:
         description: Also run the regular lint, host, Scoper and offline-seed suites
         type: boolean
@@ -276,7 +281,7 @@ jobs:
   portable-smoke:
     # Native jobs run only on dispatch. Regular suites can join the same
     # run when verifying an integration branch before merging.
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.cpp == 'none'
     name: manual native smoke (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
@@ -301,14 +306,16 @@ jobs:
 
       - *plugin-inventory
 
-      - name: Cache dedicated smoke-test plugins
+      - &portable-cache
+        name: Cache dedicated smoke-test plugins
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           # stdpath("data") uses nvim-data on Windows and nvim on macOS.
           path: ${{ runner.temp }}/portable-nvim-data/*/lazy
           key: portable-nvim-plugins-v3-${{ runner.os }}-${{ runner.arch }}-${{ matrix.nvim }}-${{ steps.inventory.outputs.digest }}-${{ hashFiles('scripts/portable-smoke.py') }}
 
-      - name: Install test-only UI transport
+      - &portable-python
+        name: Install test-only UI transport
         timeout-minutes: 1
         shell: bash
         run: |
@@ -319,7 +326,11 @@ jobs:
           else
             py="$RUNNER_TEMP/portable-python/bin/python"
           fi
-          "$py" -m pip install --disable-pip-version-check msgpack==1.2.1
+          if [[ "$CPP_PROFILE" == "" ]]; then
+            "$py" -m pip install --disable-pip-version-check msgpack==1.2.1
+          else
+            "$py" -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r tests/manual/cpp-requirements.txt
+          fi
           printf 'PORTABLE_PYTHON=%s\n' "$py" >> "$GITHUB_ENV"
 
       - name: Exercise Git editors, manager migration and profile startup
@@ -356,7 +367,8 @@ jobs:
           "$PORTABLE_PYTHON" scripts/performance.py "$out" >> "$GITHUB_STEP_SUMMARY"
 
       # Never include the disposable home, plugin cache, logs or sample projects.
-      - name: Retain completed performance reports
+      - &portable-artifacts
+        name: Retain completed performance reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -374,8 +386,56 @@ jobs:
           PORTABLE_DATA_HOME: ${{ runner.temp }}/portable-nvim-data
         run: '"$PORTABLE_PYTHON" tests/manual/seed_roundtrip.py'
 
+  cpp:
+    if: github.event_name == 'workflow_dispatch' && inputs.cpp != 'none'
+    name: C++ ${{ inputs.cpp }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Keep the strict short-name diagnostic independent of canonical runs.
+        os: ${{ fromJSON(inputs.cpp == 'alias' && '["windows-latest"]' || '["windows-latest","ubuntu-latest","macos-26-intel"]') }}
+        nvim: *nvim-versions
+    env:
+      CPP_PROFILE: ${{ inputs.cpp }}
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUTF8: "1"
+    steps:
+      - *checkout
+      - *nvim-staging
+      - *setup-neovim
+      - *plugin-inventory
+      - *portable-cache
+      - *portable-python
+      - name: Check portable process handling on the native host
+        shell: bash
+        run: '"$PORTABLE_PYTHON" -m unittest discover -s tests -p "cpp_performance_test.py"'
+      - name: Verify clangd and build the pinned C++ parser
+        timeout-minutes: 4
+        shell: bash
+        run: bash tests/manual/cpp-tools.sh
+      - name: Measure the disposable workspace
+        env:
+          PORTABLE_DATA_HOME: ${{ runner.temp }}/portable-nvim-data
+        shell: bash
+        run: |
+          out="$RUNNER_TEMP/portable-results"
+          mkdir -p "$out"
+          args=(--data-home "$PORTABLE_DATA_HOME" --cpp-parser "$RUNNER_TEMP/cpp.so")
+          if [[ "$CPP_PROFILE" == direct ]]; then args=(); fi
+          "$PORTABLE_PYTHON" scripts/ci-run.py "$PORTABLE_PYTHON" scripts/portable-smoke.py --cpp "$CPP_PROFILE" --clangd "$CPP_CLANGD" "${args[@]}" --json-out "$out/cpp.json"
+      - name: Report completed checkpoints, including failures
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          for path in "$RUNNER_TEMP"/portable-results/*.json; do
+            if [[ -f "$path" ]]; then "$PORTABLE_PYTHON" scripts/performance.py "$path" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+      - *portable-artifacts
+
   windows-debug:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.cpp == 'none'
     name: Windows PDB and clangd lifecycle
     runs-on: windows-latest
     timeout-minutes: 8

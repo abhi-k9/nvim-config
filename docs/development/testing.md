@@ -33,7 +33,7 @@ whose spec paths are relative to the plugin checkout.
 | `make check` | Runs `make lint` (Luacheck) and `make fmt-check` (StyLua) on Lua sources, scripts and tests. |
 | `make format` | **Rewrites files in place.** Review the diff afterwards. |
 | `make check-docs` | Verifies plugin and Node inventories, layout, mappings, commands, version, templates, guide links and generated keymap index. |
-| `make check-performance` | Tests report statistics, compatibility and the native seed import offline. |
+| `make check-performance` | Tests report statistics, compatibility, C++ fixtures, process cleanup and the native seed import offline. |
 | `make check-actions` | Checks GitHub Actions pins and tests the updater offline. |
 | `make check-dependencies` | Validates plugin declarations and pins, then tests the dependency auditor offline. |
 | `make test` | Runs the Git editor and profile launcher tests, then the full config suite through `tests/run.lua`. |
@@ -266,6 +266,18 @@ the [read-only audit](plugin-updates.md#dependency-audit) and check
 
 `make check-performance` tests the reporting tools. To time the editor,
 [compare two revisions](performance.md) with the same fixtures and runner.
+For a live server run `python3 scripts/portable-smoke.py --cpp smoke`
+after installing the [optional C++ dependencies](performance.md#long-running-c-sessions).
+Ordinary checks require neither clangd nor a large project. The process
+counter tests skip without psutil.
+
+To extend the C++ workload, generate deterministic inputs in
+[cpp_fixture.py](../../scripts/cpp_fixture.py), add an asserted editor
+operation to [cpp_session.lua](../../tests/manual/cpp_session.lua) and
+schedule it from [cpp_session.py](../../scripts/cpp_session.py). Keep
+OS observations outside timed Lua operations. Shared lifecycle counters
+belong in [portable_resources.lua](../../tests/manual/portable_resources.lua).
+Run `make check-performance` and a live smoke check afterwards.
 
 ## Stabilization checklist
 
@@ -319,7 +331,9 @@ Hosted jobs also exercise native platform behavior.
 See [CI troubleshooting](ci-troubleshooting.md#automatic-checks-execution-bounds-and-failure-visibility)
 for time limits, failure annotations and reproduction steps.
 
-Manually dispatch **Actions → CI → Run workflow** for the native Windows and
+Select a [C++ profile](ci-troubleshooting.md#manual-c-checks) for the
+dedicated clangd jobs. Leave **cpp** at **none** when you manually
+dispatch **Actions → CI → Run workflow** for the native Windows and
 macOS UI and offline-seed checks. The same dispatch runs a separate Windows
 job for live clangd reloads and CodeLLDB launches with a PDB. The **stress**
 checkbox adds 25 UI lifecycle cycles. Enabling **performance** adds Linux and
