@@ -15,13 +15,20 @@ end
 -- including for a new file that has no realpath yet.
 function M.contains(root, file)
   if not file or file == "" then return false end
-  local path = uv.fs_realpath(file)
+  local project = uv.fs_realpath(root)
+  if not project then return false end
+  local path, _, code = uv.fs_realpath(file)
   if not path then
+    -- realpath also reports ENOENT for a dangling symlink. Only a missing
+    -- directory entry can safely inherit its parent's project policy.
+    if code ~= "ENOENT" then return false end
+    local _, _, missing = uv.fs_lstat(file)
+    if missing ~= "ENOENT" then return false end
     local dir = uv.fs_realpath(vim.fs.dirname(file))
     if not dir then return false end
     path = util.join_relative(dir, vim.fs.basename(file))
   end
-  return vim.startswith(key(path), util.join_relative(key(uv.fs_realpath(root) or root), ""))
+  return vim.startswith(key(path), util.join_relative(key(project), ""))
 end
 
 local function record(root, kind)
