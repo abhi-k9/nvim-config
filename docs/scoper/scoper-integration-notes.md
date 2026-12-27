@@ -89,6 +89,11 @@ value. `cmd_env`,
 custom function-valued `cmd` can remain entirely under user ownership through
 native/disabled mode; selected/filtered integration requires explicit argv.
 
+The host normally supplies `clangd --log=error` before Scoper appends
+its flags. A custom `cmd` supplies the whole base command. Use a single
+[logging override](../configuration/tooling-configuration.md#clangd-logging-and-position-encoding)
+when checking which compilation database the server loaded.
+
 The appended defaults can repeat flags already in inherited argv. Set
 `clangd_args = {}` when the existing command should supply all base flags, or
 provide a replacement list deliberately. List replacement affects that option,
