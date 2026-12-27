@@ -61,6 +61,12 @@ describe("health subprocess lifetime", function()
     vim.env.PATH = dir
     assert.is_true(tools.install_supported("debugpy"))
     assert.same({ "-c", "-c", "-c" }, vim.fn.readfile(bin .. ".log"))
+    vim.env.PATH = dir .. "/missing"
+    assert.is_false(tools.install_supported("debugpy"))
+    program("python3", { 'echo "$1" >> "$0.log"', "exit 1" })
+    vim.env.PATH = dir
+    assert.is_false(tools.install_supported("debugpy"))
+    assert.equals(4, #vim.fn.readfile(bin .. ".log"))
   end)
 
   posix_it("shares real aliases per argument set and forgets them on the next run", function()

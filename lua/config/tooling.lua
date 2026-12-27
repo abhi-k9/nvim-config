@@ -239,12 +239,22 @@ end
 
 -- Keep only the current resolution of each PATH candidate. A Store alias
 -- can run Python without providing the modules needed to install packages.
-local python_cache = {}
-local function python_checks(bin, path)
+local python_cache, python_search_path = {}, nil
+local function python_checks(bin, probe)
+  -- An environment can lose both commands, or the first one can succeed
+  -- before we reach the second. Invalidate both on every PATH transition.
   local search_path = vim.env.PATH
+  if python_search_path ~= search_path then
+    python_cache, python_search_path = {}, search_path
+  end
+  if not probe(bin) then
+    python_cache[bin] = nil
+    return
+  end
+  local path = vim.fn.exepath(bin)
   local checks = python_cache[bin]
-  if not checks or checks.path ~= path or checks.search_path ~= search_path then
-    checks = { path = path, search_path = search_path }
+  if not checks or checks.path ~= path then
+    checks = { path = path }
     if bin == "python" or bin == "python3" then python_cache[bin] = checks end
   end
   return checks
@@ -258,11 +268,10 @@ local function run_python(argv)
 end
 
 function M.python_path(bin)
-  if not have(bin) then return nil end
-  local path = vim.fn.exepath(bin)
-  if path == "" then return nil end
+  local checks = python_checks(bin, have)
+  if not checks or checks.path == "" then return nil end
+  local path = checks.path
   if not M.is_windows_store_alias(path) then return path end
-  local checks = python_checks(bin, path)
   if checks.is_python3 == nil then
     -- Arguments make an uninstalled shortcut fail without opening the Store.
     local result = run_python({ path, "--version" })
@@ -282,8 +291,8 @@ M.python_check = "import sys, venv, ensurepip; assert sys.version_info.major == 
 
 local function python(probe)
   for _, bin in ipairs(M.python_candidates()) do
-    if probe(bin) then
-      local checks = python_checks(bin, vim.fn.exepath(bin))
+    local checks = python_checks(bin, probe)
+    if checks then
       if checks.can_install == nil then
         checks.can_install = run_python({ bin, "-c", M.python_check }) ~= nil
       end
