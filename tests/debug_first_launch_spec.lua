@@ -143,6 +143,11 @@ describe("first debug session", function()
       local owner = assert(dap.session())
       config.root_dir = root .. "/sessions/"
       check_registers(server.client, source)
+      -- A closed pane and a pending redistribution must survive a failed save.
+      local windows = require("dapui.windows")
+      vim.api.nvim_win_close(windows.layouts[1].opened_wins[3], true)
+      vim.cmd("topleft 12vsplit")
+      vim.cmd.close()
       -- A companion failure happens after the script was published. No
       -- manual save may send a disconnect or terminate to the adapter.
       config.save_extra_data = function()
@@ -151,7 +156,8 @@ describe("first debug session", function()
       assert.is_false(require("auto-session").save_session("Debug"))
       assert.equals(1, vim.fn.filereadable(config.root_dir .. "Debug.vim"))
       assert.equals(owner, dap.session())
-      local windows = require("dapui.windows")
+      assert.is_false(windows.visible("stacks"))
+      assert.equals(40, vim.api.nvim_win_get_width(windows.layouts[1].opened_wins[1]))
       assert.is_true(windows.visible("scopes"))
       assert.is_true(windows.visible("repl"))
       for _, request in ipairs(server.spy.requests) do
@@ -169,6 +175,8 @@ describe("first debug session", function()
       assert.is_true(windows.visible("repl"))
       config.save_extra_data = extra
       assert.is_true(require("auto-session").save_session("Finished"))
+      assert.is_false(windows.visible("stacks"))
+      assert.equals(40, vim.api.nvim_win_get_width(windows.layouts[1].opened_wins[1]))
       assert.is_true(windows.visible("repl"))
       require("dapui").close()
       assert.is_true(require("auto-session").restore_session("Paused"))

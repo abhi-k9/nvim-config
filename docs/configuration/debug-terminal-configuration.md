@@ -322,10 +322,24 @@ and [native lifecycle check](../development/ci-troubleshooting.md#manual-native-
 
 ## Fixed window widths during debugging
 
-The locked DAP UI closes its default left sidebar before the bottom console
-strip. Neovim can give that sidebar's 40 columns plus its separator to adjacent
-Neo-tree, even with `winfixwidth` enabled. Repeated sessions would grow a
-32-column tree to 73, 114, 155 and 196 columns.
+Open the debugger panels with `<leader>du`. The sidebar starts at 40 columns
+and the bottom tray at 10 rows. Opening Neo-tree or changing the terminal
+size redistributes the available space. The console regains its share when
+you close the tree or enlarge the editor.
+
+To change a size, drag the inner border or run `:vertical resize 48` in the
+sidebar. Use `:resize 12` in the tray to change its height. Moving the divider
+between the REPL and console changes their proportions. Make these adjustments
+after a new split settles. DAP UI remembers them across toggles until you
+restart or run `:lua require("dapui").open({ reset = true })`.
+
+An explicit `:lua require("dapui").open()` brings missing panes back.
+Resizing and saving an editor session leave individually closed panes hidden,
+including after the program exits. If a separate window manager sets your
+panel sizes, set `opts.restore_layout = false` in your local nvim-dap-ui spec.
+
+Neovim can also give the debugger sidebar's 40 columns plus its separator
+to an adjacent Neo-tree window, even with `winfixwidth` enabled.
 
 The config protects independent fixed-width columns around each DAP UI open,
 close and toggle call. Protection uses Neovim's `winfixwidth` option and split
