@@ -33,7 +33,7 @@ def metadata(source, nvim, msgpack, dedicated):
     # Hash only the workload and measurement code. A new config revision
     # must be distinguishable from a change to the experiment itself.
     harness = hashlib.sha256()
-    for name in ("scripts/portable-smoke.py", "scripts/performance.py", "tests/manual/benchmark.lua",
+    for name in ("tests/manual/portable_resources.lua", "scripts/portable-smoke.py", "scripts/performance.py", "tests/manual/benchmark.lua",
                  "tests/manual/portable_smoke.lua", "tests/mason_installer_spec.lua",
                  "tests/fixtures/mason_specs.lua", "tests/plugin_revisions.lua"):
         harness.update((ROOT / name).read_bytes().replace(b"\r\n", b"\n"))
@@ -49,8 +49,8 @@ def metadata(source, nvim, msgpack, dedicated):
         "harness": harness.hexdigest(),
         "environment": {
             "os": platform.system(), "release": platform.release(), "arch": platform.machine(),
-            "cpus": os.cpu_count(), "nvim": version(nvim, "--version"), "git": version("git", "--version"),
-            "python": platform.python_version(), "msgpack": msgpack.__version__, "ui": [180, 60],
+            "cpus": os.cpu_count(), "nvim": version(nvim, "--version") if nvim else None, "git": version("git", "--version"),
+            "python": platform.python_version(), "msgpack": msgpack.__version__ if msgpack else None, "ui": [180, 60] if nvim else None,
             "plugin_cache": "dedicated" if dedicated else "fresh",
         },
     }
@@ -66,6 +66,13 @@ def unit(name):
     return "ms"
 
 
+def distribution(values):
+    ordered = sorted(values)
+    count = len(ordered)
+    return dict(median=statistics.median(ordered), p90=ordered[math.ceil(0.9 * count) - 1],
+                maximum=ordered[-1], count=count)
+
+
 def benchmark_report(samples):
     pairs = len(samples["cold"])
     if not pairs or len(samples["warm"]) != pairs:
@@ -77,9 +84,7 @@ def benchmark_report(samples):
             raise ValueError("inconsistent metrics across benchmark samples")
         summary[label] = {}
         for key in names:
-            values = sorted(row[key] for row in rows)
-            summary[label][key] = dict(median=statistics.median(values), p90=values[math.ceil(0.9 * pairs) - 1],
-                                        maximum=values[-1], count=pairs)
+            summary[label][key] = distribution(row[key] for row in rows)
     return {"phase": "bench", "pairs": pairs, "samples": samples, "summary": summary,
             "units": {key: unit(key) for key in names},
             "cache": {"cold": "empty XDG cache", "warm": "one primer then shared XDG cache",
@@ -87,6 +92,8 @@ def benchmark_report(samples):
 
 
 def console_report(report):
+    if report["phase"] == "cpp":
+        return {k: report[k] for k in ("revision", "parameters", "summary", "growth", "outcome")}
     compact = {key: value for key, value in report.items() if key != "samples"}
     if report["phase"] != "bench":
         # Retain an auditable trace of the Windows first-access case in
@@ -106,7 +113,11 @@ def console_report(report):
 
 def check_pair(before, after):
     """Refuse to assign a change of workload or toolchain to the tested revision."""
-    for key in ("phase", "lock", "harness", "environment", "pairs", "cycles", "units", "cache"):
+    if after["phase"] == "cpp":
+        for report in (before, after):
+            if report.get("outcome", {}).get("status") != "passed":
+                raise ValueError("comparison needs two completed C++ workloads")
+    for key in ("parameters", "fixture", "phase", "lock", "harness", "environment", "pairs", "cycles", "units", "cache"):
         if before.get(key) != after.get(key):
             raise ValueError(f"different {key} in reports, rerun both with the same harness and profile")
     if after["phase"] == "bench":
@@ -122,15 +133,64 @@ def identity(report):
     return report["revision"][:12] + (" (modified)" if report["dirty"] else "")
 
 
+def registration_growth(snapshots):
+    """Compare only like, settled layouts. Never infer leaks from memory alone."""
+    if len(snapshots) < 3:
+        return {}
+    growth = {}
+    for category in ("groups", "ungrouped"):
+        for name in snapshots[-1][category]:
+            counts = [s[category].get(name, 0) for s in snapshots]
+            if all(a < b for a, b in zip(counts, counts[1:])):
+                growth[category + "/" + name] = counts
+    return growth
+
+
+def cpp_summary(report):
+    report["summary"] = {name: dict(distribution(values), stdev=statistics.pstdev(values))
+                         for name, values in report["samples"].items() if values}
+    report["units"] = dict.fromkeys(report["summary"], "ms")
+
+
+def render_cpp(report, before):
+    state = report["outcome"]
+    lines = [f'{report["parameters"]["profile"]} · {report["environment"]["clangd"]} · '
+             f'{state["status"]} at {state["stage"]} · {state["timeouts"]} timeouts · '
+             f'{state["cancellations"]} cancellations · {state["survivors"]} surviving children', "",
+             "| Metric (ms) | N | Median | P90 | Max | Std dev |" + (" Δ median |" if before else ""),
+             "|---|---:|---:|---:|---:|---:|" + ("---:|" if before else "")]
+    for name, row in sorted(report["summary"].items()):
+        delta = row["median"] - before["summary"][name]["median"] if before else 0
+        lines.append(f'| {name} | {row["count"]} | {row["median"]:.2f} | {row["p90"]:.2f} | '
+                     f'{row["maximum"]:.2f} | {row["stdev"]:.2f} |' + (f' {delta:+.2f} |' if before else ""))
+    lines += ["", "Memory in MiB. Windows shows private bytes here and working set separately in JSON. "
+              "Other platforms show RSS.", "",
+              "| Checkpoint | Attached | Lua KiB | Namespaces | Hooks | Editor | clangd | Server threads | Index shards |",
+              "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for snap in report["checkpoints"]:
+        def memory(key):
+            proc = snap.get(key, {})
+            value = proc.get("private_bytes", proc.get("rss_bytes"))
+            return f"{value / 1048576:.1f}" if value is not None else "–"
+        values = [snap.get(key, "–") for key in ("label", "attachments", "lua_kib", "namespaces", "autocmds")]
+        values += [memory("editor"), memory("server"), snap.get("server", {}).get("threads", "–"), snap.get("shards", "–")]
+        lines.append("| " + " | ".join(map(str, values)) + " |")
+    if report["growth"]:
+        lines += ["", "Registrations increased across settled samples. Inspect growth in JSON."]
+    return lines
+
+
 def render(report, before=None):
     if before:
-        if report["phase"] != "bench":
+        if report["phase"] not in ("bench", "cpp"):
             raise ValueError("supply one lifecycle report or two benchmark reports")
         check_pair(before, report)
     env = report["environment"]
     revisions = (identity(before) + " to " if before else "") + identity(report)
     lines = [f"## {report['phase'].title()} on {env['os']} {env['arch']} · {env['nvim']}",
              "", revisions, ""]
+    if report["phase"] == "cpp":
+        return "\n".join(lines + render_cpp(report, before))
     if report["phase"] != "bench":
         lines += [f"{report['cycles']} cycles. After is the same layout after draining the event queue.",
                   "", "| Resource | Before | After | Closed | Idle |", "|---|---:|---:|---:|---:|"]

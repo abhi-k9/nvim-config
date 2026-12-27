@@ -75,15 +75,8 @@ end
 checkpoint("start numbered background shell")
 local cycles = phase == "stress" and tonumber(vim.env.NVIM_STRESS_CYCLES or "25") or 1
 local terminal_cycles = cycles
-local function terminal_jobs()
-  local jobs = 0
-  for _, channel in ipairs(vim.api.nvim_list_chans()) do
-    if channel.mode == "terminal" and channel.stream == "job" and channel.exitcode == -1 then
-      jobs = jobs + 1
-    end
-  end
-  return jobs
-end
+local inventory = dofile(repo .. "/tests/manual/portable_resources.lua")
+local terminal_jobs = inventory.terminal_jobs
 do
   -- Exercise actual lazy dispatch before loading the UI stack. A range stub
   -- would reject this ID in a one-line buffer before the plugin ever loads.
@@ -427,67 +420,7 @@ drain()
 -- Compare equivalent warmed layouts. Keep a second boundary after panel
 -- cleanup and idle delivery to distinguish one-shot callbacks from leaks.
 local function resources()
-  collectgarbage("collect")
-  local snapshot = {
-    lua_kib = math.floor(collectgarbage("count")),
-    buffers = #vim.api.nvim_list_bufs(),
-    loaded_buffers = 0,
-    windows = #vim.api.nvim_list_wins(),
-    tabs = #vim.api.nvim_list_tabpages(),
-    timers = 0,
-    active_timers = 0,
-    processes = 0,
-    terminal_jobs = terminal_jobs(),
-    lsp_clients = #vim.lsp.get_clients(),
-    plugins = lazy.stats().loaded,
-    groups = {},
-    ungrouped = vim.empty_dict(),
-    diagnostic_buffers = vim.empty_dict(),
-  }
-  local rss = vim.uv.resident_set_memory()
-  if rss then snapshot.rss_kib = math.floor(rss / 1024) end
-  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_loaded(buf) then
-      snapshot.loaded_buffers = snapshot.loaded_buffers + 1
-    end
-  end
-  -- luv exposes its own handles. Neovim's native jobs are counted via
-  -- channel metadata instead. Don't call jobwait() inside a snapshot.
-  vim.uv.walk(function(handle)
-    if handle:is_closing() then return end
-    local kind = handle:get_type()
-    if kind == "timer" then
-      snapshot.timers = snapshot.timers + 1
-      if handle:is_active() then snapshot.active_timers = snapshot.active_timers + 1 end
-    elseif kind == "process" then
-      snapshot.processes = snapshot.processes + 1
-    end
-  end)
-  local hooks = vim.api.nvim_get_autocmds({})
-  snapshot.autocmds = #hooks
-  for _, item in ipairs(hooks) do
-    local name = item.group_name or "ungrouped"
-    snapshot.groups[name] = (snapshot.groups[name] or 0) + 1
-    if name == "nvim.diagnostic.buf_wipeout" then
-      -- Neovim 0.13 creates this on the first diagnostic access per
-      -- buffer. A new valid owner is different from a duplicate handler.
-      local buf = item.buf
-      assert(buf and vim.api.nvim_buf_is_valid(buf), "orphaned diagnostic handler")
-      local id = tostring(buf)
-      assert(not snapshot.diagnostic_buffers[id], "duplicate diagnostic handler for #" .. id)
-      snapshot.diagnostic_buffers[id] = vim.bo[buf].filetype
-    elseif not item.group then
-      -- Include the event and site without publishing temporary paths or
-      -- arbitrary command text in a retained artifact.
-      local info = type(item.callback) == "function" and debug.getinfo(item.callback, "S")
-      local file = info and info.source:match("([^/\\]+%.lua)$")
-      local site = file and file .. ":" .. info.linedefined or (info and "Lua" or "command")
-      local key = item.event .. " " .. site
-      snapshot.ungrouped[key] = (snapshot.ungrouped[key] or 0) + 1
-    end
-  end
-  snapshot.control_handlers = snapshot.groups.DAPUIControls or 0
-  return snapshot
+  return inventory.snapshot(true)
 end
 
 local before = resources()
