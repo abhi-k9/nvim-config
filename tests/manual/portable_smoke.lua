@@ -184,6 +184,8 @@ lazy.load({
 })
 checkpoint("search literal filenames with Neo-tree")
 dofile(repo .. "/tests/fixtures/explorer_search.lua")
+checkpoint("replace and clear the Neo-tree prompt")
+dofile(repo .. "/tests/fixtures/explorer_prompt.lua")
 local path = vim.fn.getcwd() .. "/sample % # [x].txt"
 vim.fn.writefile({ "portable smoke", "second line" }, path)
 vim.cmd.edit({ args = { path }, magic = { file = false } })

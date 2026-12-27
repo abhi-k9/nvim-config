@@ -169,6 +169,9 @@ smoke test also runs the same fixture with the installed plugins. In the
 locked Plenary and NUI versions. Keep the [per-tree search changes](https://github.com/nvim-neo-tree/neo-tree.nvim/pull/2132)
 when updating the pin.
 
+- Search for `a`, wait for results and type `p`. The header and rows should
+  now match `ap`. Keep the filter with Shift-Enter, reopen it and press
+  Backspace. Check the broader results. Escape clears the filter.
 - Hold one search open, replace it and start another in a second tab.
   The first request must lose ownership before its job stops. Verify
   that delayed output cannot change either current query.
@@ -176,6 +179,10 @@ when updating the pin.
   the sidebar and release the callback. Repeat with completion before
   closing and with the callback discarded. Verify the tree stays closed,
   the source keeps focus and the draft and disk contents are unchanged.
+- In a disposable repository, merge two edits to the same line. Confirm
+  `git status --porcelain=v2` reports just one `u UU` record. Check the file
+  and its parent in the tree before and after modifying a second file.
+  Compare `git ls-files --stage` and the working files across status reads.
 - Preview a generated single-line file and a modified source buffer.
   Check the 64 KiB limit and live edits. Verify that Escape, tree closure
   and tab closure leave no preview window or loaded file buffers behind.

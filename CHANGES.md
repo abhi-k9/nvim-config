@@ -29,7 +29,8 @@ Lazy preserves checkouts whose origin differs from the plugin spec.
 Use a matching new seed for offline installs.
 
 - Replacing a search cancels only that tree's previous request. Use `#`
-  for literal fuzzy terms such as `C++`, `[test]` or `界`.
+  for literal fuzzy terms such as `C++`, `[test]` or `界`. Press Shift-Enter
+  to keep a filter. Reopen it with `/` to edit or clear it.
 - `P` previews the first 200 lines or 64 KiB of unopened files, whichever
   comes first. Escape dismisses the preview and `q` closes the tree.
 - The Git status panel skips individual ignored build outputs. Untracked

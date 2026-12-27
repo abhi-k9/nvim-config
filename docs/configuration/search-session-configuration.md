@@ -129,7 +129,9 @@ If you hide dotfiles, Neo-tree's external search honors explicit
 `always_show` names. Use `/` for the filename filter or `#` for fuzzy
 matching. In `#`, each word is a literal subsequence and words can match
 in any order. For example, `test c++` matches `C++ [test].cpp`. Replacing
-or clearing a query cancels that tree's search. Other tabs keep theirs.
+or clearing a query cancels that tree's search. Escape clears the filter.
+Shift-Enter keeps it, including when you switch tabs. Press `/` again
+to edit it. Searches in other trees run independently.
 
 Press `P` to preview a file. Neo-tree shows unsaved edits from loaded
 buffers. For unopened files it reads up to 64 KiB and shows up to 200
