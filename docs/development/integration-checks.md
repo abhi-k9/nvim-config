@@ -39,10 +39,13 @@ The [attached UI spec](../../tests/dap_resize_spec.lua) exercises both
 directions of the resize problem. Open both layouts, show Neo-tree on
 the left, wait for its file row, then close it. At 120 columns the sidebar,
 file and console should return to 40, 79 and 39 columns in the same windows.
-The [fork's resize controller](https://github.com/abhi-k9/nvim-dap-ui/blob/d85a503280051fb3b06b09f869ac32c0fcfa1e05/CONTRIBUTING.md#following-a-layout-resize)
+The [fork's resize controller](https://github.com/abhi-k9/nvim-dap-ui/blob/fe472e2db0c8835bb1d1ecda55cc49d67978e2bd/CONTRIBUTING.md#following-a-layout-resize)
 compares split trees, grid sizes and border positions after Neovim redistributes
 space. A manual resize from another window can change a preference. A screen
-resize or new neighbor can only change what fits.
+resize or new neighbor can only change what fits. Set the tray to 12 rows
+and open a second file to show Bufferline. The tray should still have 12
+rows after switching to an empty tab and back, even when the terminal
+dimensions never change.
 
 Keep the host guard for independent fixed columns. The fork preserves simple
 editor rows and columns, while the host also handles stacked sidebars beside

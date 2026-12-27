@@ -40,6 +40,12 @@ describe("debugger layout changes in an attached UI", function()
       require('lazy').load({ plugins = { 'nvim-dap-ui' } })
       ui = require('dapui')
       ui.elements.watches.add("counter")
+      -- Let the opening resize and Bufferline's startup changes settle
+      -- before sending a separate, intentional resize over RPC.
+      api.nvim_create_autocmd("SafeState", {
+        once = true,
+        callback = function() ready = true end,
+      })
       ui.open()
       layouts = require('dapui.windows').layouts
       side, tray = layouts[1].opened_wins, layouts[2].opened_wins
@@ -54,7 +60,7 @@ describe("debugger layout changes in an attached UI", function()
       bar = vim.wo[tray[1]].winbar
       height = vim.o.cmdheight
     ]=])
-    wait_for("return matches(40,79,39,10)")
+    wait_for("return ready and matches(40,79,39,10)")
   end)
   after_each(function()
     rpc.stop(editor)
@@ -130,6 +136,14 @@ describe("debugger layout changes in an attached UI", function()
     eval([=[api.nvim_win_resize(tray[2], 28, 12)]=])
     -- The API resize is synchronous. Its WinResized handler runs later.
     wait_for("return matches(48,71,28,12) and layouts[2].area_state.size == 12")
+    -- Bufferline takes a row without a terminal resize. It can hide and
+    -- show again while Neovim is changing tabs.
+    eval([[vim.cmd("edit two.txt")]])
+    wait_for("return vim.o.showtabline == 2 and matches(48,71,28,12)")
+    eval([[vim.cmd.tabnew()]])
+    wait_for("return vim.o.showtabline == 0")
+    eval([[vim.cmd.tabclose()]])
+    wait_for("return vim.o.showtabline == 2 and matches(48,71,28,12)")
     -- The tray shares the grid minus the sidebar and two separators.
     for _, screen in ipairs({ { 190, 55 }, { 70, 26 }, { 120, 42 } }) do
       vim.rpcrequest(editor.id, "nvim_ui_try_resize", unpack(screen))
