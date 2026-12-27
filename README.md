@@ -28,12 +28,14 @@ can wait until you need them.
 
 ## First session
 
-For an online install, use this [first launch checklist](docs/getting-started/setup-reference.md#first-time-setup-checklist).
-For an offline kit, use its [launcher and checks](docs/workflows/offline-install.md#2-install-on-the-offline-machine).
+Use the [offline launcher](docs/workflows/offline-install.md#2-install-on-the-offline-machine)
+for a kit. For an online install, start `nvim` and
+[check which config loaded](docs/getting-started/setup-reference.md#first-launch)
+before opening your project.
 
-- [ ] **Start in your project.** Run `nvim .` online. Wait for plugin
-  installs to finish in `:Lazy`, quit with `:qa` and reopen. The second
-  launch should reach the editor without a plugin error.
+- [ ] **Wait for installs.** Check `:Lazy` for failed tasks. Once installs
+  finish, quit with `:qa` and reopen with `nvim .` in your project
+  (use the same launcher or profile). Expect no plugin errors.
 - [ ] **Check your setup.** Run `:checkhealth config`. Look for any blockers
   affecting [tools you use](docs/configuration/tooling-configuration.md#reading-the-mason-health-report).
   Optional tools can wait. Use `:MasonLog` for a failed package install.
@@ -47,11 +49,11 @@ For an offline kit, use its [launcher and checks](docs/workflows/offline-install
 | Toggle the file tree or switch buffers | `Space e` or `Space f b` |
 | Edit, save and quit | `i` to edit, Esc to finish, Ctrl-s to save, `:confirm qall` to review unsaved changes before quitting |
 | See diagnostics for this file or the workspace | `Space x X` or `Space x x`. Press `?` inside the list. |
-| Check recorded compiler flags | `Space c i` for this file, `Space c I` for another, or right-click the build label · [Compare commands](docs/scoper/scoper-integration-notes.md#inspect-compilation-commands) |
+| Check recorded compiler flags | `Space c i` for this file, `Space c I` for another, or right-click the build label · [Read the saved command](docs/scoper/scoper-integration-notes.md#inspect-compilation-commands) · [Check what clangd used](docs/configuration/tooling-configuration.md#inspect-build-flags) |
 | Switch header/source or inspect a symbol with clangd | `Space c h` or `Space l S` |
 | Filter diagnostics or reopen quickfix history | `Space x f` or `Space x h` |
 | Manage [breakpoint profiles](docs/workflows/breakpoint-persistence.md#breakpoint-profiles) | `Space d s` to choose a profile, `Space d q` to list its breakpoints, `:ConfigHelp profiles` for a walkthrough |
-| Get help | F1 for this panel, `Space f k` to search shortcuts or `:ConfigHelp` to read a guide |
+| Get help | F1 for the focused panel, `Space f k` to search shortcuts or `:ConfigHelp` to read a guide |
 
 **Save edits before saving a layout.** `Space w S` saves the layout and
 `Space w f` finds saved sessions. Closing every file before quitting can

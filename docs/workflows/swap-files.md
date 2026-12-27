@@ -96,7 +96,8 @@ long E325 prompt. What happens depends on who owns the swap:
 
 - **Another running Neovim** (same file open twice). The file opens
   read-only here, with a notice naming the other process. Finish there,
-  quit that Neovim, then `:e!` here to take over. Don't force the write:
+  quit that Neovim and save any draft here to a separate file before
+  using `:e!` to reload. It discards this buffer’s changes. Don't force the write:
   two editors saving the same file overwrite each other's changes.
 - **Another or unknown host.** The file opens read-only. A local process
   check cannot establish whether an editor is running on a different

@@ -266,8 +266,8 @@ or creating folders. It names the affected setting. For a link-free setup
 2. Use absolute config, data, state and cache paths without glob syntax
    or dollar signs, for example `work-ab` in place of `work [ab]`. Check
    the default homes too. On Windows, the default cache uses `TEMP`.
-3. To change an existing location, [back up the profile and close all
-   editors](maintenance.md#before-moving-files) first. The launcher never
+3. To change an existing location, close all editors and
+   [back up the profile](maintenance.md#before-moving-files) first. The launcher never
    copies or moves a profile. Keep old links while tools still use them.
 
 This option controls the launcher's own links. It leaves existing links
@@ -339,8 +339,8 @@ For offline installs, use the [matching kit](offline-install.md#update-check-or-
 or [seed](offline-seed.md#keeping-a-seed-current). For an online update, use
 the same terminal and profile as the installation.
 
-- [ ] **Check old checkouts first.** If you used upstream Neo-tree, [move it
-  aside](update-recovery.md#neo-tree) with all editors closed. Lazy preserves
+- [ ] **Check old checkouts first.** If you used upstream Neo-tree,
+  [move it aside](update-recovery.md#neo-tree) with all editors closed. Lazy preserves
   plugins whose origin differs from the configured fork.
 - [ ] **Restore once.** If you still use `folke/lazy.nvim`, follow the
   [manager migration](#migrate-the-plugin-manager). It includes the restore
@@ -393,8 +393,15 @@ and its matching lockfile** together. Back up current changes first.
 - **Offline** — [Roll back the kit](offline-install.md#update-check-or-undo)
   or [restore the matching seed](offline-seed.md#roll-back-a-seed).
 
-After a Git or plugin rollback, [restore plugins](#restore-the-tested-plugins)
-and verify your work. Repeat after returning to the newer branch.
+If the older revision used a different plugin origin, restore the matching
+[Lazy backup](#if-migration-stops) or [Neo-tree checkout](update-recovery.md#neo-tree)
+with editors closed **before** starting the older config.
+
+For a Git or plugin rollback, follow the restored revision's plugin
+instructions. Run `:Lazy restore` against its lockfile, wait for completion
+and restart. Check the loaded plugins against that revision. When you
+return to the newer branch, [restore its plugins](#restore-the-tested-plugins)
+and check your work again.
 Mason packages and parsers have their own versions. A Git rollback
 does not restore deleted files or saved state.
 

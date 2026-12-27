@@ -132,6 +132,9 @@ including hidden files. Never extract over the live config.
   if it is still in place.
 - [ ] Rename the backup to the original config name. Check that both
   files are directly inside the restored folder.
+- [ ] If the previous release used another plugin source, restore the matching
+  [Lazy](install-update-uninstall.md#if-migration-stops) or [Neo-tree](update-recovery.md#neo-tree)
+  checkout before opening the editor.
 - [ ] Online, [restore the tested plugins](install-update-uninstall.md#restore-the-tested-plugins).
   Offline, [restore the matching seed](offline-seed.md#roll-back-a-seed)
   before starting Neovim. Check `:echo $MYVIMRC` for the original path
