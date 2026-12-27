@@ -33,7 +33,24 @@ spec pins alongside the lockfile using the
 | Closing shared buffers | Check window contents and the Scope snapshot before changing tabs. Then check listing and Bufferline entries in each tab and repeat after a session restore. The native smoke runs `<leader>bd` in the real UI. | `tests/scoped_buffer_close_spec.lua`, `tests/buffer_lifecycle_spec.lua`, `tests/picker_help_spec.lua`, `tests/manual/portable_smoke.lua` |
 | Bufferline pins and ordering | Bufferline stores and resolves pins and order. The single `config.session.restore_buffers` hook waits for Scope to restore hidden buffers and reconcile membership. AutoSession isolates hook failures, so only independent work such as breakpoint loading belongs in a separate hook. | `tests/session_scope_spec.lua` |
 | Debugger sources | Stop in `sample[1].lua` with only `sample1.lua` open. Inspect the actual extmarks, jump to the literal target and reopen its file URI after an edit. The native smoke runs the same fixture with the locked Lua locals query. | `tests/debug_source_spec.lua`, `tests/fixtures/debug_source.lua` |
-| Debugger panels | DAP UI manages its controls. `lua/plugins/dap.lua` decides when sessions share or release the panels. `lua/config/dap_ui_layout.lua` preserves fixed editor-column widths around layout changes. | `tests/debug_first_launch_spec.lua`, `tests/dap_ui_lifecycle_spec.lua`, `tests/dap_sidebar_width_spec.lua` |
+| Debugger panels | DAP UI manages its controls and panel sizes. `lua/plugins/dap.lua` decides when sessions share or release the panels. `lua/config/dap_ui_layout.lua` preserves fixed editor-column widths around layout changes. | `tests/debug_first_launch_spec.lua`, `tests/dap_ui_lifecycle_spec.lua`, `tests/dap_sidebar_width_spec.lua`, `tests/dap_resize_spec.lua` |
+
+The [attached UI spec](../../tests/dap_resize_spec.lua) exercises both
+directions of the resize problem. Open both layouts, show Neo-tree on
+the left, wait for its file row, then close it. At 120 columns the sidebar,
+file and console should return to 40, 79 and 39 columns in the same windows.
+The [fork's resize controller](https://github.com/abhi-k9/nvim-dap-ui/blob/d85a503280051fb3b06b09f869ac32c0fcfa1e05/CONTRIBUTING.md#following-a-layout-resize)
+compares split trees, grid sizes and border positions after Neovim redistributes
+space. A manual resize from another window can change a preference. A screen
+resize or new neighbor can only change what fits.
+
+Keep the host guard for independent fixed columns. The fork preserves simple
+editor rows and columns, while the host also handles stacked sidebars beside
+nested splits. During a save, the host snapshots tab and session ownership
+before hiding panels. Completion checks those identities again and calls
+`open({ layout = i, restore = true })` in reverse order. This keeps a closed
+pane hidden even on failure. The [first-launch spec](../../tests/debug_first_launch_spec.lua)
+exercises that recovery with the F5 fixture still paused.
 
 The [Trouble path tests](../../tests/trouble_paths_spec.lua) use real
 ripgrep TODO results and a Telescope picker. They keep `$FORK_TAG` and its

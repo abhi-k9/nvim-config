@@ -21,6 +21,14 @@ for older changes.
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
    An executable on PATH can work locally without being present in a seed.
 
+## Debugger panel sizes
+
+Opening and closing Neo-tree now returns the debugger sidebar and console
+to their preferred sizes. Your own adjustments survive panel toggles and
+manual session saves, including failed saves. A pane you closed stays hidden
+during recovery. Run `:Lazy restore nvim-dap-ui` and restart Neovim to use
+the [updated layout handling](docs/configuration/debug-terminal-configuration.md#fixed-window-widths-during-debugging).
+
 ## Fold headers, snippets and startup
 
 - Closed folds keep text after highlighted tabs and display a compact
