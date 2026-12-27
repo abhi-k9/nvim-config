@@ -156,7 +156,12 @@ describe("optional local-image previews", function()
       { "linux", "wslview", { "wslview", file } },
     }) do
       platform, tools = item[1], { [item[2]] = true }
-      module.open(file, true)
+      -- Vary the viewer without presenting an absolute POSIX path as a
+      -- Windows drive-rooted path (or a drive name as a Unix filename).
+      vim.cmd.split()
+      vim.api.nvim_cmd({ cmd = "lcd", args = { root }, magic = { file = false } }, {})
+      module.open(vim.fs.basename(file), true)
+      vim.cmd.close()
       assert.same(item[3], launches[#launches].argv)
     end
   end)
@@ -301,6 +306,19 @@ describe("optional local-image previews", function()
       assert.is_not_nil(api.placed)
     end
   )
+  it("discards a preview and its fallback after the source buffer is renamed", function()
+    settings.configure({ images = { enabled = true } })
+    for _, result in ipairs({ false, "failed to decode" }) do
+      vim.api.nvim_buf_set_name(source, file)
+      local job = start("")
+      vim.api.nvim_buf_set_name(source, root .. "/other.png")
+      finish(job, result)
+      assert.is_nil(api.placed)
+      assert.equals(0, #launches)
+      assert.is_nil(vim.uv.fs_stat(job.opts.src))
+    end
+  end)
+
   it("makes system-opener failures actionable instead of raising errors", function()
     tools = {}
     module.open(file, true)
