@@ -122,7 +122,7 @@ def git_environment():
     # This script also ships standalone. Preserve transport and Git configuration
     # overrides, but never read or refresh the invoking project's index.
     env = os.environ.copy()
-    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
+    for name in ("GIT_CONFIG", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
                  "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
                  "GIT_IMPLICIT_WORK_TREE", "GIT_PREFIX", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE",
                  "GIT_REPLACE_REF_BASE", "GIT_QUARANTINE_PATH", "GIT_NAMESPACE"):
@@ -131,8 +131,12 @@ def git_environment():
 
 
 def git(*args):
+    # Inspect only the local seed. Missing partial-clone objects are a
+    # verification failure, not permission to contact a remote.
+    env = git_environment()
+    env["GIT_NO_LAZY_FETCH"] = "1"
     try:
-        res = subprocess.run(["git", *args], env=git_environment(), capture_output=True, text=True)
+        res = subprocess.run(["git", *args], env=env, capture_output=True, text=True)
     except FileNotFoundError:
         return None
     return res.stdout.strip() if res.returncode == 0 else ""
