@@ -5,6 +5,7 @@ from copy import deepcopy
 import importlib.util
 import json
 import os
+import queue
 from pathlib import Path
 import runpy
 import subprocess
@@ -22,6 +23,51 @@ import performance
 
 runner = runpy.run_path(str(ROOT / "scripts/portable-smoke.py"))
 has_psutil = importlib.util.find_spec("psutil") is not None
+
+
+class ClangdChurn(unittest.TestCase):
+    def setUp(self):
+        self.probe = runpy.run_path(str(ROOT / "tests/manual/clangd_churn.py"))
+        self.uri = "file:///C:/fixture/follow.cpp"
+
+    @patch("builtins.print")
+    def test_follow_up_matches_out_of_order_replies_and_late_cancellation(self, output):
+        replies = queue.Queue()
+
+        def location(line):
+            return dict(uri=self.uri.replace("C:", "C%3A"),
+                        range=dict(start=dict(line=line, character=4)))
+
+        results = {
+            "hover": dict(contents="int variable"),
+            "completion": dict(items=[dict(filterText="variable")]),
+            "definition": [location(0)],
+            "references": [location(i) for i in range(3)],
+            "documentSymbol": [dict(name=n) for n in ("main", "copy", "variable")],
+            "inlayHint": [dict(position=dict(line=2), label=": int")],
+            "semanticTokens/full": dict(data=[0, 4, 8, 0, 0]),
+        }
+        sent = []
+
+        def send(method, params, request_id=None):
+            sent.append((method, params, request_id))
+            if request_id == 9:
+                for name, _, number in reversed(sent[2:]):
+                    replies.put(dict(id=number, result=results[name.split("/", 1)[1]]))
+                replies.put(dict(id=2, error=dict(code=-32800)))
+                error = dict(message="unknown missing_name", range=dict(start=dict(line=3)))
+                replies.put(dict(params=dict(diagnostics=[error])))
+
+        self.assertTrue(self.probe["follow_up"](send, replies, self.uri, True))
+        self.assertEqual(sent[0], ("$/cancelRequest", dict(id=2), None))
+        self.assertEqual(sent[1][0], "textDocument/didOpen")
+        output.assert_any_call("original hover after cancellation:", -32800)
+
+    def test_unrelated_content_is_not_success(self):
+        matches = self.probe["matches"]
+        self.assertFalse(matches("hover", dict(contents="something else"), self.uri))
+        self.assertFalse(matches("semanticTokens/full", dict(data=[0, 4, 8]), self.uri))
+        self.assertFalse(matches("diagnostics", [], self.uri))
 
 
 class PortableCpp(unittest.TestCase):
