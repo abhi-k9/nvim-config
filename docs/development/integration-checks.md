@@ -471,6 +471,13 @@ the real `<leader>cd` mapping with Neovim's bundled Lua parser. Run
 indentation and undo in an embedded editor. Run `tests/completion_spec.lua`
 to check the shared completion configuration.
 
+With the `cuda`, `typescript` and `tsx` parsers installed, try `<leader>cd` on
+`__global__ void add(float *out, int n) {}` and `:Neogen declaration` on
+`export interface Options<T> { readonly value?: T }`. Expect two kernel
+parameters, no void return and one optional field. Repeating the command
+on the declaration should leave the first comment intact. The fork tests
+these grammars at pinned revisions. Host CI only requires bundled parsers.
+
 ## Checking TODO marker matches
 
 Run `tests/todo_comments_spec.lua` with real ripgrep. Keep the timestamp in
@@ -517,7 +524,7 @@ and distinguish requesting a redraw from painting it.
 | LazyDev and LuaLS | Check completion and hover on `vim.api.nvim_get_current_buf`, `vim.uv.hrtime` and `require("which-key").show`. Include an unknown global as a control. Check on-demand plugin libraries and Blink module names. |
 | Snippets | Check that the collection supplies entries for C, C++, JavaScript, TypeScript, Lua and Python. Try Python `ase` through Blink, Shift-Tab and optional message removal. Neovim 0.13 rejects mixed text and nested defaults such as `${1:hello ${2:inner}}`. Verify Blink's single-stop fallback and mirrored fields. |
 | Markdown and context | Check rendered tables, checkboxes, fenced Lua and sticky ancestors in an attached UI. Run `tests/markdown_review_spec.lua` and `tests/treesitter_context_bigfile_spec.lua` for raw content, hard breaks, rereads and counted jumps. |
-| Flash | Run `tests/flash_review_spec.lua`. Exercise `S`, `R` and command-line Ctrl-s. Verify labels after a paste, remote yanks and independent drafts and cursors after buffer replacement. On two lines of `ab cde`, `dsd<Enter>` then `j0.` should leave two lines of `e`. A repeat without another match must preserve the text. |
+| Flash | Run `tests/flash_review_spec.lua`. The portable smoke test reads both split labels and checks focus, cursor and cleanup with `search.window_labels`. Exercise `S`, `R` and command-line Ctrl-s. Verify labels after a paste, remote yanks and independent drafts and cursors after buffer replacement. On two lines of `ab cde`, `dsd<Enter>` then `j0.` should leave two lines of `e`. A repeat without another match must preserve the text. |
 
 ## Checking centered scrolling
 

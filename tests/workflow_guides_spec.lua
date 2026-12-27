@@ -44,6 +44,7 @@ describe("in-editor workflow references", function()
       ["mini.splitjoin"] = "mini-splitjoin.txt",
       ["blink-cmp.txt"] = "blink-cmp.txt",
       ["flash.nvim.txt"] = "flash.nvim.txt",
+      ["neogen-usage"] = "neogen.txt",
       ["todo-comments.nvim.txt"] = "todo-comments.nvim.txt",
       ["ufo.txt"] = "ufo.txt",
       ["diffview.txt"] = "diffview.txt",

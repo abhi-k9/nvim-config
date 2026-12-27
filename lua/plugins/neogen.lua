@@ -1,7 +1,8 @@
 -- <leader>cd asks Neogen to read the nearest declaration with Tree-sitter
 -- and generate a documentation comment. Use Tab and Shift-Tab to move
--- between placeholders. C and C++ use Doxygen. The separate doxygen parser
--- in treesitter.lua highlights the generated tags.
+-- between placeholders. C, C++ and CUDA use Doxygen.
+-- CUDA keeps the fork's default convention and needs its own parser.
+-- The separate doxygen parser highlights tags in C and C++ comments.
 
 return {
   {
