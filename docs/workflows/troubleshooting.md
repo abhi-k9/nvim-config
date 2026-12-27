@@ -325,6 +325,20 @@ Capture before killing the process if a native stack is needed. Memory dumps can
 contain source code, credentials and other process data; share them privately
 only with the intended debugger/support recipient.
 
+### Slow C++ hover or noisy clangd logs
+
+Try `K` on a symbol outside a closed fold. Check `:WorkspaceInfo` for
+the attached client and `:ClangCompileInfo` for the intended build. Note
+whether typing and redraws still work during the wait, whether completion
+and definitions also stall, and whether indexing has finished.
+
+For one reproduction, [enable verbose clangd output](../configuration/tooling-configuration.md#clangd-logging-and-position-encoding)
+and inspect `:log lsp`. Neovim labels stderr chunks as errors. Inside
+each chunk, `I[` marks clangd information and `E[` marks an error.
+Match the request number in `<-- textDocument/hover` to `--> reply:textDocument/hover`.
+If a reply is missing, check for cancellation and whether other requests
+continue to complete. Keep the log private and restore the normal setting.
+
 ### Preemptive verbose logging
 
 If a hang is reproducible, enable verbose LSP logging for this session

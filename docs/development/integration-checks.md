@@ -210,6 +210,57 @@ Run `tests/scoper_plugin_spec.lua` to check the installed revision, command
 list and inspection of multiple records. Keep the inspector open during the
 sharing check. Compiler flags must stay out of `:DiagnosticShare`.
 
+### Verify clangd initialization and hover
+
+Run the [initialization spec](../../tests/clangd_initialization_spec.lua)
+before a live test. It observes JSON after Neovim combines the server,
+Blink and local settings.
+
+```sh
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/clangd_initialization_spec.lua
+```
+
+For a live position check, open a disposable C++ file containing
+`int f() { /* π 😀 */ int café = 1; return café; }`. Try `K`, `gd` and
+`gr` at the second `café`. Complete it from `caf` using Blink, then
+rename the local variable. Both occurrences should change and the
+comment should survive. Introduce an undeclared name there, check its
+underline and undo it. Repeat after restarting with
+`clangd = { capabilities = { general = { positionEncodings = { "utf-16" } } } }`
+under `lsp.servers`. [Check the negotiated encoding](../configuration/tooling-configuration.md#clangd-logging-and-position-encoding)
+in both sessions. Remove the test override afterwards.
+
+To isolate the server, run the [direct probe](../../tests/manual/clangd_churn.py)
+with clangd on PATH. It uses Python's standard library and temporary files.
+
+```sh
+python3 tests/manual/clangd_churn.py
+```
+
+Each process opens and closes 20 files, then requests hover in a fresh
+file. Only the second run sends a change immediately before each close.
+The probe uses one worker and disables background indexing to expose the
+race in a small project. On clangd 23.1.0, the second run can time out
+after the server logs receipt. The probe exits nonzero on timeout. It is
+an opt-in diagnostic and a successful run cannot rule out the race.
+
+[Windows thread stacks](https://github.com/abhi-k9/nvim-config/actions/runs/52128539017/job/161189700677)
+showed two workers waiting in `PreambleThread::update` and nine blocked
+on the worker semaphore. In [clangd's scheduler](https://github.com/llvm/llvm-project/blob/ea7d852a70e8bdfaf601d6626a760f9771b2c4b4/clang-tools-extra/clangd/TUScheduler.cpp#L453-L546),
+a queued update can wait for a required preamble after its consumer has
+stopped. This can block a later file's hover even as indexing progresses.
+
+For an editor stall, record the actual request ID and timings for send, server
+receipt, reply, callback and populated hover window. Check
+`client.requests` and `LspRequest` events. A cancelled request stays in
+the table until the peer answers. Compare a normal asynchronous `K`
+with a separate `request_sync` run. Keep the same open documents, changes,
+undo, closes and concurrent requests in a direct protocol replay. Answer
+server requests and drain both streams continuously. Separate fresh and
+warm indexes and report timeouts alongside completed samples.
+
+### Verify the launcher and build switches
+
 The Windows Scoper job runs `tests/fixtures/mason_clangd.lua` with the
 locked Mason and Scoper checkouts. To reproduce on Windows, pass the path to
 the locked mason.nvim checkout as the final argument.

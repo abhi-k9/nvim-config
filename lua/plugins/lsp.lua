@@ -1,6 +1,28 @@
 -- Configure language servers here. config.lsp_bindings adds buffer mappings
 -- when a client attaches. lua/plugins/mason.lua handles optional installation
 -- and automatic activation once the settings below are in place.
+
+-- Neovim records all server stderr as errors. Quiet only the default
+-- command. Local server and Scoper commands replace it, and Scoper can
+-- append its own log level to the inherited command.
+local function default_clangd_cmd(scoper)
+  if
+    vim.env.CLANGD_FLAGS
+    or require("config.settings").get("lsp.servers.clangd.cmd_env.CLANGD_FLAGS")
+  then
+    return
+  end
+  local lsp = vim.tbl_get(scoper or {}, "config", "lsp")
+  if lsp and lsp.mode ~= "native" and lsp.mode ~= "disabled" then
+    for _, args in ipairs({ lsp.clangd_args or {}, lsp.extra_args or {} }) do
+      for _, arg in ipairs(args) do
+        if arg:match("^%-%-?log=") or arg:match("^%-%-?log$") then return end
+      end
+    end
+  end
+  return { "clangd", "--log=error" }
+end
+
 return {
   {
     "neovim/nvim-lspconfig",
@@ -48,7 +70,13 @@ return {
       -- A filetypes list replaces the upstream list. Keep only names this
       -- config detects so :checkhealth vim.lsp can flag genuine mismatches.
       vim.lsp.config("clangd", {
+        cmd = default_clangd_cmd(scoper),
         filetypes = vim.list_extend({}, require("config.tool_intent").clangd_filetypes),
+        -- A nil key in this config cannot remove nvim-lspconfig's merged
+        -- extension. Neovim already negotiates general.positionEncodings.
+        before_init = function(params)
+          params.capabilities.offsetEncoding = nil
+        end,
       })
       vim.lsp.config("marksman", {
         filetypes = { "markdown" },

@@ -217,6 +217,11 @@ and back up the [whole checkpoint directory](docs/workflows/state-files.md#break
   for another path. Right-click the statusline build label to inspect this
   file, or left-click to choose a build. In native and disabled modes,
   `DB:saved` marks a choice for inspection only. See `:ConfigHelp compile`.
+- The default clangd command now logs errors only. Compiler diagnostics
+  still appear in the editor. Neovim negotiates positions through standard
+  LSP capabilities, avoiding a clangd deprecation warning. See
+  [logging and encoding](docs/configuration/tooling-configuration.md#clangd-logging-and-position-encoding)
+  for overrides and temporary tracing.
 - With clangd attached, use `<leader>ch` for the matching header or source
   and `<leader>lS` for symbol details. These shortcuts, Normal-mode code
   actions and manual LSP formatting discard late replies after a rename
