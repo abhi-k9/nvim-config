@@ -46,6 +46,15 @@ Use a matching new seed for offline installs.
 - The Git status panel skips individual ignored build outputs. Untracked
   files remain individually stageable and a lone merge conflict is visible.
 
+## Terminal scrollback
+
+Run `:Lazy restore toggleterm.nvim` and restart. Press Esc twice in a
+shell and move up to read output while the job runs. New output leaves
+that view in place, even when you edit in another split. Press `G` to
+follow again or `i` to type. Existing commands and shortcuts still work.
+[Bracketed paste](docs/configuration/debug-terminal-configuration.md#reading-output-and-sending-code)
+is available per Lua call for a running numbered terminal.
+
 ## Counted shortcuts
 
 - From result 1, `3]q` now reaches result 4 with or without a Trouble
