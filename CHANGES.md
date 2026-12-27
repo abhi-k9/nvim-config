@@ -23,9 +23,9 @@ for older changes.
 
 ## Jump labels and documentation
 
-- Overlapping splits still share Flash labels by default. Enable
-  [separate split labels](docs/configuration/config-reference.md#jump-labels-and-editing-keys)
-  with `search.window_labels`. Inline Tree-sitter labels stay shared.
+- Flash now shows a [different label in each split](docs/configuration/config-reference.md#jump-labels-and-editing-keys)
+  for the same match. Set `search.window_labels = false` in your local Flash
+  options to share labels again. Inline Tree-sitter labels stay shared.
   Native character motions and all mappings are unchanged.
 - `<leader>cd` can generate CUDA Doxygen with the `cuda` parser. TypeScript
   and TSX declarations list direct properties and generics. C# records and

@@ -239,17 +239,19 @@ exact Treesitter node range by default. To yank whole C/C++ function definitions
 with `yS`, set `opts.treesitter.linewise.function_definition = true` in your
 local Flash plugin spec and select the enclosing function.
 
-By default, overlapping views of a buffer share a label and the current
-eligible split takes priority. To choose a split as well as a match, add
-this entry to the `plugins` list in [local.lua](customization.md) and restart.
+When several splits show the same match, Flash gives it a different label
+in each split by default. Press `s`, type part of the target, then press the
+label in the split you want to enter. Type more text if the available keys
+run out. Inline labels, including the default Tree-sitter range labels,
+stay shared. See `:ConfigHelp flash.nvim.txt`.
+
+To share labels across splits again and give the current eligible split
+priority, add this entry to the `plugins` list in
+[local.lua](customization.md) and restart.
 
 ```lua
-{ "abhi-k9/flash.nvim", opts = { search = { window_labels = true } } },
+{ "abhi-k9/flash.nvim", opts = { search = { window_labels = false } } },
 ```
-
-Type `s`, part of the target and the label in the desired split. Type more
-text if the available keys run out. Inline labels, including the default
-Tree-sitter range labels, stay shared. See `:ConfigHelp flash.nvim.txt`.
 
 In a `/` or `?` search, Ctrl-s toggles jump labels. After a paste, let the
 scroll finish and type the displayed label. Esc cancels the search.
