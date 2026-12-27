@@ -271,14 +271,29 @@ showed two workers waiting in `PreambleThread::update` and nine blocked
 on the worker semaphore. In [clangd's scheduler](https://github.com/llvm/llvm-project/blob/ea7d852a70e8bdfaf601d6626a760f9771b2c4b4/clang-tools-extra/clangd/TUScheduler.cpp#L453-L546),
 the update waits for a required pending preamble to be consumed. Stop
 clears the pending slot, but the [AST worker drains queued work](https://github.com/llvm/llvm-project/blob/ea7d852a70e8bdfaf601d6626a760f9771b2c4b4/clang-tools-extra/clangd/TUScheduler.cpp#L1397-L1465).
-One hypothesis is that a queued update refills the slot after its consumer
-exits and a second update then waits while holding a worker permit. The
-stacks alone do not establish that ordering.
+An instrumented Linux build captured two updates after stop on the same
+file. The open filled the empty slot with a required preamble. The change
+then waited on that slot while holding a worker permit. With the consumer
+stopped, a single worker is enough to reproduce starvation on another file.
+The Windows stacks are consistent with this sequence but cannot establish it.
+
+[LLVM PR #256655](https://github.com/llvm/llvm-project/pull/256655) checks
+for stop before queuing more preambles. In three paired Linux trials using
+the same build settings, the unpatched scheduler stalled on every changed
+case. With the patch, both cases returned the expected hover, all seven
+follow-up results and the diagnostic in every trial. Check your build before
+assuming it includes the fix.
 
 An edit followed by undo can legitimately produce one incremental
 `didChange` containing both operations just before `didClose`. Check the
 outgoing RPC trace before diagnosing duplicate sends. Do not suppress
 that flush or alter Neovim's document tracking to work around the stall.
+
+The manual header switch and symbol preview share one pending action.
+Starting either asks clangd to cancel the previous one if it is still
+pending. A late reply cannot change the window. The direct probe and C++
+stress profile use neither mapping, so this cancellation cannot fix the
+open/change/close stall.
 
 For an editor stall, record the actual request ID and timings for send, server
 receipt, reply, callback and populated hover window. Check
