@@ -111,13 +111,19 @@ local function check()
   write(project .. "/relative/clangd.exe", "relative decoy")
   -- Capture only the final launch. A missing or invalid package must
   -- never pass the .cmd wrapper or a workspace decoy to the transport.
-  local override
+  local override, launched
+  local function unexpected()
+    error("the launch fixture must not exchange LSP messages")
+  end
   -- luacheck: push globals vim.lsp.rpc.start
   vim.lsp.rpc.start = function(argv, _, options)
     if arg[2] then assert(vim.tbl_contains(argv, "--log=error")) end
     assert((options.env or {}).PATH == override, "unexpected server PATH")
     if arg[2] then assert(options.env.KEEP == "yes") end
-    return argv[1]
+    -- Scoper observes shutdown via the RPC object returned by Neovim.
+    -- Record argv separately so the adapter can install its callbacks.
+    launched = argv[1]
+    return { request = unexpected, notify = unexpected }
   end
   -- luacheck: pop
   local function expect(exe)
@@ -125,11 +131,14 @@ local function check()
     cfg.root_dir = project
     assert(type(cfg.cmd) == "function")
     assert((cfg.cmd_env or {}).PATH == override, "server PATH changed")
-    local ok, actual = pcall(cfg.cmd, {}, cfg)
+    launched = nil
+    local ok, rpc = pcall(cfg.cmd, {}, cfg)
     if not exe then
-      assert(not ok and tostring(actual):find("no trusted clangd", 1, true), tostring(actual))
+      assert(not ok and tostring(rpc):find("no trusted clangd", 1, true), tostring(rpc))
+      assert(not launched, "unexpected launch: " .. tostring(launched))
     else
-      assert(ok and require("config.util").same_directory_path(actual, exe), tostring(actual))
+      assert(ok and type(rpc) == "table", tostring(rpc))
+      assert(require("config.util").same_directory_path(launched, exe), tostring(launched))
     end
     assert(vim.env.PATH == path, "editor PATH changed")
   end
