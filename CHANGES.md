@@ -21,14 +21,14 @@ for older changes.
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
    An executable on PATH can work locally without being present in a seed.
 
-## Buffer order follows the tab
+## Counted shortcuts
 
-Use `[B` and `]B` to move a buffer within the current tab. Shared files can
-occupy different positions in each tab. Numeric jumps and `<leader>bs`
-follow that order. Pins remain shared. AutoSession restores the order of
-named files in each tab and continues to read older sessions. With
-`sessions.global_buffers = true`, tabs still share one order. Run
-`:Lazy restore` and restart to load the updated Bufferline fork.
+- From result 1, `3]q` now reaches result 4 with or without a Trouble
+  panel in this tab. Inside the panel, `3]]` advances three results and
+  `2[[` moves back two. Existing shortcuts stay the same.
+- Visual mappings keep the count and named register you type after
+  selecting text, even when you pause for which-key. A counted operator
+  motion stays with its original operator.
 
 ## Fold headers, snippets and startup
 
@@ -46,6 +46,15 @@ named files in each tab and continues to read older sessions. With
   parser is unavailable. Diffview+ improves Kitty ribbons in tmux,
   render-markdown adjusts table widths and nvim-treesitter refreshes
   parser revisions including C++ and GraphQL.
+
+## Buffer order follows the tab
+
+Use `[B` and `]B` to move a buffer within the current tab. Shared files can
+occupy different positions in each tab. Numeric jumps and `<leader>bs`
+follow that order. Pins remain shared. AutoSession restores the order of
+named files in each tab and continues to read older sessions. With
+`sessions.global_buffers = true`, tabs still share one order. Run
+`:Lazy restore` and restart to load the updated Bufferline fork.
 
 ## Plugin reloads and profile paths
 

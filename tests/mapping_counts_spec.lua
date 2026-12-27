@@ -1,0 +1,5 @@
+describe("counted mappings in an attached UI", function()
+  it("keeps Trouble jumps and Visual prefixes consistent with native input", function()
+    dofile("tests/fixtures/mapping_counts.lua")(".", "tests/child_init.lua")
+  end)
+end)

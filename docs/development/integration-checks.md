@@ -66,6 +66,15 @@ offset for definitions and document symbols. On Windows it also checks
 drive and UNC spelling without accessing a share. No external language
 server is required.
 
+Run `tests/mapping_counts_spec.lua` after changing either navigation fork.
+The [shared UI test](../../tests/fixtures/mapping_counts.lua) sends real
+input to an embedded editor in the host suite and native smoke checks.
+It verifies that quickfix stays lazy, then tests counted panel movements
+and jumps from the editing window. It waits for the Visual prefix before
+sending the last key because a complete batch can bypass which-key.
+Let each fork capture the count at entry. Scheduling a second jump or
+feeding another count from the host can apply it twice.
+
 For a which-key update, compare the repository and revision printed by
 `python3 scripts/audit-dependencies.py offline --resolve which-key.nvim`
 with `git remote get-url origin` and `git rev-parse HEAD` in the test checkout.

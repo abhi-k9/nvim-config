@@ -46,6 +46,6 @@
   "telescope.nvim": { "branch": "master", "commit": "1e1bab730218eaf97fce743be3f56e51075928ac" },
   "todo-comments.nvim": { "branch": "main", "commit": "2aabfc01b7a721de78faf6b90674b5dc0470dace" },
   "toggleterm.nvim": { "branch": "main", "commit": "aa43f963d7873877a4222175431ee5d49f14534f" },
-  "trouble.nvim": { "branch": "main", "commit": "d02abf63c7479ea14893f162d70dfa49057e432e" },
-  "which-key.nvim": { "branch": "main", "commit": "a701d1c49d925860fff33a347e790f0f6f1ccc77" }
+  "trouble.nvim": { "branch": "main", "commit": "82310a6bd6e2e16200cc3462681bb65d88fef803" },
+  "which-key.nvim": { "branch": "main", "commit": "00e0c3445764039491b3ac3a1d71301090d03631" }
 }
