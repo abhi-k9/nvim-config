@@ -62,6 +62,11 @@ manual session saves, including failed saves. A pane you closed stays hidden
 during recovery. Run `:Lazy restore nvim-dap-ui` and restart Neovim to use
 the [updated layout handling](docs/configuration/debug-terminal-configuration.md#fixed-window-widths-during-debugging).
 
+The pinned DAP UI now protects fixed columns beside nested splits, including
+stacked sidebars. A tool below a file can keep its height with `winfixheight`
+while its width follows the file. The config no longer wraps DAP UI's
+`open`, `close` or `toggle` functions.
+
 ## Fold headers, snippets and startup
 
 - Closed folds keep text after highlighted tabs and display a compact

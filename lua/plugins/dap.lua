@@ -301,7 +301,6 @@ return {
     config = function(_, opts)
       local dap, dapui = require("dap"), require("dapui")
       dapui.setup(opts)
-      require("config.dap_ui_layout").attach(dapui)
 
       -- Preserve any explicit preference. With auto-close disabled, the
       -- panels retain console output after exit. New variable requests still

@@ -26,7 +26,6 @@ vim.cmd.close()
 vim.fn.mkdir(vim.fn.stdpath("data"), "p")
 local ui = require("dapui")
 ui.setup(%s)
-require("config.dap_ui_layout").attach(ui)
 local files = %q
 local function open_side(position, size)
   vim.cmd((position == "right" and "botright " or "topleft ") .. size .. "vsplit")
@@ -275,8 +274,7 @@ grid[3] = vim.api.nvim_get_current_win()
 grid[4] = side
 for _, win in ipairs(grid) do vim.wo[win].winfixwidth = true end
 vim.api.nvim_set_current_win(editor)
--- DAP UI sizes its own panels through this API; the guard must not also
--- resize individual leaves of the coupled grid.
+-- Observe writes to the actual grid windows, excluding the DAP panels.
 local resize = vim.api.nvim_win_resize
 local grid_resizes = 0
 vim.api.nvim_win_resize = function(win, ...)
@@ -285,7 +283,7 @@ vim.api.nvim_win_resize = function(win, ...)
 end
 for _ = 1, 3 do ui.open(); ui.close() end
 vim.api.nvim_win_resize = resize
-assert(grid_resizes == 0, "Guard tried to impose incompatible grid widths")
+assert(grid_resizes == 0, "DAP UI tried to impose incompatible grid widths")
 ]=])
   end)
 
@@ -386,122 +384,5 @@ for _ = 1, 3 do
   width(side, 32)
 end
 ]=])
-  end)
-end)
-
-describe("debugger layout guard public API", function()
-  local win, buf
-
-  before_each(function()
-    vim.cmd.vsplit()
-    win = vim.api.nvim_get_current_win()
-    buf = vim.api.nvim_create_buf(false, true)
-    vim.api.nvim_win_set_buf(win, buf)
-    vim.wo[win].winfixwidth = true
-    vim.api.nvim_win_resize(win, 32, -1)
-  end)
-
-  after_each(function()
-    if vim.api.nvim_win_is_valid(win) then vim.api.nvim_win_close(win, true) end
-    if vim.api.nvim_buf_is_valid(buf) then vim.api.nvim_buf_delete(buf, { force = true }) end
-  end)
-
-  it("preserves arguments and nil/false return slots", function()
-    local ui = {
-      open = function(...)
-        assert.equals(3, select("#", ...))
-        local first, middle, last = ...
-        assert.equals("kept", first)
-        assert.is_nil(middle)
-        assert.is_false(last)
-        vim.api.nvim_win_resize(win, 60, -1)
-        return "returned", nil, false, nil
-      end,
-    }
-    require("config.dap_ui_layout").attach(ui)
-    local result = vim.F.pack_len(ui.open("kept", nil, false))
-    assert.equals(4, result.n)
-    assert.equals("returned", result[1])
-    assert.is_nil(result[2])
-    assert.is_false(result[3])
-    assert.is_nil(result[4])
-    assert.equals(32, vim.api.nvim_win_get_width(win))
-  end)
-
-  it("restores sidebar width without swallowing the upstream failure", function()
-    local ui = {
-      close = function()
-        vim.api.nvim_win_resize(win, 60, -1)
-        error("upstream layout failure", 0)
-      end,
-    }
-    require("config.dap_ui_layout").attach(ui)
-    local ok, err = pcall(ui.close)
-    assert.is_false(ok)
-    assert.equals("upstream layout failure", err)
-    assert.equals(32, vim.api.nvim_win_get_width(win))
-  end)
-
-  it("attaches once and preserves a later owner's function replacement", function()
-    local guard = require("config.dap_ui_layout")
-    local ui = { close = function() end }
-    guard.attach(ui)
-    local wrapped = ui.close
-    guard.attach(ui)
-    assert.equals(wrapped, ui.close)
-    local replacement = function()
-      return "owner replacement"
-    end
-    ui.close = replacement
-    guard.attach(ui)
-    assert.equals(replacement, ui.close)
-    assert.equals("owner replacement", ui.close())
-  end)
-
-  it("respects a fixed-width opt-out made during an operation", function()
-    local ui = {
-      close = function()
-        vim.wo[win].winfixwidth = false
-        vim.api.nvim_win_resize(win, 60, -1)
-      end,
-    }
-    require("config.dap_ui_layout").attach(ui)
-    ui.close()
-    assert.equals(60, vim.api.nvim_win_get_width(win))
-  end)
-
-  it("does not resize a replacement buffer in the same window", function()
-    local replacement = vim.api.nvim_create_buf(false, true)
-    local ui = {
-      close = function()
-        vim.api.nvim_win_set_buf(win, replacement)
-        vim.api.nvim_win_resize(win, 60, -1)
-      end,
-    }
-    require("config.dap_ui_layout").attach(ui)
-    ui.close()
-    assert.equals(60, vim.api.nvim_win_get_width(win))
-    vim.api.nvim_win_set_buf(win, buf)
-    vim.api.nvim_buf_delete(replacement, { force = true })
-  end)
-
-  it("ignores fixed-width floating windows", function()
-    local float = vim.api.nvim_open_win(buf, false, {
-      relative = "editor",
-      row = 1,
-      col = 1,
-      width = 20,
-      height = 3,
-    })
-    vim.wo[float].winfixwidth = true
-    local ui = {
-      open = function()
-        vim.api.nvim_win_resize(float, 40, -1)
-      end,
-    }
-    require("config.dap_ui_layout").attach(ui)
-    ui.open()
-    assert.equals(40, vim.api.nvim_win_get_width(float))
-    vim.api.nvim_win_close(float, true)
   end)
 end)

@@ -57,6 +57,31 @@ describe("DAP UI session ownership", function()
     error("terminate mapping not found")
   end
 
+  it("leaves the UI entry points and later user overrides intact across setup", function()
+    local ui = package.loaded.dapui
+    local open, close = ui.open, ui.close
+    local function toggle(...)
+      return ...
+    end
+    ui.toggle = toggle
+    spec[3].config(nil, {})
+    assert.equals(open, ui.open)
+    assert.equals(close, ui.close)
+    assert.equals(toggle, ui.toggle)
+    local replacement = function(...)
+      return "returned", ...
+    end
+    ui.open = replacement
+    spec[3].config(nil, {})
+    assert.equals(replacement, ui.open)
+    local result = vim.F.pack_len(ui.open(nil, false, nil))
+    assert.equals(4, result.n)
+    assert.equals("returned", result[1])
+    assert.is_nil(result[2])
+    assert.is_false(result[3])
+    assert.is_nil(result[4])
+  end)
+
   it("honors auto-open policy on first launch and attach", function()
     Settings.configure({ debug = { auto_open_ui = false } })
     dap.listeners.before.launch.dapui_config({ on_close = {} })
