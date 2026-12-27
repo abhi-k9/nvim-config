@@ -444,6 +444,34 @@ file lists separate from the terminal picker. Saved sessions exclude live
 terminal jobs. Use the picker to return to a running job in the same editor.
 Debugger and external tool terminals keep their own lifecycles.
 
+### Reading output and sending code
+
+Press Esc twice in a running shell and move up to read earlier output in
+Terminal-Normal mode. You can switch to a file and keep your place. With
+two views of the same buffer, leave one at the bottom to watch the job.
+Press `G` to resume following in the other, or `i` to return to the program.
+Neovim discards the oldest lines at its scrollback limit. A command sent
+with `:TermExec` still moves the target view to the bottom.
+
+For a multiline block in IPython, first start it in a numbered shell and
+wait for the prompt. For example, use `:3ToggleTerm direction=horizontal`,
+run `ipython`, then return to the editor. From a trusted Lua callback you
+can send the following block without changing focus.
+
+```lua
+require("toggleterm").exec({ "if True:", "    print(42)" }, {
+  id = 3, open = false, bracketed_paste = true,
+})
+```
+
+For a Visual mapping, call
+`require("toggleterm").send_lines_to_terminal("visual_lines", false, { args = 3 }, true)`.
+The second argument preserves indentation. The fourth requests paste for
+this send only. Both forms require a running ID. Neovim adds paste markers
+only if the foreground program requested them. With plain input, each line
+can execute immediately. Send only code you trust. If Neovim's
+`'termpastefilter'` blocks tabs, use spaces in the selection.
+
 ### LazyGit ownership
 
 Use `<leader>tg` to toggle LazyGit. The default shares one process across

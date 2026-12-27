@@ -556,6 +556,19 @@ pending messages.
 
 ## Checking terminal integration
 
+Run `nvim --headless --noplugin -u NONE -l tests/run.lua tests/terminal_window_spec.lua`
+after changing the Toggleterm pin. The POSIX case distinguishes output from
+an explicit send using the same job. It checks the reader's row, editor
+focus and a marker expanded by the shell. The fork's `tests/scrollback_spec.lua`
+drives a UI with keyboard input. Its `tests/paste_spec.lua` records the
+bytes received by a PTY as the program enables and disables paste mode.
+
+Keep the fork responsible for job and window ownership. Neovim batches
+screen updates and follows the last row per view. A host output hook that
+jumps to the bottom would move a reader and can race a window change.
+Keep paste opt-in at the call site because a single shell can run several
+programs with different input modes.
+
 After `make ci`, run `python3 scripts/portable-smoke.py --stress` with the
 optional `msgpack` transport installed. The runner uses an attached UI and
 disposable state. It starts a numbered job from a one-line buffer before
