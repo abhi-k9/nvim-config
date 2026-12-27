@@ -118,10 +118,6 @@ function M.packages(servers, packages, mapping)
   end
   local wanted = {}
   local function add(name, version, enabled, source, check, range)
-    assert(
-      version == nil or type(version) == "string" and version ~= "",
-      "tool version must be a nonempty string"
-    )
     local item = wanted[name]
     if item and item.enabled and enabled and item.version ~= version then
       error("conflicting version requirements for Mason package " .. name)
@@ -185,7 +181,13 @@ end
 -- current callback's options. Only its peer can contribute a conflicting pin.
 function M.validate_installation(kind, opts)
   local current = opts.ensure_installed or {}
-  if kind == "servers" then return M.packages(current, requirements(TOOLS)) end
+  if kind == "servers" then
+    -- Resolve peer options before reading the registry. Keep validation and
+    -- automatic activation on the same aliases for this setup only.
+    local packages = requirements(TOOLS)
+    local aliases = M.mapping()
+    return M.packages(current, packages, aliases), aliases
+  end
   assert(kind == "packages", "invalid tool requirement kind")
   return M.packages(requirements(LSP), current)
 end

@@ -51,7 +51,7 @@ describe("LSP buffer and capability lifecycle", function()
   local enabled_configs, previous_hints, previous_linked
 
   before_each(function()
-    require("lazy.core.loader").load("mason-lspconfig.nvim", { cmd = "spec" })
+    require("lazy").load({ plugins = { "mason-lspconfig.nvim" } })
     -- The full-config harness normally enables real installed servers.
     -- These lifecycle cases supply controlled clients, so do not race
     -- asynchronous server attachment against the event under examination.
@@ -313,11 +313,14 @@ describe("LSP buffer and capability lifecycle", function()
       end
       vim.api.nvim_set_current_buf(other)
       vim.api.nvim_exec_autocmds("LspDetach", {
-        group = "user_lsp_highlight",
         buf = target,
         data = { client_id = leaving.id },
       })
-      assert.is_true(#vim.api.nvim_get_autocmds({ group = "user_lsp_highlight", buf = target }) > 0)
+      assert.equals(1, #vim.api.nvim_get_autocmds({
+        group = "user_lsp_highlight",
+        buf = target,
+        event = "CursorHold",
+      }))
     end
   )
 
@@ -347,7 +350,6 @@ describe("LSP buffer and capability lifecycle", function()
       return { c }
     end
     vim.api.nvim_exec_autocmds("LspDetach", {
-      group = "user_lsp_highlight",
       buf = first,
       data = { client_id = c.id },
     })
@@ -775,5 +777,71 @@ describe("LSP buffer and capability lifecycle", function()
       assert.is_nil(menu)
       assert.same({}, notices)
     end)
+  end)
+end)
+
+describe("real LSP detach events", function()
+  local api = vim.api
+  local ids, root, buf
+
+  after_each(function()
+    for _, id in ipairs(ids) do
+      local client = vim.lsp.get_client_by_id(id)
+      if client then client:stop(true) end
+    end
+    if api.nvim_buf_is_valid(buf) then api.nvim_buf_delete(buf, { force = true }) end
+    vim.fn.delete(root, "rf")
+  end)
+
+  it("drops references before shared mappings when the only highlighter leaves", function()
+    require("lazy").load({ plugins = { "nvim-lspconfig" } })
+    ids, root = {}, vim.fn.tempname()
+    vim.fn.mkdir(root, "p")
+    buf = api.nvim_create_buf(true, false)
+    api.nvim_buf_set_name(buf, root .. "/source.txt")
+    api.nvim_buf_set_lines(buf, 0, -1, false, { "name" })
+    vim.keymap.set("n", "gd", "gx", { buf = buf, desc = "Original" })
+    for _, name in ipairs({ "highlighter", "other" }) do
+      ids[#ids + 1] = assert(vim.lsp.start({
+        name = name,
+        root_dir = root,
+        cmd = {
+          vim.v.progpath,
+          "-u",
+          "NONE",
+          "-i",
+          "NONE",
+          "-l",
+          vim.fn.getcwd() .. "/tests/fixtures/lsp_initialize.lua",
+          root .. "/" .. name,
+        },
+        on_init = function(client)
+          client.server_capabilities.documentHighlightProvider = client.name == "highlighter"
+        end,
+      }, { bufnr = buf }))
+    end
+    assert.is_true(vim.wait(5000, function()
+      return #vim.lsp.get_clients({ bufnr = buf }) == 2
+    end))
+    local function definition()
+      return api.nvim_buf_call(buf, function()
+        return vim.fn.maparg("gd", "n", false, true).desc
+      end)
+    end
+    local function holds()
+      return #api.nvim_get_autocmds({
+        group = "user_lsp_highlight",
+        event = "CursorHold",
+        buf = buf,
+      })
+    end
+    assert.equals(1, holds())
+    assert.equals(0, #api.nvim_get_autocmds({ group = "user_lsp_highlight", event = "LspDetach" }))
+    assert.equals("LSP: Definition", definition())
+    vim.lsp.buf_detach_client(buf, ids[1])
+    assert.equals(0, holds())
+    assert.equals("LSP: Definition", definition())
+    vim.lsp.buf_detach_client(buf, ids[2])
+    assert.equals("Original", definition())
   end)
 end)

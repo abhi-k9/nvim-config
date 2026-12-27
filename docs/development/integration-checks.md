@@ -270,7 +270,7 @@ running. Scoper owns managed restarts.
 
 ## Checking an auto-session upgrade
 
-The [maintained fork at cee6fd0](https://github.com/abhi-k9/auto-session/blob/cee6fd085950542feb5dbaac687f58eca6f181ed/docs/architecture.md)
+The [maintained fork at 666e890](https://github.com/abhi-k9/auto-session/blob/666e890f5ede788ad5e80d393f7396df14ce70f3/docs/architecture.md)
 owns session persistence. It requires Neovim 0.12 or newer. The full config
 requires 0.13. Lazy passes the [session spec](../../lua/plugins/session.lua)
 options to the fork's normal setup. No host method overrides are needed.
@@ -344,7 +344,7 @@ uses the pinned fork to restore real files with literal names and check their
 contents and tab visibility. It also runs in Windows CI.
 [Scope filename lookup](https://github.com/abhi-k9/scope.nvim/blob/381e03a8c1c97e0486c434a5dcba2304affd86c7/lua/scope/utils.lua)
 
-Check the [AutoSession path matcher](https://github.com/abhi-k9/auto-session/blob/cee6fd085950542feb5dbaac687f58eca6f181ed/lua/auto-session/lib.lua#L620)
+Check the [AutoSession path matcher](https://github.com/abhi-k9/auto-session/blob/666e890f5ede788ad5e80d393f7396df14ce70f3/lua/auto-session/lib.lua#L620)
 against the [directory exclusions](../workflows/sessions.md#exclude-directories-or-named-layouts)
 after a fork change.
 

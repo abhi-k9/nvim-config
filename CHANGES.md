@@ -21,6 +21,15 @@ for older changes.
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
    An executable on PATH can work locally without being present in a seed.
 
+## Workspace reports and tool checks
+
+- Refreshing `:WorkspaceInfo` from another tab now shows the original tab's
+  Neo-tree roots and leaves focus where it was.
+- Mason rechecks a Python command when its resolved path or `PATH` changes
+  between probes, including a return to an earlier environment.
+- The AutoSession update consolidates legacy option handling. Existing
+  settings and session files need no migration.
+
 ## Jump labels and documentation
 
 - Flash now shows a [different label in each split](docs/configuration/config-reference.md#jump-labels-and-editing-keys)

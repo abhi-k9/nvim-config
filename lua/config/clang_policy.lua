@@ -106,10 +106,12 @@ end
 function M.style(file, inspect)
   if not uv.fs_stat(directory) then return end
   -- :FormatInfo must never run a user-supplied root resolver.
-  if inspect and not package.loaded.scoper then
-    local project = settings.get("project.root")
-    if project == nil then project = settings.get("scoper.project.root") end
-    if type(project) == "function" then return "computed on invocation" end
+  if
+    inspect
+    and not package.loaded.scoper
+    and type(settings.project_root_setting()) == "function"
+  then
+    return "computed on invocation"
   end
   local root = settings.resolve("scope")
   if M.contains(root, file) then return M.selected(root, "format") end

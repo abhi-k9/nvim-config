@@ -190,6 +190,8 @@ Use `<leader>da` or `:DapLaunch` to choose a launch, `<leader>dI` or
 the launch file in a split. The chooser shows the program, working directory
 and adapter command. A command can exist on disk and still fail to launch.
 See [debugger setup](debug-terminal-configuration.md) to diagnose that case.
+For the shipped configuration, follow [adapter and launch defaults](../../lua/config/dap_defaults.lua)
+through [override handling](../../lua/config/dap.lua) to the [chooser](../../lua/config/dap_launch.lua).
 
 ### TODO markers
 

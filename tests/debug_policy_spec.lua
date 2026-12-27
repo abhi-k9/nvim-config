@@ -63,9 +63,37 @@ describe("debugger customization lifecycle", function()
       calls[#calls + 1] = id
     end
     module.setup()
+    local pause = dap.pause
     module.setup()
+    assert.equals(pause, dap.pause)
     dap.pause(42)
     assert.same({ 42 }, calls)
+  end)
+
+  it("ignores stale thread replies and wraps a replacement pause only once", function()
+    local reply, calls, session = nil, {}, {}
+    function session.request(_, method, _, callback)
+      assert.equals("threads", method)
+      reply = callback
+    end
+    dap.session = function()
+      return session
+    end
+    module.setup()
+    dap.pause = function(id)
+      calls[#calls + 1] = id or "picker"
+    end
+    module.setup()
+    module.setup()
+    dap.pause()
+    reply(nil, { threads = { { id = 7 }, { id = 8 } } })
+    dap.pause()
+    session = {}
+    reply(nil, { threads = { { id = 9 } } })
+    vim.g.dap_pause_pick_thread = true
+    dap.pause()
+    dap.pause(11)
+    assert.same({ 7, "picker", 11 }, calls)
   end)
 
   it("supports adapter disablement and exact custom configuration lists", function()

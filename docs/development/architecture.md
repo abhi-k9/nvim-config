@@ -34,6 +34,7 @@ helper only for decisions that must stay identical across consumers.
 | Tool requirements | [Tool intent](../../lua/config/tool_intent.lua) | Health and seed checks read the same declarations. Seed checks require readable local metadata. Neither formatter execution nor client configuration starts the installers. |
 | Explorer display | [Scoper adapter](../../lua/config/scoper_explorer.lua) | Markers use a name component. Only the opt-in filter borrows the renderer and releases it when switched off. |
 | Save recovery | [Session panels](../../lua/config/session_panels.lua) | Sidebars belong to a tab. An in-place tree can return only to the same split and fallback buffer. |
+| Debugger setup | [Defaults](../../lua/config/dap_defaults.lua) and [registration](../../lua/config/dap.lua) | Build adapters and optional fallback launches at setup. Replace generated entries by identity so user entries survive. Resolve the project when a launch runs. |
 | DAP UI visibility | [Session panels](../../lua/config/session_panels.lua) and the pinned DAP UI fork | Keep the one-use function from `dapui.suspend()` until save completion. The fork owns tabs, panes, focus and debugger identity. The host owns restart and shutdown policy. |
 | Clangd extensions | [Clangd actions](../../lua/config/clang_actions.lua) | LSP mapping ownership follows attachment. Check the client, document URI, window, cursor and revision again before acting on a reply. |
 | Permalinks | [Git links](../../lua/config/permalink.lua) | Local Git resolves the commit and literal path. Only sanitized repository URLs reach selection and Snacks formatting. |
@@ -47,6 +48,12 @@ Check both again after changing focus because window hooks can change the
 layout. For an example, run `tests/buffer_menu_split_spec.lua` with the
 [single-spec command](testing.md#testing). It pauses a selection, opens another menu and
 then resumes the stale callback.
+
+When extending `:WorkspaceInfo`, keep tab-sensitive reads inside the source
+window's `nvim_win_call`. Neo-tree uses the current tab even with a window ID.
+Use `settings.project_root_setting()` to inspect the configured value without
+running a resolver. Only a missing `project.root` inherits Scoper's callback,
+which takes a directory string instead of a buffer context.
 
 ## Adding a setting
 
@@ -175,7 +182,9 @@ punctuation in `<leader>f/` and `<leader>f:`. Keep each chord in one keycap.
 Use `lua/config/mapping_owner.lua` for temporary buffer mappings. Keep one
 owner per attachment lifetime and release it on detach. LSP clients share
 one owner per buffer. `lua/config/lsp_bindings.lua` refreshes only affected
-methods after Neovim processes a capability change. Test changes against
+methods after Neovim processes a capability change. During `LspDetach`,
+Neovim still lists the departing client. The same handler excludes that ID
+when deciding which mappings and document highlights to keep. Test against
 `tests/lsp_lifecycle_spec.lua`, including two clients and late registration.
 
 A mapping can outlive its server's last usable request. During shutdown,
@@ -265,6 +274,13 @@ fail if it cannot inspect plugins. Each `config.tool_intent.resolved()`
 inventory reads a fresh plugin list. Each Mason installer uses its own
 resolved options and checks the other installer for conflicts. A broken
 parser override must leave both installers usable.
+
+During server setup, pass the aliases from `validate_installation` to
+`configure_servers`. Pin checks and activation then agree even if the registry
+refreshes later. Discard that mapping after setup. For Python, [tooling](../../lua/config/tooling.lua)
+keeps the latest checked path and `PATH` per command. A working Windows
+Store alias still needs a separate check for `venv` and `ensurepip` before
+Mason can use it.
 
 ## Swap file ownership
 
