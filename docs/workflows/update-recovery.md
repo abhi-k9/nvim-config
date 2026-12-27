@@ -127,6 +127,45 @@ or settings still import `promise` or `async`, declare their dependency or
 before removing the old checkout. Review all entries in `:Lazy` before
 running `:Lazy clean`.
 
+### Neo-tree
+
+The maintained explorer uses `abhi-k9/neo-tree.nvim`. Find its directory with
+`:lua print(require("lazy.core.config").plugins["neo-tree.nvim"].dir)`.
+Close all editors using the profile. In that directory inspect
+`git remote -v`, `git status --ignored`, `git branch -vv` and `git rev-parse HEAD`.
+Lazy stops on an unexpected origin. It can still load the existing files
+at startup, so check the actual checkout before using search.
+
+- **Fresh install or existing fork.** Start online without a file, run
+  `:Lazy restore neo-tree.nvim`, wait for completion and restart.
+- **Upstream or modified checkout.** Move the entire directory outside
+  the Lazy plugin root to an unused backup location. Keep its `.git`,
+  staged and untracked files, ignored files and local commits together.
+  Follow the fresh install steps. Review any edits against the new fork
+  before reapplying them. Check local spec overrides for a custom origin.
+- **Clean upstream checkout you want to reuse.** If the sole remote is
+  `https://github.com/nvim-neo-tree/neo-tree.nvim.git` and you have no
+  local work to preserve, record the old revision and run
+  `git remote set-url origin https://github.com/abhi-k9/neo-tree.nvim.git`
+  in the plugin directory. Follow the restore steps above.
+- **Interrupted switch.** With editors closed, check the destination
+  again. Leave the backup alone. Move an incomplete checkout aside,
+  then retry the fresh install. If only the origin changed, resume
+  with the targeted restore.
+
+Compare the new origin and `git rev-parse HEAD` with [the lockfile](../../lazy-lock.json)
+and [the spec](../../lua/plugins/explorer.lua). Open the explorer.
+`:lua =vim.api.nvim_get_runtime_file("lua/neo-tree.lua", true)` should list
+one copy. Check the loaded search code with
+`:lua =debug.getinfo(require("neo-tree.sources.filesystem.lib.filter_external").begin, "S").source`.
+Both paths should be inside the same checkout.
+
+For rollback, restore the previous config and lockfile together and return
+the saved checkout or recorded origin with editors closed. Restore the
+matching revision before opening a project. For offline use, build a
+[matching kit](offline-install.md) or [seed](offline-seed.md#keeping-a-seed-current)
+online first.
+
 ### AutoSession
 
 Before upgrading, back up the complete sessions directory,

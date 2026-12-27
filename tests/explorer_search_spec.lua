@@ -1,0 +1,6 @@
+describe("installed explorer", function()
+  it("finds Unicode names and literal C++ punctuation with the host dependencies", function()
+    require("lazy").load({ plugins = { "neo-tree.nvim" } })
+    dofile("tests/fixtures/explorer_search.lua")
+  end)
+end)
