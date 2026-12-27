@@ -244,11 +244,41 @@ race in a small project. On clangd 23.1.0, the second run can time out
 after the server logs receipt. The probe exits nonzero on timeout. It is
 an opt-in diagnostic and a successful run cannot rule out the race.
 
+To check whether the stall extends beyond hover, run the following command.
+
+```sh
+python3 tests/manual/clangd_churn.py --follow-up
+```
+
+After each hover the probe opens a separate file and sends seven requests
+without waiting between them. It checks the definition, completion,
+references, document symbols, inferred type, semantic tokens and hover
+against the fixture. A deliberate unknown name tests diagnostic delivery.
+After a timeout it also cancels the original hover. The follow-up has its
+own shared ten-second observation window. A late reply cannot turn the
+original timeout into a pass. A cancellation notification has no reply
+of its own. Look for a result or error on the original request ID.
+
+In a Linux x86-64 run with clangd 23.1.0, all checks passed after open/close.
+After open/change/close the server logged cancellation and all seven
+requests, but none answered in that window and the diagnostic never arrived.
+The input loop was still reading. This evidence cannot establish a permanent
+deadlock. Compare the two cases with the same binary and record its
+`clangd --version` output. Keep these timing experiments out of CI gates.
+
 [Windows thread stacks](https://github.com/abhi-k9/nvim-config/actions/runs/52128539017/job/161189700677)
 showed two workers waiting in `PreambleThread::update` and nine blocked
 on the worker semaphore. In [clangd's scheduler](https://github.com/llvm/llvm-project/blob/ea7d852a70e8bdfaf601d6626a760f9771b2c4b4/clang-tools-extra/clangd/TUScheduler.cpp#L453-L546),
-a queued update can wait for a required preamble after its consumer has
-stopped. This can block a later file's hover even as indexing progresses.
+the update waits for a required pending preamble to be consumed. Stop
+clears the pending slot, but the [AST worker drains queued work](https://github.com/llvm/llvm-project/blob/ea7d852a70e8bdfaf601d6626a760f9771b2c4b4/clang-tools-extra/clangd/TUScheduler.cpp#L1397-L1465).
+One hypothesis is that a queued update refills the slot after its consumer
+exits and a second update then waits while holding a worker permit. The
+stacks alone do not establish that ordering.
+
+An edit followed by undo can legitimately produce one incremental
+`didChange` containing both operations just before `didClose`. Check the
+outgoing RPC trace before diagnosing duplicate sends. Do not suppress
+that flush or alter Neovim's document tracking to work around the stall.
 
 For an editor stall, record the actual request ID and timings for send, server
 receipt, reply, callback and populated hover window. Check
