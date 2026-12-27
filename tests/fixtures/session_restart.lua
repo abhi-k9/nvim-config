@@ -136,9 +136,14 @@ local function run()
     require("lazy").load({ plugins = { "nvim-dap-ui" } })
     local ui = require("dapui")
     ui.open({ layout = 1 })
-    assert(require("dapui.windows").layouts[1]:is_open())
-    ui.open = function()
-      vim.fn.writefile({ "reopened DAP during shutdown" }, root .. "events", "a")
+    assert(vim.fn.bufwinid(ui.elements.scopes.buffer()) > 0)
+    local suspend = ui.suspend
+    ui.suspend = function()
+      local resume = suspend()
+      return function()
+        vim.fn.writefile({ "reopened DAP during shutdown" }, root .. "events", "a")
+        resume()
+      end
     end
   end
   vim.api.nvim_create_autocmd({ "SessionWritePre", "SessionWritePost" }, {

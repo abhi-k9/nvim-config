@@ -85,6 +85,11 @@ stacked sidebars. A tool below a file can keep its height with `winfixheight`
 while its width follows the file. The config no longer wraps DAP UI's
 `open`, `close` or `toggle` functions.
 
+The fork now restores visible debugger panels and focus after session
+saves, including failed saves. Opening, closing or toggling panels while
+a save finishes cancels the earlier restore. Update the pinned plugin
+with `:Lazy restore nvim-dap-ui` and restart Neovim.
+
 ## Fold headers, snippets and startup
 
 - Closed folds keep text after highlighted tabs and display a compact

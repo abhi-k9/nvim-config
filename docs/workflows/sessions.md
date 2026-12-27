@@ -225,8 +225,9 @@ A manual save temporarily closes debugger panels without stopping the
 debuggee. On success, failure or a late autosave veto, the visible layouts
 return to their original tabs and focus returns to the editor or panel you
 were using. This includes panels left open after debugging. Hidden layouts
-stay hidden. Recovery stops during shutdown, when another debug session
-takes over or when DAP UI rebuilds its layouts. After a layout change,
+stay hidden. Opening, closing or toggling panels while a save is finishing
+cancels the earlier restore. Recovery also stops during shutdown, when
+another debug session takes over or when DAP UI rebuilds its layouts. After a layout change,
 use `<leader>du` to toggle the current panels.
 
 A veto or failure during a mid-session save restores the Neo-tree sources

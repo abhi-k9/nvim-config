@@ -309,7 +309,9 @@ Use `zR` to expand the next level or `zM` to collapse the tree.
 
 Choices follow each debugger session across frames and panel toggles. Switching
 back to a paused session restores its choices. A manual editor session save
-reopens only the panels you had visible. Restoring the saved editor session
+reopens only the panels you had visible, in their original tabs. If you
+change panels while a save is finishing, that newer choice takes priority.
+Restoring the saved editor session
 doesn't start a debugger or carry these choices into the next launch.
 Keeping the console open after exit with `<leader>dU` still works.
 
