@@ -68,12 +68,28 @@ end
 
 local function run()
   if restarted then
+    -- AutoSession has now captured the outgoing editor as its parent.
+    -- In the timeout case keep that editor alive until the decision.
+    local parent = vim.uv.os_getppid()
+    local function release_parent()
+      barrier.publish(root .. "replacement-pid", tostring(vim.fn.getpid()))
+    end
+    if mode ~= "timeout" then release_parent() end
     assert(
       vim.wait(7000, function()
         return restored or skipped
       end),
       "no startup decision"
     )
+    if mode == "timeout" then
+      release_parent()
+      assert(
+        vim.wait(5000, function()
+          return vim.uv.os_getppid() ~= parent
+        end),
+        "replacement was not adopted"
+      )
+    end
   end
   if restarted and skip then
     assert(scope_loads == 0, "restored tab groups after a skipped restart")
@@ -131,16 +147,19 @@ local function run()
       if ev.event == "SessionWritePre" then vim.uv.sleep(300) end
     end,
   })
-  if mode == "timeout" then
-    -- The verified writer finishes before native restart begins. Hold the
-    -- parent open during exit to exercise the separate startup deadline.
-    vim.api.nvim_create_autocmd("VimLeavePre", {
-      once = true,
-      callback = function()
-        vim.uv.sleep(350)
-      end,
-    })
-  end
+  -- If we exit before the replacement loads AutoSession, it could mistake
+  -- the supervisor for the outgoing editor and wait on the wrong process.
+  vim.api.nvim_create_autocmd("VimLeavePre", {
+    once = true,
+    callback = function()
+      assert(
+        vim.wait(5000, function()
+          return vim.fn.filereadable(root .. "replacement-pid") == 1
+        end),
+        "replacement did not start"
+      )
+    end,
+  })
   vim.api.nvim_feedkeys("ZR", "mx", false)
 end
 
