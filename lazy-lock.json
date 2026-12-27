@@ -1,6 +1,6 @@
 {
   "atone.nvim": { "branch": "main", "commit": "f0f92d6e639d97e1fa653bc69807ed839c390023" },
-  "auto-session": { "branch": "main", "commit": "cee6fd085950542feb5dbaac687f58eca6f181ed" },
+  "auto-session": { "branch": "main", "commit": "666e890f5ede788ad5e80d393f7396df14ce70f3" },
   "blink.cmp": { "branch": "main", "commit": "78336bc89ee5365633bcf754d93df01678b5c08f" },
   "blink.indent": { "branch": "main", "commit": "2e9c9768affeaf3a48b2dc329eb59763012f79f6" },
   "bufferline.nvim": { "branch": "main", "commit": "cd25be86146c27189d7fb86d7652da4c0ab136ce" },
