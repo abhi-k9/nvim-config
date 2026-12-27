@@ -28,7 +28,7 @@ local function merge(base, override)
   end
   local result = copy(base)
   for key, value in pairs(override) do
-    result[key] = result[key] ~= nil and merge(result[key], value) or copy(value)
+    result[key] = merge(result[key], value)
   end
   return result
 end
@@ -86,13 +86,8 @@ end
 -- fallback. Return a copy so one caller cannot change another caller's settings.
 function M.get(path, fallback)
   local section, tail = path:match("^([^.]+)%.?(.*)$")
-  local effective = section_value(section)
-  local value
-  if tail == "" then
-    value = effective
-  else
-    value = at(effective, tail)
-  end
+  local value = section_value(section)
+  if tail ~= "" then value = at(value, tail) end
   if value == nil then value = fallback end
   return copy(value)
 end
@@ -155,7 +150,7 @@ function M.configure(opts)
   assert(type(opts) == "table", "configuration must be a table")
   matched = nil
   for name, value in pairs(opts) do
-    values[name] = values[name] ~= nil and merge(values[name], value) or copy(value)
+    values[name] = merge(values[name], value)
   end
 end
 
@@ -209,8 +204,7 @@ local function load(path, fallback_root)
       assert(not text:find("\0", 1, true), "unexpected NUL byte in JSON")
       -- Empty JSON arrays and objects can both decode to empty Lua tables.
       assert(text:match("^%s*{"), "expected a JSON object")
-      local decoded = vim.json.decode(text)
-      return decoded
+      return vim.json.decode(text)
     end
     return dofile(path)
   end)
@@ -260,24 +254,30 @@ function M.capture_options()
   end
 end
 
-function M.apply_globals()
-  local globals = M.get("globals", {})
-  if type(globals) ~= "table" then
-    vim.notify("Local globals must be a table", vim.log.levels.ERROR)
+-- M.get isolates the whole section. Apply entries independently so a bad
+-- name or option value cannot prevent later settings from taking effect.
+local function apply(section, label, target)
+  local entries = M.get(section, {})
+  if type(entries) ~= "table" then
+    vim.notify("Local " .. section .. " must be a table", vim.log.levels.ERROR)
     return false
   end
-  for name, value in pairs(globals) do
+  for name, value in pairs(entries) do
     local ok, err = pcall(function()
-      vim.g[name] = copy(value)
+      target[name] = value
     end)
     if not ok then
       vim.notify(
-        "Invalid local global " .. tostring(name) .. ": " .. tostring(err),
+        ("Invalid local %s %s: %s"):format(label, tostring(name), tostring(err)),
         vim.log.levels.ERROR
       )
     end
   end
   return true
+end
+
+function M.apply_globals()
+  return apply("globals", "global", vim.g)
 end
 
 -- init.lua calls this after loading config.options. Restore choices made
@@ -292,23 +292,7 @@ function M.apply_options()
       )
     end
   end
-  local options = M.get("options", {})
-  if type(options) ~= "table" then
-    vim.notify("Local options must be a table", vim.log.levels.ERROR)
-    return false
-  end
-  for name, value in pairs(options) do
-    local ok, err = pcall(function()
-      vim.opt[name] = value
-    end)
-    if not ok then
-      vim.notify(
-        "Invalid local option " .. tostring(name) .. ": " .. tostring(err),
-        vim.log.levels.ERROR
-      )
-    end
-  end
-  return true
+  return apply("options", "option", vim.opt)
 end
 
 -- With no explicit path, try local.lua first. Only a missing file permits

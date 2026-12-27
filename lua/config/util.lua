@@ -5,6 +5,12 @@
 
 local M = {}
 
+-- libuv can report exit code zero when a signal killed the child. Even
+-- plausible output (a version, a path or a commit) can then be incomplete.
+function M.process_ok(result)
+  return result.code == 0 and result.signal == 0
+end
+
 -- Join a relative path without collapsing a leading double slash on the base.
 function M.join_relative(base, path)
   local last = base:sub(-1)
@@ -308,6 +314,7 @@ function M.delete_buffers_keep_windows(bufs)
       end
     end
   end
+  if not next(doomed) then return res end
   detach_set_from_windows(doomed)
   for b in pairs(doomed) do
     -- Hooks fired while detaching may already have wiped another target.
@@ -348,18 +355,13 @@ function M.notify_bulk_result(res)
   vim.notify(table.concat(parts, "; "), level)
 end
 
--- Both pickers pass the selected buffers, or just the highlighted entry.
--- Give a specific reason for a single failure and summarize a batch.
--- The picker refreshes its entries after this call.
+-- The buffer picker supplies a dense list of selected IDs, falling back
+-- to the highlighted buffer. Keep single failures specific and batches short.
 function M.delete_buffers_from_picker(bufs)
-  local list = {}
-  for _, b in ipairs(bufs) do
-    if b then list[#list + 1] = b end
-  end
-  if #list > 1 then
-    M.notify_bulk_result(M.delete_buffers_keep_windows(list))
-  elseif list[1] and vim.api.nvim_buf_is_valid(list[1]) then
-    M.notify_undeleted(list[1], M.delete_buffer_keep_windows(list[1]))
+  if #bufs > 1 then
+    M.notify_bulk_result(M.delete_buffers_keep_windows(bufs))
+  elseif bufs[1] and vim.api.nvim_buf_is_valid(bufs[1]) then
+    M.notify_undeleted(bufs[1], M.delete_buffer_keep_windows(bufs[1]))
   end
 end
 

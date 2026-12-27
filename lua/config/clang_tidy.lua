@@ -1,5 +1,6 @@
 -- clangd has no --config-file for its embedded checks. Invoke the standalone
 -- tool explicitly, on saved text only, without --fix or a second save hook.
+local util = require("config.util")
 local M = {}
 local api = vim.api
 local policy = require("config.clang_policy")
@@ -65,7 +66,7 @@ local function publish(win, ctx, result)
     local file, row, col, level, msg = line:match("^(.-):(%d+):(%d+): ([%a ]+): (.*)$")
     if file then
       items[#items + 1] = {
-        filename = require("config.util").anchor_path(file, ctx.root),
+        filename = util.anchor_path(file, ctx.root),
         lnum = tonumber(row),
         col = tonumber(col),
         type = level == "warning" and "W" or level == "note" and "I" or "E",
@@ -76,7 +77,7 @@ local function publish(win, ctx, result)
   -- Append after the newest list even if the user is browsing history.
   vim.fn.setloclist(win, {}, " ", { nr = "$", title = "clang-tidy: " .. ctx.file, items = items })
   local summary = ("clang-tidy: %d locations (:lopen)"):format(#items)
-  if result.code ~= 0 or result.signal ~= 0 then
+  if not util.process_ok(result) then
     local reason = result.code == 124 and "timed out"
       or ("exit %d, signal %d"):format(result.code, result.signal)
     vim.notify(

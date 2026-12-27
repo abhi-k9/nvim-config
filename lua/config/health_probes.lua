@@ -1,6 +1,7 @@
 -- One report owns one queue. Collect requests in display order, run up to four
 -- processes together, then render in the original order. Nothing survives a
 -- change of PATH, tool installation or the next :checkhealth invocation.
+local util = require("config.util")
 local M = {}
 local timeout, width = 1500, 4
 
@@ -10,7 +11,7 @@ local function run(queue)
     local item = active[1]
     local result = item.job:wait(timeout)
     table.remove(active, 1)
-    if result.code == 0 and (result.signal or 0) == 0 then
+    if util.process_ok(result) then
       item.ok = true
       if item.node then
         item.version = vim.trim(result.stdout or "")

@@ -123,7 +123,7 @@ if arg and arg[1] == "offline-registry" then
         node_probes = node_probes + 1
         return {
           wait = function()
-            return { code = 0, stdout = "v20.20.2" }
+            return { code = 0, signal = 0, stdout = "v20.20.2" }
           end,
         }
       end
@@ -132,7 +132,7 @@ if arg and arg[1] == "offline-registry" then
         if scenario ~= "bench" then
           return {
             wait = function()
-              return { code = 0 }
+              return { code = 0, signal = 0 }
             end,
           }
         end

@@ -1,6 +1,7 @@
 -- Check prerequisites before starting automatic installs and builds.
 -- Save skipped steps for :checkhealth config. Users can still request an
 -- install explicitly. See tool_intent.lua for the original tool selection.
+local util = require("config.util")
 local M = {}
 local skipped, msvc = {}, nil
 local assigned_cc, previous_cc
@@ -31,6 +32,15 @@ function M.skipped()
   return vim.deepcopy(skipped)
 end
 
+-- These discovery commands can be absent or hang. A failed probe leaves
+-- automatic provisioning off and keeps explicit user commands available.
+local function probe_command(argv)
+  local ok, result = pcall(function()
+    return vim.system(argv, { text = true }):wait(1500)
+  end)
+  if ok and util.process_ok(result) then return result end
+end
+
 -- tree-sitter discovers MSVC without a Developer Prompt. Cache only this
 -- expensive probe; installing Build Tools takes a restart to be discovered.
 function M.msvc_install_path()
@@ -43,21 +53,17 @@ function M.msvc_install_path()
   if msvc_key == vswhere and msvc ~= nil then return msvc or nil end
   msvc_key, msvc = vswhere, false
   if not have(vswhere) then return nil end
-  local ok, result = pcall(function()
-    return vim
-      .system({
-        vswhere,
-        "-latest",
-        "-products",
-        "*",
-        "-requires",
-        "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
-        "-property",
-        "installationPath",
-      }, { text = true })
-      :wait(1500)
-  end)
-  if ok and result.code == 0 then
+  local result = probe_command({
+    vswhere,
+    "-latest",
+    "-products",
+    "*",
+    "-requires",
+    "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+    "-property",
+    "installationPath",
+  })
+  if result then
     local path = (result.stdout or ""):match("([^\r\n]+)")
     if path and path:match("%S") then msvc = path:gsub("%s+$", "") end
   end
@@ -145,7 +151,12 @@ function M.native_sorter_build()
         { "cmake", "--build", "build", "--config", "Release", "--target", "install" },
       }) do
         local result = vim.system(args, { cwd = plugin.dir, text = true }):wait()
-        assert(result.code == 0, result.stderr or result.stdout or "CMake build failed")
+        if not util.process_ok(result) then
+          local output = result.stderr ~= "" and result.stderr or result.stdout or ""
+          error(
+            ("CMake failed (exit %d, signal %d): %s"):format(result.code, result.signal, output)
+          )
+        end
       end
     end
   end
@@ -260,13 +271,6 @@ local function python_checks(bin, probe)
   return checks
 end
 
-local function run_python(argv)
-  local ok, result = pcall(function()
-    return vim.system(argv, { text = true }):wait(1500)
-  end)
-  if ok and result.code == 0 then return result end
-end
-
 function M.python_path(bin)
   local checks = python_checks(bin, have)
   if not checks or checks.path == "" then return nil end
@@ -274,7 +278,7 @@ function M.python_path(bin)
   if not M.is_windows_store_alias(path) then return path end
   if checks.is_python3 == nil then
     -- Arguments make an uninstalled shortcut fail without opening the Store.
-    local result = run_python({ path, "--version" })
+    local result = probe_command({ path, "--version" })
     local output = result and ((result.stdout or "") .. (result.stderr or "")) or ""
     checks.is_python3 = output:match("^Python 3%.") ~= nil
   end
@@ -294,7 +298,7 @@ local function python(probe)
     local checks = python_checks(bin, probe)
     if checks then
       if checks.can_install == nil then
-        checks.can_install = run_python({ bin, "-c", M.python_check }) ~= nil
+        checks.can_install = probe_command({ bin, "-c", M.python_check }) ~= nil
       end
       if checks.can_install then return true end
     end
@@ -462,7 +466,7 @@ end
 -- CC is process-wide, so reconcile synchronously when project identity
 -- changes, before a terminal/LSP/task can inherit a previous project's value.
 vim.api.nvim_create_autocmd("DirChanged", {
-  group = vim.api.nvim_create_augroup("user_tooling_environment", { clear = true }),
+  group = util.augroup("tooling_environment"),
   pattern = "global",
   callback = function()
     require("config.tooling").configure_build_environment()

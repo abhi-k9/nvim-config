@@ -15,7 +15,7 @@ vim.g.treesitter_auto_install = false
 
 vim.fn.mkdir(checkout .. "/lua/config", "p")
 vim.fn.mkdir(checkout .. "/lua/plugins", "p")
-for _, module in ipairs({ "lazy", "runtime_path", "settings", "tool_intent" }) do
+for _, module in ipairs({ "lazy", "runtime_path", "settings", "tool_intent", "util" }) do
   local file = "/lua/config/" .. module .. ".lua"
   assert(vim.uv.fs_copyfile("." .. file, checkout .. file))
 end

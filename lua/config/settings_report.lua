@@ -8,18 +8,10 @@ local function matches(path, filter)
 end
 
 function M.complete(prefix)
-  local keys = {}
-  for path in pairs(schema.fields) do
-    keys[path] = true
-  end
-  for path in pairs(schema.children) do
-    keys[path] = true
-  end
   local out = {}
-  for path in pairs(keys) do
-    if path ~= "" and vim.startswith(path, prefix) then out[#out + 1] = path end
+  for _, path in ipairs(schema.paths) do
+    if vim.startswith(path, prefix) then out[#out + 1] = path end
   end
-  table.sort(out)
   return out
 end
 
@@ -68,12 +60,15 @@ local function describe(snapshot, path)
   local field = schema.fields[path]
   local selected, value = path, read(snapshot.values, path)
   local parent = path:match("^(.*)%.enabled$")
-  if parent and type(read(snapshot.values, parent)) == "boolean" then
-    selected, value = parent, read(snapshot.values, parent)
+  local toggle = parent and read(snapshot.values, parent)
+  if type(toggle) == "boolean" then
+    selected, value = parent, toggle
   end
-  while value == nil and schema.fields[selected].fallback do
-    selected = schema.fields[selected].fallback
-    value = read(snapshot.values, selected)
+  if field.fallbacks then
+    for _, fallback in ipairs(field.fallbacks) do
+      if value ~= nil then break end
+      selected, value = fallback, read(snapshot.values, fallback)
+    end
   end
   local source, summary = "default", tostring(field.default)
   if value ~= nil then
@@ -123,7 +118,7 @@ function M.lines(filter, validate_only)
       "Selection for this cwd • restart for startup/setup changes. Invalid values may fall back."
     lines[#lines + 1] = "Custom strings and collection contents are hidden."
     local section
-    for _, path in ipairs(M.complete("")) do
+    for _, path in ipairs(schema.paths) do
       if schema.fields[path] and matches(path, filter) then
         local name = path:match("^[^.]+")
         if section ~= name then lines[#lines + 1] = "" end

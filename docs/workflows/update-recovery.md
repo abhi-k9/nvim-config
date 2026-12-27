@@ -129,14 +129,18 @@ running `:Lazy clean`.
 
 ### Neo-tree
 
-The maintained explorer uses `abhi-k9/neo-tree.nvim`. Find its directory with
-`:lua print(require("lazy.core.config").plugins["neo-tree.nvim"].dir)`.
-Close all editors using the profile. In that directory inspect
+The maintained explorer uses `abhi-k9/neo-tree.nvim`. Its default directory is
+`lazy/neo-tree.nvim` under the [profile’s data folder](install-update-uninstall.md#where-things-live).
+If you use a custom location, press Enter on `neo-tree.nvim` in `:Lazy` to
+check the directory before updating. Close all editors using the profile.
+In that directory inspect
 `git remote -v`, `git status --ignored`, `git branch -vv` and `git rev-parse HEAD`.
 Lazy stops on an unexpected origin. It can still load the existing files
 at startup, so check the actual checkout before using search.
 
-- **Fresh install or existing fork.** Start online without a file, run
+- **Fresh install or existing fork.** During a config update, return to
+  [the full restore](install-update-uninstall.md#restore-the-tested-plugins).
+  To repair just Neo-tree, start online without a file, run
   `:Lazy restore neo-tree.nvim`, wait for completion and restart.
 - **Upstream or modified checkout.** Move the entire directory outside
   the Lazy plugin root to an unused backup location. Keep its `.git`,

@@ -18,7 +18,7 @@ describe("optional tool prerequisites", function()
       if args[1] == "python" or args[1] == "python3" then
         return {
           wait = function()
-            return { code = 0 }
+            return { code = 0, signal = 0 }
           end,
         }
       end
@@ -211,7 +211,7 @@ describe("optional tool prerequisites", function()
         return {
           wait = function(_, timeout)
             assert.equals(1500, timeout)
-            return { code = working and 0 or 9009 }
+            return { code = working and 0 or 9009, signal = 0 }
           end,
         }
       end
@@ -244,7 +244,11 @@ describe("optional tool prerequisites", function()
       return {
         wait = function(_, timeout)
           assert.equals(1500, timeout)
-          return { code = working and 0 or 9009, stderr = working and "Python 3.12.0\r\n" or "" }
+          return {
+            code = working and 0 or 9009,
+            signal = 0,
+            stderr = working and "Python 3.12.0\r\n" or "",
+          }
         end,
       }
     end
@@ -501,7 +505,7 @@ describe("optional tool prerequisites", function()
       calls[#calls + 1] = { args = args, cwd = opts.cwd }
       return {
         wait = function()
-          return { code = 0 }
+          return { code = 0, signal = 0 }
         end,
       }
     end
@@ -514,6 +518,25 @@ describe("optional tool prerequisites", function()
     assert.equals(compiler, vim.env.CC)
     available.cmake = nil
     assert.is_false(tools.native_sorter_build())
+  end)
+
+  it("stops the sorter build when CMake configuration is interrupted", function()
+    local compiler = "/toolchain/clang"
+    available = { [compiler] = true, cmake = true }
+    require("config.settings").configure({ tools = { executables = { compiler = compiler } } })
+    local calls = 0
+    vim.system = function()
+      calls = calls + 1
+      return {
+        wait = function()
+          return { code = 0, signal = 15, stderr = "" }
+        end,
+      }
+    end
+    local ok, err = pcall(tools.native_sorter_build(), { dir = "/plugin" })
+    assert.is_false(ok)
+    assert.matches("signal 15", err)
+    assert.equals(1, calls)
   end)
 
   it("recognizes inherited absolute CC without assuming Windows Make uses it", function()
@@ -641,7 +664,7 @@ describe("optional tool prerequisites", function()
       return {
         wait = function(_, timeout)
           assert.equals(1500, timeout)
-          return { code = 0, stdout = "C:\\Build Tools\r\n" }
+          return { code = 0, signal = 0, stdout = "C:\\Build Tools\r\n" }
         end,
       }
     end

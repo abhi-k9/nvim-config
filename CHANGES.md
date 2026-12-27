@@ -10,19 +10,27 @@ for older changes.
 1. Save your work, close other editors using the profile and check for
    local changes. Follow the [Git update](docs/workflows/install-update-uninstall.md#update-an-installed-git-checkout)
    or [archive update](docs/workflows/release-archives.md#update-to-a-new-zip) instructions.
-2. Start Neovim 0.13.0 or newer without a file. Online, run `:Lazy restore`
-   and restart after it finishes. Update installed parsers with `:TSUpdate`
-   if automatic builds are disabled. The Vimscript, comment, SCSS and GraphQL
-   queries need matching parsers. If Vimscript motions are unavailable,
-   [rebuild the Vim parser](docs/configuration/tooling-configuration.md#refresh-tree-sitter-parsers)
-   and restart. Check `:checkhealth nvim-treesitter` when the
-   update finishes. Offline, use a [matching kit or seed](docs/workflows/offline-install.md).
-3. Run `:checkhealth config`. It checks selected tools, Mason receipts and
+2. Online, [restore the tested plugins](docs/workflows/install-update-uninstall.md#restore-the-tested-plugins)
+   once with Neovim 0.13.0 or newer. Check for an upstream Neo-tree checkout
+   **before** starting the restore. Offline, use a [matching kit or seed](docs/workflows/offline-install.md).
+3. If automatic builds are disabled, run `:TSUpdate` online. The Vimscript,
+   comment, SCSS and GraphQL queries need matching parsers. Check
+   `:checkhealth nvim-treesitter` after the update. If Vimscript motions are
+   unavailable, [rebuild the Vim parser](docs/configuration/tooling-configuration.md#refresh-tree-sitter-parsers)
+   and restart.
+4. Run `:checkhealth config`. Check selected tools, Mason receipts and
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
    An executable on PATH can work locally without being present in a seed.
 
 ## Workspace reports and tool checks
 
+- `:ConfigInfo search.alternate` now shows inherited search settings,
+  including shared flags and empty exclusion lists.
+- Health checks follow the filesystem through symlinks in swap and undo
+  paths. Health and offline seed checks both flag missing launcher records
+  and non-executable Mason launchers.
+- Interrupted tools can no longer pass a probe or supply partial Git or
+  build results just because the reported exit code is zero.
 - Refreshing `:WorkspaceInfo` from another tab now shows the original tab's
   Neo-tree roots and leaves focus where it was.
 - Mason rechecks a Python command when its resolved path or `PATH` changes
@@ -66,10 +74,9 @@ Move distinct underscore and hyphen names into `literal_headers`.
 
 ## Terminal scrollback
 
-Run `:Lazy restore toggleterm.nvim` and restart. Press Esc twice in a
-shell and move up to read output while the job runs. New output leaves
-that view in place, even when you edit in another split. Press `G` to
-follow again or `i` to type. Existing commands and shortcuts still work.
+Press Esc twice in a shell and move up to read output while the job runs.
+New output leaves that view in place, even when you edit in another split.
+Press `G` to follow again or `i` to type.
 [Bracketed paste](docs/configuration/debug-terminal-configuration.md#reading-output-and-sending-code)
 is available per Lua call for a running numbered terminal.
 
@@ -88,21 +95,15 @@ to check when the child has released Neovim's hangup handler.
 
 ## Debugger panel sizes
 
-Opening and closing Neo-tree now returns the debugger sidebar and console
-to their preferred sizes. Your own adjustments survive panel toggles and
-manual session saves, including failed saves. A pane you closed stays hidden
-during recovery. Run `:Lazy restore nvim-dap-ui` and restart Neovim to use
-the [updated layout handling](docs/configuration/debug-terminal-configuration.md#fixed-window-widths-during-debugging).
+The debugger sidebar and console keep their preferred sizes when you
+toggle Neo-tree. Fixed columns also work beside nested splits and stacked
+sidebars. A pane with `winfixheight` below a file keeps its height as its
+width follows the file. See [debugger layout settings](docs/configuration/debug-terminal-configuration.md#fixed-window-widths-during-debugging).
 
-The pinned DAP UI now protects fixed columns beside nested splits, including
-stacked sidebars. A tool below a file can keep its height with `winfixheight`
-while its width follows the file. The config no longer wraps DAP UI's
-`open`, `close` or `toggle` functions.
-
-The fork now restores visible debugger panels and focus after session
-saves, including failed saves. Opening, closing or toggling panels while
-a save finishes cancels the earlier restore. Update the pinned plugin
-with `:Lazy restore nvim-dap-ui` and restart Neovim.
+After a manual session save, even one that fails, DAP UI restores focus
+and the previously visible panels. Hidden panels stay hidden. Changing
+the layout while the save finishes takes precedence. The config no longer
+wraps DAP UI’s `open`, `close` or `toggle` functions.
 
 ## Fold headers, snippets and startup
 
@@ -115,11 +116,10 @@ with `:Lazy restore nvim-dap-ui` and restart Neovim.
   `lazy-lock.json` is a broken symlink, repair its target before installing.
 - Function, class and argument motions now leave the cursor and text
   alone when a buffer has no parser. They work once a parser is available.
-- The update steps above restore six revised plugins. TODO comments use
-  Neovim's current capture API and Trouble skips highlighting when a
-  parser is unavailable. Diffview+ improves Kitty ribbons in tmux,
-  render-markdown adjusts table widths and nvim-treesitter refreshes
-  parser revisions including C++ and GraphQL.
+- TODO comments use Neovim’s current capture API. Trouble skips
+  highlighting when a parser is unavailable. Diffview+ improves Kitty
+  ribbons in tmux, render-markdown adjusts table widths and nvim-treesitter
+  refreshes parser revisions including C++ and GraphQL.
 
 ## Buffer order follows the tab
 
@@ -127,8 +127,7 @@ Use `[B` and `]B` to move a buffer within the current tab. Shared files can
 occupy different positions in each tab. Numeric jumps and `<leader>bs`
 follow that order. Pins remain shared. AutoSession restores the order of
 named files in each tab and continues to read older sessions. With
-`sessions.global_buffers = true`, tabs still share one order. Run
-`:Lazy restore` and restart to load the updated Bufferline fork.
+`sessions.global_buffers = true`, tabs still share one order.
 
 ## Plugin reloads and profile paths
 
@@ -164,8 +163,8 @@ For help with special characters in a profile path, run `:ConfigHelp launcher`.
 
 [The Lazy fork](https://github.com/abhi-k9/lazy.nvim/blob/159b6fda0515056dc5d2c1c7d20429147cbb7656/FORK.md)
 reports failed jobs, closes process handles and protects pulled pins during
-startup. Start one editor online. The two previous clean, detached manager
-pins migrate with a backup. Run `:Lazy restore` and restart. Use
+startup. The two supported clean, detached upstream checkouts migrate
+with a backup. Use
 `:ConfigHelp manager` for [manual recovery and rollback](docs/workflows/install-update-uninstall.md#migrate-the-plugin-manager).
 Changed plugin remotes now require review. Update offline kits as a unit.
 

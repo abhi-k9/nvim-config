@@ -264,7 +264,7 @@ map("n", "<leader>Q", "<cmd>qa!<cr>",       { desc = "Quit all and discard chang
 -- Restrict this to selected filetypes because <C-g>u also limits what
 -- dot repeats, and mapped punctuation can prevent abbreviation expansion.
 local UNDO_BREAK_CHARS = { ",", ".", "!", "?", ";", ":" }
-local undo_group = vim.api.nvim_create_augroup("user_undo_break", { clear = true })
+local undo_group = util.augroup("undo_break")
 local prose_maps = {}
 vim.api.nvim_create_autocmd("BufWipeout", {
   group = undo_group,

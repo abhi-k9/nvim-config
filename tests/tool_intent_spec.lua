@@ -146,16 +146,23 @@ describe("declared tool intent", function()
         { "missing mason prettierd (missing install receipt)" },
         intent.missing_packages(wanted, registry)
       )
-      vim.fn.writefile(
-        { vim.json.encode({ schema_version = "2.0", links = { bin = { prettierd = "entry" } } }) },
-        pkg:get_receipt_path()
-      )
-      vim.fn.writefile({ "launcher" }, dir .. "/bin/prettierd")
+      local launcher = vim.fn.has("win32") == 1 and "prettierd.cmd" or "prettierd"
+      local data = { schema_version = "2.0", links = { bin = { [launcher] = "entry" } } }
+      vim.fn.writefile({ vim.json.encode(data) }, pkg:get_receipt_path())
+      vim.fn.writefile({ "launcher" }, dir .. "/bin/" .. launcher)
       assert.same(
-        { "missing mason prettierd (missing launcher or target: prettierd)" },
+        { "missing mason prettierd (missing launcher or target: " .. launcher .. ")" },
         intent.missing_packages(wanted, registry)
       )
       vim.fn.writefile({ "target" }, path .. "/entry")
+      if vim.fn.has("win32") == 0 then
+        assert.equals(1, vim.fn.setfperm(dir .. "/bin/prettierd", "rw-------"))
+        assert.same(
+          { "missing mason prettierd (launcher is not executable: prettierd)" },
+          intent.missing_packages(wanted, registry)
+        )
+        assert.equals(1, vim.fn.setfperm(dir .. "/bin/prettierd", "rwx------"))
+      end
       assert.same({}, intent.missing_packages(wanted, registry))
     end)
     settings_module.current.install_root_dir = previous

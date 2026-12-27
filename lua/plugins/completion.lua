@@ -104,7 +104,7 @@ local function label_tabs(opts)
   -- Retire this listener at the first idle point or prompt with maps.
   if not apply() then
     vim.api.nvim_create_autocmd({ "SafeState", "CmdlineEnter" }, {
-      group = vim.api.nvim_create_augroup("user_blink_labels", { clear = true }),
+      group = require("config.util").augroup("blink_labels"),
       callback = apply,
     })
   end

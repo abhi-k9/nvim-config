@@ -307,11 +307,17 @@ describe("optional local-image previews", function()
     assert.is_truthy(notes[#notes]:find("No system image opener", 1, true))
     tools["xdg-open"] = true
     module.open(file, true)
-    launches[1].callback({ code = 3, stderr = "No image association" })
+    launches[1].callback({ code = 3, signal = 0, stderr = "No image association" })
     assert.is_true(vim.wait(100, function()
       return #notes == 2
     end, 1))
     assert.is_truthy(notes[2]:find("No image association", 1, true))
+    module.open(file, true)
+    launches[2].callback({ code = 0, signal = 15 })
+    assert.is_true(vim.wait(500, function()
+      return #notes == 3
+    end))
+    assert.matches("signal 15", notes[3])
     vim.system = function()
       error("could not spawn")
     end
