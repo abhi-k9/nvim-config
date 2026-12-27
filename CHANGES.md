@@ -22,6 +22,12 @@ for older changes.
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
    An executable on PATH can work locally without being present in a seed.
 
+## Overview scrollbar
+
+- Entering and leaving Insert or Replace mode without typing no longer
+  queues extra scrollbar refreshes for the next edit. The [latest-change star](docs/configuration/editing-ui-configuration.md#overview-scrollbar)
+  keeps its existing position, priority and toggle. No settings change is needed.
+
 ## Workspace reports and tool checks
 
 - `:ConfigInfo search.alternate` now shows inherited search settings,

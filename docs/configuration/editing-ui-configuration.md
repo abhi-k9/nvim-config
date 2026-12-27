@@ -263,8 +263,10 @@ use file lines, so folding and wrapping can make the scale approximate.
   copy keeps them. During typing they update on idle or leaving Insert mode.
   Use `:ScrollViewNext saved` and `:ScrollViewPrev saved` to visit these
   right-edge marks.
-- **The star** follows Neovim's last change mark in either case. It can
-  remain after undo or save. For the full undo tree, use `<leader>u`.
+- **The star** follows Neovim's last change mark (`'.`) in either case.
+  Entering Insert or Replace mode and pressing Escape without typing
+  leaves it in place. It can remain after undo or save. For the full
+  undo tree, use `<leader>u`.
 
 **When does a standalone comparison start?**
 

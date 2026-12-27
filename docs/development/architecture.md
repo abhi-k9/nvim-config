@@ -146,8 +146,15 @@ closing the last help window and preserving edits and native handlers.
 
 `tests/scrollbar_spec.lua` attaches a UI and reads the rightmost cells in a
 temporary repository and a standalone file. ScrollView owns the viewport,
-search, diagnostics and latest change mark. `lua/plugins/scrollbar.lua`
-keeps a decoded snapshot for eligible files and drops it when Gitsigns
+search and diagnostics. [The scrollbar integration](../../lua/plugins/scrollbar.lua)
+supplies the `latestchange` sign through a one-use Lua loader. The pinned
+ScrollView initializes even disabled groups on a timer. Changing the startup
+list alone would let a later toggle reactivate the leaking listener. The
+replacement reads the buffer's `.` mark for eligible windows and refreshes
+on the first Insert change and on exit. Remove the loader and sign together
+when the bundled group handles cancelled inserts.
+
+The config keeps a decoded snapshot for eligible files and drops it when Gitsigns
 reports the buffer, the file changes names or the buffer unloads.
 
 Test both `:edit missing.txt` and `:enew` followed by `:file missing.txt`.

@@ -159,6 +159,12 @@ do
   if vim.api.nvim_buf_is_valid(other) then vim.api.nvim_buf_delete(other, { force = true }) end
 end
 
+checkpoint("check empty inserts and the latest-change star")
+dofile(repo .. "/tests/fixtures/scrollbar_insert.lua")(
+  repo,
+  "init.lua",
+  phase == "stress" and 50 or 1
+)
 checkpoint("check quickfix, panel and Visual mapping counts")
 dofile(repo .. "/tests/fixtures/mapping_counts.lua")(repo, "init.lua")
 checkpoint("jump to a reference in a modified file with an escaped URI")

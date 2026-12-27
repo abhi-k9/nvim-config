@@ -1,4 +1,4 @@
--- ScrollView owns the viewport, search, diagnostics and latest edit. Keep its
+-- ScrollView owns the viewport, search and diagnostics. Keep its
 -- native toggle as the single source of truth, including after a tab switch.
 local api = vim.api
 
@@ -9,6 +9,43 @@ local function toggle()
   else
     vim.cmd.ScrollViewToggle()
   end
+end
+
+-- Neovim owns the last change mark, including after undo and a write.
+local function latest_change(enabled)
+  local view = require("scrollview")
+  local sign = "latestchange"
+  view.register_sign_group(sign)
+  local name = view.register_sign_spec({
+    group = sign,
+    highlight = "ScrollViewLatestChange",
+    priority = vim.g.scrollview_latestchange_priority,
+    symbol = vim.g.scrollview_latestchange_symbol,
+  }).name
+  view.set_sign_group_state(sign, enabled)
+  view.set_sign_group_callback(sign, function()
+    for _, win in ipairs(view.get_sign_eligible_windows()) do
+      local buf = api.nvim_win_get_buf(win)
+      local line = api.nvim_buf_get_mark(buf, ".")[1]
+      vim.b[buf][name] = line > 0 and { line } or {}
+    end
+  end)
+
+  -- Esc can leave Insert without TextChangedI. Keep one listener and reset
+  -- on entry too, since Ctrl-C can skip InsertLeave.
+  local first_change = false
+  api.nvim_create_autocmd({ "InsertEnter", "TextChangedI", "InsertLeave" }, {
+    group = require("config.util").augroup("overview_latestchange"),
+    callback = function(ev)
+      if ev.event == "InsertEnter" then
+        first_change = view.is_sign_group_active(sign)
+        return
+      end
+      if ev.event == "TextChangedI" and not first_change then return end
+      first_change = false
+      if view.is_sign_group_active(sign) then view.refresh() end
+    end,
+  })
 end
 
 -- Both comparisons use the same symbols, with one mark per hunk. Keep
@@ -188,6 +225,17 @@ local function setup(_, opts)
   view.setup(opts)
   local util = require("config.util")
   local group = util.augroup("overview_scrollbar")
+
+  -- ScrollView initializes even disabled groups on a zero-delay timer. Supply
+  -- just this sign before its deferred require, preserving the group name,
+  -- options and toggle commands without installing its per-entry listeners.
+  local module = "scrollview.signs.latestchange"
+  if not package.loaded[module] and not package.preload[module] then
+    package.preload[module] = function()
+      package.preload[module] = nil
+      return { init = latest_change }
+    end
+  end
 
   -- ScrollView accepts filetype exclusions, whereas a large file and an
   -- ordinary file can share a filetype. Scope the exclusion to the active

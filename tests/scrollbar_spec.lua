@@ -1,6 +1,12 @@
 -- Attach a real UI so ScrollView initializes through the shipped Lazy event.
 -- Look at rendered cells rather than its sign registry or cached hunk tables.
 local rpc = dofile("tests/fixtures/embedded.lua")
+describe("latest change in the overview", function()
+  it("bounds empty inserts and follows edits across a sign toggle", function()
+    dofile("tests/fixtures/scrollbar_insert.lua")(".", "tests/child_init.lua")
+  end)
+end)
+
 describe("right-hand file overview", function()
   local editor, fixture, root, plain, env
   local function eval(code, ...)

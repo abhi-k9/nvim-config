@@ -177,6 +177,13 @@ using the **test cache** path.
   deletion, debugger fallbacks, big files, swap recovery, folds, formatting
   and other editing operations. Check the file's `describe` blocks for
   individual cases. Feature-specific specs cover [integration behavior](architecture.md#integration-ownership).
+- [Overview scrollbar](../../tests/scrollbar_spec.lua) checks rendered signs
+  and comparison lifetimes. The [Insert fixture](../../tests/fixtures/scrollbar_insert.lua)
+  also runs in native smoke. It warms up editing plugins, counts actual
+  Insert exits and compares `TextChangedI` registrations **before** the next
+  edit can consume pending listeners. Run `python3 scripts/portable-smoke.py --stress`
+  for 3,000 empty visits using `i`, `a` and `A`. Check the star during typing
+  and after toggling `latestchange`. See [scrollbar updates](architecture.md#scrollbar-updates).
 - [Offline installation](../../tests/offline_seed_test.py) uses temporary
   directories and a simulated Neovim executable. It checks path traversal,
   unsafe links, duplicate entries, size limits, checksums, lockfiles and
