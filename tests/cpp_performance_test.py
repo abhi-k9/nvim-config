@@ -187,7 +187,12 @@ class PortableCpp(unittest.TestCase):
         (self.root / "compile_commands.json").touch()
         old.exe.return_value = sys.executable
         old.cmdline.return_value = [sys.executable, "--compile-commands-dir=" + str(self.root)]
-        verify_command(old, sys.executable, self.root)
+        evidence = {}
+        verify_command(old, sys.executable, self.root, evidence)
+        self.assertTrue(evidence["database_matches"])
+        self.assertNotIn(str(self.root), json.dumps(evidence))
         old.cmdline.return_value = [sys.executable]
         with self.assertRaisesRegex(RuntimeError, "database"):
-            verify_command(old, sys.executable, self.root)
+            verify_command(old, sys.executable, self.root, evidence)
+        self.assertEqual(evidence["database_flags"], 0)
+        self.assertFalse(evidence["database_matches"])

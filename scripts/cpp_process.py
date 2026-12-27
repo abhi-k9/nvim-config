@@ -68,7 +68,7 @@ class Children:
         while not self.stop.wait(.15):
             self.scan()
 
-    def server(self, executable, project):
+    def server(self, executable, project, evidence):
         servers = []
         for child in self.scan():
             try:
@@ -78,7 +78,7 @@ class Children:
                 pass
         if len(servers) != 1:
             raise RuntimeError(f"expected one live clangd process, found {len(servers)}")
-        verify_command(servers[0], executable, project)
+        verify_command(servers[0], executable, project, evidence)
         return servers[0]
 
     def cleanup(self):
@@ -95,11 +95,19 @@ class Children:
             raise RuntimeError("fixture descendants survived forced cleanup")
 
 
-def verify_command(server, executable, project):
-    if not Path(server.exe()).samefile(executable):
+def verify_command(server, executable, project, evidence):
+    """Record only known flags and path identity, never a raw command line."""
+    args = server.cmdline()[1:]
+    directories = [arg.split("=", 1)[1] for arg in args if arg.startswith("--compile-commands-dir=")]
+    known = {"--background-index", "--clang-tidy", "--completion-style=detailed",
+             "--header-insertion=iwyu", "--log=error"}
+    evidence.update(executable_matches=Path(server.exe()).samefile(executable),
+                    database_flags=len(directories), database_matches=False,
+                    flags=[arg for arg in args if arg in known])
+    if not evidence["executable_matches"]:
         raise RuntimeError("unexpected clangd executable")
-    directories = [arg.split("=", 1)[1] for arg in server.cmdline()
-                   if arg.startswith("--compile-commands-dir=")]
-    if len(directories) != 1 or not (Path(directories[0]) / "compile_commands.json").samefile(
-            project / "compile_commands.json"):
-        raise RuntimeError("clangd did not select the generated compilation database")
+    if len(directories) == 1:
+        supplied = Path(directories[0]) / "compile_commands.json"
+        evidence["database_matches"] = supplied.is_file() and supplied.samefile(project / "compile_commands.json")
+    if not evidence["database_matches"]:
+        raise RuntimeError(f"expected the generated database on clangd argv, found {len(directories)} directory flags")

@@ -246,6 +246,13 @@ class Session:
             settled.append(self.settle(label))
         self.check_growth("waves", settled)
 
+    def verify_launch(self):
+        self.state["operation"] = "server_command"
+        evidence = {}
+        self.report.setdefault("launches", []).append(evidence)
+        self.server = self.children.server(self.executable, self.project, evidence)
+        self.state.pop("operation", None)
+
     def wait_server(self, name, start):
         from cpp_process import wait_exit
         if wait_exit([self.server], 12):
@@ -269,8 +276,7 @@ class Session:
         record(self.report, self.call("start"), "first_")
         # A definition inside the guarded block proves the DB was used even
         # with quiet logging. Also verify the actual child's argv, not config.
-        self.server = self.children.server(self.executable, self.project)
-        self.report["database_verified"] = True
+        self.verify_launch()
         self.snapshot("first_file", "gc", 1)
         self.call("visit", 1, True, True)
         record(self.report, self.call("diagnostics"))
@@ -289,7 +295,7 @@ class Session:
             start = time.perf_counter()
             self.call("restart")
             self.wait_server("restart", start)
-            self.server = self.children.server(self.executable, self.project)
+            self.verify_launch()
             self.settle("restarted")
         self.stage("server_exit")
         start = time.perf_counter()
