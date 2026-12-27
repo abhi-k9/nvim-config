@@ -213,6 +213,33 @@ If you have no editor settings, omit the override. An empty Lua table
 (`settings = {}`) can reach Ruff as a JSON list (`[]`), which it rejects.
 Restart Neovim after changing local settings.
 
+## clangd logging and position encoding
+
+The default command is `clangd --log=error`. Neovim records server stderr
+as errors, even for routine indexing messages. This flag keeps clangd
+errors in `:log lsp`. Compiler diagnostics still arrive over LSP. It has
+no effect on background indexing, completion or other servers.
+
+For a short trace, merge this entry into `lsp.servers` in `local.lua` and
+restart Neovim. Remove it and restart when finished.
+
+```lua
+clangd = { cmd = { "clangd", "--log=verbose" } },
+```
+
+A custom command replaces the default. If you already set
+[`scoper.lsp.cmd`](../scoper/scoper-integration-notes.md#configure-the-integration)
+or pass a log level in `clangd_args` or `extra_args`, change that setting
+instead. The default also leaves `CLANGD_FLAGS` to you when set in the
+environment or in `lsp.servers.clangd.cmd_env`. Keep traces private.
+
+Neovim offers `general.positionEncodings` and reads the server's
+`positionEncoding` reply. The default clangd initialization hook drops
+nvim-lspconfig's deprecated `offsetEncoding` extension. To check the
+negotiated value in a C++ buffer, run
+`:lua =vim.lsp.get_clients({bufnr=0, name="clangd"})[1].offset_encoding`.
+A custom `before_init` replaces the hook.
+
 ## Inspect build flags
 
 Use `<leader>ci` or `:ClangCompileInfo` to [inspect the recorded commands](../scoper/scoper-integration-notes.md#inspect-compilation-commands)

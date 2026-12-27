@@ -177,6 +177,10 @@ using the **test cache** path.
   deletion, debugger fallbacks, big files, swap recovery, folds, formatting
   and other editing operations. Check the file's `describe` blocks for
   individual cases. Feature-specific specs cover [integration behavior](architecture.md#integration-ownership).
+- [clangd initialization](../../tests/clangd_initialization_spec.lua)
+  checks the effective command and the JSON sent to a stdio peer with
+  the locked LSP and completion plugins. It runs without LLVM. For
+  real edits and latency checks, see [live clangd verification](integration-checks.md#check-scoper-with-a-live-clangd).
 - [Overview scrollbar](../../tests/scrollbar_spec.lua) checks rendered signs
   and comparison lifetimes. The [Insert fixture](../../tests/fixtures/scrollbar_insert.lua)
   also runs in native smoke. It warms up editing plugins, counts actual

@@ -35,6 +35,10 @@ hints. Review these additions before using it as your `.clangd`.
   For missing headers or unexpected language features, [verify the build](../../scoper/scoper-integration-notes.md#inspect-and-verify)
   before changing flags.
 
+For [clangd logging and position encoding](../../configuration/tooling-configuration.md#clangd-logging-and-position-encoding),
+use personal editor settings. The server reads logging flags at startup.
+Changing `.clangd` diagnostic rules would change the warnings you see while editing.
+
 ## clang-tidy note
 
 Use `.clang-tidy` when the editor and the standalone `clang-tidy` command
