@@ -179,7 +179,7 @@ return {
   -- -------------------------------------------------------------------------
   {
     "abhi-k9/bufferline.nvim",
-    commit = "caa528c943c3b6321a65420da02daf70aab65385",
+    commit = "cd25be86146c27189d7fb86d7652da4c0ab136ce",
     -- Register the SessionLoadPost handlers for pins and buffer order
     -- before AutoSession restores a session during VimEnter.
     lazy = false,
@@ -244,6 +244,8 @@ return {
         options = {
           show_buffer_icons = icons.enabled,
           mode = "buffers", -- "tabs" if you prefer tab-pages
+          -- Scope owns visibility. The same file can occupy different slots in each tab.
+          tab_local_order = not settings.boolean("sessions.global_buffers", false),
           themable = true,
           diagnostics = "nvim_lsp",
           -- Keep selection and pin colors distinct from the severity badge.
