@@ -48,9 +48,10 @@ HeaderFilterRegex: '.*'
 WarningsAsErrors: ''
 
 # Per-check tuning. The readability-identifier-naming block is the naming
-# convention: PascalCase types, lower_case functions/members, camelBack
-# locals/params, ALL_CAPS macros, trailing `_` on private members. Delete the
-# naming keys to stop enforcing names.
+# convention for types, functions, variables and macros. Private members
+# have their own rule, which requires a trailing underscore. Add
+# PrivateMemberCase to enforce a case as well. Remove the naming keys to
+# stop enforcing names.
 CheckOptions:
   modernize-use-default-member-init.UseAssignment: 'false'
   modernize-use-default-member-init.IgnoreMacros: 'true'

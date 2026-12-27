@@ -92,10 +92,11 @@ WarningsAsErrors: ''
 # Check options. These tune individual checks. The naming/casing block is
 # the part most teams customize — values here: PascalCase types,
 # lower_case functions and members, camelBack locals/parameters, ALL_CAPS
-# macros, and a trailing underscore on private members (so a private
-# member is lower_case ending in `_`, e.g. `frame_count_`). Delete the
-# readability-identifier-naming keys entirely if you don't want naming
-# enforced.
+# macros. The private member rule takes precedence over MemberCase.
+# It requires the trailing underscore in `frame_count_` but also accepts
+# `frameCount_`. To enforce lower_case too, add
+# readability-identifier-naming.PrivateMemberCase: 'lower_case'
+# Remove the naming keys entirely to stop enforcing names.
 # ---------------------------------------------------------------------------
 CheckOptions:
   # Member initialization. There is no single "use universal/brace

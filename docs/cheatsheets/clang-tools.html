@@ -48,6 +48,7 @@
       <tr class="divider"><td colspan="2"><a href="../scoper/scoper-integration-notes.md#inspect-compilation-commands">Inspect recorded commands</a> · <code>DB:saved</code> marks an inspector choice in native or disabled mode</td></tr>
       <tr><td><code>:ClangCompileInfo</code></td><td><kbd>&lt;leader&gt;ci</kbd> reads this file’s recorded compiler flags without executing them. Right-click the statusline build label for the same view.</td></tr>
       <tr><td><code>:ScoperCompileInfo path</code></td><td><kbd>&lt;leader&gt;cI</kbd> starts a path lookup. Use <kbd>[c</kbd> and <kbd>]c</kbd> to compare commands and <kbd>r</kbd> to refresh. Keep flags private.</td></tr>
+      <tr><td>What clangd used</td><td>Header inference, duplicate entries and <code>.clangd</code> can change the result. The default <code>--log=error</code> usually omits commands. <a href="../configuration/tooling-configuration.md#clangd-logging-and-position-encoding">Enable verbose logging briefly</a> and check <code>:log lsp</code> for the file. Restore the previous level and restart.</td></tr>
       <tr class="divider"><td colspan="2"><a href="../configuration/tooling-configuration.md#external-clang-files-per-project">External files per project</a> · omit path to inspect, use ! alone to clear</td></tr>
       <tr><td><code>:ClangFormatFile path</code></td><td>Set the style for Conform's clang-format. Direct LSP formatting still uses clangd's rules.</td></tr>
       <tr><td><code>:ClangTidyFile path</code></td><td>Set rules for standalone <code>:ClangTidy</code>. Save the source and run the check. Use <code>:lopen</code> in the same window. If another tool updates its location list first, rerun the check. Live clangd diagnostics stay separate.</td></tr>
@@ -78,11 +79,12 @@
     <table class="wide">
       <tr><td><b class="k">Why</b></td>
         <td>Most build systems omit header entries from <code>compile_commands.json</code>. clangd borrows an opened including source's flags, otherwise infers a command from similar database filenames, or uses a fallback if no database is found. A wrong borrowed/default standard, include path or macro can produce false errors. Folder and filename layout can affect the inference heuristic; Scoper filtering may also remove useful source entries.</td></tr>
-      <tr><td><b class="k">Fix</b></td>
-        <td>Pin the standard in <code>.clangd</code> at the project root (the template does this). clangd appends it after the database flags, so it applies to <i>every</i> C++ file — orphan headers included — and overrides the database's <code>-std</code>; the template's <code>If: PathMatch</code> excludes .c sources but includes .h (remove .h for C headers). This sets a standard, not the language itself:
-          <br><code>If: PathMatch: …C++ extensions…</code> &nbsp; <code>CompileFlags:</code> &nbsp; <code>Add: [-std=c++20]</code></td></tr>
-      <tr><td><b class="k">Then</b></td>
-        <td>If changes are not reflected, use <code>:ScoperLspReload</code> for the current managed project (selected/filtered mode), or <code>:lsp restart clangd</code> for all clangd clients. In filtered mode, keeping an appropriate source in scope (<code>:ScoperAdd</code>) can improve header inference; toggling scope off uses the full selected database. Native/disabled modes do not apply that filter.</td></tr>
+      <tr><td><b class="k">Check the build</b></td>
+        <td>Inspect an including source with <kbd>&lt;leader&gt;ci</kbd>. Check the selected database and retained entries in <code>:ScoperShow</code>. In filtered mode, include the source or try the full build by toggling an enabled scope off. Use <code>selected</code> to keep searches scoped while clangd sees the full build.</td></tr>
+      <tr><td><b class="k">Check the standard</b></td>
+        <td>The <a href="clang-settings-reference.html#clangd">template</a> appends <code>-std=c++20</code> to matching paths, overriding an earlier standard. Remove <code>.h</code> from the pattern for C headers. For mixed standards, narrow or remove the rule.</td></tr>
+      <tr><td><b class="k">If still stale</b></td>
+        <td>Use <code>:ScoperLspReload</code> for a managed project. Check <a href="../scoper/scoper-integration-notes.md#slow-clangd-shutdown-and-restart-recovery">restart status</a> before retrying. In native or disabled mode, <code>:lsp restart clangd</code> affects all clangd clients.</td></tr>
     </table>
   </div>
 
@@ -131,11 +133,10 @@
     </table>
   </div>
 
-  <!-- ═══════════════ SEARCH OPERATORS REMINDER (cross-ref) ═══════════════ -->
   <div class="card col-full">
-    <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2>How they interact <span class="note">one standard, three tools</span></h2></div>
+    <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2>How the tools interact</h2></div>
     <table class="wide">
-      <tr><td><b class="k">Standard</b></td><td>Comes from <code>compile_commands.json</code>, unless <code>.clangd</code> adds its own <code>-std</code> — the template's does, for every C++ file, and as the last flag it wins. Headers without an entry borrow an opened including TU's flags or use filename-based inference. clang-format's <code>Standard:</code> only affects PARSING, not your compiler target. clang-tidy's modernize checks read the same standard clangd sees.</td></tr>
+      <tr><td><b class="k">Standard</b></td><td>Embedded checks see clangd’s adjusted flags. Standalone <code>:ClangTidy</code> uses the original build when available and ignores <code>.clangd</code>. The formatter’s <code>Standard</code> controls parsing only.</td></tr>
       <tr><td><b class="k">Naming</b></td><td>clang-tidy <i>flags</i> names; clang-format never touches them — so they can't conflict. Keep <code>*.Case</code> + <code>PrivateMemberSuffix</code> in sync with your real convention.</td></tr>
       <tr><td><b class="k">Formatting vs fixits</b></td><td>clang-format mainly edits layout, with configured token/include changes; clang-tidy supplies semantic fixes (via code actions). Run format after applying a batch of tidy fixes to re-tidy the layout.</td></tr>
     </table>
