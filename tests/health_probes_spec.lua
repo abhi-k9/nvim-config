@@ -1,13 +1,13 @@
 local probes = require("config.health_probes")
 
 describe("health subprocess lifetime", function()
-  local dir, system
+  local dir, system, search_path
   before_each(function()
-    system, dir = vim.system, vim.fn.tempname()
+    system, dir, search_path = vim.system, vim.fn.tempname(), vim.env.PATH
     vim.fn.mkdir(dir, "p")
   end)
   after_each(function()
-    vim.system = system
+    vim.system, vim.env.PATH = system, search_path
     vim.fn.delete(dir, "rf")
   end)
 
@@ -46,6 +46,22 @@ describe("health subprocess lifetime", function()
     assert(vim.fn.setfperm(path, "rwx------") == 1)
     return path
   end
+
+  posix_it("rechecks a replaced interpreter when returning to a previous PATH", function()
+    local tools = require("config.tooling")
+    local bin = program("python3", { 'echo "$1" >> "$0.log"', "exit 1" })
+    program("curl", { "exit 0" })
+    vim.env.PATH = dir
+    assert.is_false(tools.install_supported("debugpy"))
+    assert.is_false(tools.install_supported("clang-format"))
+    assert.same({ "-c" }, vim.fn.readfile(bin .. ".log"))
+    vim.env.PATH = dir .. ":" .. dir .. "/other"
+    assert.is_false(tools.install_supported("debugpy"))
+    program("python3", { 'echo "$1" >> "$0.log"', "exit 0" })
+    vim.env.PATH = dir
+    assert.is_true(tools.install_supported("debugpy"))
+    assert.same({ "-c", "-c", "-c" }, vim.fn.readfile(bin .. ".log"))
+  end)
 
   posix_it("shares real aliases per argument set and forgets them on the next run", function()
     local path = program("python", { 'echo "$1" >> "$0.log"', 'echo "Python 3.14" >&2' })

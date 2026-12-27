@@ -2,7 +2,7 @@
 -- Save skipped steps for :checkhealth config. Users can still request an
 -- install explicitly. See tool_intent.lua for the original tool selection.
 local M = {}
-local skipped, msvc, python_cache, python_alias_cache = {}, nil, {}, {}
+local skipped, msvc = {}, nil
 local assigned_cc, previous_cc
 local msvc_key
 
@@ -237,27 +237,44 @@ function M.is_windows_store_alias(path)
     and path:gsub("\\", "/"):lower():find("/microsoft/windowsapps/", 1, true) ~= nil
 end
 
+-- Keep only the current resolution of each PATH candidate. A Store alias
+-- can run Python without providing the modules needed to install packages.
+local python_cache = {}
+local function python_checks(bin, path)
+  local search_path = vim.env.PATH
+  local checks = python_cache[bin]
+  if not checks or checks.path ~= path or checks.search_path ~= search_path then
+    checks = { path = path, search_path = search_path }
+    if bin == "python" or bin == "python3" then python_cache[bin] = checks end
+  end
+  return checks
+end
+
+local function run_python(argv)
+  local ok, result = pcall(function()
+    return vim.system(argv, { text = true }):wait(1500)
+  end)
+  if ok and result.code == 0 then return result end
+end
+
 function M.python_path(bin)
   if not have(bin) then return nil end
   local path = vim.fn.exepath(bin)
   if path == "" then return nil end
   if not M.is_windows_store_alias(path) then return path end
-  local key = path .. "\n" .. (vim.env.PATH or "")
-  if python_alias_cache[key] == nil then
-    -- Arguments make the uninstalled Store shortcut return an error instead of
-    -- opening the Store. Bound the probe and retain working Store installations.
-    local ok, result = pcall(function()
-      return vim.system({ path, "--version" }, { text = true }):wait(1500)
-    end)
-    local output = ok and ((result.stdout or "") .. (result.stderr or "")) or ""
-    python_alias_cache[key] = ok and result.code == 0 and output:match("^Python 3%.") ~= nil
+  local checks = python_checks(bin, path)
+  if checks.is_python3 == nil then
+    -- Arguments make an uninstalled shortcut fail without opening the Store.
+    local result = run_python({ path, "--version" })
+    local output = result and ((result.stdout or "") .. (result.stderr or "")) or ""
+    checks.is_python3 = output:match("^Python 3%.") ~= nil
   end
-  return python_alias_cache[key] and path or nil
+  return checks.is_python3 and path or nil
 end
 
 function M.python_candidates()
-  -- Mason's PyPI installer resolves these names itself. A custom runtime
-  -- probe cannot substitute for an installer interpreter available on PATH.
+  -- Mason and the debugger share PATH order. Only the latter can use a
+  -- project interpreter in place of these commands.
   return vim.fn.has("win32") == 1 and { "python", "python3" } or { "python3", "python" }
 end
 
@@ -265,18 +282,12 @@ M.python_check = "import sys, venv, ensurepip; assert sys.version_info.major == 
 
 local function python(probe)
   for _, bin in ipairs(M.python_candidates()) do
-    -- Probe with arguments: Store shortcuts fail without opening the Store,
-    -- while a working Store-installed Python must still supply venv/ensurepip.
-    local path = vim.fn.exepath(bin)
     if probe(bin) then
-      local key = path .. "\n" .. (vim.env.PATH or "")
-      if python_cache[key] == nil then
-        local ok, result = pcall(function()
-          return vim.system({ bin, "-c", M.python_check }, { text = true }):wait(1500)
-        end)
-        python_cache[key] = ok and result.code == 0
+      local checks = python_checks(bin, vim.fn.exepath(bin))
+      if checks.can_install == nil then
+        checks.can_install = run_python({ bin, "-c", M.python_check }) ~= nil
       end
-      if python_cache[key] then return true end
+      if checks.can_install then return true end
     end
   end
   return false
