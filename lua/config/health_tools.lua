@@ -9,12 +9,10 @@ local h = vim.health
 local function mason_path()
   local settings = package.loaded["mason.settings"]
   local root = settings and settings.current.install_root_dir or vim.fn.stdpath("data") .. "/mason"
-  local function normalize(p)
-    p = vim.fs.normalize(p, { plain = true })
-    return vim.fn.has("win32") == 1 and p:lower() or p
-  end
-  local prefix = normalize(root) .. "/"
-  local real = normalize(vim.uv.fs_realpath(root) or root) .. "/"
+  local util = require("config.util")
+  local normalize = util.lexical_key
+  local prefix = util.join_relative(normalize(root), "")
+  local real = util.join_relative(normalize(vim.uv.fs_realpath(root) or root), "")
   return function(path)
     return vim.startswith(normalize(path), prefix)
       or vim.startswith(normalize(vim.uv.fs_realpath(path) or path), real)

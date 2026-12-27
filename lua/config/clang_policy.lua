@@ -6,10 +6,7 @@ local settings = require("config.settings")
 local util = require("config.util")
 local directory = vim.fn.stdpath("state") .. "/clang-policies"
 
-local function key(path)
-  path = vim.fs.normalize(path, { plain = true })
-  return vim.fn.has("win32") == 1 and path:lower() or path
-end
+local key = util.lexical_key
 
 -- :wall can format buffers from a previous project. Check real parents too,
 -- including for a new file that has no realpath yet.

@@ -4,16 +4,17 @@
 local M = {}
 local cached, pending, owner, selected, scope_prefix
 
-local function path_key(path)
-  if vim.fn.has("win32") == 1 then return path:gsub("\\", "/"):lower() end
-  return path
-end
+local path_key = require("config.util").lexical_key
 
 local function label_for_path(root, path, leaf)
-  path = path:gsub("\\", "/")
+  -- A Windows selection can also come from a saved profile. For a POSIX
+  -- root, a backslash belongs to the name, even right after the root prefix.
+  if root:match("^%a:") or root:sub(1, 2) == [[\\]] then
+    root, path = root:gsub("\\", "/"), path:gsub("\\", "/")
+  end
   local directory = vim.fs.dirname(path)
   local parent = path_key(directory):gsub("/$", "")
-  root = path_key(root:gsub("\\", "/")):gsub("/$", "")
+  root = path_key(root):gsub("/$", "")
   if parent ~= root and not vim.startswith(parent, root .. "/") then return "DB:external" end
 
   -- The conventional filename identifies its directory. Named databases
