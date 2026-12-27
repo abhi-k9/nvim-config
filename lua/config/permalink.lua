@@ -1,5 +1,6 @@
 -- Use GitBrowse's public URL formatter only. Its interactive entry point
 -- can display raw remotes, use a branch, or interpret a hash under the cursor.
+local util = require("config.util")
 local api = vim.api
 local current
 local hosts = { ["github.com"] = true, ["gitlab.com"] = true, ["bitbucket.org"] = true }
@@ -54,9 +55,7 @@ local function deliver(url, open)
 end
 
 return function(open)
-  if not require("config.util").is_file_buffer(0) then
-    return warn("Choose a file tracked by Git")
-  end
+  if not util.is_file_buffer(0) then return warn("Choose a file tracked by Git") end
   local buf, win = api.nvim_get_current_buf(), api.nvim_get_current_win()
   local file, tick = api.nvim_buf_get_name(buf), api.nvim_buf_get_changedtick(buf)
   local first, last = vim.fn.line("."), vim.fn.line(".")
@@ -85,7 +84,7 @@ return function(open)
       { env = { GIT_NO_LAZY_FETCH = "1", GIT_TERMINAL_PROMPT = "0" }, timeout = 5000 },
       vim.schedule_wrap(function(result)
         if not valid() then return end
-        if result.code ~= 0 then return warn(failure) end
+        if not util.process_ok(result) then return warn(failure) end
         done(result.stdout)
       end)
     )

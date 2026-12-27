@@ -1,5 +1,6 @@
 -- Open local images only on request. Keep the source buffer and working
 -- directory intact. Pass the filename as one argument to the system viewer.
+local util = require("config.util")
 local M = {}
 local Settings = require("config.settings")
 local active
@@ -66,13 +67,14 @@ local function external(path)
     argv,
     { text = true, detach = true, stdout = false },
     function(result)
-      if result.code ~= 0 then
+      if not util.process_ok(result) then
         vim.schedule(function()
           notify(
-            "System image viewer failed (exit "
-              .. result.code
-              .. "): "
-              .. vim.trim(result.stderr or ""):sub(1, 400)
+            ("System image viewer failed (exit %d, signal %d): %s"):format(
+              result.code,
+              result.signal,
+              vim.trim(result.stderr or ""):sub(1, 400)
+            )
           )
         end)
       end
@@ -91,7 +93,6 @@ local function path_for(path)
   if windows and path:match("^%a:") and not path:match("^%a:[/\\]") then
     return nil, "Use a fully qualified Windows image path; drive-relative paths are ambiguous."
   end
-  local util = require("config.util")
   path = util.expand_home(path)
   -- nvim_win_call switches the editor window without changing the process cwd.
   local windows_path = windows and (path:sub(1, 1) == "\\" or path:match("^%a:"))

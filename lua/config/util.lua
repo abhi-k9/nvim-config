@@ -5,6 +5,12 @@
 
 local M = {}
 
+-- libuv can report exit code zero when a signal killed the child. Even
+-- plausible output (a version, a path or a commit) can then be incomplete.
+function M.process_ok(result)
+  return result.code == 0 and result.signal == 0
+end
+
 -- Join a relative path without collapsing a leading double slash on the base.
 function M.join_relative(base, path)
   local last = base:sub(-1)

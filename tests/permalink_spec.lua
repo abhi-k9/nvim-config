@@ -83,6 +83,23 @@ describe("Git permalink actions", function()
     assert.is_truthy(opened:find("#L1-1", 1, true))
     assert.equals("untouched", vim.fn.getreg("0"))
   end)
+  it("never uses partial output from an interrupted Git command", function()
+    local system, calls = vim.system, 0
+    vim.system = function(argv, opts, callback)
+      if argv[2] ~= "--literal-pathspecs" then return system(argv, opts, callback) end
+      calls = calls + 1
+      callback({ code = 0, signal = 15, stdout = string.rep("a", 40) })
+    end
+    local ok, err = pcall(function()
+      require("config.permalink")(false)
+      dofile("tests/fixtures/drain.lua")()
+    end)
+    vim.system = system
+    assert(ok, err)
+    assert.equals("No local Git commit", message)
+    assert.equals(1, calls)
+    assert.equals("untouched", vim.fn.getreg("0"))
+  end)
   it("rejects invalid remotes and untracked files", function()
     f.git("remote", "set-url", "origin", "https://github.com/example/project?token=secret")
     press(" gy", function()

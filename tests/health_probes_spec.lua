@@ -69,6 +69,16 @@ describe("health subprocess lifetime", function()
     assert.equals(4, #vim.fn.readfile(bin .. ".log"))
   end)
 
+  posix_it("rejects an interrupted Python install probe even with exit code zero", function()
+    program("python3", { "kill -TERM $$" })
+    program("curl", { "exit 0" })
+    vim.env.PATH = dir
+    local result = vim.system({ "python3", "-c", "pass" }):wait(1500)
+    assert.equals(0, result.code)
+    assert.equals(15, result.signal)
+    assert.is_false(require("config.tooling").install_supported("debugpy"))
+  end)
+
   posix_it("shares real aliases per argument set and forgets them on the next run", function()
     local path = program("python", { 'echo "$1" >> "$0.log"', 'echo "Python 3.14" >&2' })
     local alias = dir .. "/python3"

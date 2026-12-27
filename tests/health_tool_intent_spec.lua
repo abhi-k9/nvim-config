@@ -104,7 +104,7 @@ describe("health reports effective tool intent", function()
     vim.system = function()
       return {
         wait = function()
-          return { code = 0, stdout = "test" }
+          return { code = 0, signal = 0, stdout = "test" }
         end,
       }
     end
@@ -163,7 +163,7 @@ describe("health reports effective tool intent", function()
     vim.system = function()
       return {
         wait = function()
-          return { code = 0, stdout = "Python 3.12.0" }
+          return { code = 0, signal = 0, stdout = "Python 3.12.0" }
         end,
       }
     end
@@ -193,7 +193,9 @@ describe("health reports effective tool intent", function()
       return {
         wait = function(_, timeout)
           assert.equals(1500, timeout)
-          if working and argv[1] == "python" then return { code = 0, stderr = "Python 3.12.0" } end
+          if working and argv[1] == "python" then
+            return { code = 0, signal = 0, stderr = "Python 3.12.0" }
+          end
           return { code = 9009 }
         end,
       }

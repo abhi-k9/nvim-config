@@ -31,7 +31,9 @@ describe("Node prerequisites", function()
       end
     end
     calls, available, result =
-      {}, { curl = true, node = true, npm = true }, { code = 0, stdout = "v20.20.2\r\n" }
+      {},
+      { curl = true, node = true, npm = true },
+      { code = 0, signal = 0, stdout = "v20.20.2\r\n" }
     sources = { prettierd = prettier, ["yaml-language-server"] = yaml }
     vim.fn.executable = function(bin)
       return available[bin] and 1 or 0
@@ -233,13 +235,13 @@ describe("Node prerequisites", function()
 
   it("keeps unknown versions advisory and executable prerequisites separate", function()
     for _, code in ipairs({ 0, 1, 124 }) do
-      result = { code = code, stdout = code == 0 and "private" or "v20.20.2" }
+      result = { code = code, signal = 0, stdout = code == 0 and "private" or "v20.20.2" }
       local text = report({ "prettierd" })
       assert.matches("version unavailable", text)
       assert.matches("missing. Run :MasonInstall prettierd", text, 1, true)
       assert.is_nil(text:find("private"))
     end
-    result = { code = 0, stdout = "v24.0.0" }
+    result = { code = 0, signal = 0, stdout = "v24.0.0" }
     for _, bin in ipairs({ "node", "npm" }) do
       available[bin] = false
       local text = report({ "prettierd" })

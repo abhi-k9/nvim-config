@@ -1,6 +1,7 @@
 -- lua/plugins/git.lua routes Git review mappings here. Each Diffview tab
 -- remembers its checkout and return window. Only one revision lookup can
 -- be pending across all tabs.
+local util = require("config.util")
 local M = {}
 local api = vim.api
 local pending
@@ -151,7 +152,7 @@ end
 
 local function current_file()
   local name = api.nvim_buf_get_name(0)
-  if require("config.util").is_file_buffer(0) and not name:match("^%a[%w+.-]+://") then
+  if util.is_file_buffer(0) and not name:match("^%a[%w+.-]+://") then
     return git_separators(name)
   end
 end
@@ -370,7 +371,7 @@ function M.compare(file_only)
         pending = nil
         local sha = vim.trim(result.stdout or "")
         if result.code == 124 then return warn("Git timed out resolving the revision") end
-        if result.code ~= 0 or result.signal ~= 0 or not sha:match("^%x+$") then
+        if not util.process_ok(result) or not sha:match("^%x+$") then
           return warn(
             file_only and "Git could not resolve that commit"
               or "No merge base found. Check HEAD and the chosen revision."
