@@ -49,6 +49,11 @@ return {
       -- config detects so :checkhealth vim.lsp can flag genuine mismatches.
       vim.lsp.config("clangd", {
         filetypes = vim.list_extend({}, require("config.tool_intent").clangd_filetypes),
+        -- A nil key in this config cannot remove nvim-lspconfig's merged
+        -- extension. Neovim already negotiates general.positionEncodings.
+        before_init = function(params)
+          params.capabilities.offsetEncoding = nil
+        end,
       })
       vim.lsp.config("marksman", {
         filetypes = { "markdown" },

@@ -16,7 +16,7 @@ while true do
     local result = vim.NIL
     if message.method == "initialize" then
       assert(vim.fn.writefile({ body }, path) == 0)
-      result = { capabilities = vim.empty_dict() }
+      result = { capabilities = arg[2] and { positionEncoding = arg[2] } or vim.empty_dict() }
     end
     local reply = vim.json.encode({ jsonrpc = "2.0", id = message.id, result = result })
     io.write("Content-Length: ", #reply, "\r\n\r\n", reply)
