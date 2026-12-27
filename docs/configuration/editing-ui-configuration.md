@@ -276,7 +276,8 @@ use file lines, so folding and wrapping can make the scale approximate.
 
 - **Git files** follow Gitsigns, normally comparing the buffer to the index.
   Saving can leave marks in place. Staging a hunk clears its unstaged mark.
-  Use `]h` / `[h` to visit hunks and `<leader>gp` to preview one.
+  Use `]h` / `[h` to visit hunks and `<leader>gp` to preview one in the
+  active split. Move the cursor to dismiss the preview.
   See [Git comparisons](../workflows/git-review.md#choose-the-comparison).
 - **Standalone text files** show edits since the last read or successful
   save of that file. Try changing a line, pressing `u`, then Ctrl-r. The
@@ -284,8 +285,10 @@ use file lines, so folding and wrapping can make the scale approximate.
   copy keeps them. During typing they update on idle or leaving Insert mode.
   Use `:ScrollViewNext saved` and `:ScrollViewPrev saved` to visit these
   right-edge marks.
-- **The star** follows Neovim's last change mark in either case. It can
-  remain after undo or save. For the full undo tree, use `<leader>u`.
+- **The star** follows Neovim's last change mark (`'.`) in either case.
+  Entering Insert or Replace mode and pressing Escape without typing
+  leaves it in place. It can remain after undo or save. For the full
+  undo tree, use `<leader>u`.
 
 **When does a standalone comparison start?**
 

@@ -177,6 +177,13 @@ using the **test cache** path.
   deletion, debugger fallbacks, big files, swap recovery, folds, formatting
   and other editing operations. Check the file's `describe` blocks for
   individual cases. Feature-specific specs cover [integration behavior](architecture.md#integration-ownership).
+- [Overview scrollbar](../../tests/scrollbar_spec.lua) checks rendered signs
+  and comparison lifetimes. The [Insert fixture](../../tests/fixtures/scrollbar_insert.lua)
+  also runs in native smoke. It warms up editing plugins, counts actual
+  Insert exits and compares `TextChangedI` registrations **before** the next
+  edit can consume pending listeners. Run `python3 scripts/portable-smoke.py --stress`
+  for 3,000 empty visits using `i`, `a` and `A`. Check the star during typing
+  and after toggling `latestchange`. See [scrollbar updates](architecture.md#scrollbar-updates).
 - [Offline installation](../../tests/offline_seed_test.py) uses temporary
   directories and a simulated Neovim executable. It checks path traversal,
   unsafe links, duplicate entries, size limits, checksums, lockfiles and
@@ -206,6 +213,37 @@ using the **test cache** path.
 ```sh
 nvim --headless --noplugin -u NONE -l tests/run_scoper.lua tests/state_contract_spec.lua
 ```
+
+### Check Gitsigns preview lifetimes
+
+Run the [standalone probe](../../tests/manual/gitsigns_namespaces.lua) with
+a path to the plugin checkout. It creates a disposable Git repository and
+loads only Gitsigns. Native smoke runs it against the verified cache.
+
+```sh
+nvim --headless -u NONE -i NONE -l tests/manual/gitsigns_namespaces.lua /path/to/gitsigns.nvim
+```
+
+At `af9d944`, 400 clean split/redraw/close cycles take
+`gitsigns_removed_win_*` from 1 to 401 names. Detach leaves 401 names,
+zero virtual lines and no extra window-close handlers. Add `--check` after
+the path to require a flat count when evaluating an upstream fix. This
+stricter assertion fails at the current pin.
+
+[The renderer](https://github.com/lewis6991/gitsigns.nvim/blob/af9d944f1975414b5642cc189fb80af65f04d547/lua/gitsigns/deleted_preview.lua#L398-L411)
+allocates a namespace before checking for preview state, even with
+`show_deleted` off. Closing a window clears its marks, scope and Lua entry.
+[Neovim retains the name](https://github.com/neovim/neovim/blob/v0.13.0/src/nvim/api/extmark.c#L37-L86)
+until exit. No supported Gitsigns setting skips that allocation while
+keeping the normal signs. The on-demand `<leader>gp` preview uses its own
+namespace.
+
+Upstream, clear any old window entry and return before allocation when
+there is nothing to show. For persistent deleted lines, keep a separate
+slot per live preview window. Clear the old buffer's marks and window scope
+before recycling a slot on replacement, closure or detach. Two views of
+the same file can have different visible hunks and line numbers. Rerun
+`tests/scrollbar_spec.lua` to check their cells and live virtual lines.
 
 ## Finding the code behind a feature
 
