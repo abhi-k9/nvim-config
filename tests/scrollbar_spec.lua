@@ -1,6 +1,12 @@
 -- Attach a real UI so ScrollView initializes through the shipped Lazy event.
 -- Look at rendered cells rather than its sign registry or cached hunk tables.
 local rpc = dofile("tests/fixtures/embedded.lua")
+describe("latest change in the overview", function()
+  it("bounds empty inserts and follows edits across a sign toggle", function()
+    dofile("tests/fixtures/scrollbar_insert.lua")(".", "tests/child_init.lua")
+  end)
+end)
+
 describe("right-hand file overview", function()
   local editor, fixture, root, plain, env
   local function eval(code, ...)
@@ -108,6 +114,38 @@ describe("right-hand file overview", function()
       vim.env[key] = value or nil
     end
     vim.fn.delete(fixture, "rf")
+  end)
+
+  it("isolates inline deletions and releases virtual lines on close and detach", function()
+    start()
+    expect_initial_diff()
+    eval([[
+      function virtual_lines()
+        return #api.nvim_buf_get_extmarks(0, -1, 0, -1, {type = "virt_lines"})
+      end
+      function after_five(win)
+        local pos = vim.fn.screenpos(win, 5, 1)
+        return vim.fn.screenstring(pos.row + 1, pos.col)
+      end
+      original = api.nvim_get_current_win()
+      vim.cmd.vsplit()
+      split = api.nvim_get_current_win()
+      api.nvim_buf_set_lines(0, 5, 6, false, {})
+    ]])
+    expect([[overview("-") and after_five(split) == "7" and virtual_lines() == 0]])
+    keys("5G")
+    expect([[vim.fn.line(".") == 5]])
+    keys(" gp")
+    expect([[after_five(split) == "6" and after_five(original) == "7" and virtual_lines() == 1]])
+    keys("j")
+    expect([[after_five(split) == "7" and virtual_lines() == 0]])
+    -- Persistent previews have a separate lifetime for each window.
+    eval([[require("gitsigns").toggle_deleted(true)]])
+    expect([[after_five(original) == "6" and after_five(split) == "6" and virtual_lines() == 2]])
+    eval("vim.cmd.close()")
+    expect([[after_five(original) == "6" and virtual_lines() == 1]])
+    eval([[vim.cmd("Gitsigns detach")]])
+    expect([[after_five(original) == "7" and not overview("-") and virtual_lines() == 0]])
   end)
 
   it("clears the unstaged mark on staging and detach, retaining the unsaved edit", function()
@@ -275,6 +313,42 @@ describe("right-hand file overview", function()
     expect([[not overview("~") and overview("*") and overview("*") > 20]])
     eval("vim.cmd.wincmd('p')")
     expect([[overview("~") and overview("~") < 10 and vim.bo.modified]])
+  end)
+
+  it("keeps the viewport and star usable across repeated session restores", function()
+    start()
+    eval(
+      [[
+      local dir, file = ...
+      vim.cmd.cd(dir)
+      vim.cmd.edit(file)
+      require("auto-session.config").root_dir = dir .. "/sessions/"
+      session = require("auto-session")
+    ]],
+      fixture,
+      plain
+    )
+    expect([[overview() and not vim.b.gitsigns_status_dict]])
+    keys("270GAx<Esc>")
+    expect([[vim.fn.getline(270) == "270x" and overview("~")]])
+    eval("vim.cmd.write()")
+    expect([[overview("*") and overview("*") > 20]])
+    eval([[assert(session.save_session("overview"))]])
+    for _, line in ipairs({ 30, 240 }) do
+      eval([[
+        local old = api.nvim_get_current_buf()
+        assert(session.restore_session("overview"))
+        assert(not api.nvim_buf_is_valid(old))
+      ]])
+      expect([[overview() and not vim.bo.modified]])
+      keys(line .. "GAx<Esc>")
+      expect([[overview("~")]])
+      eval("vim.cmd.write()")
+      expect(
+        line == 30 and [[overview("*") and overview("*") < 8]]
+          or [[overview("*") and overview("*") > 20]]
+      )
+    end
   end)
 
   local function fill_draft()

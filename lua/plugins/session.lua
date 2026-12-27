@@ -91,7 +91,13 @@ return {
     -- Preserve unsaved edits, including those in hidden buffers, when
     -- AutoSession clears the old project's buffers.
     preserve_buffer_on_restore = function(buf)
-      return vim.bo[buf].modified
+      local bo = vim.bo[buf]
+      if bo.modified then return true end
+      -- ScrollView reuses two scratch buffers for the editor's lifetime.
+      -- Wiping them leaves its viewport and signs pointing at invalid IDs.
+      return bo.buftype == "nofile"
+        and not bo.buflisted
+        and (bo.filetype == "scrollview" or bo.filetype == "scrollview_sign")
     end,
     auto_save = settings.boolean("sessions.auto_save", true, false),
     auto_restore = settings.boolean("sessions.auto_restore", true, false),
