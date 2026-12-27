@@ -33,7 +33,8 @@ def metadata(source, nvim, msgpack, dedicated):
     # Hash only the workload and measurement code. A new config revision
     # must be distinguishable from a change to the experiment itself.
     harness = hashlib.sha256()
-    for name in ("tests/manual/portable_resources.lua", "scripts/portable-smoke.py", "scripts/performance.py", "tests/manual/benchmark.lua",
+    for name in ("tests/manual/portable_resources.lua", "scripts/portable-smoke.py", "scripts/performance.py",
+                 "tests/manual/benchmark.lua",
                  "tests/manual/portable_smoke.lua", "tests/mason_installer_spec.lua",
                  "tests/fixtures/mason_specs.lua", "tests/plugin_revisions.lua"):
         harness.update((ROOT / name).read_bytes().replace(b"\r\n", b"\n"))
@@ -154,15 +155,23 @@ def cpp_summary(report):
 
 def render_cpp(report, before):
     state = report["outcome"]
+    location = state["stage"]
+    if state.get("operation"):
+        location += " / " + state["operation"]
+    if state["status"] == "failed" and "visit" in state:
+        location += f' after {len(report["samples"].get("open", []))} completed visits'
+    survivors = state["survivors"] if state["survivors"] is not None else "unmeasured"
     lines = [f'{report["parameters"]["profile"]} · {report["environment"]["clangd"]} · '
-             f'{state["status"]} at {state["stage"]} · {state["timeouts"]} timeouts · '
-             f'{state["cancellations"]} cancellations · {state["survivors"]} surviving children', "",
+             f'{state["status"]} at {location} · {state["timeouts"]} timeouts · '
+             f'{state["cancellations"]} cancellations · {survivors} surviving children', "",
              "| Metric (ms) | N | Median | P90 | Max | Std dev |" + (" Δ median |" if before else ""),
              "|---|---:|---:|---:|---:|---:|" + ("---:|" if before else "")]
     for name, row in sorted(report["summary"].items()):
         delta = row["median"] - before["summary"][name]["median"] if before else 0
         lines.append(f'| {name} | {row["count"]} | {row["median"]:.2f} | {row["p90"]:.2f} | '
                      f'{row["maximum"]:.2f} | {row["stdev"]:.2f} |' + (f' {delta:+.2f} |' if before else ""))
+    if not report["checkpoints"]:
+        return lines
     lines += ["", "Memory in MiB. Windows shows private bytes here and working set separately in JSON. "
               "Other platforms show RSS.", "",
               "| Checkpoint | Attached | Lua KiB | Namespaces | Hooks | Editor | clangd | Server threads | Index shards |",
@@ -175,8 +184,12 @@ def render_cpp(report, before):
         values = [snap.get(key, "–") for key in ("label", "attachments", "lua_kib", "namespaces", "autocmds")]
         values += [memory("editor"), memory("server"), snap.get("server", {}).get("threads", "–"), snap.get("shards", "–")]
         lines.append("| " + " | ".join(map(str, values)) + " |")
-    if report["growth"]:
-        lines += ["", "Registrations increased across settled samples. Inspect growth in JSON."]
+    if report["growth"] or (before and before["growth"]):
+        lines += ["", "Registrations increasing at every settled checkpoint", ""]
+        for item in ([before, report] if before else [report]):
+            for batch, owners in item["growth"].items():
+                for owner, counts in sorted(owners.items()):
+                    lines.append(f"- {identity(item)} · {batch} · `{owner}` · " + " → ".join(map(str, counts)))
     return lines
 
 
@@ -187,7 +200,8 @@ def render(report, before=None):
         check_pair(before, report)
     env = report["environment"]
     revisions = (identity(before) + " to " if before else "") + identity(report)
-    lines = [f"## {report['phase'].title()} on {env['os']} {env['arch']} · {env['nvim']}",
+    title = "C++" if report["phase"] == "cpp" else report["phase"].title()
+    lines = [f"## {title} on {env['os']} {env['arch']} · {env['nvim'] or 'direct'}",
              "", revisions, ""]
     if report["phase"] == "cpp":
         return "\n".join(lines + render_cpp(report, before))

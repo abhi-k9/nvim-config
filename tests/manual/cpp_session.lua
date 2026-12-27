@@ -107,7 +107,7 @@ local function hover(row)
     assert(result and vim.inspect(result.contents):find("%f[%w]combine%f[%W]"), "wrong hover")
   end)
 end
-local function navigate(row)
+local function navigate(row, opened)
   hover(row)
   measure(row, "definition", function()
     local result = query("definition", 12)
@@ -119,6 +119,7 @@ local function navigate(row)
       "wrong definition target"
     )
   end)
+  if opened then row.database_confirmed = (uv.hrtime() - opened) / 1e6 end
   measure(row, "completion", function()
     local result = query("completion", 13)
     for _, item in ipairs(result.items or result) do
@@ -130,8 +131,9 @@ end
 
 function probe.start()
   local row = {}
+  local opened = uv.hrtime()
   anchor = open(0, row)
-  navigate(row)
+  navigate(row, opened)
   return row
 end
 local function close(buf)

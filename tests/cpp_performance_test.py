@@ -63,6 +63,7 @@ class PortableCpp(unittest.TestCase):
         args = Namespace(cpp="smoke", offline=True, nvim="nvim", clangd="clangd.exe", cpp_parser=None)
 
         def verify(command, config, env, limit):
+            self.assertEqual(command[-1], "verify")
             self.assertEqual(env["GIT_ALLOW_PROTOCOL"], "file")
             self.assertEqual(env["NVIM_OFFLINE"], "1")
             self.assertLessEqual(limit, 180)
@@ -120,6 +121,8 @@ class PortableCpp(unittest.TestCase):
 
     def test_limits_and_tool_selection_before_preparation(self):
         for flags, message in [(("--units", "10001"), "units"), (("--idle-ms", "-1"), "idle-ms"),
+                               (("--waves", "11"), "waves"),
+                               (("--data-home", str(Path.home())), "separate test cache"),
                                (("--visits", "0"), "visits"), (("--offline",), "data-home"),
                                (("--cpp-parser", str(self.root)), "parser"),
                                (("--clangd", "absent-clangd-fixture"), "clangd"),
@@ -161,6 +164,18 @@ class PortableCpp(unittest.TestCase):
             finally:
                 tree.cleanup()
             self.assertFalse(wait_exit(owned, 1))
+
+    @unittest.skipUnless(has_psutil, "optional process counters")
+    def test_windows_counters_keep_working_set_and_private_bytes_separate(self):
+        import cpp_process
+        from unittest.mock import MagicMock
+        child = MagicMock()
+        child.memory_info.return_value = Namespace(rss=100, private=80)
+        child.num_threads.return_value = 7
+        child.num_handles.return_value = 19
+        with patch.object(cpp_process.os, "name", "nt"):
+            self.assertEqual(cpp_process.counters(child),
+                             dict(working_set_bytes=100, private_bytes=80, threads=7, handles=19))
 
     @unittest.skipUnless(has_psutil, "optional process counters")
     def test_reused_pid_is_dead_and_database_must_match_actual_command(self):

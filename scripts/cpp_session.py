@@ -27,6 +27,7 @@ def options(parser):
     group.add_argument("--cpp-parser", type=Path, help="trusted compiled cpp.so to copy into the profile")
     group.add_argument("--units", type=int, help="translation units (2 to 10000)")
     group.add_argument("--visits", type=int, help="visits (1 to 2000)")
+    group.add_argument("--waves", type=int, help="hold/close waves (1 to 10)")
     group.add_argument("--idle-ms", type=int, help="settling time (0 to 30000 ms)")
     group.add_argument("--offline", action="store_true", help="use only prepared --data-home plugins")
 
@@ -34,7 +35,7 @@ def options(parser):
 def validate(parser, args):
     if not args.cpp:
         if args.offline or any(x is not None for x in
-                               (args.clangd, args.cpp_parser, args.units, args.visits, args.idle_ms)):
+                               (args.clangd, args.cpp_parser, args.units, args.visits, args.waves, args.idle_ms)):
             parser.error("C++ options require --cpp")
         return
     if args.stress or args.bench is not None:
@@ -43,14 +44,23 @@ def validate(parser, args):
         parser.error("direct runs at most 50 checks")
     if args.cpp == "alias" and os.name != "nt":
         parser.error("--cpp alias requires Windows")
+    if args.cpp == "direct" and (args.waves is not None or args.idle_ms is not None):
+        parser.error("direct checks have no waves or idle periods")
     if args.cpp == "direct" and (args.cpp_parser or args.config_root or args.nvim != "nvim"):
         parser.error("direct clangd runs without an editor")
     if args.offline and not args.data_home and args.cpp not in ("bare", "direct"):
         parser.error("--offline needs a prepared --data-home")
+    if args.data_home and args.cpp not in ("bare", "direct"):
+        # Preparation can restore checkouts. Reject common personal data roots
+        # even if the caller supplies an alias or inherited XDG_DATA_HOME.
+        personal = [Path.home() / ".local/share", Path.home()]
+        personal.extend(Path(os.environ[key]) for key in ("XDG_DATA_HOME", "LOCALAPPDATA") if os.getenv(key))
+        if any(args.data_home.resolve() == path.resolve() for path in personal):
+            parser.error("--data-home requires a separate test cache")
     if args.cpp_parser and not args.cpp_parser.is_file():
         parser.error("missing --cpp-parser file")
     for name, value, lo, hi in (("units", args.units, 2, 10000), ("visits", args.visits, 1, 2000),
-                                ("idle-ms", args.idle_ms, 0, 30000)):
+                                ("waves", args.waves, 1, 10), ("idle-ms", args.idle_ms, 0, 30000)):
         if value is not None and not lo <= value <= hi:
             parser.error(f"--{name} accepts {lo} to {hi}")
     path = shutil.which(args.clangd if args.clangd is not None else "clangd")
@@ -65,6 +75,8 @@ def validate(parser, args):
     except (OSError, IndexError, subprocess.SubprocessError):
         parser.error("cannot run --clangd --version")
 
+    if args.cpp == "direct":
+        return
     try:
         import psutil
     except ImportError:
@@ -74,9 +86,11 @@ def validate(parser, args):
 def parameters(args):
     units, visits, held, waves = PROFILES[args.cpp]
     units = args.units or units
+    if args.cpp == "direct":
+        return dict(profile=args.cpp, units=units, visits=args.visits or visits)
     idle = 2000 if args.cpp in ("large", "stress") else 500
     return dict(profile=args.cpp, units=units, visits=args.visits or visits,
-                held=min(held, units - 1), waves=waves, hover_interval=10 if args.cpp == "stress" else 1,
+                held=min(held, units - 1), waves=args.waves or waves, hover_interval=10 if args.cpp == "stress" else 1,
                 idle_ms=idle if args.idle_ms is None else args.idle_ms)
 
 
@@ -139,6 +153,8 @@ class Session:
                 self.state["children_at_failure"] = len(self.children.scan())
             self.children.cleanup()
             self.state["after_cleanup"] = len(self.children.scan())
+            if self.state["after_cleanup"]:
+                raise RuntimeError("fixture child still running at cleanup")
 
     def stage(self, name):
         self.state.pop("operation", None)
@@ -244,18 +260,15 @@ class Session:
         record(self.report, {"init_to_enter": ready[0], "process_to_redraw": ready[1]}, prefix)
         if self.cold:
             return
-        self.state["survivors"] = None
         self.stage("warmup")
         request("nvim_exec_lua", [
             "local path = ...; _G.portable_cpp = assert(loadfile(path))(select(2, ...))",
             [str(MANUAL / "cpp_session.lua"), self.bare, bool(self.report["environment"]["parser"]),
              str(MANUAL / "portable_resources.lua")]])
         self.snapshot("before_warmup", "gc", 0)
-        start = time.perf_counter()
         record(self.report, self.call("start"), "first_")
         # A definition inside the guarded block proves the DB was used even
         # with quiet logging. Also verify the actual child's argv, not config.
-        record(self.report, {"database_confirmed": elapsed(start)})
         self.server = self.children.server(self.executable, self.project)
         self.report["database_verified"] = True
         self.snapshot("first_file", "gc", 1)
@@ -311,16 +324,22 @@ def direct(args, report, project, env, process_options):
             raise RuntimeError(f"clangd check failed to compile unit {i} with database flags")
         if i:  # Exclude the primer.
             record(report, {"clangd_check": elapsed(start)})
+    report["database_verified"] = True
     state["survivors"] = 0
 
 
 def run(args, root, config, metadata, isolated_environment, run_phase, run_ui, process_options):
-    import psutil
-
+    errors = (OSError, RuntimeError, ValueError, subprocess.SubprocessError)
+    if args.cpp != "direct":
+        import psutil
+        errors += (psutil.Error,)
+        metadata["environment"]["psutil"] = psutil.__version__
+    if args.cpp in ("bare", "direct"):
+        metadata["environment"]["plugin_cache"] = "unused"
     harness = hashlib.sha256(metadata["harness"].encode())
     for file in [*sorted((ROOT / "scripts").glob("cpp_*.py")), MANUAL / "cpp_session.lua"]:
         harness.update(file.read_bytes())
-    metadata["environment"].update(clangd=args.version, psutil=psutil.__version__,
+    metadata["environment"].update(clangd=args.version,
                                    parser=hashlib.sha256(args.cpp_parser.read_bytes()).hexdigest()
                                    if args.cpp_parser else None)
     metadata["harness"] = harness.hexdigest()
@@ -350,12 +369,12 @@ def run(args, root, config, metadata, isolated_environment, run_phase, run_ui, p
             direct(args, report, project, env, process_options)
         else:
             for cold in (True, False):
-                state["stage"] = "cold_startup" if cold else "warm_startup"
+                state.update(stage="cold_startup" if cold else "warm_startup", survivors=None)
                 session = Session(report, project, args.clangd, cold)
                 run_ui(args.nvim, None, "cpp", project, env, session=session)
         state.update(status="passed", stage="shutdown")
         return 0
-    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError, psutil.Error) as error:
+    except errors as error:
         if isinstance(error, (TimeoutError, subprocess.TimeoutExpired)) or "timeout" in str(error).lower():
             state["timeouts"] += 1
         for method in ("hover", "definition", "completion", "attachment", "diagnostic", "client removal"):

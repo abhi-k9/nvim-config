@@ -222,8 +222,10 @@ check the compilation flags through a macro-gated definition, its exact
 target and completion. Direct checks verify the compiler flags in the
 server output. They measure cold compilation and process exit only.
 
-Override `--units` (2–10,000), `--visits` (1–2,000, up to 50 for direct)
-or `--idle-ms` (0–30,000). Visits wrap through available sources. One
+Override `--units` (2–10,000) or `--visits` (1–2,000, up to 50 for direct).
+Editor runs also accept `--waves` (1–10) and `--idle-ms` (0–30,000).
+Use `--cpp large --visits 10 --waves 5` for repeated bulk closure without
+rapid churn. Visits wrap through available sources. One
 file stays open so the extra count is capped at units minus one. Settling
 defaults to 2 seconds for large and stress, 500 ms for smaller UI runs.
 The optional `--cpp-parser PATH` copies a trusted compiled C++ parser
@@ -268,8 +270,8 @@ before attributing a change to a revision.
 - The cold editor primes an empty XDG cache. The warm editor starts in the
   same profile with a fresh project index. Startup ends at an attached UI
   redraw. Open includes file verification and redraw. Attach and parser
-  times measure remaining waits. `database_confirmed` runs from first open
-  through successful navigation. Shard counts and LSP progress track
+  times measure remaining waits. `first_database_confirmed` runs from first
+  open through the verified header definition. Shard counts and LSP progress track
   background indexing. OS page caches are left alone.
 - `event_loop_lag` measures delay beyond a 20 ms repeating timer during
   visits. Cancellations include ordinary superseded requests. Inspect
