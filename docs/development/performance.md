@@ -5,6 +5,7 @@ one operation. For persistent resource growth, see the [native stress tests](ci-
 
 [C++ sessions](#long-running-c-sessions) · [Paired runs](#paired-editor-measurements) · [Reading the results](#interpret-the-measurements) ·
 [C++ indentation](#measure-indentation-in-long-files) ·
+[Gitsigns](#gitsigns-namespace-growth) ·
 [Bufferline](#measure-bufferline-redraws-under-diagnostic-load) ·
 [Scoper filtering](#measure-scoper-explorer-filtering) ·
 [Worktrees](#check-scoper-with-two-worktrees-and-live-clangd-clients) ·
@@ -297,6 +298,29 @@ before attributing a change to a revision.
   investigating retention. Shared runners have no timing or RSS gate.
 
 For failures and hosted collection see [manual C++ checks](ci-troubleshooting.md#manual-c-checks).
+
+## Gitsigns namespace growth
+
+Use the [standalone probe](testing.md#check-gitsigns-preview-lifetimes)
+to isolate retained names from live previews. Compare fresh processes
+with identical files, UI dimensions and split counts. Warm up first,
+allow the editor to reach `SafeState` and collect garbage before comparing
+the same one-window layout. Sample memory before `nvim_get_namespaces()`,
+which builds a Lua table containing every registered name.
+
+On Linux with Neovim 0.13.0, three paired attached-UI runs alternated
+horizontal and vertical splits on a clean file. After 16 warm-up splits
+and 10,000 measured cycles, Gitsigns `af9d944` added 10,000 names. The
+[candidate](https://github.com/lewis6991/gitsigns.nvim/pull/1643)
+added none. The median difference in RSS growth between paired standalone
+runs was about 0.75 MiB. Both versions released preview marks on detach.
+The full config grew by 7–8 MiB even with the candidate,
+so total process growth is a poor estimate of the cost of names alone.
+
+In three separate 3,000-cycle runs with the full config, listing all names
+took about 120 µs per call, up from about 1 µs. Edit, redraw and hunk
+navigation times showed no consistent increase. Keep registry scans out
+of redraw callbacks. Treat the timings as observations on one machine.
 
 ## Measure Bufferline redraws under diagnostic load
 

@@ -48,7 +48,9 @@ The 1 MiB large-file threshold and recovery settings are unchanged.
   signs available for the restored files.
 - Gitsigns still [retains a namespace name](docs/development/testing.md#check-gitsigns-preview-lifetimes)
   for each new window that displays an attached file. Preview marks clear
-  on close. The plugin revision and Git shortcuts are unchanged.
+  on close. The [performance guide](docs/development/performance.md#gitsigns-namespace-growth)
+  separates the cost of retained names from live previews. The plugin
+  revision and Git shortcuts are unchanged.
 
 ## Optional C++ reliability checks
 

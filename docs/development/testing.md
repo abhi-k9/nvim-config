@@ -228,11 +228,21 @@ loads only Gitsigns. Native smoke runs it against the verified cache.
 nvim --headless -u NONE -i NONE -l tests/manual/gitsigns_namespaces.lua /path/to/gitsigns.nvim
 ```
 
-At `af9d944`, 400 clean split/redraw/close cycles take
+At `af9d944`, the default 400 clean split/redraw/close cycles take
 `gitsigns_removed_win_*` from 1 to 401 names. Detach leaves 401 names,
 zero virtual lines and no extra window-close handlers. Add `--check` after
 the path to require a flat count when evaluating an upstream fix. This
-stricter assertion fails at the current pin.
+stricter assertion fails at the current pin. For a local stress run, pass
+`--cycles=10000`. Keep the larger count out of routine CI.
+
+The JSON samples give Lua heap before and after collection (`heap` and
+`collected`) and resident memory (`rss`, when available), all in KiB.
+The probe checks for leftover marks, extra `WinClosed` handlers and active
+timer or process growth separately from the optional name check. These
+handles belong to the Lua event loop. For actual rendered cells and
+window isolation, run `tests/scrollbar_spec.lua` with the host runner.
+See [interpreting namespace growth](performance.md#gitsigns-namespace-growth)
+before comparing memory figures.
 
 [The renderer](https://github.com/lewis6991/gitsigns.nvim/blob/af9d944f1975414b5642cc189fb80af65f04d547/lua/gitsigns/deleted_preview.lua#L398-L411)
 allocates a namespace before checking for preview state, even with
@@ -242,12 +252,17 @@ until exit. No supported Gitsigns setting skips that allocation while
 keeping the normal signs. The on-demand `<leader>gp` preview uses its own
 namespace.
 
-Upstream, clear any old window entry and return before allocation when
-there is nothing to show. For persistent deleted lines, keep a separate
-slot per live preview window. Clear the old buffer's marks and window scope
-before recycling a slot on replacement, closure or detach. Two views of
-the same file can have different visible hunks and line numbers. Rerun
-`tests/scrollbar_spec.lua` to check their cells and live virtual lines.
+[Upstream PR #1643](https://github.com/lewis6991/gitsigns.nvim/pull/1643)
+delays allocation until deleted lines are visible and reuses a slot only
+after clearing the old marks and window scope. Two views of the same file
+can have different visible hunks and line numbers. Check both views again
+after closing and reopening a split before adopting a future revision.
+
+Keep the same buffer attached during the split loop. With this pin,
+explicitly detaching and reattaching a loaded buffer 40 times left 41
+`gitsigns.attach` write handlers and dispatched one edit 41 times. Ordinary
+split churn kept one handler. Treat repeated attachment as a separate
+experiment and avoid cycling attachment as a cleanup strategy.
 
 ## Finding the code behind a feature
 

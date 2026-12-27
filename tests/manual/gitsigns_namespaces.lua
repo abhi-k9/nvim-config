@@ -1,7 +1,16 @@
 -- Standalone upstream reproducer. Run with -u NONE -i NONE -l, the plugin
--- checkout and optionally --check to require a fix for retained names.
+-- checkout, optionally --cycles=N and --check to require bounded names.
 local api = vim.api
 vim.opt.rtp:prepend(vim.fs.abspath(assert(arg[1], "provide the Gitsigns checkout")))
+local cycles, check = 400, false
+for i = 2, #arg do
+  if arg[i] == "--check" then
+    check = true
+  else
+    cycles = tonumber(arg[i]:match("^%-%-cycles=(%d+)$"))
+    assert(cycles and cycles > 0 and cycles <= 100000, "expected --cycles=1..100000 or --check")
+  end
+end
 vim.o.swapfile = false
 for _, key in ipairs({ "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR" }) do
   vim.env[key] = nil
@@ -18,6 +27,36 @@ local function names()
     if name:match("^gitsigns_removed_win_") then count = count + 1 end
   end
   return count
+end
+
+local function live_handles()
+  local timers, processes = 0, 0
+  vim.uv.walk(function(handle)
+    if handle:is_closing() or not handle:is_active() then return end
+    local kind = handle:get_type()
+    if kind == "timer" then timers = timers + 1 end
+    if kind == "process" then processes = processes + 1 end
+  end)
+  return timers, processes
+end
+
+-- Sample before enumerating names. Building a Lua copy of the namespace
+-- registry can itself raise the allocator's high-water mark.
+local function sample()
+  local heap = collectgarbage("count")
+  collectgarbage("collect")
+  local collected = collectgarbage("count")
+  local rss = vim.uv.resident_set_memory()
+  local timers, processes = live_handles()
+  return {
+    names = names(),
+    heap = math.floor(heap),
+    collected = math.floor(collected),
+    rss = rss and math.floor(rss / 1024),
+    timers = timers,
+    processes = processes,
+    handlers = #api.nvim_get_autocmds({ event = "WinClosed" }),
+  }
 end
 
 local function probe()
@@ -46,28 +85,38 @@ local function probe()
     "missing initial diff"
   )
   vim.cmd("redraw!")
-  local before = names()
-  local handlers = #api.nvim_get_autocmds({ event = "WinClosed" })
-  for _ = 1, 400 do
+  local before = sample()
+  for _ = 1, cycles do
     vim.cmd.split()
     vim.cmd("redraw!")
     vim.cmd.close()
   end
-  local after = names()
-  assert(#api.nvim_get_autocmds({ event = "WinClosed" }) == handlers)
+  local after = sample()
+  assert(after.handlers == before.handlers, "WinClosed handler count changed")
   gs.detach()
-  assert(not vim.b.gitsigns_status_dict)
+  assert(not vim.b.gitsigns_status_dict, "buffer still attached")
+  local detached = sample()
   local marks = #api.nvim_buf_get_extmarks(0, -1, 0, -1, { type = "virt_lines" })
   print(
     ("Gitsigns namespaces %d -> %d -> %d after detach, %d virtual lines"):format(
-      before,
-      after,
-      names(),
+      before.names,
+      after.names,
+      detached.names,
       marks
     )
   )
   assert(marks == 0, "detached previews survived")
-  if arg[2] == "--check" then assert(after == before, "clean splits allocated preview names") end
+  assert(#api.nvim_buf_get_extmarks(0, -1, 0, -1, {}) == 0, "clean buffer retained extmarks")
+  print(vim.json.encode({ cycles = cycles, before = before, after = after, detached = detached }))
+  -- Process completion may still be queued. Do not gate on RSS or heap size.
+  assert(
+    vim.wait(2000, function()
+      local timers, processes = live_handles()
+      return processes <= before.processes and timers <= before.timers
+    end),
+    "active processes or timers did not settle"
+  )
+  if check then assert(after.names == before.names, "clean splits allocated preview names") end
 end
 
 assert(vim.fn.mkdir(root, "p") == 1)

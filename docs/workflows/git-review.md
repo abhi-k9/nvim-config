@@ -20,6 +20,11 @@ marks hunk locations across the file, including unsaved edits. Press
 overview compares text with its last save. The star tracks the latest edit
 independently of staging.
 
+Opening many splits can grow Neovim's list of Gitsigns namespace names
+until exit. Closing a split still removes its preview lines. Keep the
+normal Git settings and shortcuts. See the [measured impact](../development/performance.md#gitsigns-namespace-growth)
+if you are investigating memory use.
+
 ## Link to committed lines
 
 On a tracked file, place the cursor on a line or select a range. Press

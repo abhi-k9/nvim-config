@@ -144,8 +144,13 @@ describe("right-hand file overview", function()
     expect([[after_five(original) == "6" and after_five(split) == "6" and virtual_lines() == 2]])
     eval("vim.cmd.close()")
     expect([[after_five(original) == "6" and virtual_lines() == 1]])
+    -- Reopening the split must give the new window its own preview even
+    -- when the renderer reuses the closed window's namespace.
+    eval([[vim.cmd.vsplit(); split = api.nvim_get_current_win()]])
+    expect([[after_five(original) == "6" and after_five(split) == "6" and virtual_lines() == 2]])
     eval([[vim.cmd("Gitsigns detach")]])
-    expect([[after_five(original) == "7" and not overview("-") and virtual_lines() == 0]])
+    expect([[after_five(original) == "7" and after_five(split) == "7"
+      and not overview("-") and virtual_lines() == 0]])
   end)
 
   it("clears the unstaged mark on staging and detach, retaining the unsaved edit", function()
