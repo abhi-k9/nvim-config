@@ -15,10 +15,11 @@ end
 
 require("lazy").load({ plugins = { "flash.nvim" } })
 local defaults = require("flash.config").get()
-assert(not defaults.modes.char.enabled and not defaults.search.window_labels)
+assert(not defaults.modes.char.enabled, "expected native character motions")
+assert(defaults.search.window_labels, "expected separate split labels by default")
 -- Let Neovim lay out both status columns before looking up screen cells.
 vim.cmd("redraw!")
-local state = require("flash.state").new({ pattern = "needle", search = { window_labels = true } })
+local state = require("flash.state").new({ pattern = "needle" })
 vim.cmd.redraw()
 local first, second = cell(origin), cell(target)
 assert(

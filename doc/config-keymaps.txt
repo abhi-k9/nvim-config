@@ -95,7 +95,9 @@ MANAGE BUFFERS AND SHELLS ~
 
 JUMP AND SEARCH ~
 
-s                       Type a pattern, then its label or Enter.
+s                       Type a pattern, then its label or Enter. If several
+                        splits show the match, pick the label in the split
+                        you want to enter.
 S                       Select a syntax node. Expand with ; and shrink with ,.
 ds:<Enter>              Delete through the next colon. Use . to repeat.
 yr                      Search, choose a label, then type iw to yank a word.
@@ -104,7 +106,7 @@ Esc / Ctrl-C            Cancel a pending remote motion. If the target buffer
                         changes, start again with a fresh label.
 Ctrl-s during / or ?    Toggle Flash labels. Esc cancels the search.
 :ConfigHelp flash.nvim.txt
-                        Read about search.window_labels for separate splits.
+                        Set search.window_labels to false to share labels.
                         Inline syntax labels stay shared.
 
 DOCUMENTATION COMMENTS ~

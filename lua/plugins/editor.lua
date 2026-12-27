@@ -63,11 +63,12 @@ return {
   -- motion. For example, ds starts a jump that sets the deletion range.
   -- -------------------------------------------------------------------------
   {
-    -- Set opts.search.window_labels in local.lua for separate split labels.
     "abhi-k9/flash.nvim",
     branch = "main",
     event = "VeryLazy",
     opts = {
+      -- Give the same match a different label in each visible split.
+      search = { window_labels = true },
       modes = {
         -- Macros rely on native f/F/t/T staying on one line and stopping
         -- replay on failure. Leave their repeat keys native too.

@@ -97,6 +97,28 @@ describe("Flash motion ownership", function()
     expect([[return vim.fn.getreg("z")=="omega" and vim.fn.line(".")==1]])
   end)
 
+  it("jumps to the other split using its displayed label for the same match", function()
+    vim.rpcrequest(editor.id, "nvim_ui_attach", 102, 32, { rgb = true })
+    eval([[
+      api.nvim_buf_set_lines(0,0,-1,false,{"top","needle here"})
+      target = api.nvim_get_current_win()
+      vim.cmd.vsplit()
+      origin = api.nvim_get_current_win()
+      function label(win)
+        local pos = vim.fn.screenpos(win, 2, 7)
+        return pos.row > 0 and vim.fn.screenstring(pos.row, pos.col):match("^%a$")
+      end
+    ]])
+    keys("sneedle")
+    keys(expect([[
+      local first, second = label(origin), label(target)
+      return first and first ~= second and second
+    ]]))
+    expect([[return api.nvim_get_current_win()==target and vim.fn.mode(1)=="n"]])
+    assert.same({ 2, 0 }, eval("return api.nvim_win_get_cursor(target)"))
+    assert.same({ 1, 0 }, eval("return api.nvim_win_get_cursor(origin)"))
+  end)
+
   local function split_target()
     vim.rpcrequest(editor.id, "nvim_ui_attach", 102, 32, { rgb = true })
     eval([[
