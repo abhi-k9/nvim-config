@@ -96,16 +96,31 @@ assert(normalized(source) == normalized(manager .. "/lua/lazy/init.lua"), source
 assert(head(data .. "/present") == old, "startup updated an existing checkout")
 assert(head(data .. "/missing") == old, "install ignored its pin")
 assert(vim.fn.readfile(file)[1] == original, "startup rewrote the lock")
-require("lazy").restore({ plugins = { "present" }, wait = true, show = false })
+-- Inspect the incoming commit before restoring. Keep the shipped checker
+-- default and the original plugin spec outside this disposable editor.
+local lazy = require("lazy")
+local config_state = require("lazy.core.config")
+local present = config_state.plugins.present
+assert(not config_state.options.checker.check_pinned)
+present.pin = true
+config_state.options.checker.check_pinned = true
+local check = lazy.check({ plugins = { "present" }, wait = true, show = false })
+assert(not check:has_errors())
+local state = lazy.plugin_state(present)
+assert(state.outdated and not state.has_updates, "missing review-only pin notice")
+assert(head(present.dir) == old and vim.fn.readfile(file)[1] == original)
+present.pin = nil
+config_state.options.checker.check_pinned = false
+lazy.restore({ plugins = { "present" }, wait = true, show = false })
 assert(head(data .. "/present") == new, "restore reused stale in-memory pins")
 assert(head(data .. "/missing") == old, "targeted restore changed an unrelated checkout")
-require("lazy").update({ plugins = { "missing" }, wait = true, show = false })
+lazy.update({ plugins = { "missing" }, wait = true, show = false })
 local written = vim.json.decode(table.concat(vim.fn.readfile(file)))
 assert(
   written.present.commit == new and written.missing.commit == new,
   "explicit update lost its lock"
 )
-local clean = require("lazy").clean({ wait = true, show = false })
+local clean = lazy.clean({ wait = true, show = false })
 assert(not clean:is_running() and not clean:has_errors())
 assert(not vim.uv.fs_stat(data .. "/unused"), "unused plugin survived cleanup")
 assert(head(work) == old and git("-C", work, "show", ":tracked") == "staged")

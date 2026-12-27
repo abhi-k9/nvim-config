@@ -8,7 +8,7 @@ To undo an update, [recover the desired lockfile first](../workflows/install-upd
 [Explicit pins and fork checks](#forks-and-compatibility-checks) ·
 [Dependency audit](#dependency-audit) · [Node requirements](#verify-node-requirements)
 
-For Lazy, follow the [fork review checklist](https://github.com/abhi-k9/lazy.nvim/blob/f6c76238b606cdf7f96d6bab936088580e765e0e/FORK.md).
+For Lazy, follow the [fork review checklist](https://github.com/abhi-k9/lazy.nvim/blob/159b6fda0515056dc5d2c1c7d20429147cbb7656/FORK.md).
 Pin the tested merge on `abhi-k9/lazy.nvim` main. Its inherited `stable`
 reference belongs to upstream. Check the manager origin after a restore,
 an update in a disposable profile and a full restart.
@@ -17,7 +17,13 @@ For a manager upgrade, run `python3 tests/bootstrap_git_test.py` for
 first installs, interrupted downloads and legacy migrations. Run
 `nvim --headless --noplugin -u NONE -l tests/run.lua tests/lock_upgrade_spec.lua`
 to verify automatic installation, restore and cleanup with a nested local
-override. The fixture checks the staged version, worktree, untracked file
+override. The fixture also enables `checker.check_pinned` in its disposable
+editor and verifies that an incoming commit sets `outdated` while
+`has_updates` stays false. A check must preserve HEAD and the pulled
+lock. Run [the fork’s pinned check spec](https://github.com/abhi-k9/lazy.nvim/blob/159b6fda0515056dc5d2c1c7d20429147cbb7656/tests/manage/pinned_spec.lua)
+for cached checks, concurrent results and fetch failures.
+
+The upgrade fixture checks the staged version, worktree, untracked file
 and lockfile, and removes a separate unused repository. Run the fork's
 `tests/manage/cleanup_spec.lua` for sync, links and concurrent editors.
 Rebuild [offline seeds](../workflows/offline-seed.md#keeping-a-seed-current)
@@ -99,7 +105,7 @@ The standalone Scoper suite manages its own Plenary revision.
 | Scope fork | Check `:ScopeList!` with a shared file and a modified draft. Verify the [session integration](../workflows/sessions.md#tabs-and-panels) restores hidden files and leaves global-buffer mode alone. |
 | Bufferline fork | Check numeric labels against jump targets after pinning, `is_pinned(bufnr)`, diagnostic caching, and compact rendering. Restore a session with hidden buffers, a custom order and a pinned filename containing a comma. [Migration and rollback](../configuration/editing-ui-configuration.md#migrating-saved-pins) |
 | TODO comments fork | Check timestamps, comment jumps and [location-list ownership](integration-checks.md#checking-todo-marker-matches). |
-| Plenary fork | Run [the Telescope path spec](../../tests/plenary_filesystem_spec.lua) with the [host runner](testing.md#install-the-test-runner), then run `make ci`. It checks real file entries and preview contents, including POSIX symlinks and literal punctuation. |
+| Plenary fork | Verify exact field names with the [loopback curl suite](https://github.com/abhi-k9/plenary.nvim/blob/aa13cae9df7a941209e80d4f3cea4508967d61a3/tests/plenary/curl_spec.lua). Run [the Telescope path spec](../../tests/plenary_filesystem_spec.lua) with the [host runner](testing.md#install-the-test-runner), then run `make ci`. It checks real file entries and preview contents, including POSIX symlinks and literal punctuation. |
 | scoper-lua | Run `make test` and `make test-scoper`. Check scoped search, build selection and clangd reloads. |
 | nvim-ufo fork | Open a folded buffer and peek a fold with `K`. |
 | which-key fork | Press Space and check the leader groups. Pause after `v` and verify the statusline changes before you move. Check [mode triggers and contextual help](integration-checks.md#changing-a-fork-integration). |

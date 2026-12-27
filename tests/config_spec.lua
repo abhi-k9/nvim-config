@@ -49,6 +49,18 @@ describe("nvim config", function()
       end
     end)
 
+    it("loads the locked Plenary fork with literal HTTP headers", function()
+      local plugin = require("lazy.core.config").plugins["plenary.nvim"]
+      assert.equals("abhi-k9/plenary.nvim", plugin[1])
+      assert.is_string(plugin.commit)
+      local args = require("plenary.curl").get("http://127.0.0.1/", {
+        dry_run = true,
+        literal_headers = { X_TEST = "one", ["X-TEST"] = "two" },
+      })
+      assert.is_true(vim.tbl_contains(args, "X_TEST: one"))
+      assert.is_true(vim.tbl_contains(args, "X-TEST: two"))
+    end)
+
     it("loads auto-session from the locked maintenance fork", function()
       local plugin = require("lazy.core.config").plugins["auto-session"]
       assert.equals("abhi-k9/auto-session", plugin[1])
