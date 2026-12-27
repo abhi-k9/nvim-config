@@ -144,7 +144,7 @@ Foo* c = <span class="key">new</span> Foo();
   <span class="ty">ClangTidy</span>:
     <span class="ty">Remove</span>:
       - <span class="str">misc-no-recursion</span></pre>
-  <div class="note">Full template &amp; conditional patterns in <code>docs/templates/cpp/clangd.example</code>.</div>
+  <div class="note">Full template &amp; conditional patterns in <a href="../templates/cpp/clangd.example">clangd.example</a>.</div>
 </div>
 
 <!-- ═══════════════════ DECISION TREE ═══════════════════ -->
@@ -194,7 +194,7 @@ Foo* c = <span class="key">new</span> Foo();
     <tr><td class="code-s"><kbd>&lt;leader&gt;xx</kbd></td>
         <td class="desc">Trouble — full list of diagnostics with sources, jump to any.</td></tr>
     <tr><td class="code-s"><code>:log lsp</code></td>
-        <td class="desc">Open the LSP log to compare the flags clangd received with what the build emitted.</td></tr>
+        <td class="desc"><code>:ClangCompileInfo</code> shows saved commands. To check clangd’s effective flags, <a href="../configuration/tooling-configuration.md#clangd-logging-and-position-encoding">enable verbose logging for one run</a>. The default <code>--log=error</code> usually omits commands. Keep logs private.</td></tr>
   </table>
 </div>
 

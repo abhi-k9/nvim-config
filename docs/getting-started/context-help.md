@@ -119,7 +119,8 @@ In a guide, `gf` follows a relative Markdown link inside `docs/`. Use
 Ctrl-o to go back and Ctrl-i to go forward within that reading session.
 Each visit restores your cursor and scroll position. Following a new link
 after going back replaces the forward history. Press `b` for the topic
-menu or `q` / Esc to close. Reports recenter on resize. Short footers use
+menu or `q` / Esc to close. If you split a report, `q` closes the copy
+in the focused window. Reports recenter on resize. Short footers use
 `^O` and `^I` for Ctrl-o and Ctrl-i.
 
 For plugin references listed below, type `:ConfigHelp ` and press Tab, or run

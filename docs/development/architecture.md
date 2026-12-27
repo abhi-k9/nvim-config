@@ -10,8 +10,13 @@ before changing which side handles an action.
 
 ## Finding the code behind a feature
 
-Start in [init.lua](../../init.lua) for the load order. Each spec in
-`lua/plugins/` names the dependency, its load triggers, mappings and setup
+[init.lua](../../init.lua) checks the Neovim version and adds the config to
+the runtime path. It loads personal settings and resolves offline mode
+before applying options. Leader keys must be final before the first mapping
+is registered. Core mappings, autocommands and commands load before Lazy,
+so `:ConfigHelp manager` still works if the manager cannot install.
+
+Each spec in `lua/plugins/` names the dependency, its load triggers, mappings and setup
 options. Follow its `require("config.…")` calls into `lua/config/` for the
 behavior the host supplies. The [repository layout](../configuration/config-reference.md#layout)
 lists the host entry points. [Scoper's Lazy spec](../../lua/plugins/scoper.lua)
@@ -36,7 +41,8 @@ helper only for decisions that must stay identical across consumers.
 | Save recovery | [Session panels](../../lua/config/session_panels.lua) | Sidebars belong to a tab. An in-place tree can return only to the same split and fallback buffer. |
 | Debugger setup | [Defaults](../../lua/config/dap_defaults.lua) and [registration](../../lua/config/dap.lua) | Build adapters and optional fallback launches at setup. Replace generated entries by identity so user entries survive. Resolve the project when a launch runs. |
 | DAP UI visibility | [Session panels](../../lua/config/session_panels.lua) and the pinned DAP UI fork | Keep the one-use function from `dapui.suspend()` until save completion. The fork owns tabs, panes, focus and debugger identity. The host owns restart and shutdown policy. |
-| Clangd extensions | [Clangd actions](../../lua/config/clang_actions.lua) | LSP mapping ownership follows attachment. Check the client, document URI, window, cursor and revision again before acting on a reply. |
+| Normal-mode code actions | [Action collector](../../lua/config/lsp_actions.lua) | Track requests actually sent and recheck after detach. A failed send or a departing client must leave other clients' fixes available. Visual selections use Neovim's range action. |
+| Clangd extensions | [Clangd actions](../../lua/config/clang_actions.lua) | Header and symbol actions share one pending request. Cancel a superseded request on its original client and check the document URI, window, cursor, revision and attachment before using a reply. |
 | Permalinks | [Git links](../../lua/config/permalink.lua) | Local Git resolves the commit and literal path. Only sanitized repository URLs reach selection and Snacks formatting. |
 | Diagnostic filters | [Trouble selector](../../lua/config/diagnostic_filter.lua) | Replace this tab's diagnostics view because Trouble reuses the original filter on open. Other publishers and lists stay independent. |
 | Statusline | [UI spec](../../lua/plugins/ui.lua) | Read Git counts from the buffer, Trouble mode from the window and the [cached scope and build label](../../lua/config/build_label.lua) from Scoper lifecycle events. Combine `build_status()` with scope and freshness off the redraw path. Only an explicit command or right-click opens the inspector. |
@@ -142,6 +148,13 @@ the heading with `:ConfigHelp search` and follow a link with `gf`.
 `tests/help_navigation_spec.lua` checks local link boundaries, outline
 search, view history and resizing. `tests/transient_close_spec.lua` covers
 closing the last help window and preserving edits and native handlers.
+
+The [dismiss action](../../lua/config/readonly.lua) closes the window
+where the user pressed `q`. A split can share a report's buffer. The
+[FileType handler](../../lua/config/autocmds/editing.lua) leaves an existing
+local mapping alone and releases its own when a buffer changes to an
+unrelated filetype. Keep Neovim's health handler so `q` can cancel a check.
+
 ### Scrollbar updates
 
 `tests/scrollbar_spec.lua` attaches a UI and reads the rightmost cells in a
@@ -228,7 +241,6 @@ focus on links and print preview. The local asset guard runs with `make check-do
 
 Start at [prepare_manager](../../lua/config/lazy.lua). The config must
 decide which manager is safe to load before it can call any Lazy API.
-The core commands, including `:ConfigHelp manager`, already work here.
 
 | Situation | Code to follow | What to verify |
 | --- | --- | --- |

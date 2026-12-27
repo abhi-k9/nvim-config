@@ -125,7 +125,7 @@
   <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2 id="navigation">Navigate code (LSP)</h2></div>
   <table>
     <tr><th>Visual Studio</th><th>Action</th><th>This config</th></tr>
-    <tr><td>C++</td><td>Inspect compiler options for this file / another path</td><td><kbd>&lt;leader&gt;ci</kbd> / <kbd>&lt;leader&gt;cI</kbd></td></tr>
+    <tr><td>C++</td><td>Inspect saved commands for this file / another path</td><td><kbd>&lt;leader&gt;ci</kbd> / <kbd>&lt;leader&gt;cI</kbd> · <a href="../configuration/tooling-configuration.md#inspect-build-flags">Check what clangd used</a></td></tr>
     <tr><td>C++</td><td>Header/source and symbol details with clangd</td><td><kbd>&lt;leader&gt;ch</kbd> / <kbd>&lt;leader&gt;lS</kbd></td></tr>
     <tr>
       <td><kbd class="vs">F12</kbd></td>
@@ -140,7 +140,7 @@
     <tr>
       <td><kbd class="vs">Alt+F12</kbd></td>
       <td>Peek Definition</td>
-      <td>No dedicated peek-definition binding. <kbd class="green">K</kbd> shows hover information; <kbd class="green">gd</kbd> jumps to the definition.</td>
+      <td>No dedicated peek-definition binding. <kbd class="green">K</kbd> peeks at closed folds before trying hover. <kbd class="green">gd</kbd> jumps to the definition.</td>
     </tr>
     <tr>
       <td><kbd class="vs">Shift+F12</kbd></td>
@@ -452,7 +452,7 @@
     <tr>
       <td>Auto-load last solution</td>
       <td>Restore session for cwd</td>
-      <td>Automatic on launch <span class="note">if cwd matches</span></td>
+      <td><code>nvim</code> or <code>nvim .</code> in the same global directory, subject to <a href="../workflows/sessions.md#control-automatic-sessions">automatic restore rules</a></td>
     </tr>
     <tr>
       <td>Open Recent</td>
@@ -461,7 +461,7 @@
     </tr>
     <tr>
       <td>Save solution</td>
-      <td>Manually save session</td>
+      <td>Save active layout after saving edits</td>
       <td><kbd class="sky">&lt;leader&gt;wS</kbd></td>
     </tr>
   </table>
@@ -559,7 +559,7 @@
     </tr>
     <tr>
       <td>Stage / Unstage line</td>
-      <td>Stage/unstage hunk (toggle)</td>
+      <td>Toggle a hunk or stage the buffer</td>
       <td><kbd class="green">&lt;leader&gt;gs</kbd> hunk · <kbd class="green">&lt;leader&gt;gS</kbd> buffer</td>
     </tr>
     <tr>
@@ -793,7 +793,7 @@
     <tr>
       <td><kbd class="peach">"+y</kbd> · <kbd class="peach">"+p</kbd></td>
       <td>Yank / paste to / from the system clipboard</td>
-      <td>This config keeps the unnamed register separate from <code>"+"</code> (so <kbd>dd</kbd> doesn't clobber the OS clipboard), which means clipboard access is always explicit. <kbd class="peach">"+yy</kbd> copies the current line, <kbd class="peach">"+p</kbd> pastes after the cursor. To restore the implicit-clipboard behaviour, uncomment the <code>opt.clipboard = "unnamedplus"</code> line in <code>lua/config/options.lua</code>.</td>
+      <td><kbd class="peach">"+yy</kbd> copies a line and <kbd class="peach">"+p</kbd> pastes after the cursor. To share the unnamed register, set <code>clipboard = "unnamedplus"</code> in the <a href="../configuration/config-reference.md#common-tweaks">local options table</a> and restart. Then <kbd>dd</kbd> can overwrite the clipboard.</td>
     </tr>
     <tr>
       <td><kbd class="peach">gv</kbd></td>

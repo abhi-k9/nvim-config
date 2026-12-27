@@ -297,14 +297,16 @@ neither your scope definitions nor a backup of your build selection.
 Neovim 0.13 writes new logs under `stdpath('state')/logs`. When investigating
 an incident from before the upgrade, look in the parent state directory as well.
 
-- `lsp.log` is Neovim's client log, including server messages according to its
-  log level. At startup this config
+- `lsp.log` is Neovim's client log. Clangd normally emits only errors
+  on stderr. For compile commands use a [short server trace](../configuration/tooling-configuration.md#clangd-logging-and-position-encoding).
+  At startup this config
   attempts to rotate logs larger than 20 MiB to `lsp.log.old`, replacing the
   previous generation. It can still grow during a long running session;
   rotation may also fail if another process holds the file open. Its path:
   `:lua =vim.lsp.log.get_filename()`. Delete or empty it, and remove
   `lsp.log.old` if unwanted, while no Neovim runs.
-- `mason.log` and others: same treatment.
+- Check `:MasonLog` for installation failures. Preserve useful logs before
+  cleanup. This config’s size-based rotation applies only to `lsp.log`.
 - `diagnostic-share_*.txt` files are local [`:DiagnosticShare` summaries](troubleshooting.md#share-diagnostics).
   Review the contents and filename before sharing. They contain no log tails
   or launch settings. Delete unwanted copies in `stdpath('log')` directly.

@@ -71,6 +71,11 @@ list again before retrying.
 
 ## Repair one component
 
+These repair commands need a connected profile. For an offline destination,
+build a new kit or seed on a connected machine first. Transfer it, then
+[update the kit](offline-install.md#update-check-or-undo) or
+[restore the seed](offline-seed.md#keeping-a-seed-current) on the destination.
+
 - **Wrong plugin version** — Check the [lockfile and loaded plugin](update-recovery.md).
   After backing up local edits, run `:Lazy restore` or target one plugin,
   for example `:Lazy restore bufferline.nvim`. Restart after completion.

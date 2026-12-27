@@ -57,8 +57,8 @@
     <tr><td><kbd class="mauve">&lt;F5&gt;</kbd> <kbd class="mauve">&lt;F6&gt;</kbd></td><td>Continue / choose launch &nbsp;·&nbsp; Pause</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;da</kbd> / <code>:DapLaunch</code></td><td>Choose a launch even during an active session</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dI</kbd> / <code>:DapLaunchInfo</code></td><td>Inspect program, directory and adapter before launching. Computed values wait until launch. Press q or Esc to close.</td></tr>
-    <tr><td><code>:DapEditLaunch</code></td><td>Open the configured file in a split. Save, then use <kbd>&lt;leader&gt;dL</kbd> to check the file syntax.</td></tr>
-    <tr><td><code>:WorkspaceInfo</code> / <code>:ConfigHelp debugging</code></td><td>Compare launch roots and the active breakpoint profile after persistence loads. Press <kbd>r</kbd> to refresh.</td></tr>
+    <tr><td><code>:DapEditLaunch</code></td><td>Open the configured file in a split. Save, then use <kbd>&lt;leader&gt;dL</kbd> to check the syntax and preview entries. Return to the source buffer to choose a launch. The adapter checks its fields at launch.</td></tr>
+    <tr><td><code>:WorkspaceInfo</code> / <code>:ConfigHelp debugging</code></td><td>Check the debug root, launch file and active breakpoint profile in <code>:WorkspaceInfo</code>. Refresh that report with <kbd>r</kbd>. Use <code>:ConfigHelp debugging</code> for the guide.</td></tr>
     <tr><td><kbd class="mauve">&lt;F9&gt;</kbd></td><td>Toggle breakpoint <span class="note">persistent, like <kbd class="mauve">&lt;leader&gt;db</kbd></span></td></tr>
     <tr><td><kbd class="mauve">&lt;F10&gt;</kbd> <kbd class="mauve">&lt;F11&gt;</kbd></td><td>Step over &nbsp;·&nbsp; Step into</td></tr>
     <tr><td colspan="2" class="note">Shift+F5 (stop), Shift+F11 (step out) &amp; Ctrl+Shift+F5 (restart) are deliberately <em>not</em> bound: support depends on terminal/multiplexer key encoding and forwarding. Use <kbd class="mauve">&lt;leader&gt;dt</kbd> / <kbd class="mauve">&lt;leader&gt;dO</kbd> / <kbd class="mauve">&lt;leader&gt;dR</kbd> instead.</td></tr>

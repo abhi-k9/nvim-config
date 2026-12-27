@@ -75,8 +75,9 @@ the intended pins. Move the stale sibling aside before retrying.
 If startup reports an incomplete lazy.nvim checkout, close editors using that
 data directory and move the exact checkout named in the message to a backup
 location. Start Neovim again with Git and network access to reinstall the
-manager at its locked revision. On an offline system, restore the manager
-from a compatible [offline seed](offline-seed.md). In a fresh editor,
+manager at its locked revision. Offline, repair a [standalone kit](offline-install.md#update-check-or-undo)
+with its installer or restore a [manual seed](offline-seed.md#roll-back-a-seed).
+In a fresh editor,
 `:Lazy` should now show the plugin list without a bootstrap error.
 
 ## Verify plugin versions
@@ -103,7 +104,9 @@ plugin root before reinstalling. Start online and run `:Lazy restore`.
 Wait for completion, restart, then try `<leader>bs`,
 `:ScopeList!` in tab-local mode and `:TermManage`. Check missing commands
 in `:Lazy` before changing mappings. The targeted checks below are for
-specific upgrades. Offline, rebuild the seed online after restoring.
+specific upgrades. Offline, transfer a fresh build from a connected host,
+then [update the kit](offline-install.md#update-check-or-undo) or
+[install the matching seed](offline-seed.md#keeping-a-seed-current).
 
 ### Scoper
 
@@ -113,8 +116,9 @@ selections load from `stdpath('data')/scoper` without conversion. Leave
 `SCOPER_STATE_DIR` unset to keep that default. After restarting, check
 the project, scope, and selected database in `:ScoperShow`. For missing
 commands or unexpected defaults, see [Scoper after an update](troubleshooting.md#scoper-after-an-update).
-Offline users need a new [seed](offline-seed.md#keeping-a-seed-current)
-containing the locked plugin.
+To verify a managed restart, open a source buffer and check
+[the restart state](../scoper/scoper-integration-notes.md#slow-clangd-shutdown-and-restart-recovery)
+in `:WorkspaceInfo`. A saved build alone does not imply clangd is attached.
 
 ### Folding
 

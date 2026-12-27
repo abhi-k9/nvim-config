@@ -5,11 +5,15 @@
 //    merge the entries you need into its configurations array.
 // 2. Keep the entries for your adapter. Edit program, args, cwd and
 //    environment (cppdbg) or env (codelldb) to match your build.
-// 3. Save the file and press <leader>dL to validate and preview it.
-//    :DapLaunchInfo lists configurations from all launch providers.
+// 3. Save and use <leader>dL to parse the file and preview the entries.
+//    Check the names, types and requests. The adapter checks its own fields
+//    at launch. Return to a source buffer for that language and run
+//    :DapLaunchInfo to inspect the available choices before launching.
 // 4. Use :DapLaunch to choose a configuration. F5 or <leader>dc resumes
 //    an active session or opens the picker if no session is running.
 //
+// Only launch trusted configurations. They can run programs and debugger
+// commands. Keep credentials out of shared launch files.
 // Run Last and Restart reuse the previous configuration. Choose a new
 // launch to pick up file edits. Adapter properties follow the adapter's
 // schema. See https://code.visualstudio.com/docs/cpp/launch-json-reference
@@ -36,7 +40,8 @@
 //   ${fileBasename}               current file name, e.g. main.cpp.
 //   ${fileBasenameNoExtension}    e.g. main.
 //   ${fileDirname}                directory of the current file.
-//   ${relativeFile}               current file relative to workspaceFolder.
+//   ${relativeFile}               Neovim's %:. (relative to :pwd when possible).
+//                                 A custom debug.root does not rebase this path.
 //   ${env:NAME}                   value of environment variable NAME.
 //   ${command:pickProcess}        process picker (used for attach below).
 //
@@ -232,7 +237,7 @@
     //   `console` field; cppvsdbg uses that field, while cppdbg normally uses
     //   `externalConsole`. Neither changes CodeLLDB's terminal selection.
     //
-    //   On WINDOWS, prefer "console". codelldb's default ("integrated")
+    //   On Windows, prefer "console" for output only. The adapter default ("integrated")
     //   relies on the runInTerminal reverse-request; this has hung in the
     //   tested Windows setup while waiting for the terminal handshake.
     //   "console" avoids that path when interactive stdin is unnecessary.
@@ -254,7 +259,8 @@
       "type": "codelldb",
       "request": "launch",
 
-      // Same as cppdbg: path to the compiled binary, built with symbols.
+      // Path to the compiled binary, built with symbols. On Windows use
+      // the actual .exe filename, e.g. "${workspaceFolder}/build/Debug/app.exe".
       "program": "${workspaceFolder}/build/Debug/app",
 
       // Array of args, exactly like cppdbg.

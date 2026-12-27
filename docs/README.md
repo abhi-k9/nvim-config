@@ -6,7 +6,8 @@
 
 In Neovim, use `:ConfigHelp` to choose a topic or `:ConfigHelp search` to
 find a heading. Press Enter on a search result. Inside a guide, `gf` follows
-a local guide link, Ctrl-o goes back and `q` closes the reader.
+a Markdown link inside `docs/`, Ctrl-o goes back and `q` closes the reader.
+Open templates, HTML sheets and external links outside the guide reader.
 
 ## Getting started
 
@@ -47,7 +48,7 @@ setting won, `:WorkspaceInfo` for paths and `:FormatInfo` for saves.
 - [Try a named scope](getting-started/quick-start.md#scope-a-large-project) from the editor with `:ConfigHelp navigation` and `/ScoperNew`.
 - [Choose include and exclude patterns](scoper/glob-cheatsheet.md) or [share defaults in `.scoper.json`](scoper/scoper-project-config.md).
 - [Select a build for clangd](scoper/scoper-integration-notes.md#choose-the-source-database) or [configure the database worker](scoper/scoper-integration-notes.md#configure-the-integration).
-- [Inspect a source file’s recorded compiler flags](scoper/scoper-integration-notes.md#inspect-compilation-commands) with `Space c i` or `Space c I` for another file.
+- [Inspect a source file’s recorded compiler flags](scoper/scoper-integration-notes.md#inspect-compilation-commands) with `Space c i` or `Space c I` for another file. Compare [clangd’s effective flags](configuration/tooling-configuration.md#inspect-build-flags).
 - [Find missing commands or scopes after an update](workflows/troubleshooting.md#scoper-after-an-update) or [resolve a save conflict](scoper/scoper-core-notes.md#persistence-and-conflict-recovery).
 
 ## Installation and recovery
@@ -65,7 +66,8 @@ setting won, `:WorkspaceInfo` for paths and `:FormatInfo` for saves.
 - [Repository layout, plugins, keymap conventions and health checks](configuration/config-reference.md)
 
 Open the printable sheets in a browser. Keep [layout.css](cheatsheets/layout.css)
-beside them when copying them offline.
+beside them when copying them offline. Copy the whole `docs/` tree to
+keep links to the Markdown guides and templates working.
 
 - [Keymaps](cheatsheets/keymaps.html) · [Plugins](cheatsheets/plugins.html) · [Workflows](cheatsheets/workflows.html) · [Debugging](cheatsheets/debugging.html)
 - [Visual Studio to Neovim](cheatsheets/vs-to-nvim.html) · [Clang tools](cheatsheets/clang-tools.html) · [Template settings](cheatsheets/clang-settings-reference.html) · [C++ diagnostics](cheatsheets/cpp-diagnostics.html)

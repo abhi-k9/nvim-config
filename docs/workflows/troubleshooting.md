@@ -9,6 +9,8 @@
 | A shortcut behaves differently in one buffer | [Inspect the active mapping](#which-mapping-is-active) in that buffer. |
 | A key or mouse gesture never reaches Neovim | [Check the terminal and multiplexer](#terminal--multiplexer-notes). |
 | Startup fails with E282 | [Check for an environment variable in the config path](#startup-reports-e282-for-an-existing-initlua). |
+| C++ errors disagree with the build | [Compare the recorded command and effective flags](../configuration/tooling-configuration.md#inspect-build-flags). |
+| C++ navigation stalls | [Check the restart state](../scoper/scoper-integration-notes.md#slow-clangd-shutdown-and-restart-recovery) or [trace a slow hover](#slow-c-hover-or-noisy-clangd-logs). |
 | Scoper commands or builds disappeared | [Check the installed plugin and project root](#scoper-after-an-update). |
 | A selected development tool is missing | [Check the Mason entry and PATH](#a-selected-tool-is-missing). |
 | Generated files seem stale after an update | [Review the reset options](#clearing-caches) before deleting anything. |
@@ -41,8 +43,8 @@ in `:Mason`. For a failed job, inspect `:MasonLog`.
   A Store shortcut can exist without a working interpreter.
 - On a connected machine, use `:MasonUpdate` if the registry is unavailable.
   Follow the suggested install or repair command, including the version pin.
-  On a disconnected machine use `:ConfigHelp offline` and rebuild the seed
-  on the connected host if necessary.
+  On a disconnected machine check the [kit](offline-install.md#update-check-or-undo)
+  or [manual seed](offline-seed.md#keeping-a-seed-current) and rebuild on the connected host if necessary.
 - If the package is installed but the server is absent, open the source
   file, check `:set filetype?` and run `:checkhealth vim.lsp`.
 
@@ -58,6 +60,7 @@ binding active. Reopen the list after a plugin attaches or detaches.
 | --- | --- |
 | `:verbose nmap <leader>lh` | Normal mode. An attached LSP client must support inlay hints in this file. Check `:checkhealth vim.lsp`. |
 | `:verbose xmap <leader>cf` | Visual mode. Select characters with `v` or lines with `V`. Ctrl-v blocks stay unchanged. |
+| `:verbose omap iI` | Operator-pending mode. Open a file first to load blink.indent. Compare `:verbose xmap iI` for Visual mode. Lowercase `ii` selects a Tree-sitter conditional. |
 | `:verbose imap <Tab>` | Insert mode. Enter Insert mode once to load completion, then return to Normal mode to inspect it. |
 | `:verbose cmap <Tab>` | Command-line mode. Shell commands use native completion on demand. |
 
@@ -152,8 +155,8 @@ The default installation shows one path ending in
 `lazy/scoper-lua/plugin/scoper.lua`. If there are no paths, check
 `:messages` for installation errors. Online, use `:Lazy install scoper-lua`
 for a missing plugin or `:Lazy restore scoper-lua` for an installed copy at
-the wrong revision. Wait for Lazy to finish and restart. Offline, use a
-[matching seed](offline-seed.md#keeping-a-seed-current).
+the wrong revision. Wait for Lazy to finish and restart. Offline, update the
+[kit](offline-install.md#update-check-or-undo) or [seed](offline-seed.md#keeping-a-seed-current).
 If multiple copies appear, check personal plugin specs and manual
 `runtimepath` additions for an older checkout. Keep a single installation.
 
@@ -161,9 +164,9 @@ If multiple copies appear, check personal plugin specs and manual
 `:echo $PATH` for Mason's bin directory and `:lua =vim.lsp.config.clangd.cmd_env`
 for a server PATH override. In selected and filtered modes Scoper uses the
 first trusted native provider. A `clangd.cmd` entry is normal for Mason.
-If the package or its receipt is damaged, reinstall clangd through Mason
-and run `:ScoperLspReload`. An offline installation needs the matching
-plugin and tool data in its seed. See [clangd discovery](../scoper/scoper-integration-notes.md).
+Online, repair a damaged package or receipt with `:MasonInstall --force clangd`
+(include `@VERSION` for a pin), then run `:ScoperLspReload` in managed
+mode. Offline, bring matching plugin and tool data from the connected host. See [clangd discovery](../scoper/scoper-integration-notes.md).
 
 **No exact compile command.** Run `:WorkspaceInfo` to verify the selected build.
 Use `<leader>cI` to inspect a source file that includes the header. After
@@ -196,7 +199,7 @@ persists across scope changes.
 **clangd restart** in `:WorkspaceInfo`. If the old client is still registered,
 wait for exit. A successful shutdown reply or exit log can precede a stall.
 Press `r` in `:ScoperShow` to refresh. If the old client has exited and
-there is no replacement, check the selected build and retry
+there is no replacement, let any database refresh finish before retrying
 `:ScoperLspReload`. Follow the
 [shutdown recovery guide](../scoper/scoper-integration-notes.md#slow-clangd-shutdown-and-restart-recovery).
 Keep index files intact and avoid killing other editors' language servers.
@@ -356,8 +359,8 @@ continue to complete. Keep the log private and restore the normal setting.
 
 ### Preemptive verbose logging
 
-If a hang is reproducible, enable verbose LSP logging for this session
-before triggering it.
+For a reproducible hang, enable Neovim client logging for this session
+before triggering it. This leaves clangd’s own `--log=error` unchanged.
 
 ```vim
 :lua vim.lsp.log.set_level("debug")
@@ -387,7 +390,7 @@ nvim
 
 | Symptom | Likely cause | What to try |
 |---|---|---|
-| Hang when opening a specific file | huge file + treesitter | open the file with `nvim --clean <file>` to confirm |
+| Hang when opening a specific file | File size, highlighting or an attached tool | Compare with `nvim --clean "path/to/file"`. If that works, inspect file size and active features in `:WorkspaceInfo`. A clean launch changes several settings at once. |
 | Completion slow or absent | Server/runtime availability, project setup or completion configuration | `:checkhealth vim.lsp`, inspect attached clients and logs; an asynchronous LSP request alone does not establish why the whole UI froze |
 | Windows: Mason install fails with "tar: unrecognized option --no-same-owner" | Another tool's `tar` (Git/MSYS, vendor shells) is first on PATH | When Mason loads, Neovim checks its cached copy of System32’s `tar.exe` before putting it first on PATH. Keep `stdpath("data")/tar-shim` free of other files and directory links. Run `:checkhealth config` to check the selected tool. Set `vim.g.windows_tar_shim = false` to opt out. |
 | Hang on `:wq` after a long session | Saving a layout with many buffers | Check `:lua print(#vim.api.nvim_list_bufs())` before quitting. Use `:ls!` to see which buffers accumulated. |

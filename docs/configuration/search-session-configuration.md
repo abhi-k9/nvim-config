@@ -210,7 +210,7 @@ report in the file you want to inspect.
 | Why did a search move? | Compare **Window cwd**, **Tab cwd**, **Global cwd**, the configured root and visible Neo-tree roots. Closed trees stay closed. |
 | Why is Replace unavailable? | Under **Ordinary search roots**, compare the Replace path with **Window cwd**. Change to the intended directory before opening grug-far. |
 | Why is a path missing? | Check the Scoper project, scope and rule for this file. An exclusion wins over an include. Use `:ScoperExplain <path>` for another file. |
-| Is clangd using the selected build? | Compare the selected database and preparation status with attached servers and their roots. A database can be ready while server activation is off. |
+| Is clangd attached to the expected project? | Compare the selected database and preparation status with attached servers and their roots. A database can be ready while server activation is off. [Check effective flags separately](tooling-configuration.md#inspect-build-flags). |
 | What happens on save? | Check the filetype, Tree-sitter state, large-file restrictions and [formatting summary](tooling-configuration.md#inspect-formatting-for-this-file). |
 | Which breakpoints will I use? | Under **Debugger**, check **Breakpoint profile** after persistence has loaded. Use `:PBProfileCurrent` to check before opening a file, or [inspect the saved entries](../workflows/breakpoint-persistence.md#inspect-and-repair-breakpoints) with `<leader>dq`. |
 | Which program will run? | Compare the next debug root and launch file with the active session's name, adapter, program and working directory. Arguments and environment tables stay private. |
@@ -287,7 +287,8 @@ The uppercase F prefix is free. After the leader, use these replacements.
   commands use their own options. Use `:ScoperGrep` for persistent scope rules.
 - Use `:Telescope builtin` and `:Telescope resume` in place of `:FzfLua`
   commands. The fzf-specific preview toggles and commands are no longer shipped.
-- After updating, review `:Lazy clean` for the unused `fzf-lua` checkout.
+- After updating, inspect unused plugins in `:Lazy`. [Back up local edits](../workflows/maintenance.md#before-cleaning-plugins)
+  before using `:Lazy clean` to remove **all** unused checkouts, including `fzf-lua`.
   Keep `telescope-fzf-native.nvim` for fast matching. Other tools may still use
   the external `fzf` program.
 

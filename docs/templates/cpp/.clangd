@@ -4,8 +4,8 @@
 #
 # Headers often lack their own compile_commands.json entry. clangd can
 # borrow a command from a source file or fall back to a default. This rule
-# keeps the language standard consistent in both cases. Include paths and
-# macros still come from the build.
+# adds only the language standard. If a fallback command lacks project
+# include paths or macros, check the database and an including source file.
 #
 # The rule includes .h files. Remove h from the pattern if those are C
 # headers. Setting a C++ standard alone cannot switch a C command to C++.

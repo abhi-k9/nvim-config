@@ -44,10 +44,12 @@ requires version **0.26.1 or newer** and advises against the npm package.
    | OS | Install |
    |----|---------|
    | Windows ([scoop](https://scoop.sh)) | `scoop install tree-sitter` |
-   | macOS / Linux ([Homebrew](https://brew.sh)) | `brew install tree-sitter` |
-   | Arch Linux | `sudo pacman -S tree-sitter` |
+   | macOS / Linux ([Homebrew](https://brew.sh)) | `brew install tree-sitter-cli` |
+   | Arch Linux | `sudo pacman -S tree-sitter-cli` |
 
-   Many Debian/Ubuntu repos still ship an older CLI; use cargo or a release binary instead.
+   Check that you installed the CLI. The `tree-sitter` library alone does
+   not provide the command on Homebrew or Arch. If your distribution
+   lacks a recent CLI, use Cargo or a release binary.
 
 2. **Cargo** works across platforms. Install a current Rust toolchain with [rustup](https://rustup.rs) first.
 
@@ -59,8 +61,13 @@ requires version **0.26.1 or newer** and advises against the npm package.
 
 3. **Prebuilt binary** from <https://github.com/tree-sitter/tree-sitter/releases>
 
-   - Pick the asset for your OS/CPU (`tree-sitter-windows-x64.zip`, `tree-sitter-macos-arm64.gz`, `tree-sitter-linux-x64.gz`, …).
-   - Unzip or gunzip it and place `tree-sitter` (or `tree-sitter.exe` on Windows) in a folder that's on your `PATH`.
+   - Pick the CLI archive for your OS and CPU, such as
+     `tree-sitter-cli-windows-x64.zip`, `tree-sitter-cli-macos-arm64.zip`
+     or `tree-sitter-cli-linux-x64.zip`.
+   - Extract `tree-sitter.exe` (Windows) or `tree-sitter` (macOS/Linux)
+     into a directory on `PATH`. For a single compressed `.gz` binary,
+     decompress and rename it first. On Unix, grant execute permission
+     with `chmod +x tree-sitter` in that directory if needed.
 
 If `:checkhealth config` warns about the CLI, run `:echo exepath('tree-sitter')`.
 Check that Neovim finds the intended executable and that the path does not
@@ -98,7 +105,7 @@ Protocol (DAP). The table lists the default selections and optional tools.
 | Rust     | `rustup` (gets you `cargo`, `rustfmt`) | `rust_analyzer` (LSP) — `rustfmt` comes from rustup, not Mason | `codelldb` |
 | Python   | Python 3 with `venv` and `ensurepip`, plus Node and npm for Pyright | `pyright` for types and completion, `ruff` for linting, import sorting and formatting | `debugpy`     |
 | Lua      | (none — Neovim ships its own) | `lua_ls` (LSP), `stylua` (formatter) | (no DAP)         |
-| Bash     | `bash`            | `bashls` (LSP), `shfmt` (formatter) | `bashdb`                  |
+| Bash     | Bash, Node and npm | `bashls` (LSP), `shfmt` (formatter) | `bashdb`                  |
 | TOML     | `tar` on Linux/macOS or PowerShell on Windows for Mason extraction | [`tombi`](../configuration/tooling-configuration.md#toml-with-tombi) (LSP and formatter) | (none configured) |
 | Scheme   | a Scheme implementation to run programs | Treesitter highlighting; no LSP/formatter configured | (none configured) |
 | Batch    | Windows cmd to run scripts | No LSP, formatter or parser configured | (none configured) |
@@ -146,7 +153,8 @@ is an alternative. In PowerShell, pick the extras you want.
 
 | Feature | Scoop command |
 | --- | --- |
-| Search and Git | `scoop install ripgrep fd lazygit` |
+| Search | `scoop install ripgrep fd` |
+| LazyGit | Add the Extras bucket once with `scoop bucket add extras`, then `scoop install extras/lazygit` |
 | Parser builds | `scoop install tree-sitter` plus a C compiler |
 | Native Telescope sorter | `scoop install make mingw` for Make and GCC, or CMake with MSVC |
 | Icons | `scoop bucket add nerd-fonts` then `scoop install nerd-fonts/JetBrainsMono-NF`. Select it in the terminal. |
@@ -165,7 +173,7 @@ With Homebrew, run in Bash, Zsh or Fish. This includes ripgrep for text search.
 brew install neovim git ripgrep
 ```
 
-- Parser builds need `brew install tree-sitter` and a compiler. Use
+- Parser builds need [the Tree-sitter CLI](#installing-the-tree-sitter-cli) and a compiler. Use
   `xcode-select --install` if the Command Line Tools are missing.
   They also provide LLDB. CodeLLDB bundles its own.
 - Optional tools include `brew install fd lazygit bat stylua luacheck`.
@@ -225,8 +233,8 @@ On Windows this may be a Visual Studio developer shell.
   `:echo $MYVIMRC` and press Enter. Expect the `init.lua` in the folder
   you just installed. If the path is blank or unexpected, check the
   [profile and folder layout](../workflows/install-update-uninstall.md#where-things-live).
-- [ ] **Wait for plugins.** Open `:Lazy`. Wait until installation and build
-  tasks finish. Plugins waiting for first use can still appear as unloaded.
+- [ ] **Wait for installs.** Open `:Lazy`. Wait until installation and build
+  tasks finish. Check `:Mason` for separate package jobs before quitting. Plugins waiting for first use can still appear as unloaded.
   Check any failed tasks and `:messages` [before retrying](#stuck-during-setup).
 - [ ] **Restart.** Quit with `:qa` and run `nvim` again. `:ConfigHelp install`
   should open this config’s installation guide. Press `q` to return.

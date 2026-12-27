@@ -41,13 +41,17 @@
 #     IMPORTANT: if this points at a directory that doesn't contain
 #     compile_commands.json, clangd uses a fallback command, plus the
 #     Add/Remove rules here. That can lose important includes/macros;
-#     inspect the LSP log's compilation-database and compile-command lines.
+#     compare :ClangCompileInfo (saved command) with the command clangd
+#     used. This config normally passes --log=error. For one reproduction,
+#     enable --log=verbose in personal settings, restart Neovim, open the
+#     source and search :log lsp for "ASTWorker building file". Keep traces
+#     private, restore the previous setting and restart. See :ConfigHelp compile.
 #     Set it to the actual location, or leave it commented to use normal
 #     ancestor discovery (which also checks build/ subdirectories).
 #     An explicit --compile-commands-dir, such as Scoper supplies in selected
 #     or filtered mode, takes precedence over this database-search setting.
 #
-#   * `Add` — flags to append to every file's command line. Useful for
+#   * `Add` — flags to append to matching files' command lines. Useful for
 #     warnings you want everywhere (`-Wall`, `-Wextra`) regardless of
 #     what your build system requested.
 #
@@ -69,7 +73,7 @@ CompileFlags:
     # (-std=c++20 is pinned for C++ files only, in the last document below.)
   Remove:
     # MSVC-style flags clang doesn't recognise. Trim or extend to match
-    # what your build emits. Use `:log lsp` to check which flags clangd rejected.
+    # what your build emits. Check diagnostics before removing a flag.
     - /Zc*
     - /Yu*
     - /Fp*
@@ -143,6 +147,8 @@ Diagnostics:
       readability-identifier-naming.VariableCase: 'camelBack'
       readability-identifier-naming.ParameterCase: 'camelBack'
       readability-identifier-naming.MemberCase: 'lower_case'
+      # The private rule checks only the suffix. Add PrivateMemberCase
+      # alongside it to require a particular case too.
       readability-identifier-naming.PrivateMemberSuffix: '_'
       readability-identifier-naming.ConstantCase: 'camelBack'
       readability-identifier-naming.MacroDefinitionCase: 'UPPER_CASE'
@@ -185,8 +191,8 @@ Style:
 # ─── C++ standard (C++ files only) ──────────────────────────────────────
 # The same pin as the .clangd dotfile. clangd appends Add flags after the
 # database flags and the last -std wins, so this overrides the database's
-# standard for every C++ file — sources and orphan headers alike. The
-# PathMatch keeps it off C files (.h counts as C++ here). It sits in its own
+# standard for matching paths, including headers without records. Remove
+# h for C headers. The rule leaves the language unchanged. It sits in its own
 # document because an `If:` scopes everything in its document.
 ---
 If:

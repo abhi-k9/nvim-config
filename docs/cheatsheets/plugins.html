@@ -35,10 +35,10 @@
   <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2 id="lazy">lazy.nvim <span class="note">plugin manager</span></h2></div>
   <table>
     <tr><td><code>:Lazy</code></td><td>Open dashboard</td></tr>
-    <tr><td><code>:Lazy sync</code></td><td>Install missing plugins, update versions and remove unused checkouts</td></tr>
+    <tr><td><code>:Lazy sync</code></td><td>Remove unused checkouts, install missing plugins and update versions. <a href="../workflows/maintenance.md#before-cleaning-plugins">Back up edits first</a>. This can rewrite the lockfile.</td></tr>
     <tr><td><code>:Lazy update</code></td><td>Update plugins within their version constraints and write the lockfile</td></tr>
     <tr><td><code>:Lazy clean</code></td><td>Remove unused plugin directories. Back up local edits first.</td></tr>
-    <tr><td><code>:Lazy restore</code></td><td>Install the revisions in the current lockfile. Use this after pulling a config update, then restart. See <code>:ConfigHelp manager</code> for migration.</td></tr>
+    <tr><td><code>:Lazy restore</code></td><td>After an <a href="../workflows/install-update-uninstall.md#restore-the-tested-plugins">online config update</a>, let missing plugins install, restore existing checkouts to the lockfile and restart. See <code>:ConfigHelp manager</code> for migration.</td></tr>
     <tr><td><code>:Lazy profile</code></td><td>Startup time breakdown</td></tr>
     <tr><td><code>:Lazy health</code></td><td>Health checks</td></tr>
     <tr><td><kbd class="lavender">&lt;leader&gt;L</kbd></td><td>Dashboard</td></tr>
@@ -63,12 +63,12 @@
   <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2 id="mason">mason.nvim <span class="note">LSP / DAP / formatter installer</span></h2></div>
   <table>
     <tr><td><code>:Mason</code></td><td>Open package manager UI. Check tool and parser requirements together with <code>:checkhealth config</code>.</td></tr>
-    <tr><td><code>:MasonToolsInstall</code></td><td>Install missing tools and enforce pins. For skipped npm packages check <code>:checkhealth config</code> → Language runtimes and the Mason package row</td></tr>
+    <tr><td><code>:MasonToolsInstall</code></td><td>Install missing selected non-server packages and enforce pins. For skipped npm packages check <code>:checkhealth config</code> → Language runtimes and the Mason package row</td></tr>
     <tr><td><code>:MasonToolsUpdate</code></td><td>Also update eligible unpinned tools</td></tr>
     <tr><td><code>:MasonToolsClean --dry-run</code></td><td>Preview removal of unlisted packages in <code>:messages</code></td></tr>
     <tr><td><code>:MasonUpdate</code></td><td>Refresh the registry. Run before checking an <a href="../workflows/offline-seed.md#build-a-manual-seed-online">offline seed</a> with new server aliases.</td></tr>
     <tr><td><code>:MasonInstall</code><span class="note"> &lt;pkg&gt;</span></td><td>Install a package</td></tr>
-    <tr><td><code>:MasonUninstall</code></td><td>Remove a package</td></tr>
+    <tr><td><code>:MasonUninstall &lt;pkg&gt;</code></td><td>Remove a package</td></tr>
     <tr><td><code>:MasonLog</code></td><td>Open Mason’s log in a new tab</td></tr>
     <tr><td><kbd class="peach">&lt;leader&gt;cm</kbd></td><td>Open :Mason</td></tr>
     <tr class="divider"><td colspan="2">Inside :Mason</td></tr>
@@ -131,12 +131,7 @@
     <tr class="divider"><td colspan="2">Requires (one-time)</td></tr>
     <tr><td colspan="2" class="note">Neovim 0.13.0+, <code>tar</code> and <code>curl</code>, the
       <code>tree-sitter</code> CLI 0.26.1+ on <code>PATH</code> (<strong>not npm</strong>), and a C
-      compiler; each parser is compiled locally. Install the CLI with a package manager when the
-      version is new enough (<code>scoop install tree-sitter</code>, <code>brew install tree-sitter</code>,
-      <code>pacman -S tree-sitter</code>), else <code>cargo install --locked tree-sitter-cli</code>
-      (after <a href="https://rustup.rs">rustup</a>), else a prebuilt
-      <code>tree-sitter-*</code> asset from the
-      <a href="https://github.com/tree-sitter/tree-sitter/releases">tree-sitter releases</a>.
+      compiler. Check <code>tree-sitter --version</code> in the terminal where you launch Neovim.
       Full steps: <a href="../getting-started/setup-reference.md#installing-the-tree-sitter-cli">Installing the tree-sitter CLI</a>.
       <code>:checkhealth config</code> flags npm, an old version, or a missing CLI. Compiler on
       Windows: MSVC Build Tools are found automatically; set <code>CC=clang</code> for LLVM.</td></tr>
@@ -478,14 +473,14 @@
     <tr><td><code>:ScoperShow</code></td><td><kbd>&lt;leader&gt;wp</kbd> opens file membership, scope rules and build status. At 100+ columns, left-click the <a href="../scoper/scoper-integration-notes.md#choose-the-source-database">scope or build</a> to open the panel. Right-click to inspect this file.
       Use <kbd>s</kbd> to switch, <kbd>a</kbd> to add, <kbd>d</kbd> to remove, <kbd>e</kbd> to exclude,
       <kbd>b</kbd> for builds, <kbd>i</kbd> to inspect, <kbd>r</kbd> to refresh or <kbd>x</kbd> to cancel running preparation</td></tr>
-    <tr><td><code>:ScoperCompileInfo [path]</code></td><td><kbd>&lt;leader&gt;ci</kbd> inspects this file, <kbd>&lt;leader&gt;cI</kbd> prompts for a path. Use <kbd>]c</kbd> / <kbd>[c</kbd> to compare, <kbd>/</kbd> to search, <kbd>r</kbd> to refresh and <kbd>q</kbd> to close. <kbd>yc</kbd> copies the invocation. Keep flags private.</td></tr>
+    <tr><td><code>:ScoperCompileInfo [path]</code></td><td><kbd>&lt;leader&gt;ci</kbd> reads saved commands for this file. <kbd>&lt;leader&gt;cI</kbd> accepts another path. <a href="../configuration/tooling-configuration.md#inspect-build-flags">Check effective flags separately</a>. Use <kbd>]c</kbd> / <kbd>[c</kbd> to compare, <kbd>/</kbd> to search, <kbd>r</kbd> to refresh and <kbd>q</kbd> to close. <kbd>yc</kbd> copies the invocation. Keep flags private.</td></tr>
     <tr><td><code>:ScoperExplain [path]</code></td><td>Show why the current file or a project-relative path is in or out of scope</td></tr>
     <tr><td><code>:ScoperClear</code></td><td>Empty the active scope (keeps the excludes)</td></tr>
     <tr><td><code>:ScoperScopes</code></td><td>List all scopes for this project</td></tr>
     <tr><td><code>:ScoperDelete</code></td><td>Delete one or more scopes</td></tr>
     <tr><td><code>:ScoperReload[!]</code></td><td>Resolve the root again and reload saved state. <code>!</code> can discard unsaved scope edits.</td></tr>
     <tr><td><code>:ScoperDatabase[!]</code></td><td>Show the selected build, give a path to select a database, or use <code>!</code> to clear the selection.</td></tr>
-    <tr><td><code>:ScoperLspReload</code></td><td>Reconfigure clangd for the current scope and restart after confirmed exit. Check the client ID in <code>:WorkspaceInfo</code>. A delayed exit can resume attachment once. Retry after exit if needed. <a href="../scoper/scoper-integration-notes.md#slow-clangd-shutdown-and-restart-recovery">Shutdown settings</a>.</td></tr>
+    <tr><td><code>:ScoperLspReload</code></td><td>Request a restart for this project in filtered, selected or legacy manual mode. Check <code>:WorkspaceInfo</code> for the client ID and restart state. A delayed exit can resume attachment once. Wait for exit and any database refresh before retrying. <a href="../scoper/scoper-integration-notes.md#slow-clangd-shutdown-and-restart-recovery">Shutdown settings</a>.</td></tr>
     <tr><td><code>:ScoperTogglePicker</code></td><td>Toggle the preferred backend. The fzf option requires a separate fzf-lua installation.</td></tr>
     <tr class="divider"><td colspan="2">Picker backend</td></tr>
     <tr><td colspan="2" class="note">Scoper uses Telescope in this config. Press
@@ -720,17 +715,14 @@
     </tr>
     <tr>
       <td><code>:lua print(vim.lsp.log.get_filename())</code></td>
-      <td colspan="3">Print the LSP log file path. Open with <code>:log lsp</code>.</td>
+      <td colspan="3">Print the LSP log path. Open with <code>:log lsp</code> once it exists. Clangd normally uses <code>--log=error</code>. For command details, <a href="../configuration/tooling-configuration.md#clangd-logging-and-position-encoding">trace clangd separately</a>.</td>
     </tr>
     <tr>
       <td><code>:lua vim.lsp.log.set_level("debug")</code></td>
-      <td colspan="3">Crank LSP logging up for verbose JSON-RPC capture. <code>"trace"</code> is even
-        louder; revert with <code>"warn"</code> when done. Sessions only — doesn't persist.</td>
+      <td colspan="3">Enable Neovim client logging for this session. Use <code>"trace"</code> for full RPC messages. Restore <code>"warn"</code> when done and keep logs private.</td>
     </tr>
     <tr>
-      <td colspan="4" class="note">When nvim is fully hung: <kbd>&lt;C-c&gt;</kbd> first; if that
-        fails, force-kill from Task Manager, restart, then run <code>:DiagnosticDump</code> —
-        the LSP-log tail survives across kills and is usually the smoking gun.</td>
+      <td colspan="4" class="note">Try <kbd>&lt;C-c&gt;</kbd> first. If Neovim responds, save your edits. Force quitting can lose work. <a href="../workflows/troubleshooting.md#when-nvim-is-fully-hung">Check the process and recovery files</a>. A dump after restarting describes the new editor. Earlier logs may remain in <code>lsp.log</code> or <code>lsp.log.old</code>.</td>
     </tr>
   </table>
 </div>
@@ -772,7 +764,7 @@
       <td>Unreadable swap</td>
       <td colspan="3">Empty or damaged → the guard avoids the stock E325 prompt during session restore. An empty swap
         older than a minute is deleted; any other is kept and the file opens <b>read-only</b> with a notice
-        naming the swap. <code>:SwapDelete</code>, then <code>:e!</code>, to edit.</td>
+        naming the swap. Check the owner and <a href="../workflows/swap-files.md#recover-unsaved-work">recover any work</a> before <code>:SwapDelete</code>. Save drafts separately before <code>:e!</code>, which discards buffer changes.</td>
     </tr>
     <tr>
       <td><code>:SwapGuardToggle</code></td>
@@ -801,7 +793,7 @@
         One confirm, default <b>Cancel</b>. Both cleanup commands keep changed entries.
         Check any <code>.nvim-swap-…</code> folder for recovery data after an interruption.
         Full workflow, shell
-        commands per OS: <code>docs/workflows/swap-files.md</code>.</td>
+        commands per OS in the <a href="../workflows/swap-files.md">swap guide</a>.</td>
     </tr>
   </table>
 </div>

@@ -96,7 +96,9 @@ This profile provides **explicit floating previews**. It does not install image
 file read/write handlers, attach inline Markdown images, fetch remote document
 images or render maths/diagrams. Opening or scrolling a document does not start
 image tools. To inspect an image referenced by Markdown, run `:ImageOpen` with
-its local path relative to the active cwd.
+a local path relative to `:pwd` in the invoking window. This can differ
+from the document’s directory. On Windows use a full path such as
+`C:/images/plot.png` to specify the drive explicitly.
 
 Previewing uses an asynchronous private temporary copy. It preserves the original
 file and source buffer, handles literal special characters, and avoids stale
@@ -107,8 +109,10 @@ temporary directory at exit. Decoded output/metadata uses Snacks' normal
 when you want to reclaim space.
 
 Detection and conversion run asynchronously. A new request cancels the previous
-conversion. Source-window/buffer/cwd/mode changes discard a late result without
-opening an app or stealing focus. Terminal detection, snapshot copying and conversion share the
+conversion. If you change windows, buffers, directories or modes, or
+rename the source with `:file` or `:saveas`, the editor discards a late
+result without opening an app or stealing focus. Retry from the intended
+window. Terminal detection, snapshot copying and conversion share the
 `timeout_ms` deadline. Choose a positive whole number up to 3,600,000
 milliseconds.
 A copy already running in the OS may finish after cancellation; its completion

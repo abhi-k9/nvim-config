@@ -110,16 +110,16 @@
     <tr><td><kbd class="red">&lt;leader&gt;wb</kbd></td><td>Show or hide the right-hand overview of hunk locations. Saving leaves unstaged changes visible.</td></tr>
     <tr><td><span class="step">1</span><kbd class="red">]h</kbd></td><td>Jump to next changed hunk</td></tr>
     <tr><td><span class="step">2</span><kbd class="red">&lt;leader&gt;gp</kbd></td><td>Preview inline</td></tr>
-    <tr><td><span class="step">3</span><kbd class="red">&lt;leader&gt;gs</kbd></td><td>Stage it (or <kbd class="red">&lt;leader&gt;gr</kbd> to reset)</td></tr>
+    <tr><td><span class="step">3</span><kbd class="red">&lt;leader&gt;gs</kbd></td><td>Stage or unstage the hunk. <kbd class="red">&lt;leader&gt;gr</kbd> discards the change.</td></tr>
     <tr class="divider"><td colspan="2">See all changes</td></tr>
     <tr><td><kbd>&lt;leader&gt;gy</kbd></td><td>Copy Git permalink for line or Visual range at HEAD</td></tr>
     <tr><td><kbd>&lt;leader&gt;gY</kbd></td><td>Open Git permalink for line or Visual range at HEAD</td></tr>
-    <tr><td><kbd class="red">&lt;leader&gt;gd</kbd></td><td>Toggle diffview: working tree vs the index (unstaged changes)</td></tr>
+    <tr><td><kbd class="red">&lt;leader&gt;gd</kbd></td><td>Review unstaged changes. The panel lists staged files separately. Press again inside a review to close it.</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gi</kbd></td><td>Check staged changes before committing</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gf</kbd></td><td>Compare this file with a chosen revision</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gm</kbd></td><td>Enter the base branch to review committed changes</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gw</kbd></td><td>Choose a worktree with j / k and Enter. Verify the path with <code>:pwd</code>. <span class="note">Bracketed names open literally. If a path warning appears, use Git directly.</span></td></tr>
-    <tr><td colspan="2" class="note"><code>:DiffviewOpen HEAD</code> includes the staged changes too. Use <kbd class="red">]c</kbd>/<kbd class="red">[c</kbd> to walk diffs, <kbd class="red">do</kbd>/<kbd class="red">dp</kbd> to "obtain"/"put".
+    <tr><td colspan="2" class="note"><code>:DiffviewOpen HEAD</code> includes the staged changes too. Use <kbd class="red">]c</kbd>/<kbd class="red">[c</kbd> to walk diffs. <kbd class="red">do</kbd> obtains and <kbd class="red">dp</kbd> puts a hunk. Writing an index pane changes what’s staged.
       In the file panel, <kbd class="red">w</kbd> marks a file reviewed and <kbd class="red">H</kbd> hides the reviewed ones.</td></tr>
     <tr class="divider"><td colspan="2">Who wrote this?</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gb</kbd></td><td>Blame current line (full)</td></tr>
@@ -133,7 +133,7 @@
     <tr><td><span class="step">4</span></td><td>Walk conflict regions with <kbd class="red">]x</kbd>/<kbd class="red">[x</kbd></td></tr>
     <tr><td><span class="step">5</span></td><td>Resolve one region with <kbd class="red">&lt;leader&gt;co</kbd> OURS, <kbd class="red">&lt;leader&gt;ct</kbd> THEIRS, <kbd class="red">&lt;leader&gt;ca</kbd> all or <kbd class="red">dx</kbd> none. Uppercase applies to every conflict. Use <kbd class="red">&lt;leader&gt;cb</kbd> for BASE or <kbd class="red">&lt;leader&gt;cB</kbd> for all conflicts. Both require ancestor markers.</td></tr>
     <tr><td>Whole file</td><td>Pause after <kbd>&lt;leader&gt;cs</kbd> for choices. Esc cancels. In the same pane, finish with o or t for OURS or THEIRS, or b for BASE in four panes. Copying replaces clean merges and unsaved edits. If one side deleted the file, confirming that choice removes it and stages deletion. The default is No.</td></tr>
-    <tr><td><span class="step">6</span></td><td>If you kept the file, save it. Then either <code>git add</code> in a terminal or use lazygit (<kbd class="red">&lt;leader&gt;tg</kbd>) to mark resolved &amp; commit.</td></tr>
+    <tr><td><span class="step">6</span></td><td>Save any retained file and stage it with <code>git add -- "path/to/file"</code> or LazyGit. <a href="../workflows/git-review.md#check-the-resolution-before-continuing">Review the index</a> and check <code>git status</code> for unmerged paths before continuing.</td></tr>
   </table>
 </div>
 
@@ -182,11 +182,11 @@
     <tr><td><span class="step">3</span><code>:restart</code></td><td>Eligible tools install when their prerequisites are present. <code>:MasonInstall &lt;pkg&gt;</code> can request a package manually; <code>:checkhealth config</code> explains missing prerequisites.</td></tr>
     <tr><td colspan="2" class="note">Parsers use <code>tools.parsers</code>; additional supported languages may install on first use. Use <code>:TSInstall &lt;lang&gt;</code> for a manual build. See <a href="../configuration/tooling-configuration.md">tool selection and list rules</a>.</td></tr>
     <tr class="divider"><td colspan="2">Daily ops</td></tr>
-    <tr><td><kbd class="teal">K</kbd></td><td>Hover docs</td></tr>
+    <tr><td><kbd class="teal">K</kbd></td><td>Peek a closed fold, otherwise try symbol hover</td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;lk</kbd></td><td>Function signature</td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;la</kbd></td><td>Code action — quick fixes, imports</td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;lr</kbd></td><td>Rename symbol everywhere</td></tr>
-    <tr><td>Check the C++ build</td><td>Left-click the build label or use <kbd>&lt;leader&gt;wp</kbd>, then <kbd>b</kbd> to select a database. Right-click the label or use <kbd>&lt;leader&gt;ci</kbd> for the current file. <kbd>&lt;leader&gt;cI</kbd> accepts another path. <a href="../scoper/scoper-integration-notes.md#inspect-compilation-commands">Compare commands</a></td></tr>
+    <tr><td>Check the C++ build</td><td>Left-click the build label or use <kbd>&lt;leader&gt;wp</kbd>, then <kbd>b</kbd> to select a database. Right-click the label or use <kbd>&lt;leader&gt;ci</kbd> for the current file. <kbd>&lt;leader&gt;cI</kbd> accepts another path. <a href="../scoper/scoper-integration-notes.md#inspect-compilation-commands">Compare recorded commands</a> or <a href="../configuration/tooling-configuration.md#inspect-build-flags">check clangd’s effective flags</a>.</td></tr>
     <tr class="divider"><td colspan="2">Inlay hints (param names, types)</td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;lh</kbd></td><td>Toggle for current buffer</td></tr>
     <tr class="divider"><td colspan="2">Diagnostics</td></tr>
@@ -215,10 +215,10 @@
     <tr><td><kbd class="rosewater">&lt;leader&gt;wm</kbd></td><td>Maximize the focused split. Second press restores its prior sizes if the split layout still matches.</td></tr>
     <tr><td colspan="2" class="note">Zoom temporarily clears the focused window's fixed-size flags. If splits were opened, closed or exchanged while zoomed, restoration equalizes the current layout instead of replaying sizes onto different windows. Unzoom restores previously enabled flags only while the original window still displays the same buffer. Flags enabled during zoom stay enabled.</td></tr>
     <tr class="divider"><td colspan="2">Sessions per directory</td></tr>
-    <tr><td colspan="2" class="note">Run <code>nvim</code> without file arguments to restore this directory’s session.<br>
+    <tr><td colspan="2" class="note">Run <code>nvim</code> or <code>nvim .</code> to restore an eligible directory session.<br>
       Save edits first. Use <kbd class="rosewater">&lt;leader&gt;wS</kbd> to save the active named or directory layout.
       Press <kbd class="rosewater">&lt;leader&gt;wf</kbd> to choose a saved layout or <kbd class="rosewater">&lt;leader&gt;wr</kbd> to restore the global directory layout.
-      See <a href="../workflows/sessions.md#control-automatic-sessions">when automatic saves and restores run</a>.</td></tr>
+      Before quitting an empty layout, run <code>:AutoSession disable</code> to keep the previous save. See <a href="../workflows/sessions.md#control-automatic-sessions">automatic session rules</a>.</td></tr>
     <tr><td><kbd class="rosewater">&lt;leader&gt;wD</kbd></td><td>Delete the directory session. For a named layout use <code>:AutoSession delete NAME</code>.</td></tr>
   </table>
 </div>
@@ -273,8 +273,8 @@
       <td colspan="2">both words, any order, on one line — needs a PCRE2-enabled ripgrep and <code>--pcre2</code> in its arguments</td>
     </tr>
     <tr><td colspan="4" class="note">
-      In grep the prompt is a regex: a space is a literal space (<code>hello world</code> matches the phrase, no quotes needed),
-      and <code>!</code> / <code>.cpp$</code> are regex characters. Pass file globs to the command before opening the picker.
+      In live grep, spaces and <code>!</code> match literally. <code>\.cpp$</code> matches a line ending in <code>.cpp</code>.
+      To limit filenames, set a glob before opening the picker. Direct <code>:Telescope</code> commands bypass the config’s shortcut-specific directory filters.
     </td></tr>
 
     <tr class="divider"><td colspan="4">Restrict to / exclude a directory</td></tr>
@@ -301,11 +301,11 @@
 <div class="card col-2">
   <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2 id="customize">Customize this config <span class="note">where do I edit X?</span></h2></div>
   <table class="wide">
-    <tr><td>Start local settings</td><td>Copy <a href="../templates/nvim/local.lua.example"><code>local.lua.example</code></a> to <code>local.lua</code> beside <code>init.lua</code>, then restart. Merge into an existing file instead of overwriting it.</td></tr>
-    <tr><td>Check overrides</td><td>Restart, run <code>:ConfigValidate</code>, then <code>:ConfigInfo editing.trim_whitespace</code> to <a href="../configuration/customization.md#inspect-a-setting">check precedence</a>. Search with <kbd>/</kbd> and close with <kbd>q</kbd>.</td></tr>
-    <tr><td>Data-only settings</td><td>Alternatively copy <a href="../templates/nvim/local.json.example"><code>local.json.example</code></a> to <code>local.json</code>. Lua takes precedence if both exist; files are not merged. JSON requires an object, with no comments/functions. Both personal files are Git-ignored.</td></tr>
-    <tr><td>Scope markers</td><td><code>:ScoperMarkersToggle</code> changes this editor's display only. Set <code>explorer.scope_markers.enabled=true</code> for startup. Excluded files/subtrees get <code>-</code> and muted text; folders disjoint from all include roots are also marked; ancestors and uncertain glob folders stay unchanged. Missing plugins are harmless.</td></tr>
-    <tr><td><code>:ScoperFilterToggle</code></td><td>Toggle the included-minus-excluded Neo-tree view; independent of markers. Keeps ancestors/uncertain folders. Off by default; set <code>explorer.scope_filter=true</code> for startup. <a href="../configuration/search-session-configuration.md#optional-scoped-only-neo-tree-view">Details</a>.</td></tr>
+    <tr><td>Start local settings</td><td colspan="3">Copy <a href="../templates/nvim/local.lua.example"><code>local.lua.example</code></a> to <code>local.lua</code> beside <code>init.lua</code>, then restart. Merge into an existing file instead of overwriting it.</td></tr>
+    <tr><td>Check overrides</td><td colspan="3">Restart, run <code>:ConfigValidate</code>, then <code>:ConfigInfo editing.trim_whitespace</code> to <a href="../configuration/customization.md#inspect-a-setting">check precedence</a>. Search with <kbd>/</kbd> and close with <kbd>q</kbd>.</td></tr>
+    <tr><td>Data-only settings</td><td colspan="3">Alternatively copy <a href="../templates/nvim/local.json.example"><code>local.json.example</code></a> to <code>local.json</code>. Lua takes precedence if both exist; files are not merged. JSON requires an object, with no comments/functions. Both personal files are Git-ignored.</td></tr>
+    <tr><td>Scope markers</td><td colspan="3"><code>:ScoperMarkersToggle</code> changes this editor's display only. Set <code>explorer.scope_markers.enabled=true</code> for startup. Excluded files/subtrees get <code>-</code> and muted text; folders disjoint from all include roots are also marked; ancestors and uncertain glob folders stay unchanged. Missing plugins are harmless.</td></tr>
+    <tr><td><code>:ScoperFilterToggle</code></td><td colspan="3">Toggle the included-minus-excluded Neo-tree view; independent of markers. Keeps ancestors/uncertain folders. Off by default; set <code>explorer.scope_filter=true</code> for startup. <a href="../configuration/search-session-configuration.md#optional-scoped-only-neo-tree-view">Details</a>.</td></tr>
     <tr>
       <td>Add / change keymap</td><td>Use a normal Lazy <code>keys</code> override for plugin maps; core-map extensions need explicit trusted Lua</td>
       <td>Add / change option</td><td><code>local.lua</code> → <code>options</code></td>
@@ -316,7 +316,7 @@
     </tr>
     <tr>
       <td>Add a plugin</td><td><code>local.lua</code> → <code>plugins</code> list of ordinary Lazy specs</td>
-      <td>Disable a plugin</td><td>Add a matching <code>{ "owner/plugin", enabled = false }</code> override, restart, then <code>:Lazy clean</code> if desired</td>
+      <td>Disable a plugin</td><td>Add a matching <code>{ "owner/plugin", enabled = false }</code> override, then restart. <a href="../workflows/maintenance.md#before-cleaning-plugins">Review unused checkouts</a> before cleanup.</td>
     </tr>
     <tr>
       <td>Change colorscheme</td><td><code>ui.colorscheme</code> selects an installed/stock theme; add other theme plugins through <code>plugins</code></td>
@@ -363,7 +363,7 @@
     <tr class="divider"><td colspan="2">Save work, close editors and back up the profile first</td></tr>
     <tr><td><a href="../workflows/install-update-uninstall.md#update-an-installed-git-checkout">Git</a></td><td>In the config folder check <code>git status</code>. Save local changes, record <code>git rev-parse HEAD</code>, then <code>git pull --ff-only</code>.</td></tr>
     <tr><td><a href="../workflows/release-archives.md#update-to-a-new-zip">ZIP</a></td><td>Verify and extract separately. Keep the old folder, install the new one, then copy back personal settings.</td></tr>
-    <tr><td>After either online update</td><td>Start <code>nvim</code>, run <code>:Lazy restore</code>, wait, restart and run <code>:checkhealth config</code>. Keep the backup until verified.</td></tr>
+    <tr><td>After either online update</td><td>Check <a href="../workflows/install-update-uninstall.md#restore-the-tested-plugins">old Lazy and Neo-tree checkouts</a> first. Let missing plugins install, run <code>:Lazy restore</code>, wait, restart and run <code>:checkhealth config</code>. Keep the backup until verified.</td></tr>
     <tr><td><a href="../workflows/install-update-uninstall.md#roll-back">Roll back</a></td><td>Restore the matching config and lockfile first. Then restore plugins and restart.</td></tr>
     <tr><td><a href="../workflows/offline-install.md#update-check-or-undo">Offline kit</a></td><td>Use the kit installer to verify, update, roll back or uninstall.</td></tr>
     <tr class="divider"><td colspan="2">Optional housekeeping</td></tr>
@@ -404,13 +404,13 @@
       <td>Auto-session restores wrong dir</td>
       <td>Default session names use global cwd; <code>:lcd</code>/<code>:tcd</code> and search roots do not rename them. Check <code>:pwd</code>, <code>:lua =vim.fn.getcwd(-1, -1)</code> and <code>sessions.suppressed_dirs</code>. Suppression covers exact configured directories by default and does not prevent explicit manual saves/restores.</td>
       <td>Slow startup</td>
-      <td><code>:Lazy profile</code> → sort by time, find the culprit, lazy-load it</td>
+      <td>Use <code>:Lazy profile</code> to locate slow plugins. Compare <a href="../development/performance.md#paired-editor-measurements">repeated cold and warm runs</a> with the same tools and pins.</td>
     </tr>
     <tr>
       <td>nvim hangs / sluggish</td>
-      <td>Review <code>:DiagnosticShare</code> before asking for help. For local investigation <code>:DiagnosticDump</code> writes a snapshot (version, messages, LSPs, buffers, plugin list, lsp.log tail) to <code>stdpath('log')</code>. Review paths/messages/log content before attaching it; <code>:DiagnosticDump!</code> also includes unredacted DAP configuration.</td>
+      <td>Try Ctrl-c first. If the editor responds, save edits. Review <code>:DiagnosticShare</code> before sharing. Keep <code>:DiagnosticDump</code> private. It can contain source text, paths and log tails. <code>:DiagnosticDump!</code> includes unredacted DAP settings.</td>
       <td>Hang is total</td>
-      <td>If Neovim cannot respond, terminate it with the OS and preserve recovery/log files. A dump after restarting describes the new process, not the frozen one; startup rotation may move the previous log to <code>lsp.log.old</code>.</td>
+      <td>Force quitting can lose edits. <a href="../workflows/troubleshooting.md#when-nvim-is-fully-hung">Identify the frozen editor</a> before terminating it. Preserve swaps and logs. A new dump describes the restarted editor.</td>
     </tr>
     <tr>
       <td><code>:bd</code> closed a split</td>

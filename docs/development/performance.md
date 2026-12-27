@@ -163,9 +163,10 @@ runs first. Use the same runner, matcher and tools for both.
 The pinned blink.indent invalidates the static guides on every buffer
 change. Clearing and replacing the overlays makes Tree-sitter highlight
 unchanged rows. The host offers Blink its previous static cache only when
-the same viewport, whitespace, indentation, display options and mark
-positions still match. Blink continues to handle scrolling, closed fold
-headers and active scope highlighting. When updating the pin, check
+the viewport, whitespace, indentation, display options, guide style and
+mark positions still match. The [adapter](../../lua/config/indent_guides.lua)
+falls back to Blink's own setup when the cache is unavailable. Blink handles
+scrolling, closed fold headers and active scope highlighting. When updating the pin, check
 `blink.indent.static.draw` and its cache layout, then run
 
 ```sh
@@ -174,7 +175,8 @@ nvim --headless --noplugin -u NONE -l tests/run.lua tests/indent_guides_spec.lua
 
 The spec counts writes because a namespace clear can reuse the same
 extmark IDs. A correct run makes zero static mark writes for three inline
-edits, and repairs moved and missing guides.
+edits and repairs moved and missing guides. Change the static guide character
+and force a redraw too. The new character should appear without an edit.
 
 ### Per-key reference run
 
@@ -292,8 +294,12 @@ stress samples hover less often and can expose server stalls. On every
 fifth visit the UI sends a normal-mode open-line command, types a comment,
 leaves Insert mode and verifies the resulting text and undo. Both layouts
 check the compilation flags through a macro-gated definition, its exact
-target and completion. Direct checks verify the compiler flags in the
-server output. They measure cold compilation and process exit only.
+target and completion. The runner also checks the launched process arguments,
+including the database directory. These tests work with quiet server logs.
+They establish that the required definition is visible. For the complete
+command for a particular file, [compare a separate trace with the saved record](../configuration/tooling-configuration.md#inspect-build-flags)
+outside the timing run. Direct checks verify compiler flags in the output
+of `clangd --check`. They measure cold compilation and process exit only.
 
 Override `--units` (2–10,000) or `--visits` (1–2,000, up to 50 for direct).
 Editor runs also accept `--waves` (1–10) and `--idle-ms` (0–30,000).

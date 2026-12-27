@@ -82,6 +82,7 @@ kbd, .file {
   color: var(--key, var(--text));
   font-weight: 600;
 }
+kbd { overflow-wrap: break-word; }
 kbd[class], .file {
   background: color-mix(in srgb, currentColor 13%, transparent);
   border: 1px solid color-mix(in srgb, currentColor 26%, transparent);
@@ -146,8 +147,12 @@ pre {
 @media screen and (max-width: 560px) {
   body { padding: 12px; }
   .grid td, .grid th { padding-inline: 5px; }
-  .grid .wide tr:has(> td:nth-child(6)) { display: grid; grid-template-columns: 1fr 2fr; }
-  .grid .wide:has(tr > td:nth-child(6)), .grid .wide:has(tr > td:nth-child(6)) tbody { display: block; }
+  /* Keep each key or command beside its explanation, even in rows
+     that fit two or three pairs on a wider screen. */
+  .grid .wide, .grid .wide tbody { display: block; }
+  .grid .wide tr { display: grid; grid-template-columns: 38% 62%; }
+  .grid .wide td { min-width: 0; padding-right: 5px; }
+  .grid .wide td:only-child, .grid .wide td[colspan="4"] { grid-column: 1 / -1; }
 }
 @media print {
   nav, footer > a[href="#top"] { display: none; }

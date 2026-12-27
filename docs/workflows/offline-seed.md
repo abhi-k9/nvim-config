@@ -49,7 +49,7 @@ their usual tools.
    | Exit code | Next step |
    | --- | --- |
    | 0 | The check reports `complete`. Build the seed. |
-   | 1 | Read each `missing` line. Use `:Lazy install`, `:MasonToolsInstall` or `:TSInstall <lang>` to fill the gaps, then check again. |
+   | 1 | Read each `missing` line. Use `:Lazy install` for plugins, `:MasonInstall PACKAGE` for servers (include any version pin), `:MasonToolsInstall` for selected non-server tools or `:TSInstall LANG` for parsers. Wait for completion, quit and check again. |
    | 2 | The check failed. Verify that `nvim` is on PATH, runs without errors and produces a report within five minutes. |
 
    Run this only from a trusted config. The check loads its `init.lua` and
@@ -229,10 +229,14 @@ backups inside the data folder first. `kit.py` manages standalone kits only.
 
 ## What still needs the network
 
-Run `:Lazy update`, `:Lazy sync`, `:MasonInstall`, `:MasonToolsUpdate`,
-`:TSInstall` and `:TSUpdate` on the connected machine. Even `:Lazy restore`
-can require a download if a commit is missing. Offline mode disables
-automatic update checks.
+Use the connected machine for `:Lazy restore`, Mason installs and updates,
+`:TSInstall` and `:TSUpdate`. Restoring a missing commit can require a
+download. Offline mode skips automatic updates. Explicit commands and
+external tools can still request network access.
+
+For a routine seed refresh, keep the config and lockfile together.
+`:Lazy update` can change the pins and `:Lazy sync` also removes unused
+checkouts. See [deliberate plugin updates](../development/plugin-updates.md).
 
 ## Roll back a seed
 

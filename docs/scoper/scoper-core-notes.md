@@ -11,7 +11,7 @@ The similarly named `scope.nvim` handles tab-local buffers.
 | Why did a file appear in a search? | [Membership rules](#search-membership) and `:ScoperExplain` |
 | What should a plugin read when the scope changes? | [Snapshots and events](#snapshots-revisions-and-events) |
 | Why are my edits visible only in this editor? | [Save results and conflict recovery](#persistence-and-conflict-recovery) |
-| Which build does clangd use? | [Build selection](#selecting-a-build) and [integration mode](scoper-integration-notes.md#configure-the-integration) |
+| Which database does Scoper select? | [Build selection](#selecting-a-build) and [integration mode](scoper-integration-notes.md#configure-the-integration) |
 
 ## Project identity and configuration
 
@@ -302,7 +302,7 @@ that need discard protection should use `reload()`.
 | --- | --- |
 | Select a build | `:ScoperDatabase /external/build/compile_commands.json` |
 | Inspect the current selection and integration status | `:ScoperDatabase` |
-| Inspect a source file | `:ScoperCompileInfo [path]` or [use the shortcuts](scoper-integration-notes.md#inspect-compilation-commands) |
+| Inspect saved commands for a source file | `:ScoperCompileInfo [path]` or [use the shortcuts](scoper-integration-notes.md#inspect-compilation-commands) |
 | Clear the saved selection | `:ScoperDatabase!` |
 
 The path is project-wide and persists independently of the named scope. A missing
