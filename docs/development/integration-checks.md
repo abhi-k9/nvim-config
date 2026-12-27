@@ -651,13 +651,18 @@ The fresh profile compares the real `:checkhealth config` buffer against
 `config.tool_intent.missing_packages()` after `FileType checkhealth`. It
 checks that the bridge remains deferred until an ordinary scratch filetype.
 The registry fixture builds local tools and receipts before the read-only
-phase, then forbids refresh and package changes. Both fixtures also run
-in the opt-in Windows and macOS smoke workflow.
+phase, then forbids refresh and package changes. It also removes the
+launcher records from a disposable receipt and expects health and seed
+preflight to reject it for the same reason. Both fixtures run in the
+opt-in Windows and macOS smoke workflow.
 
 Use `tests/health_probes_spec.lua` for interruption, timeout and alias cases.
 `config.health_probes` queues at most four concurrent jobs with a 1.5 second
 timeout each. Neovim can take additional time to terminate a stuck child.
 Only identical executable and argument probes share results within a report.
+When testing `vim.system` callers, supply both `code` and `signal`. A child
+terminated by a signal can return code zero with partial output. The POSIX
+case in `tests/tooling_spec.lua` reproduces this with a real child process.
 `config.health_tools` reads the resolved declarations, applies the same
 receipt and prerequisite checks as provisioning and reports packages in
 name order. Use `tests/health_tool_intent_spec.lua`, `tests/tooling_spec.lua`

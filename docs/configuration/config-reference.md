@@ -345,7 +345,7 @@ files to run.
 | --- | --- |
 | **Neovim** | The minimum supported editor version. |
 | **Core prerequisites** | Git and, when building parsers, a compiler, Tree-sitter CLI 0.26.1+ and download and extraction tools. |
-| **Runtime state directories** | Write access for swap files and, when `'undofile'` is on, undo files. |
+| **Runtime state directories** | The first directory in `'directory'` for swap and, with `'undofile'` on, in `'undodir'` for undo. The check follows symlinks and checks the nearest existing parent for new directories. |
 | **Search & pickers** | `rg` and `fd` for content and file searches. |
 | **Optional image previews** | Whether previews are enabled, ImageMagick and a system viewer. |
 | **C/C++ toolchain** | Optional `clang-tidy`. Find selected `clangd` and `clang-format` packages in the Mason section. |

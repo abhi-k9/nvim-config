@@ -84,7 +84,9 @@ server aliases and requirements added by Lazy `opts` functions. Disabled
 entries do not count. Offline seeds must contain the requested version.
 An empty package directory can look installed to Mason, so both the seed
 check and `:checkhealth config` inspect the install receipt and verify the
-recorded binaries and links.
+recorded binaries and links. A package that declares executables needs
+launcher records. Each recorded launcher must be executable and its target
+readable. A working copy elsewhere on PATH cannot repair a broken seed.
 For an incomplete package, reinstall with `:MasonInstall --force NAME`
 (include `@VERSION` for a pin), then repeat the check.
 

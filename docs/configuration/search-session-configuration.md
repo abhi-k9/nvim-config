@@ -87,6 +87,10 @@ Set `search.telescope` for the primary searches, `search.alternate` for
 `<leader>fv` and `search.explorer` for Neo-tree. Each setting overrides its
 shared `search` value. For compatibility, a missing `search.alternate` field
 still reads the corresponding `search.fzf` field before the shared setting.
+Run `:ConfigInfo search.alternate` to see which value won. For example,
+`via search.hidden` means the shared setting supplied that flag. An explicit
+`false` or empty exclusion list takes precedence over inherited values.
+Neo-tree controls its own symlink handling and ignores `search.explorer.follow_links`.
 
 Use booleans for visibility flags. Invalid types such as JSON `null` or
 `"false"` trigger a warning and use the backend default. An invalid

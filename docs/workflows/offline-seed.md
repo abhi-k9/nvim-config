@@ -62,7 +62,8 @@ their usual tools.
    on the build machine before checking a custom server.
    An external executable reported by `:checkhealth config` stays on that
    machine. Each enabled Mason requirement must be present in the seed
-   with a valid receipt, recorded files and any requested version.
+   with a valid receipt, recorded files and any requested version. Check
+   that declared launchers are recorded and executable on the source system.
    `:MasonToolsInstall` handles the non-server list. For a missing server
    use the package name and pin shown in the health report.
 3. [ ] Build the archive in a private transfer directory. This example uses

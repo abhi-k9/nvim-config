@@ -170,10 +170,8 @@ lists individual files, retention settings and recovery options.
 3. [ ] **Pull the config.** Run `git pull --ff-only`. Expect a fast-forward
    or an already up-to-date message. Check `git status` again for a clean tree.
    If Git stops, [resolve the problem](update-recovery.md) before opening Neovim.
-4. [ ] On the first update to the maintained fork, [migrate Lazy](#migrate-the-plugin-manager).
-   If Neo-tree came from upstream, [move its checkout aside](update-recovery.md#neo-tree).
-   [Restore the tested plugins](#restore-the-tested-plugins). In a
-   familiar project, run `:ConfigValidate`. Check that your personal
+4. [ ] **Restore and verify.** [Restore the tested plugins](#restore-the-tested-plugins).
+   Run `:ConfigValidate` in a familiar project. Check that your personal
    settings file loaded if you use one. Keep your backup until you have
    tried your usual workflows.
 
@@ -191,6 +189,8 @@ repair it without losing the pin.
 1. **Close all editors using the profile.** Back up your configuration and
    local plugin edits. Pull the config or unpack the new release. For an
    [offline kit](offline-install.md#update-check-or-undo), update the whole kit.
+   Online, check for [changed plugin origins](update-recovery.md#verify-plugin-versions)
+   before starting, especially [Neo-tree](update-recovery.md#neo-tree).
 2. **Start one editor online** with Git available. A clean, detached
    `https://github.com/folke/lazy.nvim.git` checkout at `306a0552` or
    `bd97f994` is saved under `lazy-upstream-306a0552` or
@@ -339,14 +339,21 @@ For offline installs, use the [matching kit](offline-install.md#update-check-or-
 or [seed](offline-seed.md#keeping-a-seed-current). For an online update, use
 the same terminal and profile as the installation.
 
-- [ ] Start `nvim` without a file. Wait until `:Lazy` has finished installing
-  missing plugins. If Lazy cannot start, [repair its checkout](update-recovery.md#recover-an-incomplete-lazynvim-checkout).
-- [ ] Run `:Lazy restore`. Wait for tasks to finish without errors, then quit
-  with `:qa` and restart. If a plugin still behaves differently, [compare its commit](update-recovery.md#verify-plugin-versions)
-  with the matching entry in `lazy-lock.json`.
+- [ ] **Check old checkouts first.** If you used upstream Neo-tree, [move it
+  aside](update-recovery.md#neo-tree) with all editors closed. Lazy preserves
+  plugins whose origin differs from the configured fork.
+- [ ] **Restore once.** If you still use `folke/lazy.nvim`, follow the
+  [manager migration](#migrate-the-plugin-manager). It includes the restore
+  and restart. Otherwise start `nvim` without a file, wait for missing plugins
+  to install and run `:Lazy restore`. Wait for tasks to finish without errors,
+  quit with `:qa` and restart.
 - [ ] Run `:checkhealth config`. Check that your usual tools are available.
   Open a familiar project and try a shortcut you use, such as `<leader>ff`.
   You should see files from that project.
+
+If Lazy cannot start, [repair its checkout](update-recovery.md#recover-an-incomplete-lazynvim-checkout).
+If a plugin still behaves differently, [compare its commit](update-recovery.md#verify-plugin-versions)
+with the matching entry in `lazy-lock.json`.
 
 Startup installs missing plugins. `:Lazy restore` also aligns existing
 checkouts with `lazy-lock.json` on disk. `:Lazy update` can change that file, and
