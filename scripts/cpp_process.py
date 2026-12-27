@@ -47,17 +47,22 @@ class Children:
     def __init__(self, process):
         self.parent = psutil.Process(process.pid)
         self.seen = set()
+        self.lock = threading.Lock()
         self.stop = threading.Event()
         self.thread = threading.Thread(target=self.watch, daemon=True)
         self.thread.start()
 
     def scan(self):
-        try:
-            if live(self.parent):
-                self.seen.update(self.parent.children(recursive=True))
-        except psutil.NoSuchProcess:
-            pass
-        return [child for child in self.seen.copy() if live(child)]
+        with self.lock:
+            try:
+                if live(self.parent):
+                    self.seen.update(self.parent.children(recursive=True))
+            except psutil.NoSuchProcess:
+                pass
+            # Drop reaped Git helpers after each pass. Otherwise a long run
+            # would spend progressively more time polling thousands of PIDs.
+            self.seen = {child for child in self.seen if live(child)}
+            return list(self.seen)
 
     def watch(self):
         while not self.stop.wait(.15):

@@ -51,7 +51,7 @@ def stop_tree(process):
             os.killpg(process.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
-    process.wait()
+    process.wait(timeout=5)
 
 
 def process_options():
@@ -59,7 +59,7 @@ def process_options():
 
 
 def run_phase(command, directory, env, seconds):
-    start = time.monotonic()
+    start = time.perf_counter()
     with subprocess.Popen(command, cwd=directory, env=env, **process_options()) as process:
         try:
             code = process.wait(timeout=seconds)
@@ -67,7 +67,7 @@ def run_phase(command, directory, env, seconds):
             # Stop only this fixture's process tree, including any git children.
             stop_tree(process)
             raise
-    print(f"{command[-1]} phase: {time.monotonic() - start:.2f}s (limit {seconds}s)", flush=True)
+    print(f"{command[-1]} phase: {time.perf_counter() - start:.2f}s (limit {seconds}s)", flush=True)
     if code:
         raise RuntimeError(f"Neovim exited with status {code}")
 
@@ -88,7 +88,7 @@ def run_ui(nvim, fixture, phase, directory, env, *, sample=None, session=None):
     import msgpack
 
     timeout = max(45, 30 + int(env["NVIM_STRESS_CYCLES"]) * 0.6) if phase == "stress" else 45
-    start, replies = time.monotonic(), queue.Queue()
+    start, replies = time.perf_counter(), queue.Queue()
     command = [nvim, "--embed", "--headless", "--noplugin", "-u", "NONE", "-i", "NONE"]
     if phase == "bench" or session:
         # A real startup waits for UI attach. A scheduled VimEnter callback
@@ -115,7 +115,7 @@ end})"""
             try:
                 for packet in msgpack.Unpacker(process.stdout, raw=False, unicode_errors="replace", read_size=4096):
                     if packet[0] == 2 and packet[1] == "bench_ready":
-                        replies.put((packet[2][0], (time.monotonic() - start) * 1000))
+                        replies.put((packet[2][0], (time.perf_counter() - start) * 1000))
                     if packet[0] == 2 and packet[1] == "portable_smoke_stage":
                         print(f"Native smoke - {packet[2][0]}", flush=True)
                         continue
@@ -168,7 +168,7 @@ end})"""
                     "local path, phase = ...; arg = { phase }; return dofile(path)",
                     [str(fixture), phase],
                 ])
-            ending = time.monotonic()
+            ending = time.perf_counter()
             # Let Neovim reap outstanding jobs after measurement. In
             # particular, taskkill can race a short-lived Windows child.
             process.stdin.write(msgpack.packb([2, "nvim_command", ["qa!"]]))
@@ -193,7 +193,7 @@ end})"""
             details = log.read(4096).decode("utf-8", errors="replace")
             if details:
                 print(details, flush=True)
-    print(f"{phase} phase: {time.monotonic() - start:.2f}s (limit {timeout:g}s)", flush=True)
+    print(f"{phase} phase: {time.perf_counter() - start:.2f}s (limit {timeout:g}s)", flush=True)
     return report
 
 

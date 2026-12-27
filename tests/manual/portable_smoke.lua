@@ -1,6 +1,14 @@
 -- Opt-in only: scripts/portable-smoke.py supplies a disposable config/state
 -- and bounds this process externally. No test harness or language tools needed.
 local phase = assert(arg[1], "use scripts/portable-smoke.py")
+local repo = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h")
+if phase == "verify" then
+  -- Refuse incomplete offline caches before even loading the plugin manager.
+  local check = dofile(repo .. "/tests/plugin_revisions.lua")
+  local stale, missing = check(repo .. "/lazy-lock.json", vim.fn.stdpath("data") .. "/lazy")
+  assert(not missing and #stale == 0, "Incomplete offline cache\n" .. table.concat(stale, "\n"))
+  return
+end
 assert(phase == "prepare" or phase == "smoke" or phase == "stress", "unknown check phase")
 vim.opt.rtp:prepend(vim.fn.getcwd())
 vim.go.loadplugins = true
@@ -16,7 +24,6 @@ assert(package.loaded.lazy, "plugin bootstrap did not finish")
 local lazy = require("lazy")
 local config = require("lazy.core.config")
 config.options.checker.enabled = false
-local repo = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h")
 if phase == "prepare" then
   -- Only this preparation phase may repair a dedicated disposable cache.
   -- Look up the original lock beside the fixture, outside Lazy's config copy.

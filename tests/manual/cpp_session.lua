@@ -101,11 +101,14 @@ local function query(method, col)
   assert(not res.err, method .. " request failed")
   return res.result
 end
-local function navigate(row)
+local function hover(row)
   measure(row, "hover", function()
     local result = query("hover", 12)
     assert(result and vim.inspect(result.contents):find("%f[%w]combine%f[%W]"), "wrong hover")
   end)
+end
+local function navigate(row)
+  hover(row)
   measure(row, "definition", function()
     local result = query("definition", 12)
     local first = assert(result and result[1], "missing definition")
@@ -142,9 +145,10 @@ local function close(buf)
   api.nvim_set_current_buf(anchor)
   draw()
 end
-function probe.visit(index, sample)
+function probe.visit(index, check_hover, sample)
   local row = {}
   local buf = open(index, row)
+  if check_hover and not sample then hover(row) end
   if sample then
     navigate(row)
     measure(row, "split", function()

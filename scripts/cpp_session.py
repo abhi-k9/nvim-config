@@ -1,6 +1,7 @@
 """Optional C++ workloads for portable-smoke. Preparation never enters timings."""
 
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -52,10 +53,6 @@ def validate(parser, args):
                                 ("idle-ms", args.idle_ms, 0, 30000)):
         if value is not None and not lo <= value <= hi:
             parser.error(f"--{name} accepts {lo} to {hi}")
-    try:
-        import psutil
-    except ImportError:
-        parser.error("install the optional C++ probe dependency: python -m pip install psutil==7.2.2")
     path = shutil.which(args.clangd if args.clangd is not None else "clangd")
     if not path:
         parser.error("clangd was not found; install it or pass --clangd")
@@ -68,13 +65,18 @@ def validate(parser, args):
     except (OSError, IndexError, subprocess.SubprocessError):
         parser.error("cannot run --clangd --version")
 
+    try:
+        import psutil
+    except ImportError:
+        parser.error("install the optional C++ probe dependency: python -m pip install psutil==7.2.2")
+
 
 def parameters(args):
     units, visits, held, waves = PROFILES[args.cpp]
     units = args.units or units
     idle = 2000 if args.cpp in ("large", "stress") else 500
     return dict(profile=args.cpp, units=units, visits=args.visits or visits,
-                held=min(held, units - 1), waves=waves,
+                held=min(held, units - 1), waves=waves, hover_interval=10 if args.cpp == "stress" else 1,
                 idle_ms=idle if args.idle_ms is None else args.idle_ms)
 
 
@@ -84,7 +86,7 @@ def prepare(args, root, config, env, run_phase):
         if args.offline:
             env.update(NVIM_OFFLINE="1", GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL="file")
         run_phase([args.nvim, "--headless", "--noplugin", "-u", "NONE", "-i", "NONE", "-l",
-                   str(MANUAL / "portable_smoke.lua"), "prepare"], config, env, 180)
+                   str(MANUAL / "portable_smoke.lua"), "verify" if args.offline else "prepare"], config, env, 180)
         # Isolate state (notably on Windows where stdpath("state") shares
         # the data tree). No writes through links into a reusable cache.
         lazy = Path(env["XDG_DATA_HOME"]) / app / "lazy"
@@ -108,7 +110,7 @@ def prepare(args, root, config, env, run_phase):
 
 
 def elapsed(start):
-    return (time.monotonic() - start) * 1000
+    return (time.perf_counter() - start) * 1000
 
 
 def record(report, row, prefix=""):
@@ -131,9 +133,15 @@ class Session:
 
     def cleanup(self):
         if self.children:
+            # Failure reports retain the live boundary before intervention.
+            # A forced cleanup must never turn a timed-out shutdown into a pass.
+            if self.state["survivors"] is None:
+                self.state["children_at_failure"] = len(self.children.scan())
             self.children.cleanup()
+            self.state["after_cleanup"] = len(self.children.scan())
 
     def stage(self, name):
+        self.state.pop("operation", None)
         self.state["stage"] = name
         print(f"C++ {name}", flush=True)
 
@@ -141,6 +149,7 @@ class Session:
         remaining = self.deadline - time.monotonic()
         if remaining <= 0:
             raise TimeoutError("C++ workload exceeded 20 minutes")
+        self.state["operation"] = operation
         return self.request("nvim_exec_lua", ["local name = ...; return _G.portable_cpp[name](select(2, ...))",
                                               [operation, *args]], min(remaining, 45))
 
@@ -167,7 +176,7 @@ class Session:
 
     def keys(self):
         self.call("keys", False)
-        start = time.monotonic()
+        start = time.perf_counter()
         self.request("nvim_input", ["o// typed<Esc>"])
         while not self.call("keys", True):
             if elapsed(start) > 5000:
@@ -185,7 +194,10 @@ class Session:
             self.call("clock", True)
             for i in range(start, min(start + batch, visits)):
                 self.state["visit"] = i + 1
-                record(self.report, self.call("visit", 1 + i % (units - 1), i % 10 == 0))
+                # Representative visits wait for a usable AST before editing.
+                # Stress also closes files with pending work between probes.
+                record(self.report, self.call("visit", 1 + i % (units - 1),
+                                              i % self.params["hover_interval"] == 0, i % 10 == 0))
                 if i % 5 == 0:
                     self.keys()
             for value in self.call("clock", False):
@@ -239,14 +251,15 @@ class Session:
             [str(MANUAL / "cpp_session.lua"), self.bare, bool(self.report["environment"]["parser"]),
              str(MANUAL / "portable_resources.lua")]])
         self.snapshot("before_warmup", "gc", 0)
-        start = time.monotonic()
+        start = time.perf_counter()
         record(self.report, self.call("start"), "first_")
         # A definition inside the guarded block proves the DB was used even
         # with quiet logging. Also verify the actual child's argv, not config.
         record(self.report, {"database_confirmed": elapsed(start)})
         self.server = self.children.server(self.executable, self.project)
+        self.report["database_verified"] = True
         self.snapshot("first_file", "gc", 1)
-        self.call("visit", 1, True)
+        self.call("visit", 1, True, True)
         record(self.report, self.call("diagnostics"))
         if not self.bare:
             record(self.report, self.call("large"))
@@ -260,13 +273,13 @@ class Session:
             self.call("reset")
             self.snapshot("before_restart", "gc", 1)
             self.stage("restart")
-            start = time.monotonic()
+            start = time.perf_counter()
             self.call("restart")
             self.wait_server("restart", start)
             self.server = self.children.server(self.executable, self.project)
             self.settle("restarted")
         self.stage("server_exit")
-        start = time.monotonic()
+        start = time.perf_counter()
         self.call("stop")
         self.wait_server("server_exit", start)
         self.call("detached")
@@ -291,7 +304,7 @@ def direct(args, report, project, env, process_options):
     state["stage"] = "clangd_check"
     for i in range(params["visits"] + 1):
         path = project / cpp_fixture.unit(1 + i % (params["units"] - 1))
-        start = time.monotonic()
+        start = time.perf_counter()
         result = subprocess.run([args.clangd, "--compile-commands-dir=" + str(project), "--check=" + str(path)],
                                 env=env, cwd=project, capture_output=True, timeout=30, **process_options())
         if result.returncode or b"PORTABLE_DATABASE" not in result.stderr:
@@ -302,7 +315,6 @@ def direct(args, report, project, env, process_options):
 
 
 def run(args, root, config, metadata, isolated_environment, run_phase, run_ui, process_options):
-    import json
     import psutil
 
     harness = hashlib.sha256(metadata["harness"].encode())
@@ -318,7 +330,11 @@ def run(args, root, config, metadata, isolated_environment, run_phase, run_ui, p
                   cache=dict(index="fresh", os="not flushed", startup="empty then primed"))
     try:
         env = isolated_environment(root, args.data_home if args.cpp not in ("bare", "direct") else None)
-        env.pop("CLANGD_FLAGS", None)
+        for key in ("CLANGD_FLAGS", "GIT_TEMPLATE_DIR", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG",
+                    "CPATH", "CPLUS_INCLUDE_PATH", "INCLUDE", "CLANG_CONFIG_FILE_SYSTEM_DIR"):
+            env.pop(key, None)
+        if os.name == "nt":
+            env.update(APPDATA=str(root / "roaming"), LOCALAPPDATA=str(root / "local"))
         env.update(TMP=str(root), TEMP=str(root), TMPDIR=str(root), GIT_CONFIG_NOSYSTEM="1",
                    GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_COUNT="0", GIT_TERMINAL_PROMPT="0",
                    SHELL="cmd.exe" if os.name == "nt" else "/bin/sh")
@@ -342,6 +358,10 @@ def run(args, root, config, metadata, isolated_environment, run_phase, run_ui, p
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError, psutil.Error) as error:
         if isinstance(error, (TimeoutError, subprocess.TimeoutExpired)) or "timeout" in str(error).lower():
             state["timeouts"] += 1
+        for method in ("hover", "definition", "completion", "attachment", "diagnostic", "client removal"):
+            if method in str(error):
+                state["operation"] = method
+                break
         print(f"C++ check failed at {state['stage']}: {error}", flush=True)
         return 1
     finally:
