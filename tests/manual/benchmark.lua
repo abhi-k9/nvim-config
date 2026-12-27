@@ -196,11 +196,24 @@ measure("terminal_shutdown", function()
   shell:shutdown()
   assert(vim.fn.jobwait({ job }, 5000)[1] ~= -1)
 end)
-measure("dap_ui", function()
-  local ui = require("dapui")
-  ui.open()
-  ui.close()
-end)
+-- The first file can load nvim-dap through breakpoint persistence. Time
+-- the UI module separately from the FileType and BufEnter work in open().
+do
+  local editor, windows = api.nvim_get_current_win(), vim.fn.winnr("$")
+  local heap = collectgarbage("count")
+  measure("dap_ui", function()
+    local ui
+    measure("dap_ui_load", function()
+      ui = require("dapui")
+    end)
+    measure("dap_ui_open", ui.open)
+    assert(vim.fn.winnr("$") > windows, "DAP UI did not open any splits")
+    measure("dap_ui_close", ui.close)
+  end)
+  results.dap_ui_lua_delta_kib = collectgarbage("count") - heap
+  assert(vim.fn.winnr("$") == windows, "DAP UI left splits open")
+  assert(api.nvim_get_current_win() == editor, "DAP UI changed editor focus")
+end
 measure("neo_tree", function()
   require("neo-tree.command").execute({ action = "show", source = "filesystem", position = "left" })
 end)

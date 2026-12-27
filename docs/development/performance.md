@@ -105,6 +105,25 @@ or deterministic counts such as duplicate handlers and unexpected probes.
   include first-use initialization. Use the [warmed stress checks](ci-troubleshooting.md#manual-native-smoke-and-stress-checks)
   to investigate retained resources.
 
+### Investigate debugger UI timing
+
+Read the individual JSON samples when `dap_ui` varies. This interval starts
+after terminal shutdown and ends when the panels close. It includes three
+smaller intervals. Compare them within the same sample.
+
+- `dap_ui_load` requires `dapui` for the first time. Breakpoint persistence
+  can already have loaded the core debugger on the first file read.
+- `dap_ui_open` creates the panels. Filetype scripts and buffer-local mapping
+  discovery run here. The fixture checks that splits actually appeared.
+- `dap_ui_close` closes the panels. The fixture verifies the original split
+  count and editor focus.
+
+`dap_ui_lua_delta_kib` is the net change in the Lua heap over the whole
+interval. A negative value means collection reclaimed more than the new
+allocations, possibly from earlier operations. The fixture leaves collection
+on its normal schedule. Use the same runner for both revisions so plugin
+paths stay fixed across warm samples and the measurement fields match.
+
 ## Measure Bufferline redraws under diagnostic load
 
 Measure Trouble separately. With 100 buffers and 10,000 diagnostics,
