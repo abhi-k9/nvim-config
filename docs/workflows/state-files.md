@@ -246,10 +246,17 @@ original editor before changing anything.
 :echo $SCOPER_STATE_DIR
 ```
 
+Windows short and long names now use the expanded project key when Windows
+can resolve it. If only the old short-name file exists, open that spelling
+and save a scope change to populate the expanded store. Back up both files
+if both exist. The expanded store takes precedence. Review any previous
+state migration before importing edits. Deliberate symlink and junction
+roots retain separate scope files.
+
 An unset `SCOPER_STATE_DIR` is normal. If you already use a custom location,
 keep it consistent across launches. Changing the variable alone does not move
 files. If you explicitly migrated storage with the standalone CLI, follow
-[Scoper's migration and rollback instructions](https://github.com/abhi-k9/scoper-lua/blob/c16c78d8e993b5c07effee595d1c6e20939419eb/docs/interface.md#state-migration).
+[Scoper's migration and rollback instructions](https://github.com/abhi-k9/scoper-lua/blob/876d9c19a15d6bcb87253136cb141d64a315ac61/docs/interface.md#state-migration).
 
 Back up the scope files before resetting a profile. The generated clangd
 databases under `stdpath('cache')/scoper/` can be rebuilt. They contain

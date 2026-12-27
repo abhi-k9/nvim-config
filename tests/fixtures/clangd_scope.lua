@@ -20,18 +20,43 @@ local function generate(path, flag)
 end
 generate("compile_commands.json", "-DDEBUG")
 generate("release build.json", "-DRELEASE")
-vim.lsp.config("clangd", { cmd = { "clangd" }, filetypes = { "cpp" }, root_dir = root })
+-- Give the pinned plugin and the client different names for one checkout.
+-- Keep CDB entries in the logical project tree for the link case.
+local windows = vim.fn.has("win32") == 1
+local project = windows and vim.fn.fnamemodify(root, ":8") or root
+local server = assert(vim.uv.fs_realpath(root))
+local link
+if require("config.util").same_directory_path(project, server) then
+  link = vim.fn.tempname()
+  assert(vim.uv.fs_symlink(server, link, windows and { junction = true } or { dir = true }))
+  server = link
+end
+local a, b = assert(vim.uv.fs_stat(project)), assert(vim.uv.fs_stat(server))
+assert(a.dev == b.dev and a.ino == b.ino)
+print("Scoper project " .. project .. ", clangd root " .. server)
+vim.lsp.config("clangd", { cmd = { "clangd" }, filetypes = { "cpp" }, root_dir = server })
 local scoper = require("scoper")
-scoper.setup({
-  executable = false,
-  lsp = {
-    mode = "filtered",
-    startup = "prepare",
-    watch = false,
-    debounce_ms = 60000,
-    prepare_timeout_ms = 15000,
+require("config.settings").configure({
+  project = { root = project },
+  scoper = {
+    lsp = {
+      mode = "filtered",
+      startup = "prepare",
+      watch = false,
+      debounce_ms = 60000,
+      prepare_timeout_ms = 15000,
+    },
   },
 })
+local launches = {}
+local start = vim.lsp.rpc.start
+-- luacheck: push globals vim.lsp.rpc.start
+vim.lsp.rpc.start = function(argv, ...)
+  launches[#launches + 1] = vim.deepcopy(argv)
+  return start(argv, ...)
+end
+-- luacheck: pop
+scoper.setup(require("plugins.scoper")[1].opts())
 vim.cmd.ScoperAdd("smoke.cpp")
 if not require("scoper.state").is_enabled() then vim.cmd.ScoperToggle() end
 assert(scoper.is_in_scope(source) and not scoper.is_in_scope("skip.cpp"))
@@ -62,6 +87,7 @@ local function verify(flag)
     vim.inspect(status)
   )
   assert(vim.tbl_contains(status.effective, "--compile-commands-dir=" .. status.dir))
+  assert(vim.tbl_contains(launches[#launches], "--compile-commands-dir=" .. status.dir))
   for _, item in ipairs(status.effective) do
     assert(not item:find("query-driver", 1, true))
   end
@@ -90,6 +116,16 @@ for _, release in ipairs({ true, false }) do
   end, 10))
   assert(wait_for_client(nil) == id)
 end
+for _, mode in ipairs({ "native", "disabled" }) do
+  scoper.patch({ lsp = { mode = mode } })
+  vim.cmd.ScoperLspReload()
+  assert(wait_for_client(nil) == id)
+end
+assert(#launches == 3, vim.inspect(launches))
+-- luacheck: push globals vim.lsp.rpc.start
+vim.lsp.rpc.start = start
+-- luacheck: pop
 vim.lsp.enable("clangd", false)
-lsp.dispose()
+scoper.dispose()
+if link then assert(vim.fn.delete(link) == 0) end
 print("Verified native clangd build switches, cache hits and filtered rows")

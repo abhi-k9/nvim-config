@@ -22,6 +22,15 @@ for older changes.
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
    An executable on PATH can work locally without being present in a seed.
 
+## Scoper and Windows project paths
+
+- Scoper now recognizes the same checkout when Neovim expands a Windows
+  short path. Managed clangd receives the selected or filtered database,
+  and `:ScoperLspReload` reaches the matching client.
+- Short and expanded project names share saved scopes. If the old short
+  spelling is the only one with saved edits, [check the state files](docs/workflows/state-files.md#scoper)
+  before opening the project through a different path.
+
 ## Editing long C++ files
 
 At 5,000 lines, C++ buffers switch to Neovim's `cindent()` to avoid scanning
