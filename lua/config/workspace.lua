@@ -4,9 +4,18 @@
 -- does not start them.
 local M = {}
 
-local function attempt(fn)
-  local ok, value = pcall(fn)
+local function attempt(fn, ...)
+  local ok, value = pcall(fn, ...)
   return ok and value or nil, not ok and tostring(value) or nil
+end
+
+-- Reading a report must distinguish a disabled plugin from an incomplete
+-- installation without requiring the plugin or reaching into private state.
+local function status_reader(plugin, method)
+  if not plugin then return nil, "not loaded" end
+  local read = type(plugin) == "table" and plugin[method]
+  if type(read) ~= "function" then return nil, "status API unavailable" end
+  return read
 end
 
 local function text(value)
@@ -66,33 +75,24 @@ end
 -- must leave trusted project and launch callbacks for the actual action.
 local function roots(data, inspect)
   local settings = require("config.settings")
-  local project = settings.get("project.root")
-  if project == nil then project = settings.get("scoper.project.root") end
-  local dynamic = inspect and type(project) == "function"
+  local dynamic = inspect and type(settings.project_root_setting()) == "function"
   if dynamic then
     data.project_error = "computed on invocation"
   else
     data.project_root, data.project_error = attempt(settings.project_root)
   end
-  local debug_root = settings.get("debug.root")
-  if
-    inspect
-    and (
-      type(debug_root) == "function"
-      or dynamic and (debug_root == "project" or debug_root == "scope")
-    )
-  then
+  local debug_root = inspect and settings.get("debug.root")
+  local deferred = type(debug_root) == "function"
+    or dynamic and (debug_root == "project" or debug_root == "scope")
+  if deferred then
     data.debug_error = "computed at launch"
   else
     data.debug_root, data.debug_error = attempt(function()
       return require("config.dap").root()
     end)
   end
-  local launch = settings.get("debug.launch_file")
-  if
-    inspect
-    and (type(launch) == "function" or data.debug_error == "computed at launch" and launch ~= false)
-  then
+  local launch = inspect and settings.get("debug.launch_file")
+  if type(launch) == "function" or deferred and launch ~= false then
     data.launch_error = "computed at launch"
   elseif not data.debug_error then
     data.launch_file, data.launch_error = attempt(function()
@@ -144,102 +144,62 @@ local function recovery(buf)
   return table.concat(items, " | ")
 end
 
-function M.snapshot(win, source_buf, inspect)
-  win = win or vim.api.nvim_get_current_win()
-  local data = { global_cwd = vim.fn.getcwd(-1, -1), clients = {}, trees = {} }
-  if not vim.api.nvim_win_is_valid(win) then
-    data.origin_error = "Original window was closed"
-    return data
+local function inspect_trees(data, tab)
+  local read, unavailable =
+    status_reader(package.loaded["neo-tree.sources.manager"], "get_state_for_window")
+  if not read then
+    data.neotree = unavailable
+    return
   end
-  local tab = vim.api.nvim_win_get_tabpage(win)
-  local buf = vim.api.nvim_win_get_buf(win)
-  if source_buf and buf ~= source_buf then
-    data.origin_error = "Original window changed buffers"
-    return data
-  end
-  data.filename = vim.api.nvim_buf_get_name(buf)
-  data.window_cwd = vim.fn.getcwd(win, vim.api.nvim_tabpage_get_number(tab))
-  data.tab_cwd = vim.fn.getcwd(-1, vim.api.nvim_tabpage_get_number(tab))
-  data.ft = vim.bo[buf].filetype
-  data.recovery = recovery(buf)
-  data.highlight = vim.treesitter.highlighter.active[buf] ~= nil
-  data.large = vim.b[buf].big_file
-  data.language = vim.treesitter.language.get_lang(data.ft)
-  vim.api.nvim_win_call(win, function()
-    roots(data, inspect)
-    data.format, data.format_error = attempt(function()
-      return require("config.format_info").snapshot(buf)
-    end)
-  end)
-
-  local manager = package.loaded["neo-tree.sources.manager"]
-  if type(manager) == "table" and type(manager.get_state_for_window) == "function" then
-    for _, tree_win in ipairs(vim.api.nvim_tabpage_list_wins(tab)) do
-      local state, err = attempt(function()
-        return manager.get_state_for_window(tree_win)
-      end)
-      data.neotree_error = data.neotree_error or err
-      if type(state) == "table" then
-        data.trees[#data.trees + 1] = { source = state.name, root = state.path }
-      end
+  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(tab)) do
+    local state, err = attempt(read, win)
+    data.neotree_error = data.neotree_error or err
+    if type(state) == "table" then
+      data.trees[#data.trees + 1] = { source = state.name, root = state.path }
     end
   end
-  data.neotree = #data.trees > 0 and "visible"
-    or manager and (type(manager) == "table" and type(manager.get_state_for_window) == "function" and "not visible (saved root not queried)" or "status API unavailable")
-    or "not loaded"
+  data.neotree = #data.trees > 0 and "visible" or "not visible (saved root not queried)"
+end
+
+local function inspect_scope(data, buf)
   local scoper = package.loaded.scoper
-  if type(scoper) == "table" and type(scoper.status_snapshot) == "function" then
-    data.scope, data.scope_error = attempt(function()
-      return vim.api.nvim_win_call(win, scoper.status_snapshot)
-    end)
-    if not data.scope_error and type(data.scope) ~= "table" then
-      data.scope, data.scope_error = nil, "status snapshot unavailable"
-    end
-    -- Changing the global directory to match a tab's directory can skip
-    -- DirChanged. Compare the configured project with Scoper's active root
-    -- and resolve symlinks before reporting a mismatch.
-    local active = data.scope and data.scope.root
-    if
-      type(active) == "string"
-      and type(data.project_root) == "string"
-      and active ~= data.project_root
-    then
-      local expected = vim.uv.fs_realpath(data.project_root)
-      local actual = vim.uv.fs_realpath(active)
-      data.scope_root_mismatch = expected and actual and expected ~= actual
-    end
-    -- Ask Scoper for the decisive rule only when inspecting a real file.
-    -- Report refresh runs from a different window than the original query.
-    if
-      data.scope
-      and data.scope.enabled
-      and type(scoper.explain) == "function"
-      and require("config.util").is_file_buffer(buf)
-    then
-      data.membership, data.membership_error = attempt(function()
-        return vim.api.nvim_win_call(win, function()
-          return scope_membership(scoper, data.filename)
-        end)
-      end)
-    end
+  local read, unavailable = status_reader(scoper, "status_snapshot")
+  data.scoper = unavailable or "loaded"
+  if not read then return end
+  data.scope, data.scope_error = attempt(read)
+  if type(data.scope) ~= "table" then
+    data.scope, data.scope_error = nil, data.scope_error or "status snapshot unavailable"
+    return
   end
-  data.scoper = not scoper and "not loaded"
-    or type(scoper) == "table" and type(scoper.status_snapshot) == "function" and "loaded"
-    or "status API unavailable"
+  -- Changing the global directory to match a tab's directory can skip
+  -- DirChanged. Compare the configured project with Scoper's active root
+  -- and resolve symlinks before reporting a mismatch.
+  local active = data.scope.root
+  if
+    type(active) == "string"
+    and type(data.project_root) == "string"
+    and active ~= data.project_root
+  then
+    local expected = vim.uv.fs_realpath(data.project_root)
+    local actual = vim.uv.fs_realpath(active)
+    data.scope_root_mismatch = expected and actual and expected ~= actual
+  end
+  -- Ask Scoper for the decisive rule only when inspecting a real file.
+  -- Report refresh runs from a different window than the original query.
+  if
+    data.scope.enabled
+    and type(scoper.explain) == "function"
+    and require("config.util").is_file_buffer(buf)
+  then
+    data.membership, data.membership_error = attempt(scope_membership, scoper, data.filename)
+  end
+end
 
-  -- Keep the search rows and build information on the same Scoper snapshot.
-  data.search_roots, data.search_error = attempt(function()
-    return vim.api.nvim_win_call(win, function()
-      return search_roots(data)
-    end)
-  end)
-
+local function inspect_servers(data, buf)
   local intent = require("config.tool_intent")
   local tools = package.loaded["config.tooling"]
   for _, client in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
-    local supported = attempt(function()
-      return capabilities(client, buf)
-    end)
+    local supported = attempt(capabilities, client, buf)
     if client.name == "clangd" then data.clangd = true end
     local package_name = intent.server_packages[client.name]
     if package_name and type(tools) == "table" and tools.runtime_missing then
@@ -276,6 +236,9 @@ function M.snapshot(win, source_buf, inspect)
       end
     end
   end
+end
+
+local function inspect_debugger(data)
   -- A deferred workspace switch can leave the debugger on an earlier
   -- project. Ask only for its profile name, never capture live signs here.
   local persistence = require("config.dap").loaded_breakpoints()
@@ -283,69 +246,70 @@ function M.snapshot(win, source_buf, inspect)
     data.breakpoint_profile = attempt(persistence.active_profile)
       or "unavailable (see :PBProfileCurrent)"
   end
-  local dap = package.loaded.dap
-  data.dap = not dap and "not loaded"
-    or type(dap) == "table" and type(dap.session) == "function" and "no active session"
-    or "status API unavailable"
-  if type(dap) == "table" and type(dap.session) == "function" then
-    local session, err = attempt(dap.session)
-    data.dap_error = err
-    if type(session) == "table" then
-      local config = type(session.config) == "table" and session.config or {}
-      data.dap = "active"
-      data.launch = {
-        name = rawget(config, "name"),
-        type = rawget(config, "type"),
-        program = rawget(config, "program"),
-        cwd = rawget(config, "cwd"),
-      }
-    end
+  local read, unavailable = status_reader(package.loaded.dap, "session")
+  data.dap = unavailable or "no active session"
+  if not read then return end
+  local session, err = attempt(read)
+  data.dap_error = err
+  if type(session) ~= "table" then return end
+  local config = type(session.config) == "table" and session.config or {}
+  data.dap = "active"
+  data.launch = {
+    name = rawget(config, "name"),
+    type = rawget(config, "type"),
+    program = rawget(config, "program"),
+    cwd = rawget(config, "cwd"),
+  }
+end
+
+local function source_buffer(win, expected)
+  if not vim.api.nvim_win_is_valid(win) then return nil, "Original window was closed" end
+  local buf = vim.api.nvim_win_get_buf(win)
+  if expected and buf ~= expected then return nil, "Original window changed buffers" end
+  return buf
+end
+
+function M.snapshot(win, source_buf, inspect)
+  win = win or vim.api.nvim_get_current_win()
+  local data = { global_cwd = vim.fn.getcwd(-1, -1), clients = {}, trees = {} }
+  local buf, err = source_buffer(win, source_buf)
+  data.origin_error = err
+  if err then return data end
+  local tab = vim.api.nvim_win_get_tabpage(win)
+  data.filename = vim.api.nvim_buf_get_name(buf)
+  local number = vim.api.nvim_tabpage_get_number(tab)
+  data.window_cwd = vim.fn.getcwd(win, number)
+  data.tab_cwd = vim.fn.getcwd(-1, number)
+  data.ft = vim.bo[buf].filetype
+  data.recovery = recovery(buf)
+  data.highlight = vim.treesitter.highlighter.active[buf] ~= nil
+  data.large = vim.b[buf].big_file
+  data.language = vim.treesitter.language.get_lang(data.ft)
+  vim.api.nvim_win_call(win, function()
+    roots(data, inspect)
+    data.format, data.format_error = attempt(function()
+      return require("config.format_info").snapshot(buf)
+    end)
+  end)
+
+  -- Re-enter the source after any user resolvers. Neo-tree looks up a
+  -- sidebar in the current tab even when given an explicit window ID.
+  local _, changed = source_buffer(win, buf)
+  if changed then
+    data.origin_error = changed
+    return data
   end
+  vim.api.nvim_win_call(win, function()
+    inspect_trees(data, tab)
+    inspect_scope(data, buf)
+    data.search_roots, data.search_error = attempt(search_roots, data)
+  end)
+  inspect_servers(data, buf)
+  inspect_debugger(data)
   return data
 end
 
-function M.lines(data)
-  if data.origin_error then
-    return {
-      "Workspace context",
-      "",
-      data.origin_error
-        .. ". Close this report and run :WorkspaceInfo from the source window again.",
-      "Global cwd: " .. text(data.global_cwd),
-    }
-  end
-  local lines = {
-    "Workspace context (read-only)",
-    "",
-    "File: " .. text(data.filename),
-    "Filetype: " .. text(data.ft ~= "" and data.ft or "(unset)"),
-    "Tree-sitter: "
-      .. (data.highlight and "active" or "inactive")
-      .. (data.language ~= data.ft and data.language and " (" .. text(data.language) .. ")" or ""),
-    "Recovery: " .. data.recovery,
-    "Window cwd: " .. text(data.window_cwd),
-    "Tab cwd: " .. text(data.tab_cwd),
-    "Global cwd: " .. text(data.global_cwd),
-    "Configured project root: " .. text(data.project_error or data.project_root),
-    "",
-    "Ordinary search roots:",
-  }
-  if data.search_error then lines[#lines + 1] = "  " .. text(data.search_error) end
-  for _, row in ipairs(data.search_roots or {}) do
-    local dynamic = type(row.policy) == "function"
-    lines[#lines + 1] = ("  %s (%s): %s"):format(
-      row.actions,
-      dynamic and "callback" or text(row.policy),
-      dynamic and "computed on invocation" or text(row.error or row.path)
-    )
-  end
-  if data.replace_unavailable then
-    lines[#lines + 1] = "  Replace unavailable: change cwd to its root before opening grug-far."
-  end
-  vim.list_extend(lines, { "", "Neo-tree: " .. text(data.neotree_error or data.neotree) })
-  for _, tree in ipairs(data.trees) do
-    lines[#lines + 1] = "  " .. text(tree.source) .. ": " .. text(tree.root)
-  end
+local function append_scope(lines, data)
   lines[#lines + 1] = "Scoper: " .. text(data.scope_error or data.scoper)
   if data.scope then
     local scope = data.scope
@@ -397,6 +361,51 @@ function M.lines(data)
       lines[#lines + 1] = "  Check the build output, then retry with :ScoperLspReload."
     end
   end
+end
+
+function M.lines(data)
+  if data.origin_error then
+    return {
+      "Workspace context",
+      "",
+      data.origin_error
+        .. ". Close this report and run :WorkspaceInfo from the source window again.",
+      "Global cwd: " .. text(data.global_cwd),
+    }
+  end
+  local lines = {
+    "Workspace context (read-only)",
+    "",
+    "File: " .. text(data.filename),
+    "Filetype: " .. text(data.ft ~= "" and data.ft or "(unset)"),
+    "Tree-sitter: "
+      .. (data.highlight and "active" or "inactive")
+      .. (data.language ~= data.ft and data.language and " (" .. text(data.language) .. ")" or ""),
+    "Recovery: " .. data.recovery,
+    "Window cwd: " .. text(data.window_cwd),
+    "Tab cwd: " .. text(data.tab_cwd),
+    "Global cwd: " .. text(data.global_cwd),
+    "Configured project root: " .. text(data.project_error or data.project_root),
+    "",
+    "Ordinary search roots:",
+  }
+  if data.search_error then lines[#lines + 1] = "  " .. text(data.search_error) end
+  for _, row in ipairs(data.search_roots or {}) do
+    local dynamic = type(row.policy) == "function"
+    lines[#lines + 1] = ("  %s (%s): %s"):format(
+      row.actions,
+      dynamic and "callback" or text(row.policy),
+      dynamic and "computed on invocation" or text(row.error or row.path)
+    )
+  end
+  if data.replace_unavailable then
+    lines[#lines + 1] = "  Replace unavailable: change cwd to its root before opening grug-far."
+  end
+  vim.list_extend(lines, { "", "Neo-tree: " .. text(data.neotree_error or data.neotree) })
+  for _, tree in ipairs(data.trees) do
+    lines[#lines + 1] = "  " .. text(tree.source) .. ": " .. text(tree.root)
+  end
+  append_scope(lines, data)
   if data.clangd_status then lines[#lines + 1] = "clangd: " .. data.clangd_status end
   vim.list_extend(lines, { "", "Language servers attached to this file:" })
   if #data.clients == 0 then

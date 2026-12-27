@@ -254,6 +254,19 @@ describe("workspace context inspection", function()
     assert.is_truthy(lines:find(":ScoperLspReload", 1, true))
   end)
 
+  it("respects an explicit project root over a deferred Scoper resolver", function()
+    local calls = 0
+    local function resolve()
+      calls = calls + 1
+      return root
+    end
+    settings.configure({ scoper = { project = { root = resolve } } })
+    assert.equals("computed on invocation", module.snapshot(current, buf, true).project_error)
+    settings.configure({ project = { root = "local" } })
+    assert.equals(root .. "/local", module.snapshot(current, buf, true).project_root)
+    assert.equals(0, calls)
+  end)
+
   it("reports disabled launch files and isolates resolver failures", function()
     settings.configure({
       debug = { launch_file = false },
@@ -337,5 +350,55 @@ describe("workspace context inspection", function()
     assert.is_nil(data.scope_error)
     assert.equals(root .. "/launch.json", data.launch_file)
     assert.equals(root, data.scope.root)
+  end)
+end)
+
+describe("workspace reports across tabs", function()
+  local api, root, tabs = vim.api
+
+  after_each(function()
+    for i = #tabs, 1, -1 do
+      if api.nvim_tabpage_is_valid(tabs[i]) then
+        api.nvim_set_current_tabpage(tabs[i])
+        vim.cmd("Neotree close")
+        vim.cmd("tabclose!")
+      end
+    end
+    vim.fn.delete(root, "rf")
+  end)
+
+  it("reads the source tab's real sidebar without switching the user's focus", function()
+    tabs, root = {}, vim.fn.tempname()
+    local function open(name)
+      local path = root .. "/" .. name
+      vim.fn.mkdir(path, "p")
+      vim.fn.writefile({ name }, path .. "/" .. name .. ".txt")
+      vim.cmd.tabnew()
+      tabs[#tabs + 1] = api.nvim_get_current_tabpage()
+      local win = api.nvim_get_current_win()
+      require("neo-tree.command").execute({
+        source = "filesystem",
+        action = "show",
+        position = "left",
+        dir = path,
+        reveal = false,
+      })
+      assert.is_true(vim.wait(3000, function()
+        for _, w in ipairs(api.nvim_tabpage_list_wins(0)) do
+          local b = api.nvim_win_get_buf(w)
+          if vim.bo[b].filetype == "neo-tree" then
+            local lines = api.nvim_buf_get_lines(b, 0, -1, false)
+            return table.concat(lines, "\n"):find(name .. ".txt", 1, true) ~= nil
+          end
+        end
+      end))
+      return win
+    end
+    local source = open("source")
+    local focused = open("other")
+    local data = require("config.workspace").snapshot(source, nil, true)
+    assert.equals(focused, api.nvim_get_current_win())
+    assert.equals(1, #data.trees)
+    assert.equals(vim.uv.fs_realpath(root .. "/source"), vim.uv.fs_realpath(data.trees[1].root))
   end)
 end)

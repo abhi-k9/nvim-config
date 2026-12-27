@@ -352,10 +352,18 @@ function M.scoper_root(selected, cwd)
   return evaluate(selected, cwd, cwd)
 end
 
+-- Reports need to recognize a callback without running it. Only a missing
+-- project.root inherits Scoper's value and its different callback signature.
+function M.project_root_setting()
+  local selected = M.get("project.root")
+  if selected ~= nil then return selected, "project" end
+  return M.get("scoper.project.root"), "scoper"
+end
+
 function M.project_root()
   local cwd = global_cwd()
-  local selected = M.get("project.root")
-  if selected == nil then return M.scoper_root(M.get("scoper.project.root"), cwd) end
+  local selected, source_name = M.project_root_setting()
+  if source_name == "scoper" then return M.scoper_root(selected, cwd) end
   return evaluate(selected, cwd, cwd)
 end
 
