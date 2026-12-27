@@ -662,7 +662,9 @@ timeout each. Neovim can take additional time to terminate a stuck child.
 Only identical executable and argument probes share results within a report.
 When testing `vim.system` callers, supply both `code` and `signal`. A child
 terminated by a signal can return code zero with partial output. The POSIX
-case in `tests/tooling_spec.lua` reproduces this with a real child process.
+case in `tests/health_probes_spec.lua` uses a shell script in place of
+`python3` that sends itself SIGTERM. The CMake case in `tests/tooling_spec.lua`
+injects the same result and checks that the build stops.
 `config.health_tools` reads the resolved declarations, applies the same
 receipt and prerequisite checks as provisioning and reports packages in
 name order. Use `tests/health_tool_intent_spec.lua`, `tests/tooling_spec.lua`
