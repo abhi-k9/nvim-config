@@ -50,6 +50,28 @@ describe("health state directory validation", function()
     )
   end)
 
+  if vim.fn.has("win32") == 0 then
+    it("checks the real swap directory across a symlink and parent step", function()
+      vim.fn.mkdir(dir .. "/other/build", "p")
+      vim.fn.mkdir(dir .. "/swap")
+      vim.fn.writefile({ "block" }, dir .. "/other/swap")
+      assert(vim.uv.fs_symlink(dir .. "/other/build", dir .. "/alias"))
+      assert.equals("error", check_path(dir .. "/alias/../swap//").level)
+    end)
+
+    it("cannot create a directory through a missing parent step", function()
+      assert.equals("error", check_path(dir .. "/missing/../swap//").level)
+    end)
+
+    it("allows a new directory below a resolved parent step", function()
+      vim.fn.mkdir(dir .. "/other/build", "p")
+      assert(vim.uv.fs_symlink(dir .. "/other/build", dir .. "/alias"))
+      local result = check_path(dir .. "/alias/../new/swap//")
+      assert.equals("ok", result.level)
+      assert.is_truthy(result.message:find(vim.uv.fs_realpath(dir .. "/other"), 1, true))
+    end)
+  end
+
   it("rejects an existing regular file", function()
     vim.fn.writefile({ "blocking file" }, dir .. "/file")
     assert.are.equal("error", check_path(dir .. "/file").level)

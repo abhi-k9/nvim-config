@@ -34,14 +34,14 @@ local commands = {
 
 local function external(name, pkg, mason_root)
   local bins = pkg and pkg.spec and pkg.spec.bin or {}
-  local candidates = vim.tbl_keys(bins)
-  table.sort(candidates)
-  if commands[name] or bins[name] or #candidates == 0 then
-    candidates = { commands[name] or name }
-  end
-  for _, bin in ipairs(candidates) do
+  local function lookup(bin)
     local path = vim.fn.exepath(bin)
     if path ~= "" and not mason_root(path) then return path end
+  end
+  if commands[name] or bins[name] or not next(bins) then return lookup(commands[name] or name) end
+  for bin in vim.spairs(bins) do
+    local path = lookup(bin)
+    if path then return path end
   end
 end
 
@@ -82,22 +82,7 @@ local function inspect(item, registry, mapping, in_mason)
     if kind == "unknown" then return "pinned version unverified" end
     return "incomplete"
   end
-  if not next(bins) then
-    if pkg.spec and next(pkg.spec.bin or {}) then
-      item.detail = "receipt has no launcher links"
-      return "incomplete"
-    end
-    return "installed, no launcher declared"
-  end
-  local entries = vim.tbl_keys(bins)
-  table.sort(entries)
-  for _, entry in ipairs(entries) do
-    if vim.fn.executable(bins[entry]) == 0 then
-      item.detail = "launcher is not executable: " .. entry
-      return "incomplete"
-    end
-  end
-  return "installed"
+  return next(bins) and "installed" or "installed, no launcher declared"
 end
 
 function M.collect(declared)
@@ -109,10 +94,7 @@ function M.collect(declared)
   local wanted = intent.packages(declared.servers, declared.packages, mapping)
   local profile = { items = {}, selected = {} }
   local in_mason = mason_path()
-  local names = vim.tbl_keys(wanted)
-  table.sort(names)
-  for _, name in ipairs(names) do
-    local item = wanted[name]
+  for name, item in vim.spairs(wanted) do
     profile.items[#profile.items + 1] = item
     item.label = item.version and (name .. "@" .. item.version) or name
     local ok, state = pcall(inspect, item, registry, mapping, in_mason)

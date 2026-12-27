@@ -125,6 +125,17 @@ assert(
     intent.missing_packages(intent.packages(declared.servers, declared.packages), registry)
   )
 )
+-- Simulate a truncated link inventory with the real package still installed.
+-- A successful health scan must not let seed preflight reuse the old receipt.
+local sample = registry.get_package("sample-server")
+local receipt = sample:get_receipt_path()
+local data = vim.json.decode(f.readfile(receipt, "B"))
+data.links.bin = nil
+assert(f.writefile({ vim.json.encode(data) }, receipt) == 0)
+local problem = "receipt has no launcher links"
+assert(report():find("sample-server@1.0.0 — incomplete (" .. problem .. ")", 1, true))
+local missing = intent.missing_packages(intent.packages(declared.servers, {}), registry)
+assert(vim.deep_equal({ "missing mason sample-server@1.0.0 (" .. problem .. ")" }, missing))
 active:close()
 local metadata = 0
 registry.get_all_package_specs = function()

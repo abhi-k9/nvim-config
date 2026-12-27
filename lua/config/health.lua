@@ -118,34 +118,36 @@ local function check_state_dir(label, path, why)
     h.warn(label .. " is not set", why)
     return
   end
-  -- Neovim expands option variables on assignment. Expanding again can
-  -- check a different directory if the resulting path contains a literal $.
-  path = vim.fs.normalize(path, { plain = true })
-  if vim.fn.isdirectory(path) == 1 then
-    if vim.fn.filewritable(path) == 2 then
-      h.ok(("%s — writable (%s)"):format(label, path))
-    else
-      h.error(("%s exists but is NOT writable (%s)"):format(label, path), why)
-    end
-    return
-  end
-  -- Walk upward only through missing paths. A regular file or dangling
-  -- symlink in the way prevents mkdir even if its own parent is writable.
-  local anc = path
-  while anc ~= "" and vim.fn.isdirectory(anc) == 0 do
-    if vim.uv.fs_lstat(anc) then
-      h.error(("%s cannot be created — path is not a directory (%s)"):format(label, anc), why)
+  -- Check the stored spelling first. On POSIX a symlink followed by ".."
+  -- can lead somewhere else entirely. Walk up a missing tail, but never
+  -- assume that missing/.. reaches the directory above missing.
+  local dir = path
+  while true do
+    local stat, _, code = vim.uv.fs_stat(dir)
+    if stat and stat.type == "directory" then
+      local resolved = require("config.util").literal_path(dir, true) or dir
+      if vim.fn.filewritable(dir) ~= 2 then
+        h.error(("%s is not writable (%s)"):format(label, resolved), why)
+      elseif dir == path then
+        h.ok(("%s — writable (%s)"):format(label, resolved))
+      else
+        h.ok(
+          ("%s — not created yet; will be made under a writable parent (%s)"):format(
+            label,
+            resolved
+          )
+        )
+      end
       return
     end
-    local up = vim.fn.fnamemodify(anc, ":h")
-    if up == anc then break end
-    anc = up
+    -- lstat also sees dangling links. Neither a broken link nor a file
+    -- blocking the path can be repaired by creating missing directories.
+    if code ~= "ENOENT" or vim.fs.basename(dir) == ".." or vim.uv.fs_lstat(dir) then break end
+    local parent = vim.fs.dirname(dir)
+    if parent == dir then break end
+    dir = parent
   end
-  if vim.fn.isdirectory(anc) == 1 and vim.fn.filewritable(anc) == 2 then
-    h.ok(("%s — not created yet; will be made under a writable parent (%s)"):format(label, anc))
-  else
-    h.error(("%s cannot be created — no writable parent (%s)"):format(label, path), why)
-  end
+  h.error(("%s cannot be created — check directory path (%s)"):format(label, path), why)
 end
 
 function M.check()
@@ -271,9 +273,8 @@ function M.check()
   h.start("Runtime state directories")
   local option_paths = require("config.util").option_paths
   check_state_dir("Swap directory ('directory')", option_paths(vim.o.directory)[1], {
-    "Holds .swp files; the swap guard and :SwapDelete operate on this dir.",
-    "If it isn't writable, Neovim opens files without a swap file (E303),",
-    "so there is nothing to recover after a crash.",
+    "Check the first entry in :set directory?. Neovim can try later entries.",
+    "Without a writable swap directory, crash recovery is unavailable (E303).",
   })
   if vim.o.undofile then
     check_state_dir("Undo directory ('undodir')", option_paths(vim.o.undodir)[1], {
@@ -290,7 +291,7 @@ function M.check()
   })
   -- Debian/Ubuntu install fd as fdfind.
   check(p.fd, "fd", "warn", {
-    "Optional but recommended: faster file traversal for find_files.",
+    "Used by file search when ripgrep is unavailable.",
     "Telescope can also use ripgrep or its platform fallback.",
   }, finders)
 
@@ -384,12 +385,10 @@ function M.check()
     end
   end
   if not parser_builds then skipped["Treesitter automatic parser installation"] = nil end
-  local names = vim.tbl_keys(skipped)
-  table.sort(names)
-  for _, name in ipairs(names) do
-    h.warn(name .. ": missing " .. skipped[name])
+  for name, reason in vim.spairs(skipped) do
+    h.warn(name .. ": missing " .. reason)
   end
-  if #names == 0 then h.info("No other skipped build steps recorded.") end
+  if not next(skipped) then h.info("No other skipped build steps recorded.") end
 end
 
 return M

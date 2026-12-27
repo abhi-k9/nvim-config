@@ -213,20 +213,27 @@ function M.installed_problem(registry, name, version, package_info)
     local receipt = pkg:get_receipt():or_else(nil)
     if not receipt then return "missing install receipt" end
     local targets = receipt:get_links().bin or {}
-    local entries = vim.tbl_keys(targets)
-    table.sort(entries)
-    for _, entry in ipairs(entries) do
-      local target = targets[entry]
-      local bin = vim.fs.joinpath(require("mason.settings").current.install_root_dir, "bin")
-      if vim.fn.has("win32") == 1 and receipt:get_schema_version() == "1.0" then
-        entry = entry .. ".cmd"
-      end
-      bins[entry] = vim.fs.joinpath(bin, entry)
-      if
-        vim.fn.filereadable(bins[entry]) == 0
-        or vim.fn.filereadable(vim.fs.joinpath(pkg:get_install_path(), target)) == 0
-      then
-        return "missing launcher or target: " .. entry
+    if not next(targets) and pkg.spec and next(pkg.spec.bin or {}) then
+      return "receipt has no launcher links"
+    end
+    -- One deterministic pass for both health and seed preflight. Inspect
+    -- the actual launcher, never a similarly named executable on PATH.
+    if next(targets) then
+      local root = require("mason.settings").current.install_root_dir
+      local install = pkg:get_install_path()
+      -- Windows schema 1.0 omitted the extension from the receipt key.
+      local old_cmd = vim.fn.has("win32") == 1 and receipt:get_schema_version() == "1.0"
+      for key, target in vim.spairs(targets) do
+        local entry = old_cmd and (key .. ".cmd") or key
+        local bin = vim.fs.joinpath(root, "bin", entry)
+        if
+          vim.fn.filereadable(bin) == 0
+          or vim.fn.filereadable(vim.fs.joinpath(install, target)) == 0
+        then
+          return "missing launcher or target: " .. entry
+        end
+        if vim.fn.executable(bin) == 0 then return "launcher is not executable: " .. entry end
+        bins[entry] = bin
       end
     end
     if version then
