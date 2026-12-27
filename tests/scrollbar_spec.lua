@@ -315,6 +315,42 @@ describe("right-hand file overview", function()
     expect([[overview("~") and overview("~") < 10 and vim.bo.modified]])
   end)
 
+  it("keeps the viewport and star usable across repeated session restores", function()
+    start()
+    eval(
+      [[
+      local dir, file = ...
+      vim.cmd.cd(dir)
+      vim.cmd.edit(file)
+      require("auto-session.config").root_dir = dir .. "/sessions/"
+      session = require("auto-session")
+    ]],
+      fixture,
+      plain
+    )
+    expect([[overview() and not vim.b.gitsigns_status_dict]])
+    keys("270GAx<Esc>")
+    expect([[vim.fn.getline(270) == "270x" and overview("~")]])
+    eval("vim.cmd.write()")
+    expect([[overview("*") and overview("*") > 20]])
+    eval([[assert(session.save_session("overview"))]])
+    for _, line in ipairs({ 30, 240 }) do
+      eval([[
+        local old = api.nvim_get_current_buf()
+        assert(session.restore_session("overview"))
+        assert(not api.nvim_buf_is_valid(old))
+      ]])
+      expect([[overview() and not vim.bo.modified]])
+      keys(line .. "GAx<Esc>")
+      expect([[overview("~")]])
+      eval("vim.cmd.write()")
+      expect(
+        line == 30 and [[overview("*") and overview("*") < 8]]
+          or [[overview("*") and overview("*") > 20]]
+      )
+    end
+  end)
+
   local function fill_draft()
     eval([[api.nvim_buf_set_lines(0,0,-1,false,vim.tbl_map(tostring,vim.fn.range(1,300)))]])
   end

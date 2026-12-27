@@ -27,6 +27,8 @@ for older changes.
 - Entering and leaving Insert or Replace mode without typing no longer
   queues extra scrollbar refreshes for the next edit. The [latest-change star](docs/configuration/editing-ui-configuration.md#overview-scrollbar)
   keeps its existing position, priority and toggle. No settings change is needed.
+- Restoring a session in a running editor keeps the scrollbar and its
+  signs available for the restored files.
 - Gitsigns still [retains a namespace name](docs/development/testing.md#check-gitsigns-preview-lifetimes)
   for each new window that displays an attached file. Preview marks clear
   on close. The plugin revision and Git shortcuts are unchanged.

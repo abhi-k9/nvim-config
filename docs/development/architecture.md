@@ -154,6 +154,11 @@ replacement reads the buffer's `.` mark for eligible windows and refreshes
 on the first Insert change and on exit. Remove the loader and sign together
 when the bundled group handles cancelled inserts.
 
+During an in-process restore, [AutoSession](../../lua/plugins/session.lua)
+keeps the two unlisted `nofile` buffers ScrollView reuses for the bar and
+signs. The plugin cannot redraw after those buffers are wiped. Test a
+second restore and a new edit to rule out stale cells.
+
 The config keeps a decoded snapshot for eligible files and drops it when Gitsigns
 reports the buffer, the file changes names or the buffer unloads.
 
