@@ -44,6 +44,14 @@ Use a matching new seed for offline installs.
   selecting text, even when you pause for which-key. A counted operator
   motion stays with its original operator.
 
+## Debugger panel sizes
+
+Opening and closing Neo-tree now returns the debugger sidebar and console
+to their preferred sizes. Your own adjustments survive panel toggles and
+manual session saves, including failed saves. A pane you closed stays hidden
+during recovery. Run `:Lazy restore nvim-dap-ui` and restart Neovim to use
+the [updated layout handling](docs/configuration/debug-terminal-configuration.md#fixed-window-widths-during-debugging).
+
 ## Fold headers, snippets and startup
 
 - Closed folds keep text after highlighted tabs and display a compact

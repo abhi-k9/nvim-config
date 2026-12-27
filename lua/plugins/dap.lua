@@ -295,6 +295,7 @@ return {
     },
     opts = {
       controls = { enabled = true },
+      restore_layout = true,
       floating = { border = "rounded" },
     },
     config = function(_, opts)

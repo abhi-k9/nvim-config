@@ -73,7 +73,7 @@ function M.reopen(saved, active)
       pcall(function()
         vim.api.nvim_set_current_tabpage(entry.tab)
         -- TabEnter hooks can also change the focused debug session.
-        if owns_layouts() then dapui.open({ layout = entry.layout }) end
+        if owns_layouts() then dapui.open({ layout = entry.layout, restore = true }) end
       end)
     end
   end
