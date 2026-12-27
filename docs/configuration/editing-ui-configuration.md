@@ -330,6 +330,14 @@ selections. The overview and its mapping are disabled in
 
 ## Buffer navigation
 
+Press `[B` to move the current buffer left and `]B` to move it right.
+Each tab remembers its own order, even if both tabs show the same files.
+For example, move C left in A B C. After reordering files in another tab,
+return to the first and press `<leader>2` to open C. Sort commands also
+apply to the current tab. Pins stay with a buffer wherever it appears.
+Set `sessions.global_buffers = true` before startup to share one list and
+one order across all tabs.
+
 Press `<leader>bs` or click a hidden count to open `:BufferLineSelect`.
 The list includes off-screen buffers and collapsed groups in the active
 scope. Jump positions follow pins and sorting. Directory names and buffer

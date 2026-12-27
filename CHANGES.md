@@ -21,6 +21,15 @@ for older changes.
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
    An executable on PATH can work locally without being present in a seed.
 
+## Buffer order follows the tab
+
+Use `[B` and `]B` to move a buffer within the current tab. Shared files can
+occupy different positions in each tab. Numeric jumps and `<leader>bs`
+follow that order. Pins remain shared. AutoSession restores the order of
+named files in each tab and continues to read older sessions. With
+`sessions.global_buffers = true`, tabs still share one order. Run
+`:Lazy restore` and restart to load the updated Bufferline fork.
+
 ## Fold headers, snippets and startup
 
 - Closed folds keep text after highlighted tabs and display a compact

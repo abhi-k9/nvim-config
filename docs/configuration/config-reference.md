@@ -119,7 +119,8 @@ relative to `lua/plugins/`. Open `:Lazy` to see the full plugin list.
 | `abhi-k9/nvim-ufo` | [Folding and nested previews](editing-ui-configuration.md#fold-persistence-and-split-sizing) with LSP, Tree-sitter or indentation. | `folding.lua` |
 | `abhi-k9/auto-session` | Atomic session writes, validation and restart coordination. [Session settings](../workflows/sessions.md#control-automatic-sessions) | `session.lua` |
 | `abhi-k9/trouble.nvim` | List panels. `[q` / `]q` use the open list in this tab or navigate quickfix without loading Trouble. | `trouble.lua` |
-| `abhi-k9/scope.nvim`              | Per-tab buffer groups for Bufferline and session restore. | `ui.lua`          |
+| `abhi-k9/scope.nvim` | Per-tab membership and session restore. Disabled by `sessions.global_buffers`. | `ui.lua` |
+| `abhi-k9/bufferline.nvim` | [Buffer navigation](editing-ui-configuration.md#buffer-navigation), shared pins and independent tab orders. The config enables `tab_local_order` unless `sessions.global_buffers` is true. | `ui.lua` |
 | `abhi-k9/scoper-lua`             | Named search scopes and compilation database selection for clangd. | `scoper.lua`      |
 | `abhi-k9/flash.nvim` | Jump to a label with `s` or select a syntax node with `S`. | `editor.lua` |
 | `nvim-mini/mini.surround` | Add, delete or replace surrounding pairs. For example, `gzaiw"` wraps a word in double quotes. | `editor.lua` |

@@ -76,7 +76,7 @@ return {
   opts = {
     -- Use :AutoSession subcommands. The Session* aliases are deprecated.
     legacy_cmds = false,
-    -- Nested SessionWritePost lets Diffview save its review even on exit.
+    -- Nested write events let Bufferline capture tab order and Diffview save its review on exit.
     atomic_save = { nested_events = true, follow_symlinks = false },
     restart_wait_ms = 5000,
     companion_files = {
