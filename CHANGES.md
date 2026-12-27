@@ -73,8 +73,10 @@ for dependencies, larger profiles, controls and comparable JSON reports.
 - `:WorkspaceInfo` and `:ScoperShow` show the [clangd restart state](docs/scoper/scoper-integration-notes.md#slow-clangd-shutdown-and-restart-recovery)
   and affected client IDs. Opening another C++ buffer during shutdown no
   longer starts a second managed server for that root. A delayed exit can
-  resume attachment once. Protected large files no longer cause a false
-  missing-client warning during reload. Existing timeout settings still apply.
+  resume attachment once, including during a database refresh. Scoper keeps
+  the running client if an explicit absolute clangd path is unavailable.
+  Protected large files no longer cause a false missing-client warning
+  during reload. Existing timeout settings still apply.
 - `:ConfigInfo search.alternate` now shows inherited search settings,
   including shared flags and empty exclusion lists.
 - Health checks follow the filesystem through symlinks in swap and undo
