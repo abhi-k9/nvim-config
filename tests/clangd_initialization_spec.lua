@@ -29,6 +29,37 @@ describe("clangd initialization", function()
     return require("scoper.lsp").status().effective or vim.lsp.config.clangd.cmd
   end
 
+  for _, mode in ipairs({ "native", "selected", "filtered" }) do
+    it("quiets the default " .. mode .. " command without changing other flags", function()
+      local cmd = configure({}, { mode = mode })
+      assert.equals("clangd", cmd[1])
+      assert.is_true(vim.tbl_contains(cmd, "--log=error"))
+      if mode ~= "native" then
+        for _, arg in ipairs(scoper.config.lsp.clangd_args) do
+          assert.is_true(vim.tbl_contains(cmd, arg))
+        end
+      end
+    end)
+  end
+
+  it("preserves a custom command with or without a log level", function()
+    local cmd = { "custom-clangd", "--log=verbose" }
+    assert.same(cmd, configure({ cmd = cmd }, { mode = "native" }))
+    local custom = { "wrapper", "clangd" }
+    assert.same(custom, configure({}, { mode = "selected", cmd = custom, clangd_args = {} }))
+  end)
+
+  it("leaves an explicit Scoper log level in control", function()
+    local cmd = configure({}, { mode = "filtered", extra_args = { "-log", "info" } })
+    assert.is_false(vim.tbl_contains(cmd, "--log=error"))
+    assert.equals("info", cmd[#cmd])
+  end)
+
+  it("respects CLANGD_FLAGS in the server environment", function()
+    local cmd = configure({ cmd_env = { CLANGD_FLAGS = "--log=verbose" } })
+    assert.is_false(vim.tbl_contains(cmd, "--log=error"))
+  end)
+
   for _, encoding in ipairs({ "utf-8", "utf-16" }) do
     it("negotiates " .. encoding .. " without the legacy extension on the wire", function()
       local general = encoding == "utf-16" and { positionEncodings = { encoding } } or nil
