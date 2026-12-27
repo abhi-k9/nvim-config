@@ -212,6 +212,7 @@ mode. To see Neovim's local mappings, return to Normal mode first.
 
 | Workflow | Discovery path | Useful distinction |
 | --- | --- | --- |
+| C++ indentation | Check `:ConfigInfo editing.cpp_cindent_from` and `:help cindent()`. | [Native indentation](../configuration/editing-ui-configuration.md#indenting-long-files) starts at 5,000 lines by default. Tree-sitter motions and selections remain available. |
 | Attached LSP actions and Git hunks | Normal-mode F1 / `<leader>?` lists attached mappings; Space-l / Space-g opens leader hints. `:checkhealth vim.lsp` and `:Gitsigns` completion inspect availability. | Mappings and server/tool capabilities are separate. |
 | Completion and snippets | Ctrl-n/Ctrl-p opens/selects; Ctrl-y accepts; Ctrl-e dismisses. Ctrl-space shows the menu or toggles documentation; Ctrl-b/Ctrl-f scroll visible documentation. See `:ConfigHelp blink-cmp.txt`. | Tab and Shift-Tab move through native placeholders. Escape ends the snippet session. See `:help vim.snippet`. F1 is not captured globally in Insert mode. |
 | Debugger panes | F1 / `<leader>?` in Normal mode lists the focused element's mappings; Space-d shows debugger commands. See the [debugger guide](../configuration/debug-terminal-configuration.md). | DAP UI has no native help-page action. Expand/open/edit/remove actions differ by element. |
