@@ -146,8 +146,11 @@ and argv directly rather than passing Mason's `.cmd` shims to libuv.
 The launch picker and `:DapLoadLaunchJSON` use the same root and launch
 file. The command parses and previews the file without adding entries.
 Custom roots bind `${workspaceFolder}` and `${workspaceFolderBasename}` to that
-root, including configurations with VS Code input prompts. Other variables and
-inputs remain nvim-dap's responsibility. The wrapper resolves effective root/source
+root, including configurations with VS Code input prompts. The pinned
+[nvim-dap variable expander](https://github.com/mfussenegger/nvim-dap/blob/844fb68fb8716fb85e68e133668f4f195ac7aa5f/lua/dap.lua#L359-L393)
+uses Neovim’s `%:.` for `${relativeFile}`. Check `:echo expand('%:.')` in
+the source window. If `:pwd` differs from the debug root, use `${file}`
+for an absolute path. The wrapper resolves effective root/source
 settings on every invocation, including trusted project overlays registered after
 DAP loads. With no override it delegates to the previous provider, preserving
 nvim-dap's normal cwd discovery. Leaving a project restores that behavior without

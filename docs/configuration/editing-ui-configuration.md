@@ -209,7 +209,8 @@ it prioritizes the mode, filename, modified flag, macro recording and cursor
 position. Widen the editor to restore the relative path, Git and diagnostic
 counts, file details, LSP progress and position percentage. At 100 columns or
 more, left-click the Scoper scope or [build label](../scoper/scoper-integration-notes.md#choose-the-source-database)
-to open the panel. Right-click it to inspect the active file's commands.
+to open the panel. Right-click it to [inspect saved commands](../scoper/scoper-integration-notes.md#inspect-compilation-commands)
+for the active file.
 Use `<leader>wp` or `<leader>ci` at any width. When space runs out,
 Neovim clips Git details first, then diagnostics and the beginning of long
 paths. Look for `[+]` on modified files and `[-]` on read-only files.
