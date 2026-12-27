@@ -65,6 +65,11 @@ local function clang_args(_, ctx)
   return style and { "--style=file:" .. style } or {}
 end
 
+-- Keep each filetype's list independent for local Conform overrides.
+local function prettier()
+  return { "prettierd", "prettier", stop_after_first = true }
+end
+
 return {
   {
     "stevearc/conform.nvim",
@@ -103,28 +108,24 @@ return {
         lua = { "stylua" },
         -- Conform calls this formatter clang_format. Mason installs the
         -- clang-format binary. Direct LSP formatting uses clangd's own style.
-        -- stylua: ignore start
-        c          = { "clang_format" },
-        cpp        = { "clang_format" },
-        python     = require("config.tooling").python_formatters(), -- ruff is faster than black+isort
-        javascript = { "prettierd", "prettier", stop_after_first = true },
-        typescript = { "prettierd", "prettier", stop_after_first = true },
-        -- stylua: ignore end
-        javascriptreact = { "prettierd", "prettier", stop_after_first = true },
-        typescriptreact = { "prettierd", "prettier", stop_after_first = true },
-        -- stylua: ignore start
-        json       = { "prettierd", "prettier", stop_after_first = true },
-        jsonc      = { "prettierd", "prettier", stop_after_first = true },
-        yaml       = { "prettierd", "prettier", stop_after_first = true },
-        markdown   = { "prettierd", "prettier", stop_after_first = true },
-        html       = { "prettierd", "prettier", stop_after_first = true },
-        css        = { "prettierd", "prettier", stop_after_first = true },
-        go         = { "goimports", "gofmt" },
-        rust       = { "rustfmt", lsp_format = "fallback" }, -- rustfmt ships with rustup, not Mason
-        sh         = { "shfmt" },
-        bash       = { "shfmt" },
-        toml       = { "tombi" },
-        -- stylua: ignore end
+        c = { "clang_format" },
+        cpp = { "clang_format" },
+        python = require("config.tooling").python_formatters(),
+        javascript = prettier(),
+        typescript = prettier(),
+        javascriptreact = prettier(),
+        typescriptreact = prettier(),
+        json = prettier(),
+        jsonc = prettier(),
+        yaml = prettier(),
+        markdown = prettier(),
+        html = prettier(),
+        css = prettier(),
+        go = { "goimports", "gofmt" },
+        rust = { "rustfmt", lsp_format = "fallback" }, -- rustfmt ships with rustup, not Mason
+        sh = { "shfmt" },
+        bash = { "shfmt" },
+        toml = { "tombi" },
         -- For unlisted filetypes, prefer an attached LSP formatter. Otherwise
         -- trim whitespace. The built-in trim_whitespace is always available,
         -- so the usual "fallback" policy would never reach the server.

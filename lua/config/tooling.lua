@@ -466,7 +466,7 @@ end
 -- CC is process-wide, so reconcile synchronously when project identity
 -- changes, before a terminal/LSP/task can inherit a previous project's value.
 vim.api.nvim_create_autocmd("DirChanged", {
-  group = vim.api.nvim_create_augroup("user_tooling_environment", { clear = true }),
+  group = util.augroup("tooling_environment"),
   pattern = "global",
   callback = function()
     require("config.tooling").configure_build_environment()

@@ -248,7 +248,7 @@ return {
         maybe_install(buf, ft, lang)
       end
 
-      local group = vim.api.nvim_create_augroup("user_treesitter", { clear = true })
+      local group = require("config.util").augroup("treesitter")
       watch_first_install(group)
       filetype_handler = vim.api.nvim_create_autocmd("FileType", {
         group = group,
@@ -261,7 +261,7 @@ return {
       -- Prioritize displayed buffers and yield between batches of hidden ones.
       local restore_generation = 0
       vim.api.nvim_create_autocmd("SessionLoadPost", {
-        group = vim.api.nvim_create_augroup("user_treesitter_session", { clear = true }),
+        group = require("config.util").augroup("treesitter_session"),
         callback = function()
           restore_generation = restore_generation + 1
           local generation = restore_generation

@@ -151,7 +151,7 @@ return {
   },
   -- Auto-open neo-tree for directory arguments such as `nvim .`.
   init = function()
-    local group = vim.api.nvim_create_augroup("user_neotree_dir", { clear = true })
+    local group = require("config.util").augroup("neotree_dir")
     if not require("config.settings").get("explorer.auto_open", true) then return end
     local starting = vim.v.vim_did_enter == 0
     local args = starting and vim.fn.argv() or {}

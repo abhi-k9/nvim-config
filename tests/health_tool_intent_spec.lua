@@ -1,38 +1,29 @@
 describe("health reports effective tool intent", function()
   local saved, handlers, messages, probed, tooling, install_missing, skipped
+  local intent = require("config.tool_intent")
+  local modules = { "mason", "mason-lspconfig", "mason-registry" }
+  local declared, resolved
   local has, executable, exepath, system
 
   before_each(function()
     require("config.settings").reset()
     has, executable, exepath, system = vim.fn.has, vim.fn.executable, vim.fn.exepath, vim.system
     saved, handlers, messages, probed = {}, {}, {}, {}
-    for _, name in ipairs({
-      "lazy.core.config",
-      "lazy.core.plugin",
-      "mason",
-      "mason-lspconfig",
-      "mason-registry",
-    }) do
+    for _, name in ipairs(modules) do
       saved[name] = package.loaded[name]
     end
-    package.loaded["mason"] = {}
-    package.loaded["lazy.core.config"] = {
-      plugins = {
-        ["mason-lspconfig.nvim"] = { opts = { ensure_installed = { "lua_ls@3.13.5" } } },
-        ["mason-tool-installer.nvim"] = {
-          opts = { ensure_installed = { { "debugpy", condition = false } } },
-        },
-        ["nvim-treesitter"] = { opts = { parsers = {} } },
-      },
+    package.loaded.mason = {}
+    -- Exercise health at its input boundary. The profile fixtures cover
+    -- resolving real plugin options through the installed manager.
+    declared = {
+      servers = { "lua_ls@3.13.5" },
+      packages = { { "debugpy", condition = false } },
+      parsers = {},
     }
-    for name, spec in pairs(package.loaded["lazy.core.config"].plugins) do
-      spec.name = name
+    resolved = intent.resolved
+    intent.resolved = function()
+      return declared
     end
-    package.loaded["lazy.core.plugin"] = {
-      values = function(plugin)
-        return plugin.opts
-      end,
-    }
     tooling = require("config.tooling")
     install_missing, skipped = tooling.install_missing, tooling.skipped
     tooling.install_missing = function(name)
@@ -53,18 +44,9 @@ describe("health reports effective tool intent", function()
   after_each(function()
     vim.fn.has, vim.fn.executable, vim.fn.exepath, vim.system = has, executable, exepath, system
     require("config.settings").reset()
-    for name, value in pairs(saved) do
-      package.loaded[name] = value
-    end
-    -- pairs() cannot retain absent module values.
-    for _, name in ipairs({
-      "lazy.core.config",
-      "lazy.core.plugin",
-      "mason",
-      "mason-lspconfig",
-      "mason-registry",
-    }) do
-      if saved[name] == nil then package.loaded[name] = nil end
+    intent.resolved = resolved
+    for _, name in ipairs(modules) do
+      package.loaded[name] = saved[name]
     end
     tooling.install_missing, tooling.skipped = install_missing, skipped
     for level, handler in pairs(handlers) do
@@ -110,7 +92,7 @@ describe("health reports effective tool intent", function()
     end
     require("config.health").check()
     assert.is_truthy(table.concat(messages, "\n"):find("Mason downloader — test (pwsh)", 1, true))
-    package.loaded["lazy.core.config"].plugins["mason-lspconfig.nvim"].opts.ensure_installed = {}
+    declared.servers = {}
     messages = {}
     require("config.health").check()
     assert.is_falsy(table.concat(messages, "\n"):find("Mason downloader", 1, true))
@@ -119,7 +101,7 @@ describe("health reports effective tool intent", function()
   it("treats the legacy automatic parser opt-out as intentional disablement", function()
     local previous = vim.g.treesitter_auto_install
     vim.g.treesitter_auto_install = false
-    package.loaded["lazy.core.config"].plugins["nvim-treesitter"].opts.parsers = { "python" }
+    declared.parsers = { "python" }
     local ok, err = pcall(function()
       require("config.health").check()
       assert.is_truthy(
@@ -146,16 +128,14 @@ describe("health reports effective tool intent", function()
         return { { name = "dockerfile-language-server", neovim = { lspconfig = "dockerls" } } }
       end,
     }
-    package.loaded["lazy.core.config"].plugins["mason-lspconfig.nvim"].opts.ensure_installed =
-      { "dockerls@0.14.1" }
+    declared.servers = { "dockerls@0.14.1" }
     require("config.health").check()
     assert.same({ ["dockerfile-language-server"] = true }, probed)
     assert.is_nil(package.loaded["mason-lspconfig"])
   end)
 
   it("distinguishes a missing custom probe from a working Mason Python", function()
-    package.loaded["lazy.core.config"].plugins["mason-tool-installer.nvim"].opts.ensure_installed =
-      { "clang-format" }
+    declared.packages = { "clang-format" }
     require("config.settings").configure({ tools = { executables = { python = "custom-python" } } })
     vim.fn.executable = function(bin)
       return bin == "python3" and 1 or 0
@@ -175,8 +155,7 @@ describe("health reports effective tool intent", function()
   end)
 
   it("bounds Python alias probes and continues from a shortcut to a working interpreter", function()
-    package.loaded["lazy.core.config"].plugins["mason-tool-installer.nvim"].opts.ensure_installed =
-      { "debugpy" }
+    declared.packages = { "debugpy" }
     vim.fn.has = function(feature)
       return feature == "win32" and 1 or has(feature)
     end

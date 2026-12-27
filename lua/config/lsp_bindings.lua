@@ -6,6 +6,7 @@ local util = require("config.util")
 local clang = require("config.clang_actions")
 local methods = vim.lsp.protocol.Methods
 local bindings = {}
+-- Highlight handlers are per buffer. Reloading setup must keep other clients intact.
 local hl_group = vim.api.nvim_create_augroup("user_lsp_highlight", { clear = false })
 
 -- LspDetach still lists the departing client. Share one inventory across
@@ -163,7 +164,7 @@ listen("client/registerCapability")
 listen("client/unregisterCapability")
 
 function M.setup()
-  local attach_group = vim.api.nvim_create_augroup("user_lsp_attach", { clear = true })
+  local attach_group = util.augroup("lsp_attach")
   vim.api.nvim_create_autocmd("BufWipeout", {
     group = attach_group,
     callback = function(ev)

@@ -14,29 +14,28 @@ local function invalidate()
 end
 local configured, detach_filter
 
-local function refresh()
+-- A toggle can precede Neo-tree's first load. Only rescans need refresh,
+-- a marker change can redraw the visible rows from the current snapshot.
+local function update_tree(action)
   local manager = package.loaded["neo-tree.sources.manager"]
-  if type(manager) == "table" and type(manager.refresh) == "function" then
-    pcall(manager.refresh, "filesystem")
+  if type(manager) == "table" and type(manager[action]) == "function" then
+    pcall(manager[action], "filesystem")
   end
 end
 
-local function redraw()
-  local manager = package.loaded["neo-tree.sources.manager"]
-  if type(manager) == "table" and type(manager.redraw) == "function" then
-    pcall(manager.redraw, "filesystem")
-  end
+local function markers_enabled(options)
+  return options == true or type(options) == "table" and options.enabled == true
 end
 
 function M.toggle()
   if enabled == nil then
     local option = require("config.settings").get("explorer.scope_markers", false)
-    enabled = option == true or type(option) == "table" and option.enabled == true
+    enabled = markers_enabled(option)
   end
   enabled = not enabled
   override = enabled
   invalidate()
-  redraw()
+  update_tree("redraw")
   vim.notify("Explorer scope markers: " .. (enabled and "ON" or "OFF"))
 end
 
@@ -47,8 +46,9 @@ function M.configure(opts, options, filter_option)
   -- filter before the explorer has loaded.
   if filter_enabled then pcall(require, "neo-tree.ui.renderer") end
   -- Keep explicit choices for this editor across config reloads.
-  enabled = options == true or type(options) == "table" and options.enabled == true
+  enabled = markers_enabled(options)
   if override ~= nil then enabled = override end
+  -- Install the component even when hidden so a later toggle needs only a redraw.
   options = type(options) == "table" and vim.deepcopy(options) or {}
   options.enabled = true
   M.setup(opts, options)
@@ -269,7 +269,7 @@ function M.toggle_filter()
     -- The full refresh also handles any queued scope change.
     cancel()
     set_filter(filter_enabled)
-    refresh()
+    update_tree("refresh")
   end
   vim.notify("Explorer scope filter: " .. (filter_enabled and "ON" or "OFF"))
 end
@@ -316,7 +316,7 @@ function M.setup(opts, options)
   -- Other customizations can retain our hooks even after replacing them.
   setup_id = setup_id + 1
   cancel()
-  configured = options == true or type(options) == "table" and options.enabled == true
+  configured = markers_enabled(options)
   set_filter(configured and filter_enabled)
   invalidate()
   local group = vim.api.nvim_create_augroup("config_scoper_explorer", { clear = true })
@@ -347,11 +347,11 @@ function M.setup(opts, options)
         if ticket ~= generation then return end
         timer = nil
         if filter_enabled then
-          refresh() -- Rebuild pruned trees; also restores entries when Scoper is OFF.
+          update_tree("refresh") -- Restore pruned entries when Scoper is off.
           return
         end
         if enabled == false then return end
-        redraw() -- Only visible trees, without rescanning.
+        update_tree("redraw")
       end, options.debounce_ms or 100)
     end,
   })

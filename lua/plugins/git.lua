@@ -72,7 +72,7 @@ return {
     "lewis6991/gitsigns.nvim",
     event = { "BufReadPre", "BufNewFile" },
     config = function(_, opts)
-      local group = vim.api.nvim_create_augroup("user_gitsigns_maps", { clear = true })
+      local group = require("config.util").augroup("gitsigns_maps")
       vim.api.nvim_create_autocmd("User", {
         group = group,
         pattern = "GitSignsUpdate",

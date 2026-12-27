@@ -80,17 +80,22 @@ local function acquire(dir)
   return nil, recover()
 end
 
+-- Ignore invalid stamps and clock changes that put a reminder in the future.
+local function recent(stamp, now, interval)
+  return stamp and stamp >= 0 and stamp <= now and now - stamp < interval
+end
+
 function M.check()
   if checking or #vim.api.nvim_list_uis() == 0 then return end
   local days = vim.g.tooling_reminder_days
   if days == false or days == 0 then return end
   if type(days) ~= "number" or days <= 0 or days ~= days or days == math.huge then days = 30 end
   local now, interval = os.time(), days * DAY
-  if shown and now >= shown and now - shown < interval then return end
+  if recent(shown, now, interval) then return end
   local dir = vim.fn.stdpath("state")
   local path = dir .. "/tooling-reminder"
   local last = read_stamp(path)
-  if last and last >= 0 and last <= now and now - last < interval then
+  if recent(last, now, interval) then
     shown = last
     return
   end
@@ -112,7 +117,7 @@ function M.check()
     -- Another process may have sent the reminder while we acquired the lease.
     now = os.time()
     last = read_stamp(path)
-    if last and last >= 0 and last <= now and now - last < interval then
+    if recent(last, now, interval) then
       shown = last
       return
     end
@@ -136,7 +141,7 @@ end
 
 function M.setup()
   vim.api.nvim_create_autocmd({ "VimEnter", "FocusGained" }, {
-    group = vim.api.nvim_create_augroup("user_tooling_reminder", { clear = true }),
+    group = require("config.util").augroup("tooling_reminder"),
     callback = function()
       vim.schedule(M.check)
     end,
