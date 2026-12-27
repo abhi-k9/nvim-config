@@ -46,6 +46,14 @@ Use a matching new seed for offline installs.
 - The Git status panel skips individual ignored build outputs. Untracked
   files remain individually stageable and a lone merge conflict is visible.
 
+## HTTP requests from plugins
+
+[Plenary](https://github.com/abhi-k9/plenary.nvim/blob/aa13cae9df7a941209e80d4f3cea4508967d61a3/README.md#plenarycurl)
+now accepts `literal_headers` for names such as `X_TEST`. Existing
+`headers` entries still expand `content_type` to `Content-Type`. A request
+that supplies the same final name twice now fails before starting curl.
+Move distinct underscore and hyphen names into `literal_headers`.
+
 ## Terminal scrollback
 
 Run `:Lazy restore toggleterm.nvim` and restart. Press Esc twice in a
@@ -115,6 +123,11 @@ An already loaded grammar still needs a restart after replacement.
 
 ## Maintained plugin manager
 
+If you enable `checker.check_pinned`, `:Lazy check` now lists incoming
+commits for pinned plugins under **Outdated**. These entries are for
+review. Only eligible updates count toward the status line. The option
+remains off by default. Checking leaves the checkout and lockfile in place.
+
 **Restore and restart before cleaning plugins.** Earlier Lazy versions can
 delete a nested or renamed development checkout. After updating, `:Lazy clean`
 and `:Lazy sync` preserve declared local directories and their containers.
@@ -125,7 +138,7 @@ Plugin loads now preserve runtime wildcards and directories that will be
 created later. Failed manager migrations show the original error once.
 For help with special characters in a profile path, run `:ConfigHelp launcher`.
 
-[The Lazy fork](https://github.com/abhi-k9/lazy.nvim/blob/f6c76238b606cdf7f96d6bab936088580e765e0e/FORK.md)
+[The Lazy fork](https://github.com/abhi-k9/lazy.nvim/blob/159b6fda0515056dc5d2c1c7d20429147cbb7656/FORK.md)
 reports failed jobs, closes process handles and protects pulled pins during
 startup. Start one editor online. The two previous clean, detached manager
 pins migrate with a backup. Run `:Lazy restore` and restart. Use
