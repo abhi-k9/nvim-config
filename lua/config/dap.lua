@@ -1,6 +1,6 @@
 -- Debugger setup runs from lua/plugins/dap.lua, which defines keys and panels.
--- Here, setup() registers adapters (how to start a debugger) and fallback
--- configurations (what to run). config.dap_launch handles the launch picker.
+-- This module owns registration and user overrides. config.dap_defaults
+-- builds fresh adapters and launches. config.dap_launch owns the picker.
 
 local M = {}
 local Settings = require("config.settings")
@@ -112,12 +112,12 @@ local function configure_launch_provider(dap, owned)
   -- Resolve trusted project overrides on every launch because projects can
   -- change in one editor session. Register once so a later user replacement
   -- survives another call to setup().
-  if owned.provider then return end
-  owned.previous_provider = providers["dap.launch.json"]
-  owned.provider = function(...)
+  if owned.provider_installed then return end
+  local previous = providers["dap.launch.json"]
+  providers["dap.launch.json"] = function(...)
     local configured = Settings.get("debug.root") ~= nil or Settings.get("debug.launch_file") ~= nil
     if not configured then
-      if owned.previous_provider then return owned.previous_provider(...) end
+      if previous then return previous(...) end
       return {}
     end
     local root = M.root()
@@ -133,340 +133,102 @@ local function configure_launch_provider(dap, owned)
     end
     return bind_workspace(configs, root)
   end
-  providers["dap.launch.json"] = owned.provider
+  owned.provider_installed = true
 end
 
-function M.setup()
-  local dap = require("dap")
-  local owned = instances[dap]
-  if not owned then
-    owned = { adapters = {}, fallbacks = {} }
-    instances[dap] = owned
-  end
-  local adapters, fallbacks = {}, { cpp = {}, python = {}, sh = {}, bash = {} }
-
+local function configure_pause(dap, owned)
   -- A DAP pause request needs a thread ID. In all-stop mode, pausing the
   -- first thread stops the entire process. For per-thread debugging, use
   -- <leader>dT to enable the picker. A thread chosen in dap-ui always wins.
   if vim.g.dap_pause_pick_thread == nil then
     vim.g.dap_pause_pick_thread = Settings.get("debug.pause_pick_thread", false)
   end
-  local _pause = dap.pause == owned.pause and owned.previous_pause or dap.pause
-  owned.previous_pause = _pause
+  if owned.pause and dap.pause == owned.pause then return end
+  local pause = dap.pause
   owned.pause = function(thread_id)
-        -- stylua: ignore start
-        if thread_id then return _pause(thread_id) end          -- explicit id wins
-        if vim.g.dap_pause_pick_thread then return _pause() end  -- restore picker
-    -- stylua: ignore end
-    local s = dap.session()
-    if not s then return _pause() end
-    s:request("threads", nil, function(_, resp)
-      -- A restart may have replaced the session while we waited for its
-      -- thread list. The returned IDs belong only to the original process.
-      if dap.session() ~= s then return end
-      local t = resp and resp.threads and resp.threads[1]
-      _pause(t and t.id or nil) -- all-stop: any thread halts all
+    if thread_id then return pause(thread_id) end
+    if vim.g.dap_pause_pick_thread then return pause() end
+    local session = dap.session()
+    if not session then return pause() end
+    session:request("threads", nil, function(_, response)
+      -- A restart can replace the session before its thread list arrives.
+      if dap.session() ~= session then return end
+      local first = response and response.threads and response.threads[1]
+      pause(first and first.id or nil)
     end)
   end
-
   dap.pause = owned.pause
+end
 
+local function define_signs()
   -- Use ASCII signs when the user disables icons.
   local sign = vim.fn.sign_define
   local icons = Settings.get("ui.icons", true) ~= false
   local function glyph(symbol, ascii)
     return icons and symbol or ascii
   end
-      -- stylua: ignore start
-      sign("DapBreakpoint",          { text = glyph("●", "B"),  texthl = "DiagnosticError", linehl = "", numhl = "" })
-      sign("DapBreakpointCondition", { text = glyph("◆", "*"),  texthl = "DiagnosticError", linehl = "", numhl = "" })
-      sign("DapLogPoint",            { text = glyph("◆", "*"),  texthl = "DiagnosticInfo",  linehl = "", numhl = "" })
-      sign("DapStopped",             { text = glyph("▶", ">"),  texthl = "DiagnosticWarn",
-                                       linehl = "DapStoppedLine", numhl = "DiagnosticWarn" })
+  -- stylua: ignore start
+  sign("DapBreakpoint",          { text = glyph("●", "B"),  texthl = "DiagnosticError", linehl = "", numhl = "" })
+  sign("DapBreakpointCondition", { text = glyph("◆", "*"),  texthl = "DiagnosticError", linehl = "", numhl = "" })
+  sign("DapLogPoint",            { text = glyph("◆", "*"),  texthl = "DiagnosticInfo",  linehl = "", numhl = "" })
+  sign("DapStopped",             { text = glyph("▶", ">"),  texthl = "DiagnosticWarn",
+                                   linehl = "DapStoppedLine", numhl = "DiagnosticWarn" })
   -- stylua: ignore end
   sign(
     "DapBreakpointRejected",
     { text = glyph("○", "?"), texthl = "DiagnosticError", linehl = "", numhl = "" }
   )
+end
 
-  -- <leader>dL previews the resolved launch file without starting a session.
-  -- The provider reads the file again when choosing a configuration. Continue,
-  -- Run Last and Restart reuse a configuration, so choose again after edits.
-  vim.api.nvim_create_user_command("DapLoadLaunchJSON", function()
-    local cwd = M.root()
-    local path = M.launch_file(cwd)
-    if not path then
-      vim.notify("Project launch files are disabled", vim.log.levels.INFO)
-      return
-    end
-    if vim.fn.filereadable(path) == 0 then
-      vim.notify(
-        ("No %s in debug root (%s). Use :DapEditLaunch or :ConfigHelp debugging."):format(path, cwd),
-        vim.log.levels.WARN
+local function preview_launch_file()
+  local cwd = M.root()
+  local path = M.launch_file(cwd)
+  if not path then
+    vim.notify("Project launch files are disabled", vim.log.levels.INFO)
+    return
+  end
+  if vim.fn.filereadable(path) == 0 then
+    vim.notify(
+      ("No %s in debug root (%s). Use :DapEditLaunch or :ConfigHelp debugging."):format(path, cwd),
+      vim.log.levels.WARN
+    )
+    return
+  end
+  local ok, vscode = pcall(require, "dap.ext.vscode")
+  if not ok then
+    vim.notify("dap.ext.vscode not available", vim.log.levels.ERROR)
+    return
+  end
+  local parsed_ok, configs = pcall(vscode.getconfigs, path)
+  if not parsed_ok then
+    vim.notify(
+      ("Failed to parse %s:\n%s\nUse :DapEditLaunch to correct it; :ConfigHelp debugging explains the format."):format(
+        path,
+        tostring(configs)
+      ),
+      vim.log.levels.ERROR
+    )
+    return
+  end
+  if not configs or #configs == 0 then
+    vim.notify(("%s parsed OK but contains no configurations"):format(path), vim.log.levels.WARN)
+    return
+  end
+  local lines = { ("launch.json OK — %d config(s):"):format(#configs) }
+  for _, c in ipairs(configs) do
+    table.insert(
+      lines,
+      ("  • %s (type=%s, request=%s)"):format(
+        c.name or "<unnamed>",
+        c.type or "?",
+        c.request or "?"
       )
-      return
-    end
-    local ok, vscode = pcall(require, "dap.ext.vscode")
-    if not ok then
-      vim.notify("dap.ext.vscode not available", vim.log.levels.ERROR)
-      return
-    end
-    local parsed_ok, configs = pcall(vscode.getconfigs, path)
-    if not parsed_ok then
-      vim.notify(
-        ("Failed to parse %s:\n%s\nUse :DapEditLaunch to correct it; :ConfigHelp debugging explains the format."):format(
-          path,
-          tostring(configs)
-        ),
-        vim.log.levels.ERROR
-      )
-      return
-    end
-    if not configs or #configs == 0 then
-      vim.notify(("%s parsed OK but contains no configurations"):format(path), vim.log.levels.WARN)
-      return
-    end
-    local lines = { ("launch.json OK — %d config(s):"):format(#configs) }
-    for _, c in ipairs(configs) do
-      table.insert(
-        lines,
-        ("  • %s (type=%s, request=%s)"):format(
-          c.name or "<unnamed>",
-          c.type or "?",
-          c.request or "?"
-        )
-      )
-    end
-    vim.notify(table.concat(lines, "\n"), vim.log.levels.INFO)
-  end, { desc = "Validate & preview .vscode/launch.json" })
-
-  configure_launch_provider(dap, owned)
-
-  -- Each adapter key matches the "type" in launch.json. Mason package names
-  -- live in lua/plugins/mason.lua. Project overrides are applied below.
-  -- On Windows, uv.spawn cannot run Mason's .cmd wrappers directly. Launch the
-  -- native executable or runtime with separate arguments to preserve paths.
-  local settings = package.loaded["mason.settings"]
-  local mason_root = Settings.get("debug.mason_root")
-    or settings and settings.current and settings.current.install_root_dir
-    or vim.fs.joinpath(vim.fn.stdpath("data"), "mason")
-  local mason_bin = vim.fs.joinpath(mason_root, "bin")
-  local mason_packages = vim.fs.joinpath(mason_root, "packages")
-  local is_windows = vim.fn.has("win32") == 1
-  local function mason_exe(name, package, ...)
-    if is_windows then return vim.fs.joinpath(mason_packages, package, ...) end
-    return vim.fs.joinpath(mason_bin, name)
+    )
   end
+  vim.notify(table.concat(lines, "\n"), vim.log.levels.INFO)
+end
 
-  -- Keep Microsoft's C/C++ adapter in this process group on Windows
-  -- to avoid opening a separate console.
-  adapters.cppdbg = {
-    id = "cppdbg",
-    type = "executable",
-    command = mason_exe(
-      "OpenDebugAD7",
-      "cpptools",
-      "extension",
-      "debugAdapters",
-      "bin",
-      "OpenDebugAD7.exe"
-    ),
-    options = { detached = not is_windows },
-  }
-
-  -- CodeLLDB starts a TCP server. nvim-dap picks a free port and passes
-  -- the same value to the server process and the connecting client.
-  adapters.codelldb = {
-    type = "server",
-    port = "${port}",
-    -- Cold starts on Windows can outlast the default retry window.
-    -- Allow 40 retries at 250 ms each without delaying a successful start.
-    options = { max_retries = 40 },
-    executable = {
-          -- stylua: ignore start
-          command  = mason_exe("codelldb", "codelldb", "extension", "adapter", "codelldb.exe"),
-          args     = { "--port", "${port}" },
-          detached = not is_windows,
-      -- stylua: ignore end
-    },
-  }
-
-  -- debugpy.listen() starts its own adapter. A socket attach connects to
-  -- that server directly. Launch, process ID attach and reverse connections
-  -- need a separate adapter that communicates over standard input and output.
-  adapters.python = function(callback, config)
-    local connect = config.request == "attach" and (config.connect or config)
-    if connect and connect.port then
-      callback({
-        type = "server",
-        host = connect.host or "127.0.0.1",
-        port = connect.port,
-      })
-    else
-      callback({
-        type = "executable",
-        command = mason_exe("debugpy-adapter", "debugpy", "venv", "Scripts", "python.exe"),
-        args = is_windows and { "-m", "debugpy.adapter" } or nil,
-        options = is_windows and { detached = false } or nil,
-      })
-    end
-  end
-
-  -- The Bash adapter is a Node program. On Windows, start it through Node
-  -- and point the launch configuration below at the package's own bashdb.
-  local node = is_windows and vim.fn.exepath("node.exe") or ""
-  adapters.bashdb = {
-    type = "executable",
-    command = is_windows and (node ~= "" and node or "node.exe") or mason_exe("bash-debug-adapter"),
-    args = is_windows
-        and {
-          vim.fs.joinpath(mason_packages, "bash-debug-adapter", "extension", "out", "bashDebug.js"),
-        }
-      or nil,
-    options = is_windows and { detached = false } or nil,
-    name = "bashdb",
-  }
-
-  -- Fallbacks let users debug without writing a launch.json. The picker
-  -- sorts providers by name, so dap.global appears before dap.launch.json.
-  -- For cppdbg, debug.mimode selects the backend. Install GDB on PATH if
-  -- using the Linux or Windows default. macOS defaults to LLDB.
-  local default_mimode = Settings.get("debug.mimode", vim.fn.has("mac") == 1 and "lldb" or "gdb")
-
-  -- Return dap.ABORT when the user cancels or accepts the directory.
-  -- An empty string would still start the adapter with an invalid program.
-  local function ask_program()
-    local p = vim.fn.input("Path to executable: ", M.root() .. "/", "file")
-    if p == "" or vim.fn.isdirectory(p) == 1 then return dap.ABORT end
-    return p
-  end
-
-  table.insert(fallbacks.cpp, {
-    name = "‹fallback› Pick executable (cppdbg)",
-    type = "cppdbg",
-    request = "launch",
-    program = ask_program,
-    cwd = M.root,
-    stopAtEntry = false,
-    MIMode = default_mimode,
-    setupCommands = default_mimode == "gdb" and {
-      {
-        description = "Enable pretty-printing for gdb",
-        text = "-enable-pretty-printing",
-        ignoreFailures = true,
-      },
-    } or nil,
-  })
-  table.insert(fallbacks.cpp, {
-    name = "‹fallback› Attach to process (cppdbg)",
-    type = "cppdbg",
-    request = "attach",
-    program = ask_program,
-    processId = require("dap.utils").pick_process,
-    MIMode = default_mimode,
-  })
-
-  -- CodeLLDB expects stopOnEntry and pid where cppdbg uses stopAtEntry
-  -- and processId. Its "console" setting routes output to the DAP REPL and
-  -- avoids a possible runInTerminal hang on Windows.
-  table.insert(fallbacks.cpp, {
-    name = "‹fallback› Pick executable (codelldb)",
-    type = "codelldb",
-    request = "launch",
-    program = ask_program,
-    cwd = M.root,
-    stopOnEntry = false,
-    terminal = Settings.get("debug.codelldb_terminal", "console"),
-    -- Skip eager symbol loading. The additional symbols.load-on-demand
-    -- option in docs/templates/dap/launch.json.example can affect named
-    -- breakpoints and type lookups, so leave it to individual projects.
-    initCommands = Settings.get(
-      "debug.codelldb_init_commands",
-      { "settings set target.preload-symbols false" }
-    ),
-  })
-  table.insert(fallbacks.cpp, {
-    name = "‹fallback› Attach to process (codelldb)",
-    type = "codelldb",
-    request = "attach",
-    pid = require("dap.utils").pick_process,
-    cwd = M.root,
-  })
-
-      -- Keep each filetype's list independent so adding a Rust launch
-      -- cannot change the C or C++ configuration.
-      -- stylua: ignore start
-      fallbacks.c    = vim.deepcopy(fallbacks.cpp)
-      fallbacks.rust = vim.deepcopy(fallbacks.cpp)
-  -- stylua: ignore end
-
-  -- debug.python selects the interpreter for the user's program.
-  -- The debugpy adapter itself runs in its own environment.
-  table.insert(fallbacks.python, {
-    name = "‹fallback› Launch current file (debugpy)",
-    type = "python",
-    request = "launch",
-    program = "${file}",
-    cwd = M.root,
-    pythonPath = function()
-      local python = Settings.get("debug.python")
-      if type(python) == "function" then python = python(M.root()) end
-      if python ~= nil then
-        assert(
-          type(python) == "string" and python ~= "",
-          "debug.python must return an interpreter path"
-        )
-        return python
-      end
-      -- Interpreter inside an environment root (venv or conda layout).
-      local function env_python(root)
-        if not root or root == "" then return nil end
-        local candidates = is_windows and { "Scripts/python.exe", "python.exe" }
-          or { "bin/python", "bin/python3" }
-        for _, rel in ipairs(candidates) do
-          local p = vim.fs.joinpath(root, rel)
-          if vim.fn.executable(p) == 1 then return p end
-        end
-      end
-      -- Prefer an activated environment, then a virtual environment under
-      -- the debug root. Fall back to a working Python on PATH.
-      local cwd = M.root()
-      local interpreter = env_python(os.getenv("VIRTUAL_ENV"))
-        or env_python(os.getenv("CONDA_PREFIX"))
-        or env_python(vim.fs.joinpath(cwd, ".venv"))
-        or env_python(vim.fs.joinpath(cwd, "venv"))
-      if interpreter then return interpreter end
-      local candidates = is_windows and { "python", "python3" } or { "python3", "python" }
-      for _, bin in ipairs(candidates) do
-        local path = require("config.tooling").python_path(bin)
-        if path then return path end
-      end
-      error("No Python interpreter found; install Python or set debug.python")
-    end,
-  })
-
-  -- The adapter uses named pipes to communicate with its bundled bashdb.
-  -- It requires bash, cat, mkfifo and pkill on PATH, including on Windows.
-  local bash_debug_dir = vim.fs.joinpath(mason_packages, "bash-debug-adapter")
-  local bashdb_dir = vim.fs.joinpath(bash_debug_dir, "extension", "bashdb_dir")
-  for _, ft in ipairs({ "sh", "bash" }) do
-    table.insert(fallbacks[ft], {
-      name = "‹fallback› Run current script (bashdb)",
-      type = "bashdb",
-      request = "launch",
-      program = "${file}",
-      cwd = M.root,
-      pathBashdb = vim.fs.joinpath(bashdb_dir, "bashdb"),
-      pathBashdbLib = bashdb_dir,
-      pathBash = "bash",
-      pathCat = "cat",
-      pathMkfifo = "mkfifo",
-      pathPkill = "pkill",
-      env = {},
-      args = {},
-    })
-  end
-
+local function register_adapters(dap, owned, adapters)
   local adapter_overrides = Settings.get("debug.adapters", {})
   for name, adapter in pairs(adapters) do
     local override = adapter_overrides[name]
@@ -484,7 +246,9 @@ function M.setup()
   for name, adapter in pairs(adapter_overrides) do
     if adapters[name] == nil then dap.adapters[name] = adapter ~= false and adapter or nil end
   end
+end
 
+local function replace_fallbacks(dap, owned, fallbacks)
   -- Remove only this module's old fallback objects, never user configurations.
   for _, configurations in pairs(dap.configurations) do
     for i = #configurations, 1, -1 do
@@ -492,20 +256,40 @@ function M.setup()
     end
   end
   owned.fallbacks = {}
-  if Settings.get("debug.fallbacks", true) ~= false then
-    for ft, configurations in pairs(fallbacks) do
-      dap.configurations[ft] = dap.configurations[ft] or {}
-      for _, config in ipairs(configurations) do
-        local present = vim.tbl_contains(dap.configurations[ft], function(existing)
-          return existing.name == config.name
-        end, { predicate = true })
-        if not present and dap.adapters[config.type] ~= nil then
-          table.insert(dap.configurations[ft], config)
-          owned.fallbacks[config] = true
-        end
+  if not fallbacks then return end
+  for ft, configurations in pairs(fallbacks) do
+    dap.configurations[ft] = dap.configurations[ft] or {}
+    for _, config in ipairs(configurations) do
+      local present = vim.tbl_contains(dap.configurations[ft], function(existing)
+        return existing.name == config.name
+      end, { predicate = true })
+      if not present and dap.adapters[config.type] ~= nil then
+        table.insert(dap.configurations[ft], config)
+        owned.fallbacks[config] = true
       end
     end
   end
+end
+
+function M.setup()
+  local dap = require("dap")
+  local owned = instances[dap]
+  if not owned then
+    owned = { adapters = {}, fallbacks = {} }
+    instances[dap] = owned
+  end
+  configure_pause(dap, owned)
+  define_signs()
+  vim.api.nvim_create_user_command("DapLoadLaunchJSON", preview_launch_file, {
+    desc = "Validate & preview .vscode/launch.json",
+  })
+  configure_launch_provider(dap, owned)
+
+  local adapters, fallbacks = require("config.dap_defaults")(dap, M.root)
+  register_adapters(dap, owned, adapters)
+  replace_fallbacks(dap, owned, fallbacks)
+  -- Explicit per-language lists replace all generated entries. The user's
+  -- final callback sees the same configuration the picker will use.
   for ft, configurations in pairs(Settings.get("debug.configurations", {})) do
     assert(
       configurations == false or vim.islist(configurations),
