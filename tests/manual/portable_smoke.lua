@@ -159,6 +159,8 @@ do
   if vim.api.nvim_buf_is_valid(other) then vim.api.nvim_buf_delete(other, { force = true }) end
 end
 
+checkpoint("check quickfix, panel and Visual mapping counts")
+dofile(repo .. "/tests/fixtures/mapping_counts.lua")(repo, "init.lua")
 checkpoint("jump to a reference in a modified file with an escaped URI")
 dofile(repo .. "/tests/fixtures/trouble_references.lua")
 checkpoint("compare Trouble quickfix and location list columns with native jumps")
