@@ -29,9 +29,9 @@ check-dependencies: check-inventory
 	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s tests -p "dependency_audit_test.py"
 	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s tests -p "node_requirements_test.py"
 
-# Statistics and compatibility checks only. Real timings are opt-in.
+# Offline fixture, lifecycle and report checks. Real timings are opt-in.
 check-performance:
-	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s tests -p "performance_test.py"
+	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s tests -p "*performance_test.py"
 
 check-actions:
 	$(PYTHON) scripts/update-ci-actions.py --check
