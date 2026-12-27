@@ -5,6 +5,8 @@ READING THE KEYS ~
 Press Esc to return to Normal mode. By default, <leader> is Space.
 For <leader>ff, press Space, then f, then f to find a file. Pause after
 Space to see which-key suggestions. Uppercase letters matter.
+In Visual mode, type a count or named register before the mapping prefix.
+Pausing for which-key keeps both the selection and the mapping arguments.
 <C-s> means Ctrl-s, <M-s> means Alt-s and <CR> means Enter.
 
 FIND A SHORTCUT ~
@@ -104,6 +106,9 @@ Ctrl-s during / or ?    Toggle Flash labels. Esc cancels the search.
 :ConfigHelp flash.nvim.txt
                         Read the motion and search options.
 
+[q / ]q                 Jump in this tab's open Trouble list or in quickfix.
+                        From result 1, 3]q reaches 4 and 2[q returns to 2.
+[[ / ]]                 Inside Trouble, move by visible results. Try 3]].
 [t / ]t                 Previous / next TODO comment.
 <leader>xt              Search saved text with Trouble or quickfix.
 <leader>fT              Search saved text with Telescope.

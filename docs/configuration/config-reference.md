@@ -144,6 +144,11 @@ To disable one locally, add `{ "owner/repository", enabled = false }` under
 ## Keymap conventions
 
 `<Space>` is leader. Press it once and pause to see the available shortcuts in `which-key`.
+Normal and Visual mappings keep a count and named register across the pause.
+For a custom Visual mapping on `<leader>M`, `Vj"a5<leader>M` selects two
+lines and passes register `a` and count 5 to the mapping. The count belongs
+to the mapping, so the selection still spans two lines.
+
 The popup may abbreviate descriptions. Use `<leader>fk` or `:ConfigHelp keymaps`
 in the relevant window for full names, active bindings by mode and the
 local action that overrides a global mapping. Use `:ConfigHelp search` to
@@ -204,6 +209,14 @@ Add `open=false` to either list command to keep working. Read results with
 list. Switching tabs or buffers also prevents automatic opening. If another
 command changes the active or newest list before the search finishes, the
 plugin discards the pending results. Run the search again to retry.
+
+From an editing window, `3]q` jumps forward three results and `2[q` jumps
+back two. The latest open Trouble panel in this tab supplies the results.
+With no panel, the same keys use quickfix without loading Trouble. Inside
+a panel, `3]]` and `2[[` move the selection without jumping. They skip
+headings and count a multiline result once. A count beyond the last
+visible result leaves the selection in place. The fork also offers
+`next_file` and `prev_file` for filename headings if you assign your own keys.
 
 An open Trouble quickfix or location panel follows the corresponding
 results when the native list opens. Wait for the new rows before using
