@@ -59,6 +59,10 @@ for dependencies, larger profiles, controls and comparable JSON reports.
 
 ## Workspace reports and tool checks
 
+- `:WorkspaceInfo` and `:ScoperShow` show the [clangd restart state](docs/scoper/scoper-integration-notes.md#slow-clangd-shutdown-and-restart-recovery)
+  and affected client IDs. Opening another C++ buffer during shutdown no
+  longer starts a second managed server for that root. A delayed exit can
+  resume attachment once. Existing timeout settings still apply.
 - `:ConfigInfo search.alternate` now shows inherited search settings,
   including shared flags and empty exclusion lists.
 - Health checks follow the filesystem through symlinks in swap and undo
