@@ -24,6 +24,21 @@ local function search(command, term, expected)
     command .. " timed out"
   )
   assert(done == 0, command .. " exited with " .. tostring(done))
+  if command == "where" and not vim.deep_equal({ expected }, result) then
+    local diag = { term, vim.fn.readdir(root) }
+    for _, args in ipairs({
+      { "where", "/r", ".", "*" },
+      { "cmd.exe", "/d", "/c", "chcp 65001 >nul & where /r . *" },
+      { "cmd.exe", "/d", "/u", "/c", "dir /b /s /a:-d" },
+    }) do
+      local out = vim.system(args, { cwd = root }):wait(5000)
+      local bytes = (out.stdout or ""):gsub("[^ -~]", function(c)
+        return ("<%02x>"):format(c:byte())
+      end)
+      diag[#diag + 1] = { args[1], out.code, bytes, out.stderr }
+    end
+    error(vim.inspect(diag))
+  end
   assert(vim.deep_equal({ expected }, result), command .. " returned " .. vim.inspect(result))
 end
 
