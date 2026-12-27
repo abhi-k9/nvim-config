@@ -4,7 +4,7 @@ Use a paired run to compare revisions. Use a focused probe to investigate
 one operation. For persistent resource growth, see the [native stress tests](ci-troubleshooting.md#manual-native-smoke-and-stress-checks).
 
 [C++ sessions](#long-running-c-sessions) · [Paired runs](#paired-editor-measurements) · [Reading the results](#interpret-the-measurements) ·
-[C++ indentation](#measure-indentation-in-long-files) ·
+[Typing](#measure-individual-keystrokes) · [C++ indentation](#measure-indentation-in-long-files) ·
 [Gitsigns](#gitsigns-namespace-growth) ·
 [Bufferline](#measure-bufferline-redraws-under-diagnostic-load) ·
 [Scoper filtering](#measure-scoper-explorer-filtering) ·
@@ -125,6 +125,78 @@ interval. A negative value means collection reclaimed more than the new
 allocations, possibly from earlier operations. The fixture leaves collection
 on its normal schedule. Use the same runner for both revisions so plugin
 paths stay fixed across warm samples and the measurement fields match.
+
+## Measure individual keystrokes
+
+Use the [C++ session setup](#long-running-c-sessions) to prepare a dedicated
+plugin cache and build the pinned grammar. Keep clangd on PATH even for the
+control. From the checkout, run the [typing probe](../../tests/manual/cpp_typing.py)
+with those paths. Both commands work offline.
+
+```sh
+python3 tests/manual/cpp_typing.py --data-home ../cpp-test-data --cpp-parser ../cpp.so --no-clangd
+python3 tests/manual/cpp_typing.py --data-home ../cpp-test-data --cpp-parser ../cpp.so --index
+```
+
+The second command creates 7,223 translation units and waits for clangd's
+`backgroundIndexProgress` end event. Omit `--index` for the smaller project.
+For a paired comparison, repeat the command with `--config-root ../cpp-base`
+pointing at a trusted checkout with identical pins. Alternate which revision
+runs first. Use the same runner, matcher and tools for both.
+
+- A 160 × 48 UI opens `src8346.cpp` and checks the C++ highlighter, queries
+  and indentation policy. The probe types `xvariable` just before `y` in
+  `return y + 10;` on line 4,172. It sends one key at a time via `nvim_input`,
+  spacing keys 50 ms apart when the UI keeps up. Queuing the whole edit
+  can skip intermediate `TextChangedI` events.
+- Each interval ends on receipt of the first `ext_linegrid` flush showing
+  the expected text, mode and cursor. The probe checks the actual line,
+  cursor and undo sequence after Escape and undo. Input transport and
+  queued callbacks contribute to this time. Terminal painting and later
+  completion or diagnostic updates fall outside it.
+- After two warm-ups the default ten cycles report each phase separately,
+  followed by raw millisecond samples. Use `--cycles 50` for more observations.
+  P99 equals the maximum for small samples. Keep timings out of CI gates.
+
+### Static guide redraws
+
+The pinned blink.indent invalidates the static guides on every buffer
+change. Clearing and replacing the overlays makes Tree-sitter highlight
+unchanged rows. The host offers Blink its previous static cache only when
+the same viewport, whitespace, indentation, display options and mark
+positions still match. Blink continues to handle scrolling, closed fold
+headers and active scope highlighting. When updating the pin, check
+`blink.indent.static.draw` and its cache layout, then run
+
+```sh
+nvim --headless --noplugin -u NONE -l tests/run.lua tests/indent_guides_spec.lua
+```
+
+The spec counts writes because a namespace clear can reuse the same
+extmark IDs. A correct run makes zero static mark writes for three inline
+edits, and repairs moved and missing guides.
+
+### Per-key reference run
+
+On Linux with Neovim 0.13.0, clangd 23.1.0 and the offline Lua matcher,
+four alternating pairs used the same populated 7,223-unit project.
+Each editor observed the end of background indexing before measurement.
+The table pools ten bursts per editor and gives milliseconds to the first
+matching flush. The counts are per revision.
+
+| Phase | Keys | Before median / P95 | With guide reuse median / P95 |
+| --- | ---: | ---: | ---: |
+| Insert entry | 40 | 0.88 / 4.51 | 0.93 / 4.00 |
+| First character | 40 | 9.25 / 21.76 | 8.92 / 63.92 |
+| Following characters | 320 | 7.16 / 21.37 | 5.70 / 11.63 |
+| Escape | 40 | 2.01 / 3.84 | 2.47 / 6.02 |
+| Undo | 40 | 5.98 / 16.99 | 4.87 / 9.46 |
+
+The median for following characters fell in all four pairs. First characters
+still stalled, with three taking 64–80 ms after the change. In two separate
+instrumented pairs with five bursts per editor, Tree-sitter highlight range
+callbacks dropped from 4,211 to 1,044 while incremental parsing still ran
+100 times per revision. Keep instrumentation out of the timing runs.
 
 ## Measure indentation in long files
 
