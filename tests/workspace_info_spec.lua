@@ -138,6 +138,27 @@ describe("workspace context inspection", function()
       assert.equals(root, module.snapshot(current).scope.root)
     end
   )
+  it("distinguishes an exit notification from removal of a stalled Scoper client", function()
+    local client = { id = 42, phase = "exit sent", registered = true }
+    local restart = { state = "stalled", clients = { client } }
+    package.loaded.scoper = {
+      status_snapshot = function()
+        return { root = root, scope = "api", lsp = { restart = restart } }
+      end,
+    }
+    local function report()
+      return table.concat(module.lines(module.snapshot(current)), "\n")
+    end
+    local waiting = report()
+    assert.is_truthy(waiting:find("clangd restart: stalled", 1, true))
+    assert.is_truthy(waiting:find("Client #42 · exit sent · registered", 1, true))
+    assert.is_truthy(waiting:find("retrying :ScoperLspReload after exit", 1, true))
+    client.phase, client.registered, restart.state = "process exited", false, "attached"
+    local done = report()
+    assert.is_truthy(done:find("Client #42 · process exited · removed", 1, true))
+    assert.is_nil(done:find("retrying :ScoperLspReload", 1, true))
+  end)
+
   it("reads an inactive source window's cwd and launch root from another tab", function()
     vim.cmd.lcd(root .. "/local")
     vim.cmd.tabnew()

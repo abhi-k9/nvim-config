@@ -192,6 +192,15 @@ path if a project-local clangd or companion was ignored.
 An explicit [build selection](../scoper/scoper-integration-notes.md#choose-the-source-database)
 persists across scope changes.
 
+**clangd appears stuck after reload.** Save your edits and look for
+**clangd restart** in `:WorkspaceInfo`. If the old client is still registered,
+wait for exit. A successful shutdown reply or exit log can precede a stall.
+Press `r` in `:ScoperShow` to refresh. If the old client has exited and
+there is no replacement, check the selected build and retry
+`:ScoperLspReload`. Follow the
+[shutdown recovery guide](../scoper/scoper-integration-notes.md#slow-clangd-shutdown-and-restart-recovery).
+Keep index files intact and avoid killing other editors' language servers.
+
 ## Clearing caches
 
 Start with the symptom. Clearing a cache cannot restore a lost file,

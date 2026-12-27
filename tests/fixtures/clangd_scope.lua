@@ -107,7 +107,20 @@ for _, release in ipairs({ true, false }) do
     scoper.select_database(nil)
   end
   vim.cmd.ScoperLspReload()
-  id = wait_for_client(id)
+  local previous = id
+  id = wait_for_client(previous)
+  assert(
+    vim.wait(5000, function()
+      local restart = lsp.status().restart
+      return restart and restart.state == "attached" and not restart.polling
+    end, 10),
+    "Scoper did not confirm a replacement"
+  )
+  local restart = lsp.status().restart
+  local old = assert(restart.clients[1])
+  assert(old.id == previous and old.exited and not old.registered and old.phase == "process exited")
+  assert(old.acknowledged and old.exit_sent and old.code == 0)
+  assert(#restart.attached == 1 and restart.attached[1] == id)
   verify(release and "-DRELEASE" or "-DDEBUG")
   -- An automatic refresh of the same object must leave the client intact.
   lsp.reload_clangd({ auto = true })
@@ -126,6 +139,12 @@ assert(#launches == 3, vim.inspect(launches))
 vim.lsp.rpc.start = start
 -- luacheck: pop
 vim.lsp.enable("clangd", false)
+assert(
+  vim.wait(10000, function()
+    return vim.lsp.get_client_by_id(id) == nil
+  end, 10),
+  "final clangd did not exit"
+)
 scoper.dispose()
 if link then assert(vim.fn.delete(link) == 0) end
 print("Verified native clangd build switches, cache hits and filtered rows")

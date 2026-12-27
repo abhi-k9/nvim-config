@@ -330,6 +330,21 @@ local function append_scope(lines, data)
     if lsp.startup and lsp.startup.state then
       lines[#lines + 1] = "  clangd startup: " .. text(lsp.startup.state)
     end
+    local restart = lsp.restart
+    if restart then
+      lines[#lines + 1] = "  clangd restart: " .. text(restart.state)
+      for _, client in ipairs(restart.clients or {}) do
+        lines[#lines + 1] = ("    Client #%s · %s · %s"):format(
+          text(client.id),
+          text(client.phase),
+          client.registered and "registered" or "removed"
+        )
+      end
+      if restart.state == "stalled" then
+        lines[#lines + 1] =
+          "  Save edits. Check :ScoperShow before retrying :ScoperLspReload after exit."
+      end
+    end
     local selection = lsp.selection or {}
     lines[#lines + 1] = "  Resolved database: "
       .. text(selection.path or selection.requested or lsp.source)
