@@ -341,24 +341,21 @@ panel sizes, set `opts.restore_layout = false` in your local nvim-dap-ui spec.
 Neovim can also give the debugger sidebar's 40 columns plus its separator
 to an adjacent Neo-tree window, even with `winfixwidth` enabled.
 
-The config protects independent fixed-width columns around each DAP UI open,
-close and toggle call. Protection uses Neovim's `winfixwidth` option and split
-layout, with no plugin-name or filetype list. Neo-tree already sets this option;
-other sidebar plugins can participate by setting it on their windows. Run
+The pinned DAP UI protects independent fixed-width columns when panels
+open, close or toggle. It uses Neovim's `winfixwidth` option and split layout.
+Neo-tree already sets this option. To use it in another sidebar, run
 `:setlocal winfixwidth` in a sidebar to opt in, or `:setlocal nowinfixwidth` to
-let that window resize freely. A stack of fixed windows in one column is also
-protected. A bottom/top panel sharing its width with a flexible editor follows
-that editor's width instead of constraining the entire column.
-Compound grids made entirely of fixed windows, with further side-by-side splits
-inside the column, retain Neovim's native sizing; restoring their individual
-widths can impose conflicting constraints on the shared outer column.
+let that window resize freely. Set the option on every window in a stack
+to protect the shared width. A horizontal tool below a flexible file follows
+the file's width. Use `:setlocal winfixheight` to keep the tool's height.
+A grid of fixed windows with its own internal dividers keeps Neovim's native
+sizing because its leaves may impose competing constraints.
 
-The guard captures live widths per operation, including windows in other tabs,
-then restores both unwanted growth and shrinkage. A manual resize between calls
-is preserved; there is no fixed 32-column reset or stored session target. Neovim
-can clamp restoration on narrow screens, and the next operation uses the actual
-width available. It cannot guarantee every preferred width when the screen is
-too small for all panels.
+DAP UI reads current sizes in the active tab and tabs with open panels.
+It preserves manual adjustments between calls. Neovim can clamp sizes
+on narrow screens. The next operation starts from the size that fit.
+This protection for fixed editor windows still works with
+`restore_layout = false`, which disables automatic panel resizing.
 
 DAP UI's own windows are excluded by their layout-owned window IDs, including
 custom elements with arbitrary filetypes. DAP UI retains control of its panel

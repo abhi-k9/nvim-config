@@ -9,7 +9,15 @@ describe("debugger layout changes in an attached UI", function()
   end
   local function wait_for(code)
     if not rpc.wait_for(editor, code, 3000, 10) then
-      error(code .. " " .. vim.inspect(eval("return sizes()")))
+      local state = eval([[
+        local windows = {}
+        for _,win in ipairs(api.nvim_tabpage_list_wins(0)) do
+          windows[#windows+1] = {win, vim.bo[api.nvim_win_get_buf(win)].ft, api.nvim_win_get_width(win),
+            api.nvim_win_get_height(win), api.nvim_win_get_cursor(win)}
+        end
+        return {api.nvim_get_current_win(), vim.o.cmdheight, windows}
+      ]])
+      error(code .. " " .. vim.inspect(state))
     end
   end
 
@@ -92,6 +100,66 @@ describe("debugger layout changes in an attached UI", function()
       local lines = api.nvim_buf_get_lines(api.nvim_win_get_buf(side[4]), 0, -1, false)
       assert(table.concat(lines, " "):find("counter", 1, true))
     ]=])
+  end)
+
+  it("keeps an existing Neo-tree beside a file and a fixed bottom split", function()
+    eval([[
+      ui.close()
+      vim.cmd("Neotree show left")
+    ]])
+    wait_for([[
+      for _,win in ipairs(api.nvim_tabpage_list_wins(0)) do
+        local buf = api.nvim_win_get_buf(win)
+        if vim.bo[buf].filetype == "neo-tree" then
+          tree = win
+          return vim.fn.match(api.nvim_buf_get_lines(buf,0,-1,false), "one.txt") >= 0
+            and api.nvim_win_get_width(tree) == 32
+        end
+      end
+    ]])
+    eval([[
+      api.nvim_set_current_win(file)
+      vim.cmd("belowright 6split")
+      bottom = api.nvim_get_current_win()
+      vim.wo[bottom].winfixheight = true
+      vim.wo[bottom].winfixwidth = true
+      api.nvim_set_current_win(file)
+      function nested(explorer, editor_width)
+        return api.nvim_get_current_win() == file and vim.wo[tree].winfixwidth
+          and api.nvim_win_get_width(tree) == explorer
+          and api.nvim_win_get_width(file) == editor_width
+          and api.nvim_win_get_width(bottom) == editor_width
+          and api.nvim_win_get_height(bottom) == 6
+          and api.nvim_win_get_buf(bottom) == api.nvim_win_get_buf(file)
+          and vim.deep_equal(api.nvim_win_get_cursor(file), {2,3})
+          and vim.o.cmdheight == height
+      end
+    ]])
+    wait_for("return nested(32,87)")
+    local function opened(width, columns)
+      -- Allow for the 40-column sidebar and two vertical separators.
+      wait_for(
+        ("return vim.o.columns == %d and api.nvim_win_get_height(tray[2]) == 10 and nested(%d,%d)"):format(
+          columns,
+          width,
+          columns - width - 42
+        )
+      )
+    end
+    eval("ui.toggle(); tray = layouts[2].opened_wins")
+    opened(32, 120)
+    eval("api.nvim_win_resize(tree, 36, -1)")
+    opened(36, 120)
+    for _, screen in ipairs({ { 180, 54 }, { 120, 42 } }) do
+      vim.rpcrequest(editor.id, "nvim_ui_try_resize", unpack(screen))
+      opened(36, screen[1])
+    end
+    eval("ui.toggle()")
+    wait_for("return nested(36,83)")
+    eval("ui.toggle(); tray = layouts[2].opened_wins")
+    opened(36, 120)
+    eval("ui.toggle()")
+    wait_for("return nested(36,83)")
   end)
 
   it("keeps horizontal tools, editor splits and zoom independent of DAP", function()

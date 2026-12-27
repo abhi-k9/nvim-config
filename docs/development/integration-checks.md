@@ -34,13 +34,13 @@ spec pins alongside the lockfile using the
 | Bufferline order | In `lua/plugins/ui.lua`, keep `tab_local_order` aligned with Scope's startup condition. Compare the UI row, picker IDs and jump destinations before and after a Lazy reload, `:tabmove` and a fresh AutoSession restore. | `tests/scoped_buffer_order_spec.lua`, `tests/manual/portable_smoke.lua` |
 | Bufferline session restore | Bufferline stores and resolves pins and order. The single `config.session.restore_buffers` hook waits for Scope to restore hidden buffers and reconcile membership. AutoSession isolates hook failures, so only independent work such as breakpoint loading belongs in a separate hook. | `tests/session_scope_spec.lua` |
 | Debugger sources | Stop in `sample[1].lua` with only `sample1.lua` open. Inspect the actual extmarks, jump to the literal target and reopen its file URI after an edit. The native smoke runs the same fixture with the locked Lua locals query. | `tests/debug_source_spec.lua`, `tests/fixtures/debug_source.lua` |
-| Debugger panels | DAP UI manages its controls and panel sizes. `lua/plugins/dap.lua` decides when sessions share or release the panels. `lua/config/dap_ui_layout.lua` preserves fixed editor-column widths around layout changes. | `tests/debug_first_launch_spec.lua`, `tests/dap_ui_lifecycle_spec.lua`, `tests/dap_sidebar_width_spec.lua`, `tests/dap_resize_spec.lua` |
+| Debugger panels | DAP UI manages its controls and panel sizes. `lua/plugins/dap.lua` decides when sessions share or release the panels. `lua/config/dap_ui_layout.lua` restores panel visibility and focus after a session save. | `tests/debug_first_launch_spec.lua`, `tests/dap_ui_lifecycle_spec.lua`, `tests/dap_sidebar_width_spec.lua`, `tests/dap_resize_spec.lua` |
 
 The [attached UI spec](../../tests/dap_resize_spec.lua) exercises both
 directions of the resize problem. Open both layouts, show Neo-tree on
 the left, wait for its file row, then close it. At 120 columns the sidebar,
 file and console should return to 40, 79 and 39 columns in the same windows.
-The [fork's resize controller](https://github.com/abhi-k9/nvim-dap-ui/blob/fe472e2db0c8835bb1d1ecda55cc49d67978e2bd/CONTRIBUTING.md#following-a-layout-resize)
+The [fork's resize controller](https://github.com/abhi-k9/nvim-dap-ui/blob/2b5cc42e38e255e55bfa4c0ab9392823bbd529c8/CONTRIBUTING.md#following-a-layout-resize)
 compares split trees, grid sizes and border positions after Neovim redistributes
 space. A manual resize from another window can change a preference. A screen
 resize or new neighbor can only change what fits. Set the tray to 12 rows
@@ -48,9 +48,15 @@ and open a second file to show Bufferline. The tray should still have 12
 rows after switching to an empty tab and back, even when the terminal
 dimensions never change.
 
-Keep the host guard for independent fixed columns. The fork preserves simple
-editor rows and columns, while the host also handles stacked sidebars beside
-nested splits. During a save, the host snapshots tab and session ownership
+To test the opposite order, open Neo-tree first, split the file above a
+six-row fixed tool and toggle DAP. In a 120-column UI both file and tool
+should shrink from 87 to 46 columns. Resize Neo-tree from 32 to 36 columns.
+Enlarge the grid to 180 by 54, then return to 120 by 42. Verify that the
+tray still has ten rows and the tool has six. On close, the file and tool
+should recover to 83 columns. The fork owns these dimensions. Keep the host's
+`open`, `close` and `toggle` references unchanged during setup.
+
+During a save, the host snapshots tab and session ownership
 before hiding panels. Completion checks those identities again and calls
 `open({ layout = i, restore = true })` in reverse order. This keeps a closed
 pane hidden even on failure. The [first-launch spec](../../tests/debug_first_launch_spec.lua)
@@ -121,7 +127,7 @@ To repeat it with your locked plugin checkout, run
 nvim --headless --noplugin -u NONE -i NONE -l tests/fixtures/git_review_paths.lua /path/to/diffview-plus.nvim
 ```
 
-Run a single host regression from the repository root. This command exercises the width guard.
+Run a single host regression from the repository root. This command exercises fixed columns with the locked DAP UI.
 
 ```sh
 nvim --headless --noplugin -u NONE -l tests/run.lua tests/dap_sidebar_width_spec.lua
