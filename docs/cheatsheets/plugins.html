@@ -161,9 +161,9 @@
     <tr><td><code>:Neogen type</code></td><td>Doc for type / struct</td></tr>
     <tr><td><code>:Neogen file</code></td><td>File header comment</td></tr>
     <tr><td><code>:Neogen property</code></td><td>JavaScript or TypeScript field</td></tr>
-    <tr><td><code>:Neogen declaration</code></td><td>TypeScript interface, type alias or enum</td></tr>
+    <tr><td><code>:Neogen declaration</code></td><td>TypeScript interface, type alias or enum. Direct fields get descriptions.</td></tr>
     <tr class="divider"><td colspan="2">Default styles <span class="note">Use a <a href="../configuration/customization.md">plugin override</a> in <code>local.lua</code> to change a convention.</span></td></tr>
-    <tr><td>C / C++</td><td>doxygen (<code>/** @param @return */</code>)</td></tr>
+    <tr><td>C / C++ / CUDA</td><td>doxygen (<code>/** @param @return */</code>)</td></tr>
     <tr><td>Lua</td><td><code>emmylua</code> (<code>---@param</code>, <code>---@return</code>); <code>ldoc</code> is an alternative</td></tr>
     <tr><td>Python</td><td><code>google_docstrings</code> (Args / Returns); <code>numpydoc</code> and <code>reST</code> are alternatives</td></tr>
     <tr><td>TypeScript / JavaScript</td><td><code>tsdoc</code> / <code>jsdoc</code>, respectively</td></tr>
@@ -562,6 +562,7 @@
       falling back to the buffer’s <code>commentstring</code>.</td></tr>
     <tr class="divider"><td colspan="2">flash.nvim</td></tr>
     <tr><td colspan="2" class="note">Press <kbd>s</kbd>, type part of the target and pick a label.
+      Enable <code>search.window_labels</code> for separate split labels. Inline labels stay shared.
       <kbd>S</kbd> selects a syntax node. <code>ds:&lt;Enter&gt;</code> deletes through the next colon.
       Repeat with <kbd>.</kbd> at another position. For a remote yank, type <code>yr</code>, select a match and type <code>iw</code>.
       Press <kbd>Esc</kbd> or <kbd>Ctrl-C</kbd> to cancel a pending motion.</td></tr>

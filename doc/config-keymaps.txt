@@ -104,7 +104,18 @@ Esc / Ctrl-C            Cancel a pending remote motion. If the target buffer
                         changes, start again with a fresh label.
 Ctrl-s during / or ?    Toggle Flash labels. Esc cancels the search.
 :ConfigHelp flash.nvim.txt
-                        Read the motion and search options.
+                        Read about search.window_labels for separate splits.
+                        Inline syntax labels stay shared.
+
+DOCUMENTATION COMMENTS ~
+
+<leader>cd              Document the nearest declaration. CUDA needs its own
+                        parser. Use Tab and Shift-Tab for placeholders.
+:Neogen declaration     Describe a TypeScript interface or type alias.
+:ConfigHelp neogen-usage
+                        Check supported targets and parser requirements.
+
+SEARCH RESULTS ~
 
 [q / ]q                 Jump in this tab's open Trouble list or in quickfix.
                         From result 1, 3]q reaches 4 and 2[q returns to 2.

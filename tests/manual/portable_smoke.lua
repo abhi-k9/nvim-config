@@ -167,6 +167,8 @@ checkpoint("compare Trouble quickfix and location list columns with native jumps
 dofile(repo .. "/tests/fixtures/trouble_columns.lua")
 checkpoint("resolve a literal debugger source and preserve a modified URI target")
 dofile(repo .. "/tests/fixtures/debug_source.lua")
+checkpoint("choose a label in a second view of the same buffer")
+dofile(repo .. "/tests/fixtures/window_labels.lua")
 checkpoint("open the shipped keymap help")
 vim.cmd.help("config-keymaps")
 assert(vim.fn.expand("%:t") == "config-keymaps.txt", "wrong keymap help page")
