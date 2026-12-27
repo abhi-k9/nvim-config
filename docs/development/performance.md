@@ -3,7 +3,7 @@
 Use a paired run to compare revisions. Use a focused probe to investigate
 one operation. For persistent resource growth, see the [native stress tests](ci-troubleshooting.md#manual-native-smoke-and-stress-checks).
 
-[Paired runs](#paired-editor-measurements) · [Reading the results](#interpret-the-measurements) ·
+[C++ sessions](#long-running-c-sessions) · [Paired runs](#paired-editor-measurements) · [Reading the results](#interpret-the-measurements) ·
 [C++ indentation](#measure-indentation-in-long-files) ·
 [Bufferline](#measure-bufferline-redraws-under-diagnostic-load) ·
 [Scoper filtering](#measure-scoper-explorer-filtering) ·
@@ -182,6 +182,113 @@ Each line-opening operation had a lower median in all five pairs.
 Individual stalls remained, including a slower worst case for `o`.
 Ordinary letter insertion bypasses indentation and showed no consistent
 gain. See [the alignment tradeoff and opt-out](../configuration/editing-ui-configuration.md#indenting-long-files).
+
+## Long-running C++ sessions
+
+Start with a small project. Use Git, Python 3.10+, Neovim 0.13+ and
+clangd on PATH. Hosted runs use clangd 23.1.0. Run these commands from
+the checkout in a disposable Python environment. On Windows use
+`python` if needed. For a specific executable add
+`--clangd "C:/Program Files/LLVM/bin/clangd.exe"` or `--nvim PATH`.
+
+```sh
+python3 -m pip install msgpack==1.2.1 psutil==7.2.2
+python3 scripts/portable-smoke.py --cpp smoke --data-home ../cpp-test-data --json-out ../smoke.json
+python3 scripts/performance.py ../smoke.json
+```
+
+Use a **dedicated test cache**. Preparation can download or restore all
+locked plugins. Omit `--data-home` to discard them afterwards. Use
+`--offline` with a prepared cache to check the pins before loading any
+plugins. The measured editors use a private copy, offline mode, isolated
+home and XDG directories, and no automatic parser or tool downloads.
+The disposable Git project includes shared templates, 32 header groups,
+a large editable source and a 2.4 MB file for the large-file guard.
+
+| `--cpp` | Units | Visits | Extra attached files × waves | Purpose |
+| --- | ---: | ---: | ---: | --- |
+| `smoke` | 48 | 10 | 8 × 1 | Check navigation, diagnostics, keyboard edits, sessions and Scoper reload. |
+| `large` | 7,223 | 100 | 120 × 1 | Measure latency during indexing and resources across bulk closure. |
+| `stress` | 7,223 | 1,280 | 120 × 5 | Close buffers with pending work. Probe navigation every tenth visit. |
+| `bare` | 48 | 10 | 8 × 1 | Native Neovim and clangd without plugins, configured protections, sessions or Scoper. |
+| `direct` | 48 | 3 | 0 | Run a fresh `clangd --check` per source after a primer. No Neovim required. |
+| `alias` | 48 | 10 | 8 × 1 | Windows smoke through an 8.3 path. Skips when no distinct alias exists. |
+
+Ordinary editor visits wait for a correct hover before editing. Rapid
+stress samples hover less often and can expose server stalls. On every
+fifth visit the UI sends a normal-mode open-line command, types a comment,
+leaves Insert mode and verifies the resulting text and undo. Both layouts
+check the compilation flags through a macro-gated definition, its exact
+target and completion. Direct checks verify the compiler flags in the
+server output. They measure cold compilation and process exit only.
+
+Override `--units` (2–10,000), `--visits` (1–2,000, up to 50 for direct)
+or `--idle-ms` (0–30,000). Visits wrap through available sources. One
+file stays open so the extra count is capped at units minus one. Settling
+defaults to 2 seconds for large and stress, 500 ms for smaller UI runs.
+The optional `--cpp-parser PATH` copies a trusted compiled C++ parser
+into the temporary runtime and requires active highlighting. Hosted runs
+[build a pinned grammar](../../tests/manual/cpp-tools.sh) before measurement.
+For example, in a fresh POSIX directory with Git and a C compiler, run
+
+```sh
+git init cpp-grammar
+git -C cpp-grammar fetch --depth 1 https://github.com/tree-sitter/tree-sitter-cpp.git 70095df84e82f9d022ed884aaf6d002dca0cc11d
+git -C cpp-grammar checkout --detach FETCH_HEAD
+cc -shared -fPIC -O2 -Icpp-grammar/src cpp-grammar/src/parser.c cpp-grammar/src/scanner.c -o cpp.so
+```
+
+### Compare C++ revisions
+
+Use the same runner and local tools for both trusted checkouts. Start
+with the prepared cache above. Run from the checkout root with the
+compiled parser in its parent directory, or omit both parser arguments.
+
+```sh
+git worktree add --detach ../cpp-base HEAD~1
+python3 scripts/portable-smoke.py --cpp large --data-home ../cpp-test-data --offline --cpp-parser ../cpp.so --config-root ../cpp-base --json-out ../before.json
+python3 scripts/portable-smoke.py --cpp large --data-home ../cpp-test-data --offline --cpp-parser ../cpp.so --json-out ../after.json
+python3 scripts/performance.py ../before.json ../after.json
+git worktree remove ../cpp-base
+```
+
+Check both revision IDs and the modified flags. The comparison rejects
+incomplete runs and changes to the fixture, parameters, harness, lock,
+parser, environment or cache policy. A positive delta means the later
+median took longer. Use separate reports to inspect bare and configured
+runs side by side. Their workloads differ. Repeat on the same idle host
+before attributing a change to a revision.
+
+### Read C++ checkpoints
+
+- Expect a zero exit, `outcome.status` of `passed`, zero survivors and a
+  shutdown checkpoint for UI runs. The same schema 1 report retains
+  individual millisecond samples, median, nearest-rank P90, maximum and
+  population standard deviation. A single observation shows no spread.
+- The cold editor primes an empty XDG cache. The warm editor starts in the
+  same profile with a fresh project index. Startup ends at an attached UI
+  redraw. Open includes file verification and redraw. Attach and parser
+  times measure remaining waits. `database_confirmed` runs from first open
+  through successful navigation. Shard counts and LSP progress track
+  background indexing. OS page caches are left alone.
+- `event_loop_lag` measures delay beyond a 20 ms repeating timer during
+  visits. Cancellations include ordinary superseded requests. Inspect
+  pending requests again after idle. Session restore requires the saved
+  pair of files after replacing the layout. Restart requires a new client,
+  working navigation and actual exit of the previous server.
+- Compare `_held`, `_closed`, `_idle`, explicit `_safe` (SafeState) and
+  `_gc` (collected heap). Look for repeated increases at the same settled
+  layout. `growth` lists owners and ungrouped callback sites that increased
+  at every boundary across at least three batches or waves. Check namespace
+  counts separately. Transient registrations and valid per-buffer hooks
+  can grow while documents are open.
+- Windows `working_set_bytes` and `private_bytes` describe different kinds
+  of memory. Linux and macOS use `rss_bytes`. A high resident plateau can
+  reflect allocator reuse, native caches or indexing. Compare Lua heap,
+  threads, descriptors or handles, attachments and later waves before
+  investigating retention. Shared runners have no timing or RSS gate.
+
+For failures and hosted collection see [manual C++ checks](ci-troubleshooting.md#manual-c-checks).
 
 ## Measure Bufferline redraws under diagnostic load
 
