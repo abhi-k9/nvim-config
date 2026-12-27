@@ -576,6 +576,12 @@ focus and a marker expanded by the shell. The fork's `tests/scrollback_spec.lua`
 drives a UI with keyboard input. Its `tests/paste_spec.lua` records the
 bytes received by a PTY as the program enables and disables paste mode.
 
+When changing startup or shutdown, run the fork's `tests/pty_start_spec.lua`
+on Linux. It closes a job immediately and checks that a failed launch can
+release its buffer without touching a replacement. The fork's
+[PTY diagnostic](https://github.com/abhi-k9/toggleterm.nvim/blob/882ecffdf0d9be097c6721e5cc991c3ace6156c9/CONTRIBUTING.md#closing-a-newly-started-pty)
+explains how to reproduce the inherited SIGHUP race under `strace`.
+
 Keep the fork responsible for job and window ownership. Neovim batches
 screen updates and follows the last row per view. A host output hook that
 jumps to the bottom would move a reader and can race a window change.

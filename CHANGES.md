@@ -64,6 +64,10 @@ follow again or `i` to type. Existing commands and shortcuts still work.
 [Bracketed paste](docs/configuration/debug-terminal-configuration.md#reading-output-and-sending-code)
 is available per Lua call for a running numbered terminal.
 
+The same update protects Linux sessions against a hang when closing a
+terminal immediately after starting it. Toggleterm uses readable procfs
+to check when the child has released Neovim's hangup handler.
+
 ## Counted shortcuts
 
 - From result 1, `3]q` now reaches result 4 with or without a Trouble
