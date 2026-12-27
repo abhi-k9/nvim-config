@@ -1,0 +1,166 @@
+-- Exercise WinResized in the main loop of the real config. Headless -l
+-- alone doesn't deliver the same resize events as an attached UI.
+local rpc = dofile("tests/fixtures/embedded.lua")
+
+describe("debugger layout changes in an attached UI", function()
+  local editor, root
+  local function eval(code)
+    return rpc.eval(editor, code)
+  end
+  local function wait_for(code)
+    if not rpc.wait_for(editor, code, 3000, 10) then
+      error(code .. " " .. vim.inspect(eval("return sizes()")))
+    end
+  end
+
+  before_each(function()
+    root = vim.fn.tempname()
+    vim.fn.mkdir(root, "p")
+    vim.fn.writefile({ "first", "second" }, root .. "/one.txt")
+    editor = rpc.start({
+      vim.v.progpath,
+      "--embed",
+      "--noplugin",
+      "--cmd",
+      "let g:tooling_reminder_days = 0",
+      "-n",
+      "-i",
+      "NONE",
+      "-u",
+      vim.fs.abspath("tests/child_init.lua"),
+      "one.txt",
+    }, { cwd = root, env = { NVIM_OFFLINE = "1" } })
+    vim.rpcrequest(editor.id, "nvim_ui_attach", 120, 42, { rgb = true })
+    assert(rpc.wait_for(editor, "return vim.v.vim_did_enter == 1", 5000, 10))
+    eval([=[
+      api = vim.api
+      assert(not package.loaded.dapui)
+      file = api.nvim_get_current_win()
+      api.nvim_win_set_cursor(file, {2, 3})
+      require('lazy').load({ plugins = { 'nvim-dap-ui' } })
+      ui = require('dapui')
+      ui.elements.watches.add("counter")
+      -- Let the opening resize and Bufferline's startup changes settle
+      -- before sending a separate, intentional resize over RPC.
+      api.nvim_create_autocmd("SafeState", {
+        once = true,
+        callback = function() ready = true end,
+      })
+      ui.open()
+      layouts = require('dapui.windows').layouts
+      side, tray = layouts[1].opened_wins, layouts[2].opened_wins
+      function sizes()
+        local width = api.nvim_win_get_width
+        return {width(side[1]), width(file), width(tray[2]), api.nvim_win_get_height(tray[2])}
+      end
+      function matches(...)
+        return vim.deep_equal(sizes(), {...})
+      end
+      ids = vim.deepcopy({side, tray})
+      bar = vim.wo[tray[1]].winbar
+      height = vim.o.cmdheight
+    ]=])
+    wait_for("return ready and matches(40,79,39,10)")
+  end)
+  after_each(function()
+    rpc.stop(editor)
+    editor = nil
+    vim.fn.delete(root, "rf")
+  end)
+
+  it("keeps the same panes, watch, toolbar and file cursor across tree toggles", function()
+    for _ = 1, 3 do
+      eval([=[vim.cmd("Neotree show left")]=])
+      wait_for([[
+        for _,win in ipairs(api.nvim_tabpage_list_wins(0)) do
+          local buf = api.nvim_win_get_buf(win)
+          if vim.bo[buf].filetype == "neo-tree" then
+            return vim.fn.match(api.nvim_buf_get_lines(buf,0,-1,false), "one.txt") >= 0
+              and matches(40,46,23,10)
+          end
+        end
+      ]])
+      eval([=[vim.cmd("Neotree close")]=])
+      wait_for("return matches(40,79,39,10)")
+    end
+    eval([=[
+      assert(file == api.nvim_get_current_win())
+      assert(vim.deep_equal({2,3}, api.nvim_win_get_cursor(file)))
+      assert(bar ~= "" and bar == vim.wo[tray[1]].winbar)
+      assert(height == vim.o.cmdheight)
+      assert(vim.deep_equal(ids, {layouts[1].opened_wins, layouts[2].opened_wins}))
+      local lines = api.nvim_buf_get_lines(api.nvim_win_get_buf(side[4]), 0, -1, false)
+      assert(table.concat(lines, " "):find("counter", 1, true))
+    ]=])
+  end)
+
+  it("keeps horizontal tools, editor splits and zoom independent of DAP", function()
+    eval([[
+      vim.fn.setqflist({{bufnr=api.nvim_get_current_buf(), lnum=1, col=1, text="test issue"}})
+      vim.cmd("copen")
+    ]])
+    wait_for('return vim.bo.filetype == "qf" and matches(40,79,39,10)')
+    eval([[vim.cmd("cclose")]])
+    wait_for("return matches(40,79,39,10)")
+    eval([[vim.cmd("Trouble qflist open")]])
+    wait_for('return vim.bo.filetype == "trouble" and matches(40,79,39,10)')
+    eval([[vim.cmd("Trouble qflist close")]])
+    wait_for("return matches(40,79,39,10)")
+    eval([[
+      vim.cmd("botright 6new")
+      term = api.nvim_get_current_win()
+      api.nvim_open_term(0, {})
+      vim.wo.winfixheight = true
+    ]])
+    wait_for('return vim.bo.buftype == "terminal" and matches(40,79,39,10)')
+    eval("api.nvim_win_close(term, true)")
+    wait_for("return matches(40,79,39,10)")
+    eval([[
+      api.nvim_set_current_win(file)
+      vim.cmd("vsplit")
+      vim.cmd("split")
+      vim.cmd("wincmd =")
+    ]])
+    wait_for("return sizes()[1] == 40 and sizes()[3] == 39")
+    eval([[vim.cmd.close(); vim.cmd.close(); api.nvim_set_current_win(file)]])
+    wait_for("return matches(40,79,39,10)")
+    eval([[zoom = vim.fn.maparg("<Space>wm", "n", false, true).callback; zoom()]])
+    wait_for("return sizes()[2] > 100")
+    eval("zoom()")
+    wait_for("return matches(40,79,39,10)")
+  end)
+
+  it("keeps addressed resizes through grid changes and a failed save", function()
+    eval([=[api.nvim_win_resize(side[1], 48, -1)]=])
+    wait_for("return matches(48,71,35,10)")
+    eval([=[api.nvim_win_resize(tray[2], 28, 12)]=])
+    -- The API resize is synchronous. Its WinResized handler runs later.
+    wait_for("return matches(48,71,28,12) and layouts[2].area_state.size == 12")
+    -- Bufferline takes a row without a terminal resize. It can hide and
+    -- show again while Neovim is changing tabs.
+    eval([[vim.cmd("edit two.txt")]])
+    wait_for("return vim.o.showtabline == 2 and matches(48,71,28,12)")
+    eval([[vim.cmd.tabnew()]])
+    wait_for("return vim.o.showtabline == 0")
+    eval([[vim.cmd.tabclose()]])
+    wait_for("return vim.o.showtabline == 2 and matches(48,71,28,12)")
+    -- The tray shares the grid minus the sidebar and two separators.
+    for _, screen in ipairs({ { 190, 55 }, { 70, 26 }, { 120, 42 } }) do
+      vim.rpcrequest(editor.id, "nvim_ui_try_resize", unpack(screen))
+      wait_for(
+        ("return vim.o.columns == %d and matches(48,%d,%d,12)"):format(
+          screen[1],
+          screen[1] - 49,
+          math.floor((screen[1] - 50) * 0.4 + 0.5)
+        )
+      )
+    end
+    eval([=[
+      local hooks = require("config.session_panels")()
+      hooks.close()
+      hooks.complete({success = false})
+      side, tray = layouts[1].opened_wins, layouts[2].opened_wins
+    ]=])
+    wait_for("return matches(48,71,28,12)")
+  end)
+end)

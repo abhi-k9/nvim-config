@@ -374,6 +374,21 @@ local function cycle()
   ui.open()
   drain()
   control_buffer()
+  -- DAP opens outside the existing explorer. A temporary left split can
+  -- donate its width to DAP on close, even with winfixwidth enabled.
+  local layouts = require("dapui.windows").layouts
+  local sidebar, console = layouts[1].opened_wins[1], layouts[2].opened_wins[2]
+  local console_width = vim.api.nvim_win_get_width(console)
+  vim.cmd("topleft 12vsplit")
+  vim.cmd.close()
+  assert(
+    vim.wait(1000, function()
+      return vim.api.nvim_win_get_width(sidebar) == 40
+        and vim.api.nvim_win_get_width(console) == console_width
+        and vim.api.nvim_win_get_width(side) == width
+    end, 10),
+    "DAP or explorer dimensions drifted"
+  )
   ui.close()
   drain()
   assert(vim.api.nvim_win_get_width(side) == width, "sidebar width drift")
