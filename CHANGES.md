@@ -21,6 +21,15 @@ for older changes.
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
    An executable on PATH can work locally without being present in a seed.
 
+## Counted shortcuts
+
+- From result 1, `3]q` now reaches result 4 with or without a Trouble
+  panel in this tab. Inside the panel, `3]]` advances three results and
+  `2[[` moves back two. Existing shortcuts stay the same.
+- Visual mappings keep the count and named register you type after
+  selecting text, even when you pause for which-key. A counted operator
+  motion stays with its original operator.
+
 ## Fold headers, snippets and startup
 
 - Closed folds keep text after highlighted tabs and display a compact
