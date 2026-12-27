@@ -220,8 +220,12 @@ describe("live picker help", function()
     end
   end)
 
-  it("honors hidden marks without acting on the unmarked highlight", function()
+  it("honors hidden marks after a reorder without acting on the unmarked highlight", function()
     local a, b, c = unpack(buffers)
+    local line = require("bufferline")
+    vim.api.nvim_set_current_buf(c)
+    line.move_to(1)
+    assert.equals(c, line.get_elements({ refresh = true }).elements[1].id)
     for _, buf in ipairs(buffers) do
       edit(buf, "draft")
     end

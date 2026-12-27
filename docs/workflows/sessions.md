@@ -186,6 +186,12 @@ Explicit save, delete and restore commands remain available.
 By default each tab has its own buffer list. Use `<leader>fb` to see this
 tab, `<leader>fB` to see all tabs and `<leader>bo` to
 [move or share a buffer](../configuration/editing-ui-configuration.md#tab-and-buffer-overview).
+AutoSession remembers the [order of named buffers](../configuration/editing-ui-configuration.md#buffer-navigation)
+in each tab, even after `:tabmove`. Shared files can appear at different
+positions. A pin applies in every tab containing that file. Older sessions
+start from their single saved order. Unnamed drafts have no filename to
+match on a fresh start.
+
 If you move a file outside Neovim, rename the open buffer before saving
 the layout. Restoring the argument list can reopen files you closed.
 

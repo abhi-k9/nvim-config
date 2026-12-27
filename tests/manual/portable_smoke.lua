@@ -228,16 +228,28 @@ if vim.fn.has("win32") == 1 then
   assert(vim.uv.chdir(cwd))
   vim.cmd.lcd(".")
 end
-checkpoint("close a shared file without crossing tab boundaries")
+checkpoint("reorder and close a shared file without crossing tab boundaries")
 do
   local api = vim.api
   local left = api.nvim_get_current_tabpage()
   vim.cmd.edit("shared.txt")
   local shared = api.nvim_get_current_buf()
+  local function before(a, b)
+    local positions = {}
+    for index, item in ipairs(require("bufferline").get_elements({ refresh = true }).elements) do
+      positions[item.id] = index
+    end
+    return assert(positions[a]) < assert(positions[b])
+  end
+  vim.cmd.normal("[B")
+  assert(before(shared, source))
   vim.cmd.tabedit("other.txt")
   local other, right = api.nvim_get_current_buf(), api.nvim_get_current_win()
   api.nvim_set_current_buf(shared)
+  vim.cmd.normal("]B")
+  assert(before(other, shared))
   api.nvim_set_current_tabpage(left)
+  assert(before(shared, source) and api.nvim_get_current_buf() == shared)
   vim.cmd.normal(vim.g.mapleader .. "bd")
   assert(api.nvim_get_current_win() == source_win and api.nvim_get_current_buf() == source)
   assert(not api.nvim_buf_is_valid(shared) and api.nvim_win_get_buf(right) == other)

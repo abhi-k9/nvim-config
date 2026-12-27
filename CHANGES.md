@@ -70,6 +70,15 @@ the [updated layout handling](docs/configuration/debug-terminal-configuration.md
   render-markdown adjusts table widths and nvim-treesitter refreshes
   parser revisions including C++ and GraphQL.
 
+## Buffer order follows the tab
+
+Use `[B` and `]B` to move a buffer within the current tab. Shared files can
+occupy different positions in each tab. Numeric jumps and `<leader>bs`
+follow that order. Pins remain shared. AutoSession restores the order of
+named files in each tab and continues to read older sessions. With
+`sessions.global_buffers = true`, tabs still share one order. Run
+`:Lazy restore` and restart to load the updated Bufferline fork.
+
 ## Plugin reloads and profile paths
 
 `:Lazy reload nvim-web-devicons` now releases the previous background

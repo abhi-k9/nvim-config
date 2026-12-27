@@ -31,7 +31,8 @@ spec pins alongside the lockfile using the
 | Scope tab membership | The fork handles groups and repair. The host selects file buffers, drafts and Git exclusions. Check that AutoSession applies the map once on a verified restart and never on a skipped restore. Test hidden files in inactive tabs and background reads. | `tests/session_scope_spec.lua`, `tests/session_nested_restore_spec.lua`, `tests/session_draft_spec.lua`, `tests/git_review_handoff_spec.lua` |
 | Bufferline diagnostic cache | The host enables the fork’s cache. Check a silent diagnostic change on a reused buffer, then fire `SessionLoadPost` and check the count again. | `tests/bufferline_diagnostics_spec.lua` |
 | Closing shared buffers | Check window contents and the Scope snapshot before changing tabs. Then check listing and Bufferline entries in each tab and repeat after a session restore. The native smoke runs `<leader>bd` in the real UI. | `tests/scoped_buffer_close_spec.lua`, `tests/buffer_lifecycle_spec.lua`, `tests/picker_help_spec.lua`, `tests/manual/portable_smoke.lua` |
-| Bufferline pins and ordering | Bufferline stores and resolves pins and order. The single `config.session.restore_buffers` hook waits for Scope to restore hidden buffers and reconcile membership. AutoSession isolates hook failures, so only independent work such as breakpoint loading belongs in a separate hook. | `tests/session_scope_spec.lua` |
+| Bufferline order | In `lua/plugins/ui.lua`, keep `tab_local_order` aligned with Scope's startup condition. Compare the UI row, picker IDs and jump destinations before and after a Lazy reload, `:tabmove` and a fresh AutoSession restore. | `tests/scoped_buffer_order_spec.lua`, `tests/manual/portable_smoke.lua` |
+| Bufferline session restore | Bufferline stores and resolves pins and order. The single `config.session.restore_buffers` hook waits for Scope to restore hidden buffers and reconcile membership. AutoSession isolates hook failures, so only independent work such as breakpoint loading belongs in a separate hook. | `tests/session_scope_spec.lua` |
 | Debugger sources | Stop in `sample[1].lua` with only `sample1.lua` open. Inspect the actual extmarks, jump to the literal target and reopen its file URI after an edit. The native smoke runs the same fixture with the locked Lua locals query. | `tests/debug_source_spec.lua`, `tests/fixtures/debug_source.lua` |
 | Debugger panels | DAP UI manages its controls and panel sizes. `lua/plugins/dap.lua` decides when sessions share or release the panels. `lua/config/dap_ui_layout.lua` preserves fixed editor-column widths around layout changes. | `tests/debug_first_launch_spec.lua`, `tests/dap_ui_lifecycle_spec.lua`, `tests/dap_sidebar_width_spec.lua`, `tests/dap_resize_spec.lua` |
 
@@ -54,6 +55,13 @@ before hiding panels. Completion checks those identities again and calls
 `open({ layout = i, restore = true })` in reverse order. This keeps a closed
 pane hidden even on failure. The [first-launch spec](../../tests/debug_first_launch_spec.lua)
 exercises that recovery with the F5 fixture still paused.
+
+Bufferline captures optional `g:BufferlineTabPositions` rows in display order
+on `SessionWritePre`. Keep AutoSession's nested events enabled for exit saves.
+Scope owns membership and Bufferline resolves exact filenames against the
+new buffer IDs. Preserve the second call to `restore_order()` after Scope
+recreates unlisted files. Keep `config.bufferline` and picker actions on the
+public live snapshot so a tab switch before redraw cannot target another tab.
 
 The [Trouble path tests](../../tests/trouble_paths_spec.lua) use real
 ripgrep TODO results and a Telescope picker. They keep `$FORK_TAG` and its
