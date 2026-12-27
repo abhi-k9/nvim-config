@@ -1,6 +1,10 @@
 -- Check the source lock, never Lazy's writable copy. Run once in the parent
 -- before loading cached plugins. Git resolves packed refs and linked worktrees.
 return function(lockfile, root)
+  local tests = vim.fs.dirname(debug.getinfo(1, "S").source:sub(2))
+  local env = dofile(tests .. "/fixtures/editor_environment.lua")(vim.fn.environ())
+  -- A local cache check must never fetch objects from a promisor remote.
+  env.GIT_NO_LAZY_FETCH = "1"
   local lock = vim.json.decode(table.concat(vim.fn.readfile(lockfile), "\n"))
   local errors, missing, pending = {}, false, {}
 
@@ -22,7 +26,7 @@ return function(lockfile, root)
     local result = entry.job:wait(5000)
     -- Porcelain v2 reports HEAD and both index and worktree changes in
     -- one process. Build outputs that Git does not track are expected.
-    local status = result.code == 0 and result.stdout or ""
+    local status = result.code == 0 and (result.signal or 0) == 0 and result.stdout or ""
     local revision = status:match("^# branch%.oid (%S+)")
     compare(entry.name, revision)
     if revision and status:find("\n[12u] ") then
@@ -48,7 +52,7 @@ return function(lockfile, root)
         "--branch",
         "--no-ahead-behind",
         "--untracked-files=no",
-      }, { text = true })
+      }, { text = true, clear_env = true, env = env })
       if ok then
         pending[#pending + 1] = { name = name, job = job }
       else

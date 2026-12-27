@@ -4,9 +4,8 @@ local api = vim.api
 local root = vim.fn.tempname()
 local repo = root .. "/review space"
 vim.fn.mkdir(repo, "p")
-for _, name in ipairs({ "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR" }) do
-  vim.env[name] = nil
-end
+local tests = vim.fs.dirname(vim.fs.dirname(debug.getinfo(1, "S").source:sub(2)))
+dofile(tests .. "/fixtures/editor_environment.lua")(vim.env)
 for _, dir in ipairs({ "CACHE", "CONFIG", "DATA", "STATE" }) do
   vim.env["XDG_" .. dir .. "_HOME"] = root .. "/" .. dir
 end

@@ -12,9 +12,8 @@ for i = 2, #arg do
   end
 end
 vim.o.swapfile = false
-for _, key in ipairs({ "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR" }) do
-  vim.env[key] = nil
-end
+local tests = vim.fs.dirname(vim.fs.dirname(debug.getinfo(1, "S").source:sub(2)))
+dofile(tests .. "/fixtures/editor_environment.lua")(vim.env)
 local root = vim.fn.tempname()
 local function git(...)
   local result = vim.system({ "git", "-C", root, ... }):wait(10000)
