@@ -17,6 +17,7 @@ describe("Diffview+ editor handoffs", function()
   end)
 
   if vim.fn.has("linux") == 1 then
+    local supervisor = vim.fn.fnamemodify("tests/fixtures/restart_editor.py", ":p")
     for _, mode in ipairs({ "review", "named", "ordinary", "timeout", "draft" }) do
       local outcome = (mode == "timeout" or mode == "draft") and "skips restore" or "restores tabs"
       it(outcome .. " after a delayed ZR save (" .. mode .. ")", function()
@@ -24,6 +25,8 @@ describe("Diffview+ editor handoffs", function()
         local init = vim.fn.fnamemodify("tests/fixtures/session_restart.lua", ":p")
         local result = vim
           .system({
+            "python3",
+            supervisor,
             vim.v.progpath,
             "--headless",
             "-n",
@@ -36,16 +39,12 @@ describe("Diffview+ editor handoffs", function()
             env = { RESTART_MODE = mode },
             text = true,
           })
-          :wait(20000)
+          :wait(30000)
         assert.equals(0, result.signal, result.stderr)
         assert.equals(0, result.code, result.stderr)
+        -- The supervisor waits for both editors. No report can arrive later.
         local report = repo .. "/.git/restarted"
-        assert.is_true(
-          vim.wait(10000, function()
-            return vim.fn.filereadable(report) == 1
-          end),
-          result.stderr
-        )
+        assert.equals(1, vim.fn.filereadable(report), result.stderr)
         assert.same({ "passed" }, vim.fn.readfile(report))
         assert.same(
           { "writer", "SessionWritePre", "SessionWritePost" },

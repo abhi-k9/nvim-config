@@ -88,6 +88,11 @@ must still exercise the full mapping timeout.
   returned value directly for a transient label. Assert a normal exit with
   `quit`, use `crash` only for a deliberate interruption, and call `stop` in
   teardown. Each editor owns its exit callback.
+- Linux [restart tests](../../tests/git_review_handoff_spec.lua) run each
+  native `:restart!` under a [Python 3.9+ supervisor](../../tests/fixtures/restart_editor.py).
+  It uses the Linux child subreaper flag to adopt a detached editor when
+  the outgoing editor exits first. Wait for the supervisor before reading
+  the report. The replacement can publish its result while still running.
 - For a paused writer, [barrier.lua](../../tests/fixtures/barrier.lua) publishes
   a complete payload by closing a temporary sibling and renaming it. Give each
   signal a fresh path and a single writer. `await` returns the validated line
