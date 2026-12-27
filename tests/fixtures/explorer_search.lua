@@ -23,18 +23,6 @@ local function search(command, term, expected)
     end, 10),
     command .. " timed out"
   )
-  if command == "where" and done ~= 0 then
-    local diagnostics = {}
-    for _, path in ipairs({ root .. "\\", root, "." }) do
-      for _, pattern in ipairs({ "*", "*.*" }) do
-        local run = vim
-          .system({ "where", "/r", path, pattern }, { cwd = root, text = true })
-          :wait(5000)
-        diagnostics[#diagnostics + 1] = { path, pattern, run.code, run.stderr, run.stdout }
-      end
-    end
-    error(vim.inspect(diagnostics))
-  end
   assert(done == 0, command .. " exited with " .. tostring(done))
   assert(vim.deep_equal({ expected }, result), command .. " returned " .. vim.inspect(result))
 end
@@ -48,7 +36,7 @@ local ok, err = pcall(function()
   search(fallback, "[t c++", cpp)
   local cjk = "界面.txt"
   vim.fn.writefile({}, root .. "/" .. cjk)
-  if not windows then search("find", "界", cjk) end
+  search(fallback, "界", cjk)
   for _, command in ipairs({ "fd", "fdfind" }) do
     if vim.fn.executable(command) == 1 then search(command, "界", cjk) end
   end
