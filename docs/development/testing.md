@@ -208,7 +208,7 @@ using the **test cache** path.
   For language tools, repeat the [kit guide](../workflows/offline-install.md)
   with a disposable user account and open a C++ file offline. Check clangd
   hover, formatting and parser highlighting before exercising rollback.
-- [Scoper](https://github.com/abhi-k9/scoper-lua/blob/4750a3578ffacb777e7de9d56bed5e5618598a12/docs/neovim.md#testing)
+- [Scoper](https://github.com/abhi-k9/scoper-lua/blob/0e687ab5826dfed5df59934f5743cd4538dc2fd6/docs/neovim.md#testing)
   tests state, paths, picker backends, per-project clangd restarts,
   `:Scoper*` commands and directory changes. Windows case-insensitivity
   tests run on every OS. The launcher uses a detached checkout under

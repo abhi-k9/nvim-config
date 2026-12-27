@@ -52,6 +52,10 @@ The 1 MiB large-file threshold and recovery settings are unchanged.
 
 ## Optional C++ reliability checks
 
+With a C++ parser, configured runs now install the pinned C and C++ queries
+in the disposable profile and check indentation before and after restore.
+The reload check keeps a protected file open alongside the active source.
+
 Use `python3 scripts/portable-smoke.py --cpp smoke` or select **cpp** in
 the manual CI workflow to measure real clangd operations, repeated file
 visits and resources after closing buffers. See the [C++ measurement guide](docs/development/performance.md#long-running-c-sessions)
@@ -62,7 +66,8 @@ for dependencies, larger profiles, controls and comparable JSON reports.
 - `:WorkspaceInfo` and `:ScoperShow` show the [clangd restart state](docs/scoper/scoper-integration-notes.md#slow-clangd-shutdown-and-restart-recovery)
   and affected client IDs. Opening another C++ buffer during shutdown no
   longer starts a second managed server for that root. A delayed exit can
-  resume attachment once. Existing timeout settings still apply.
+  resume attachment once. Protected large files no longer cause a false
+  missing-client warning during reload. Existing timeout settings still apply.
 - `:ConfigInfo search.alternate` now shows inherited search settings,
   including shared flags and empty exclusion lists.
 - Health checks follow the filesystem through symlinks in swap and undo

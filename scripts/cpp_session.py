@@ -107,6 +107,13 @@ def prepare(args, root, config, env, run_phase):
         target = root / "measured" / app / "lazy"
         shutil.copytree(lazy, target)
         env["XDG_DATA_HOME"] = str(root / "measured")
+        if args.cpp_parser:
+            # Parser builds are disabled here. Reproduce the pinned plugin's
+            # query installation instead of silently timing native indentation.
+            # C++ inherits C queries, including the rules for indents.
+            for language in ("c", "cpp"):
+                source = target / "nvim-treesitter/runtime/queries" / language
+                shutil.copytree(source, config / "queries" / language)
     if args.cpp_parser:
         (config / "parser").mkdir()
         shutil.copyfile(args.cpp_parser, config / "parser/cpp.so")
@@ -145,12 +152,14 @@ class Session:
         from cpp_process import Children
         self.children = Children(process)
 
+    def capture_failure(self):
+        # Remember detached children before the editor disappears. Killing
+        # them first can trigger a replacement while the editor is still live.
+        if self.children and self.state["survivors"] is None:
+            self.state["children_at_failure"] = len(self.children.scan())
+
     def cleanup(self):
         if self.children:
-            # Failure reports retain the live boundary before intervention.
-            # A forced cleanup must never turn a timed-out shutdown into a pass.
-            if self.state["survivors"] is None:
-                self.state["children_at_failure"] = len(self.children.scan())
             self.children.cleanup()
             self.state["after_cleanup"] = len(self.children.scan())
             if self.state["after_cleanup"]:
@@ -289,11 +298,11 @@ class Session:
             self.stage("session")
             record(self.report, self.call("session"))
             self.snapshot("restored", "gc", 2)
-            self.call("reset")
+            protected = self.call("reset")
             self.snapshot("before_restart", "gc", 1)
             self.stage("restart")
             start = time.perf_counter()
-            self.call("restart")
+            self.call("restart", protected)
             self.wait_server("restart", start)
             self.verify_launch()
             self.settle("restarted")

@@ -129,10 +129,19 @@ local function navigate(row, opened)
   end)
 end
 
+-- An active highlighter only proves the parser loaded. A missing query
+-- silently falls back to a different indenter on the measured newlines.
+local function check_indent()
+  if bare or not parser then return end
+  assert(vim.treesitter.query.get("cpp", "indents"), "missing C++ indentation query")
+  assert(vim.bo.indentexpr ~= "", "C++ indentation policy was not installed")
+end
+
 function probe.start()
   local row = {}
   local opened = uv.hrtime()
   anchor = open(0, row)
+  check_indent()
   navigate(row, opened)
   return row
 end
@@ -310,14 +319,27 @@ function probe.reset()
     if buf ~= anchor and vim.bo[buf].filetype == "cpp" then close(buf) end
   end
   ready()
+  check_indent()
+  -- Leave a protected file loaded alongside the restored source. Scoper
+  -- must verify the replacement without waiting for a forbidden attachment.
+  vim.cmd.edit("generated.cpp")
+  local protected = api.nvim_get_current_buf()
+  api.nvim_set_current_buf(anchor)
+  assert(api.nvim_buf_is_loaded(protected) and vim.b[protected].big_file)
+  return protected
 end
-function probe.restart()
+function probe.restart(protected)
   local old = client().id
   vim.cmd.ScoperLspReload()
   wait(function()
     local current = client()
     return current and current.id ~= old and current.initialized and #vim.lsp.get_clients() == 1
   end, "clangd replacement")
+  wait(function()
+    local state = require("scoper").status_snapshot().lsp.restart
+    return state and state.state == "attached" and vim.tbl_contains(state.attached, client().id)
+  end, "Scoper replacement confirmation")
+  assert(api.nvim_buf_is_loaded(protected) and #vim.lsp.get_clients({ bufnr = protected }) == 0)
   navigate({})
 end
 function probe.stop()
