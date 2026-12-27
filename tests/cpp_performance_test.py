@@ -74,6 +74,20 @@ class PortableCpp(unittest.TestCase):
         copy.write_text("changed")
         self.assertEqual((cached / "marker").read_text(), "original")
 
+    def test_cpp_parser_uses_the_locked_queries_and_their_c_parent(self):
+        app = "nvim-data" if os.name == "nt" else "nvim"
+        queries = self.root / "data" / app / "lazy/nvim-treesitter/runtime/queries"
+        config = self.root / "config"
+        parser = self.root / "cpp.so"
+        parser.write_bytes(b"fixture")
+        for lang in ("c", "cpp"):
+            (queries / lang).mkdir(parents=True)
+            (queries / lang / "indents.scm").write_text(lang)
+        args = Namespace(cpp="smoke", offline=True, nvim="nvim", clangd="clangd.exe", cpp_parser=parser)
+        cpp_session.prepare(args, self.root, config, self.env, Mock())
+        for lang in ("c", "cpp"):
+            self.assertEqual((config / "queries" / lang / "indents.scm").read_text(), lang)
+
     def test_windows_short_name_is_optional_and_must_refer_to_same_directory(self):
         project = self.root / "expanded name"
         project.mkdir()
@@ -138,6 +152,19 @@ class PortableCpp(unittest.TestCase):
         session.deadline = 0
         with self.assertRaises(TimeoutError):
             session.call("start")
+
+    def test_failed_session_records_children_before_stopping_the_editor(self):
+        state = {"survivors": None}
+        session = cpp_session.Session(dict(parameters={"profile": "smoke"}, outcome=state), self.root, None, False)
+        session.children = Mock()
+        session.children.scan.side_effect = [[object()], []]
+        session.capture_failure()
+        self.assertEqual(state["children_at_failure"], 1)
+        session.children.cleanup.assert_not_called()
+        session.cleanup()
+        session.children.cleanup.assert_called_once()
+        self.assertEqual(state["after_cleanup"], 0)
+        self.assertIsNone(state["survivors"])
 
     def test_missing_process_and_timeout_are_bounded(self):
         with self.assertRaises(OSError):

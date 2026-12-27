@@ -229,7 +229,11 @@ rapid churn. Visits wrap through available sources. One
 file stays open so the extra count is capped at units minus one. Settling
 defaults to 2 seconds for large and stress, 500 ms for smaller UI runs.
 The optional `--cpp-parser PATH` copies a trusted compiled C++ parser
-into the temporary runtime and requires active highlighting. Hosted runs
+into the temporary runtime and requires active highlighting. Configured
+runs also copy the C++ and inherited C queries from the locked Tree-sitter
+plugin and verify that indentation is active before edits and after session
+restore. A parser alone can highlight a file while leaving its indentation
+expression empty. Bare runs keep their plugin-free runtime. Hosted runs
 [build a pinned grammar](../../tests/manual/cpp-tools.sh) before measurement.
 For example, in a fresh POSIX directory with Git and a C compiler, run
 
@@ -277,7 +281,9 @@ before attributing a change to a revision.
   visits. Cancellations include ordinary superseded requests. Inspect
   pending requests again after idle. Session restore requires the saved
   pair of files after replacing the layout. Restart requires a new client,
-  working navigation and actual exit of the previous server.
+  working navigation and actual exit of the previous server. Scoper must
+  confirm the replacement while a hidden, oversized C++ buffer stays
+  deliberately unattached.
 - Compare `_held`, `_closed`, `_idle`, explicit `_safe` (SafeState) and
   `_gc` (collected heap). Look for repeated increases at the same settled
   layout. `growth` lists owners and ungrouped callback sites that increased

@@ -306,10 +306,21 @@ describe("local customization lifecycle", function()
 
   it("preserves explicit Scoper worker and clangd settings", function()
     local executable = root .. "/bin/scoper"
-    settings.configure({ scoper = { executable = executable, lsp = { mode = "selected" } } })
+    local excluded
+    local function allow(buf)
+      return buf ~= excluded
+    end
+    settings.configure({
+      scoper = { executable = executable, lsp = { mode = "selected", reattach_filter = allow } },
+    })
     local opts = dofile("lua/plugins/scoper.lua")[1].opts()
     assert.equals(executable, opts.executable)
-    assert.same({ mode = "selected" }, opts.lsp)
+    assert.equals("selected", opts.lsp.mode)
+    assert.is_nil(opts.lsp.clangd)
+    local buf = vim.api.nvim_get_current_buf()
+    assert.is_true(opts.lsp.reattach_filter(buf))
+    excluded = buf
+    assert.is_false(opts.lsp.reattach_filter(buf))
   end)
 
   it("adapts the standalone Scoper root callback to global cwd", function()

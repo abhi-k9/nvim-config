@@ -185,10 +185,14 @@ end})"""
         finally:
             try:
                 if session:
-                    session.cleanup()
+                    session.capture_failure()
             finally:
-                stop_tree(process)
-                reader.join(timeout=2)
+                try:
+                    stop_tree(process)
+                finally:
+                    reader.join(timeout=2)
+                    if session:
+                        session.cleanup()
             log.seek(0)
             details = log.read(4096).decode("utf-8", errors="replace")
             if details:

@@ -23,6 +23,17 @@ describe("Scoper integration", function()
     assert.equals(require("config.settings").project_root(), config.project.root())
   end)
 
+  it("follows the target buffer's large-file policy when reloading clangd", function()
+    local eligible = require("scoper").config.lsp.reattach_filter
+    local other = vim.api.nvim_create_buf(true, false)
+    vim.b[other].big_file = true
+    assert.is_false(eligible(other))
+    assert.is_true(eligible(vim.api.nvim_get_current_buf()))
+    vim.b[other].big_file = nil
+    assert.is_true(eligible(other))
+    vim.api.nvim_buf_delete(other, { force = true })
+  end)
+
   it("follows a tab directory promoted to global cwd without a DirChanged event", function()
     local scoper = require("scoper")
     local original = vim.fn.getcwd(-1, -1)

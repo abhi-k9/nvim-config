@@ -8,7 +8,7 @@ return {
   {
     "abhi-k9/scoper-lua",
     main = "scoper",
-    commit = "4750a3578ffacb777e7de9d56bed5e5618598a12",
+    commit = "0e687ab5826dfed5df59934f5743cd4538dc2fd6",
     -- Register :Scoper* commands at startup. Scoper defers heavier modules
     -- until it needs them.
     lazy = false,
@@ -18,6 +18,12 @@ return {
       -- Use the headless Neovim worker unless the user opts into a companion.
       if opts.executable == nil then opts.executable = false end
       opts.lsp = opts.lsp or {}
+      -- The large-file guard blocks LSP before didOpen. Keep protected
+      -- buffers out of Scoper's replacement checks even when hidden.
+      local filter = opts.lsp.reattach_filter
+      opts.lsp.reattach_filter = function(buf)
+        return not vim.b[buf].big_file and (not filter or filter(buf))
+      end
       -- Enable automatic filtering by default. Honor an explicit mode or
       -- legacy clangd flag. Compiler execution requires separate permission.
       if opts.lsp.mode == nil and opts.lsp.clangd == nil then opts.lsp.clangd = true end
