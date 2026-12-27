@@ -100,7 +100,7 @@ paths apply to the current window.
 | Solution/project files | Your existing build system and files on disk | `.sln`/`.vcxproj` are not imported into an IDE project model automatically |
 | Working directory | `:pwd`; change global cwd with `:cd` | Default ordinary searches, launch discovery and session identity depend on cwd |
 | IntelliSense project | Attached language server and its root/configuration | Semantic navigation, completion, diagnostics and refactoring |
-| Active configuration/platform | Your build command and selected compilation database | Compiler defines/includes/flags seen by clangd; choosing a database does not run a build |
+| Active configuration/platform | Your build command and selected compilation database | The database records compiler options. Choosing one does not build the project or select a debugger launch. |
 | Find in Files scope | Ordinary search root/visibility, or a named Scoper scope | Which paths a search considers |
 | Startup project/debug settings | Selected DAP configuration | Executable, arguments, runtime cwd, environment and adapter |
 | Document tabs | Buffers shown in bufferline | Loaded file contents; a buffer can appear in several windows |
@@ -309,7 +309,7 @@ Select the result explicitly when needed:
 
 ```vim
 :ScoperDatabase out/debug/compile_commands.json
-:ScoperLspReload
+:ScoperShow
 ```
 
 `:ScoperDatabase` without a path reports status; `:ScoperDatabase!` clears the
@@ -319,8 +319,10 @@ debugger's executable. Use Scoper mode `selected` to keep the complete selected
 database independent of search scope, or `filtered` when scope filtering is
 intended; configuration examples are in the [integration guide](../scoper/scoper-integration-notes.md).
 
-When clangd reports missing headers or wrong types, check its actual compilation
-command and selected database before adding global flags. Keep compiler/SDK
+Check the path and counts in the panel. A changed selection triggers a
+managed refresh automatically. For missing headers or wrong types, compare
+the saved command (`<leader>ci`) with [clangd's effective flags](../configuration/tooling-configuration.md#inspect-build-flags)
+before adding global flags. Keep compiler/SDK
 versions and generated headers consistent with your build. `query_drivers` is an
 explicit permission for clangd to execute matching compilers, not a generic way
 to fix every SDK issue; allow only trusted paths needed by your toolchain.

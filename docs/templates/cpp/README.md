@@ -24,9 +24,9 @@ The formatting and tidy examples use the same settings as their dotfiles.
 The clangd example adds warning flags, indexing, diagnostics and inlay
 hints. Review these additions before using it as your `.clangd`.
 
-- [ ] **Check the filename.** Show hidden files in the project root.
-  Confirm the file you chose has its leading dot and no `.example`
-  or `.txt` suffix.
+- [ ] **Check the filename.** Use `ls -a` on Linux or macOS,
+  `Get-ChildItem -Force` in PowerShell or `dir /a` in Command Prompt.
+  Keep the leading dot and remove any `.example` or `.txt` suffix.
 - [ ] **For formatting**, check `:ConformInfo` for clang-format. Try
   `<leader>cf` in a small practice file. Compare indentation and braces
   with the chosen style before saving.
@@ -50,17 +50,17 @@ filter determine which diagnostics you actually see.
 
 ## Reminders
 
-- **Check the filenames.** Keep the leading dots. Use `ls -a` on Linux
-  or macOS, `Get-ChildItem -Force` in PowerShell or `dir /a` in Command Prompt.
 - **Set the C++ standard** to match your build. `.clangd`'s `-std=c++20`
-  is appended to every C++ file's flags, after the `compile_commands.json`
+  is appended to each matching file’s flags, after the `compile_commands.json`
   ones, so it overrides the database's `-std` too (and covers headers that
   have no entry). Its `If: PathMatch` excludes `.c` files but includes `.h`.
   Remove `.h` for C headers. The flag does not change the compile language.
   If targets use different standards, remove the project-wide pin or adapt
   the commented headers-only rule to your layout and chosen header standard.
   Project config paths are relative to the directory containing `.clangd`.
-- **Restart clangd if settings appear stale.** `:ScoperLspReload`
+  [Compare the saved and effective flags](../../configuration/tooling-configuration.md#inspect-build-flags)
+  if the inspector still shows the original standard.
+- **If settings appear stale**, check the selected build first. `:ScoperLspReload`
   reconfigures/restarts the current managed project in selected/filtered mode.
   Otherwise use `:lsp restart clangd` (restarts every clangd client).
 - See the cheatsheets for [tool concepts](../../cheatsheets/clang-tools.html)

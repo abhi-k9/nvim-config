@@ -128,9 +128,16 @@ request `ruff` in `tools.packages` instead.
 
 ### Refresh Tree-sitter parsers
 
-After `:Lazy restore`, run `:TSUpdate` to refresh installed parsers.
-Wait for builds to finish and restart Neovim. If a parser is missing,
-install it with `:TSInstall LANG`. Function, class and argument motions
+Online, the Tree-sitter plugin’s build hook runs `:TSUpdate` when
+[automatic builds](#selection-and-merge-rules) are enabled and the
+[prerequisites](../getting-started/setup-reference.md#for-automatic-parser-builds)
+are available. If you manage parsers manually or the tools were missing,
+run `:TSUpdate` after restoring the plugins and fixing prerequisites.
+Wait for builds to finish and restart Neovim. For a missing parser use
+`:TSInstall LANG`. For offline use, rebuild the [kit or seed](../workflows/offline-install.md)
+on a connected machine and transfer it to the destination.
+
+Function, class and argument motions
 do nothing in buffers without a parser, including plain text. Try the
 motion again after the parser loads or you set the correct filetype.
 
@@ -220,18 +227,33 @@ as errors, even for routine indexing messages. This flag keeps clangd
 errors in `:log lsp`. Compiler diagnostics still arrive over LSP. It has
 no effect on background indexing, completion or other servers.
 
-For a short trace, merge this entry into `lsp.servers` in `local.lua` and
-restart Neovim. Remove it and restart when finished.
+For one reproduction, use **one** log setting. If you use the defaults,
+merge this entry into `lsp.servers` in your personal `local.lua`.
+Keep any other server settings. If you use `local.json`, add the equivalent
+`"clangd": { "cmd": ["clangd", "--log=verbose"] }` there. Creating
+`local.lua` would cause the editor to skip your JSON settings.
 
 ```lua
 clangd = { cmd = { "clangd", "--log=verbose" } },
 ```
 
-A custom command replaces the default. If you already set
-[`scoper.lsp.cmd`](../scoper/scoper-integration-notes.md#configure-the-integration)
-or pass a log level in `clangd_args` or `extra_args`, change that setting
-instead. The default also leaves `CLANGD_FLAGS` to you when set in the
-environment or in `lsp.servers.clangd.cmd_env`. Keep traces private.
+A custom command replaces the default. Preserve your executable and
+other arguments if you already set `cmd`. Check for a
+[Scoper command override](../scoper/scoper-integration-notes.md#configure-the-integration),
+a log level in `clangd_args` or `extra_args`, or `CLANGD_FLAGS` in the
+environment or `lsp.servers.clangd.cmd_env`. Change the existing source
+of the flag in that case.
+
+1. Restart Neovim to load personal settings. Open the affected source file
+   and confirm clangd is attached with `:checkhealth vim.lsp`.
+2. Open `:log lsp` and search the latest session for the filename and
+   `ASTWorker building file`. Check the working directory and command there.
+   For a header, look for `inferred from` and the source path. A line about
+   loading a database alone tells you nothing about which entry won.
+3. Restore your previous setting and restart. Keep the log private. It can
+   contain source text, paths and credentials. Neovim's own
+   [RPC log level](../workflows/troubleshooting.md#preemptive-verbose-logging)
+   controls client tracing separately.
 
 Neovim offers `general.positionEncodings` and reads the server's
 `positionEncoding` reply. The default clangd initialization hook drops
@@ -247,15 +269,25 @@ for this file. Use `<leader>cI` to enter another path. Both read the selected
 database without building, running clang-tidy or changing clangd. Keep
 compiler definitions private.
 
-## External Clang files per project
+To see what clangd **used**, compare the record with a
+[short clangd trace](#clangd-logging-and-position-encoding). For example,
+a saved command can say `-std=c++17` while the [project template](../templates/cpp/README.md)
+appends `-std=c++20` for the same file. The last standard flag wins in
+clangd. Your build and the saved record stay unchanged.
+
+## Header and symbol shortcuts
 
 For C, C++, Objective-C, Objective-C++ and CUDA files with clangd attached,
 `<leader>ch` opens clangd's corresponding header or source in this window.
 Ctrl-o returns to the original file, including unsaved edits.
 `<leader>lS` shows the symbol name and its enclosing container when present.
-These Normal-mode actions require a matching file or symbol. Moving away
-while a request is running discards its reply. Check `:checkhealth vim.lsp`
+These Normal-mode actions require a matching file or symbol. Starting
+either action again cancels the previous pending request on its original
+client. Stay in the same window at the same position while waiting.
+Edits, renames and moves can invalidate the reply. Check `:checkhealth vim.lsp`
 if the keys are absent.
+
+## External Clang files per project
 
 Use these commands when a team keeps style and analysis rules outside the
 source tree. Check the active Scoper root with `:WorkspaceInfo` first.
@@ -293,7 +325,12 @@ survives restarts and follows the project across scope and build changes.
   `compile_commands.json`. Choose a standard filename for this command.
   Without a resolved build, clang-tidy uses its own discovery.
 
-The external choices apply to files inside the active project. They leave
+The editor checks that the source resolves inside the active project.
+A new file can inherit the project style if its parent directory already
+exists there. A dangling symlink or a link out of the project cannot.
+Check `:FormatInfo` in the source buffer if the style is missing.
+
+The external choices leave
 the source tree, build files and live clangd diagnostics alone. For shared
 rules that clangd should also see, use [project dotfiles](../templates/cpp/README.md).
 If a selected file moves, select it again or clear that choice to resume

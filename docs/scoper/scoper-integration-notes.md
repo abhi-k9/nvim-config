@@ -14,7 +14,7 @@ original database intact.
    scope, [set the integration mode](#configure-the-integration) to `selected`.
 
 [Choose a mode](#configure-the-integration) · [Refresh a build](#refresh-startup-and-ownership) ·
-[Inspect the result](#inspect-and-verify) · [Restart recovery](#slow-clangd-shutdown-and-restart-recovery)
+[Inspect commands](#inspect-compilation-commands) · [Verify the build](#inspect-and-verify) · [Restart recovery](#slow-clangd-shutdown-and-restart-recovery)
 
 ## Configure the integration
 
@@ -94,7 +94,9 @@ its flags. A custom `cmd` supplies the whole base command. Use a single
 [logging override](../configuration/tooling-configuration.md#clangd-logging-and-position-encoding)
 when checking which compilation database the server loaded.
 
-The appended defaults can repeat flags already in inherited argv. Set
+Scoper's default `clangd_args` are `--background-index`, `--clang-tidy`,
+`--completion-style=detailed` and `--header-insertion=iwyu`. These server
+options can repeat flags already in the inherited command. Set
 `clangd_args = {}` when the existing command should supply all base flags, or
 provide a replacement list deliberately. List replacement affects that option,
 not the inherited command itself. A managed compilation-directory argument takes
@@ -140,6 +142,10 @@ On a narrow screen use `<leader>wp` and `<leader>ci`.
 | `DB:saved` | In `native` or `disabled` mode, a saved `:ScoperDatabase` choice is available for inspection. Scoper does not verify the file or direct clangd to use it in these modes. |
 | `DB:?` or `DB:!` | Discovery is ambiguous, or the selection is missing, invalid or stale. Check `:ScoperShow` for details. |
 
+On POSIX a backslash is part of the name. For example, a build folder
+named `out\Debug` can show `DB:selected` because the label cannot display
+that character. Check the full path in `:ScoperShow`.
+
 With no selection the build hint stays blank. The label refreshes on Scoper
 changes, writes to `compile_commands.json` or the selected JSON file in
 Neovim, and clangd attachment. After an external change, check the panel
@@ -177,9 +183,10 @@ compilation_database = {
 }
 ```
 
-Callbacks receive copied revisioned state; they should be cheap and stable for
-the same project/build selection. They execute in the editor, never in workers.
-A resolver returning `false`, or `path=false`, disables source selection. A
+Callbacks receive a copy of the project state and run in the editor.
+Keep them cheap and stable for the same project and build. A resolver
+takes precedence over `path`. Return a path to select it, `nil` to try
+candidates or `false` to stop. Without a resolver, `path=false` stops discovery. A
 missing explicit file is reported without silently falling back to another
 configuration. There is no automatic recursive scan. Built-in candidates are
 `compile_commands.json`, `build/compile_commands.json`,
@@ -209,14 +216,12 @@ relative-file semantics. An include containing only headers can produce zero
 translation units; status reports the kept/total counts. Scoper invents no
 compiler standard or header-to-source relationship.
 
-`:ScoperDatabase {path}` selects a build independently of the named scope;
-`:ScoperDatabase!` clears that persisted selection and restores configured
-resolution. See [state and scope contracts](scoper-core-notes.md) for persistence
+See [state and scope contracts](scoper-core-notes.md) for persistence
 conflicts and the project-state schema.
 
 ## Inspect compilation commands
 
-In a named source buffer press `<leader>ci`, right-click the statusline
+Open this guide with `:ConfigHelp compile`. In a named source buffer press `<leader>ci`, right-click the statusline
 scope or build, or press `i` in `:ScoperShow`. The current-file command
 `:ClangCompileInfo` delegates to `:ScoperCompileInfo`. No running language
 server is required.
@@ -226,16 +231,21 @@ ready for a path. Press Tab to complete it and Enter to inspect. For example,
 `:ScoperCompileInfo src/main.cpp` checks a project-relative file without
 opening it. Absolute paths work too. Escape spaces with a backslash.
 
-- Use `]c` and `[c` to compare records in database order. Scoper displays
-  recorded commands and scope membership. It cannot tell which flags
-  clangd applied. A header may use a command inferred from another file.
-- Search the visible entry with `/`. For a missing or ambiguous database,
-  choose a build with `b` in `:ScoperShow`. Refresh the inspector with `r`
-  and return to your source with `q` or Esc.
-- Inspection never runs the commands. **Keep flags and paths private.**
-  `yc` copies the invocation to the unnamed register, which can sync to
-  your clipboard. `:DiagnosticShare` omits the commands. Review any logs,
-  full dumps and screenshots separately.
+| What to check | How to read the result |
+| --- | --- |
+| Recorded command | Cycle through entries with `]c` and `[c`. Compare the working directory, defines and include paths in database order. Switching entries changes only the view. |
+| Scope and preparation | A recorded file can be excluded from a filtered build. In `selected` mode search exclusions leave the build intact. `pending` means there is no current copy, and `stale` means an older one remains. Check `:ScoperShow` for progress. |
+| No exact entry | For a header, check an including source. Clangd can borrow a command or use fallback flags. For a missing or ambiguous build, choose one with `b` in `:ScoperShow`. |
+| Flags clangd actually used | Compare the record with [clangd's command for the file](../configuration/tooling-configuration.md#inspect-build-flags). Multiple entries, header inference and `.clangd` rules can change the result. The default error-only log usually omits the command. |
+
+Search the visible entry with `/`. Press `r` to reread the database and
+`q` or Esc to return. Inspection never runs a command, expands variables,
+reads response files or starts preparation. Treat parsed flags as hints.
+
+**Keep flags and paths private.** `yc` copies the argument array when
+available, otherwise the command string, to the unnamed register. It can
+sync to your clipboard. `:DiagnosticShare` omits the commands. Review logs,
+full dumps and screenshots separately.
 
 ## Refresh, startup and ownership
 
@@ -365,8 +375,9 @@ example, **Client #42 · exit sent · registered** means Neovim sent the
 exit notification and still lists client 42. The number identifies a
 client in this editor. Never use it to signal an operating-system process.
 
-Scoper gives Neovim five seconds for a graceful stop, then observes exit
-for up to fifteen more seconds. Repeated reloads during shutdown share the
+By default Scoper gives Neovim five seconds for a graceful stop, then
+observes exit for up to fifteen more seconds. Neovim can terminate the
+transport at the first deadline, which can interrupt index writes. Repeated reloads during shutdown share the
 same stop. A `stalled` report means polling has ended. Scoper keeps the
 project free of duplicate launches and can resume once after a delayed
 managed exit. It checks that the old process exited and Neovim removed the
@@ -377,18 +388,24 @@ Switching projects drops the old targets.
 If a reload warns that Scoper cannot execute an absolute clangd path, the
 running client stays active. Correct the path and retry `:ScoperLspReload`.
 
-Save edits and inspect `:checkhealth vim.lsp`. If the old client has gone
-and the buffers are still unattached, run `:ScoperLspReload`. Finish any
-pending database generation first. For `unattached` or `exited`, check
-`:messages` for initialization or server errors. Avoid repeated force stops
-and deleting live index files. The
-[standalone clangd reproduction](https://github.com/abhi-k9/scoper-lua/blob/a029428cc0ef303f87e7f529a15985d4f9b9da51/docs/clangd-shutdown.md)
+Save edits and inspect `:checkhealth vim.lsp`. Refresh the panel with `r`.
+
+| Restart state | Next step |
+| --- | --- |
+| `stopping`, `exiting` or `stalled` | Wait for exit and deregistration. If the client remains, check `:messages` and the exact editor and process. Avoid duplicate launches, repeated force stops and deleting live index files. |
+| `refreshing` or `waiting_for_database` | Finish generating the selected database. If service has not resumed after exit and refresh, retry with `:ScoperLspReload`. |
+| `attaching` or `attached` | Check the replacement client ID. Scoper waits up to `exit_timeout_ms` for initialized clients on eligible buffers. |
+| `unattached`, `exited` or `failed` | Check initialization errors in `:messages` and the selected build. Correct the problem and retry with `:ScoperLspReload`. |
+| `idle` | Check automatic activation and buffer eligibility in `:WorkspaceInfo`. |
+
+The [standalone clangd reproduction](https://github.com/abhi-k9/scoper-lua/blob/a029428cc0ef303f87e7f529a15985d4f9b9da51/docs/clangd-shutdown.md)
 explains why a successful exit log can precede a stalled shutdown.
 
 Files in large-file mode intentionally stay detached. Scoper skips them
 during restart verification, including hidden files. A reread below the
 size limit makes the buffer eligible again. An optional Lua
-`scoper.lsp.reattach_filter(buf)` can exclude additional buffers.
+`scoper.lsp.reattach_filter(buf)` can exclude additional buffers from
+restart checks. It does not control initial attachment.
 
 Configure `scoper.lsp.shutdown_timeout_ms` and `scoper.lsp.exit_timeout_ms` in
 personal host settings, or `settings.lsp` in `.scoper.json` (integer milliseconds,

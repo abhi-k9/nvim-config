@@ -210,6 +210,14 @@ Run `tests/scoper_plugin_spec.lua` to check the installed revision, command
 list and inspection of multiple records. Keep the inspector open during the
 sharing check. Compiler flags must stay out of `:DiagnosticShare`.
 
+For a live comparison, use a disposable project with a `.cpp` record
+containing `-std=c++17` and the [short template](../templates/cpp/.clangd).
+Check that `<leader>ci` still shows the saved C++17 command. In a
+[temporary verbose run](../configuration/tooling-configuration.md#clangd-logging-and-position-encoding),
+look for the later `-std=c++20` in the command for that same file.
+Confirm that the database is unchanged, then remove the test overrides.
+Do not require a compile command in the default error-only log.
+
 ### Verify clangd initialization and hover
 
 Run the [initialization spec](../../tests/clangd_initialization_spec.lua)
