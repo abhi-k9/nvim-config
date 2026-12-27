@@ -172,17 +172,27 @@ return function()
     close_trees(trees)
   end
 
-  -- Only layouts that a mid-session save actually closed are reopened.
+  -- DAP UI owns the snapshot. Keep its one-use callback only until
+  -- AutoSession decides whether this editor can recover the panels.
   local pending
   local function close()
     -- An unused debugger must stay unloaded during save/quit.
     local dapui, dap = package.loaded.dapui, package.loaded.dap
-    local ok_ui = type(dapui) == "table" and type(dapui.close) == "function"
-    local session = active_debug_session()
     local quitting = vim.v.exiting ~= vim.NIL
+    local session = quitting and active_debug_session()
     pending = nil
-    if ok_ui and not quitting then
-      pending = { session = session, panels = require("config.dap_ui_layout").snapshot() }
+    if type(dapui) == "table" then
+      if not quitting and type(dapui.suspend) == "function" then
+        local ok, resume = pcall(dapui.suspend)
+        if ok then
+          pending = resume
+        else
+          vim.notify(tostring(resume), vim.log.levels.WARN)
+        end
+      elseif type(dapui.close) == "function" then
+        -- On exit or with an older plugin, just close the splits.
+        pcall(dapui.close)
+      end
     end
     local function is_dap_buf(buf)
       -- Check buftype first. A real file could have "[dap-" in its name.
@@ -190,7 +200,6 @@ return function()
       local name = vim.api.nvim_buf_get_name(buf)
       return dap_filetypes[vim.bo[buf].filetype] or name:match("%[dap%-") or name:match("%[dap_")
     end
-    if ok_ui then pcall(dapui.close) end
     if quitting then
       -- Stopping the debuggee is asynchronous. Wipe its runtime buffers
       -- now so :mksession cannot record a terminal that will disappear.
@@ -210,25 +219,21 @@ return function()
       end
     end
   end
-  local function reopen_debugger(saved)
-    if not saved then return end
-    require("config.dap_ui_layout").reopen(saved.panels, function()
-      return vim.v.exiting == vim.NIL and active_debug_session() == saved.session
-    end)
-  end
 
   -- The layout may already be on disk when a companion file fails.
   -- Restore the UI on any failure. AutoSession handles file recovery.
   local function complete(result)
-    local saved, debugger = trees, pending
+    local saved, resume = trees, pending
     trees, pending = nil, nil
     local restarting = result.is_restart and result.success
     local function recover()
       if vim.v.exiting ~= vim.NIL or vim.v.exitreason == "restart!" then return end
-      local ok, err = pcall(reopen_debugger, debugger)
-      if not ok then vim.notify(tostring(err), vim.log.levels.WARN) end
+      if resume then
+        local ok, err = pcall(resume)
+        if not ok then vim.notify(tostring(err), vim.log.levels.WARN) end
+      end
       for _, tree in ipairs(saved or {}) do
-        ok, err = pcall(restore_tree, tree, restarting or not result.success)
+        local ok, err = pcall(restore_tree, tree, restarting or not result.success)
         if not ok then vim.notify(tostring(err), vim.log.levels.WARN) end
       end
     end

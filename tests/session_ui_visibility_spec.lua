@@ -1,95 +1,47 @@
 describe("session saves preserve debugger UI visibility", function()
-  local original_dap, original_ui, original_windows, spec, active, opened, closed, layouts
+  local original_dap, original_ui, spec, resumed
 
   before_each(function()
-    original_dap = package.loaded.dap
-    original_ui = package.loaded.dapui
-    original_windows = package.loaded["dapui.windows"]
-    opened, closed, layouts = {}, 0, {}
-    active = {}
-    package.loaded.dap = {
-      session = function()
-        return active
-      end,
-    }
+    original_dap, original_ui = package.loaded.dap, package.loaded.dapui
+    resumed = 0
     package.loaded.dapui = {
-      close = function()
-        closed = closed + 1
-      end,
-      open = function(opts)
-        opened[#opened + 1] = opts.layout
+      suspend = function()
+        return function()
+          resumed = resumed + 1
+        end
       end,
     }
-    package.loaded["dapui.windows"] = { layouts = layouts }
     spec = dofile(vim.fn.getcwd() .. "/lua/plugins/session.lua")
   end)
 
   after_each(function()
-    package.loaded.dap = original_dap
-    package.loaded.dapui = original_ui
-    package.loaded["dapui.windows"] = original_windows
+    package.loaded.dap, package.loaded.dapui = original_dap, original_ui
   end)
-
-  local function layout(visible)
-    return {
-      is_open = function()
-        return visible
-      end,
-      opened_wins = {},
-    }
-  end
 
   local function save()
     spec.opts.pre_save_cmds[2]()
     spec.opts.save_complete_cmds[1]({ success = true })
   end
 
-  it("does not open a deliberately closed UI during active debugging", function()
-    layouts[1], layouts[2] = layout(false), layout(false)
+  it("consumes the callback once even on duplicate completion", function()
     save()
-    assert.equals(1, closed)
-    assert.are.same({}, opened)
-  end)
-
-  it("restores only the previously visible layout", function()
-    layouts[1], layouts[2] = layout(false), layout(true)
-    save()
-    assert.are.same({ 2 }, opened)
     spec.opts.save_complete_cmds[1]({ success = true })
-    assert.are.same({ 2 }, opened)
+    assert.equals(1, resumed)
   end)
 
-  it("preserves explicitly open post-mortem panels without an active session", function()
-    active = nil
-    layouts[1], layouts[2] = layout(true), layout(false)
-    save()
-    assert.are.same({ 1 }, opened)
-  end)
-
-  it("recovers visible panels if restart returns to this editor", function()
-    layouts[1], layouts[2] = layout(false), layout(true)
+  it("defers recovery until a restart returns to this editor", function()
     spec.opts.pre_save_cmds[2]()
     spec.opts.save_complete_cmds[1]({ success = true, is_restart = true })
-    assert.are.same({}, opened)
+    assert.equals(0, resumed)
     assert.is_true(vim.wait(1000, function()
-      return #opened > 0
+      return resumed == 1
     end))
-    assert.are.same({ 2 }, opened)
   end)
 
   it("recovers a failed restart write immediately", function()
-    layouts[1] = layout(true)
     spec.opts.pre_save_cmds[2]()
     spec.opts.save_complete_cmds[1]({ success = false, is_restart = true })
-    assert.are.same({ 1 }, opened)
-  end)
-
-  it("does not reopen layouts if debugging ends during save", function()
-    layouts[1] = layout(true)
-    spec.opts.pre_save_cmds[2]()
-    active = nil
-    spec.opts.save_complete_cmds[1]({ success = true })
-    assert.are.same({}, opened)
+    assert.equals(1, resumed)
   end)
 
   it("does not require an unused debugger while saving", function()
@@ -110,10 +62,46 @@ describe("session saves preserve debugger UI visibility", function()
     assert.are.same({}, loaded)
   end)
 
-  it("degrades safely if upstream layout visibility state is unavailable", function()
-    package.loaded["dapui.windows"] = nil
+  it("closes an older UI without guessing which panels to reopen", function()
+    local closed = 0
+    package.loaded.dapui = {
+      close = function()
+        closed = closed + 1
+      end,
+      open = function()
+        resumed = resumed + 1
+      end,
+    }
     save()
-    assert.are.same({}, opened)
+    assert.equals(1, closed)
+    assert.equals(0, resumed)
+  end)
+
+  it("clears failed recovery before a later save", function()
+    local notify, messages = vim.notify, {}
+    vim.notify = function(message)
+      messages[#messages + 1] = message
+    end
+    local suspend = package.loaded.dapui.suspend
+    local ok, err = pcall(function()
+      package.loaded.dapui.suspend = function()
+        error("failed to hide")
+      end
+      save()
+      package.loaded.dapui.suspend = function()
+        return function()
+          error("failed to recover")
+        end
+      end
+      save()
+      package.loaded.dapui.suspend = suspend
+      save()
+    end)
+    vim.notify = notify
+    assert.is_true(ok, err)
+    assert.matches("failed to hide", messages[1])
+    assert.matches("failed to recover", messages[2])
+    assert.equals(1, resumed)
   end)
 end)
 
@@ -153,10 +141,56 @@ describe("session saves preserve debugger layout tabs", function()
   end)
 
   local function layout_tab(index)
-    for _, win in ipairs(require("dapui.windows").layouts[index].opened_wins) do
-      if vim.api.nvim_win_is_valid(win) then return vim.api.nvim_win_get_tabpage(win) end
-    end
+    local element = index == 1 and dapui.elements.scopes or dapui.elements.repl
+    local win = vim.fn.win_findbuf(element.buffer())[1]
+    if win then return vim.api.nvim_win_get_tabpage(win) end
   end
+
+  it("keeps all panels closed when saving a deliberately hidden UI", function()
+    dapui.close()
+    assert.is_true(session.save_session("Panels"))
+    assert.is_nil(layout_tab(1))
+    assert.is_nil(layout_tab(2))
+  end)
+
+  it("restores only the visible tray when there is no active debugger", function()
+    dapui.close(1)
+    assert.is_true(session.save_session("Panels"))
+    assert.is_nil(layout_tab(1))
+    assert.equals(second, layout_tab(2))
+    assert.equals(original_win, vim.api.nvim_get_current_win())
+  end)
+
+  it("respects a new panel choice made before the save completes", function()
+    local hooks = require("config.session_panels")()
+    hooks.close()
+    assert.is_nil(layout_tab(1))
+    assert.is_nil(layout_tab(2))
+    vim.api.nvim_set_current_tabpage(second)
+    dapui.open(1)
+    local pane = vim.fn.bufwinid(dapui.elements.scopes.buffer())
+    vim.api.nvim_set_current_win(pane)
+    hooks.complete({ success = false })
+    assert.is_nil(layout_tab(2))
+    assert.equals(second, layout_tab(1))
+    assert.equals(pane, vim.api.nvim_get_current_win())
+  end)
+
+  it("does not restore a deliberately closed UI after a restart is refused", function()
+    local hooks = require("config.session_panels")()
+    hooks.close()
+    hooks.complete({ success = true, is_restart = true })
+    dapui.close()
+    local drained = false
+    vim.schedule(function()
+      drained = true
+    end)
+    assert.is_true(vim.wait(1000, function()
+      return drained
+    end))
+    assert.is_nil(layout_tab(1))
+    assert.is_nil(layout_tab(2))
+  end)
 
   it("restores both layouts after a throwing pre-save or extra-command hook", function()
     local function fail()
@@ -204,7 +238,7 @@ describe("session saves preserve debugger layout tabs", function()
     "returns focus to a post-mortem panel after a veto and keeps the other layout hidden",
     function()
       dapui.close({ layout = 2 })
-      local win = require("dapui.windows").layouts[1].opened_wins[2]
+      local win = vim.fn.bufwinid(dapui.elements.breakpoints.buffer())
       vim.api.nvim_set_current_win(win)
       local buf = vim.api.nvim_get_current_buf()
       config.pre_save_cmds = vim.list_extend(vim.list_slice(pre), {

@@ -34,13 +34,13 @@ spec pins alongside the lockfile using the
 | Bufferline order | In `lua/plugins/ui.lua`, keep `tab_local_order` aligned with Scope's startup condition. Compare the UI row, picker IDs and jump destinations before and after a Lazy reload, `:tabmove` and a fresh AutoSession restore. | `tests/scoped_buffer_order_spec.lua`, `tests/manual/portable_smoke.lua` |
 | Bufferline session restore | Bufferline stores and resolves pins and order. The single `config.session.restore_buffers` hook waits for Scope to restore hidden buffers and reconcile membership. AutoSession isolates hook failures, so only independent work such as breakpoint loading belongs in a separate hook. | `tests/session_scope_spec.lua` |
 | Debugger sources | Stop in `sample[1].lua` with only `sample1.lua` open. Inspect the actual extmarks, jump to the literal target and reopen its file URI after an edit. The native smoke runs the same fixture with the locked Lua locals query. | `tests/debug_source_spec.lua`, `tests/fixtures/debug_source.lua` |
-| Debugger panels | DAP UI manages its controls and panel sizes. `lua/plugins/dap.lua` decides when sessions share or release the panels. `lua/config/dap_ui_layout.lua` restores panel visibility and focus after a session save. | `tests/debug_first_launch_spec.lua`, `tests/dap_ui_lifecycle_spec.lua`, `tests/dap_sidebar_width_spec.lua`, `tests/dap_resize_spec.lua` |
+| Debugger panels | DAP UI manages its controls and panel sizes. `lua/plugins/dap.lua` decides when sessions share or release the panels. `lua/config/session_panels.lua` calls the fork's `dapui.suspend()` before a session save and runs its restore function on completion. | `tests/debug_first_launch_spec.lua`, `tests/dap_ui_lifecycle_spec.lua`, `tests/dap_sidebar_width_spec.lua`, `tests/dap_resize_spec.lua` |
 
 The [attached UI spec](../../tests/dap_resize_spec.lua) exercises both
 directions of the resize problem. Open both layouts, show Neo-tree on
 the left, wait for its file row, then close it. At 120 columns the sidebar,
 file and console should return to 40, 79 and 39 columns in the same windows.
-The [fork's resize controller](https://github.com/abhi-k9/nvim-dap-ui/blob/2b5cc42e38e255e55bfa4c0ab9392823bbd529c8/CONTRIBUTING.md#following-a-layout-resize)
+The [fork's resize controller](https://github.com/abhi-k9/nvim-dap-ui/blob/7ac660aa4413f6da130f96a60376d96942353584/CONTRIBUTING.md#following-a-layout-resize)
 compares split trees, grid sizes and border positions after Neovim redistributes
 space. A manual resize from another window can change a preference. A screen
 resize or new neighbor can only change what fits. Set the tray to 12 rows
@@ -56,11 +56,22 @@ tray still has ten rows and the tool has six. On close, the file and tool
 should recover to 83 columns. The fork owns these dimensions. Keep the host's
 `open`, `close` and `toggle` references unchanged during setup.
 
-During a save, the host snapshots tab and session ownership
-before hiding panels. Completion checks those identities again and calls
-`open({ layout = i, restore = true })` in reverse order. This keeps a closed
-pane hidden even on failure. The [first-launch spec](../../tests/debug_first_launch_spec.lua)
-exercises that recovery with the F5 fixture still paused.
+During a manual save, use `package.loaded.dapui` to avoid loading an unused
+debugger. Call `suspend()` once and keep the returned function until the
+save completes. Clear the pending function before invoking it. On a
+successful restart save, defer it until the next turn and discard it if
+Neovim exits. At shutdown close the UI and clean up runtime buffers.
+
+The fork restores only visible panes in surviving tabs. It checks the
+debug session and layout identities between opens. A newer panel action
+cancels the old request. The [visibility tests](../../tests/session_ui_visibility_spec.lua)
+cover deferred restart, vetoes, failed writes and changes during a save.
+The [first-launch spec](../../tests/debug_first_launch_spec.lua) exercises
+recovery with the F5 fixture still paused. In an attached UI, close Stacks,
+let its split settle, then resize the sidebar to 47 columns and save in
+the same turn. Check that Watches keeps focus and the toolbar returns.
+A size change in the same callback as a split closure counts as structural
+redistribution and keeps the previous preference.
 
 Bufferline captures optional `g:BufferlineTabPositions` rows in display order
 on `SessionWritePre`. Keep AutoSession's nested events enabled for exit saves.
@@ -269,7 +280,7 @@ options to the fork's normal setup. No host method overrides are needed.
 | Select | Resolves names, filters picker rows and dispatches commands | Supplies shortcuts, picker preferences, suppression and file-argument thresholds |
 | Prepare | Traverses windows safely, skips modified buffers, terminals and readable files, then closes ignored filetypes | Exempts ordinary windows and specific panes, snapshots and closes Neo-tree and DAP panels, serializes Scope |
 | Publish | Validates and atomically replaces each file, locks mutations and rejects stale writers | Registers the review suffix and wraps Diffview's synchronous listener with `with_current_save` |
-| Complete | Calls success or failure hooks, then `save_complete_cmds` once under the recursion guard | `config.session_panels` checks the debug session and shutdown state. `config.dap_ui_layout` restores visible panels in their original tabs if the layout list still belongs to the same UI. |
+| Complete | Calls success or failure hooks, then `save_complete_cmds` once under the recursion guard | `config.session_panels` checks shutdown and restart state, then lets the fork restore the suspended panels if ownership still matches. |
 | Restore | Checks script edges, revalidates layout and commands across hooks and guards preserved edits during sourcing | Preserves modified buffers, restores Scope membership, reconciles filetypes, Bufferline order and pins, and persistent breakpoints |
 | Delete and copy | Rechecks generations after delete hooks, removes unchanged companions after primary deletion and refuses occupied copy destinations | Supplies the Diffview suffix and cleanup policy |
 | Exit and restart | Saves once, verifies the exact script and companions, and protects incoming drafts | Maps `ZR` to `:AutoSession restart`, keeps the forced `9ZR` separate and guards panel recovery and Diffview’s exit callback |

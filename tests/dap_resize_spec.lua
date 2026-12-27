@@ -198,6 +198,66 @@ describe("debugger layout changes in an attached UI", function()
     wait_for("return matches(40,79,39,10)")
   end)
 
+  it("keeps the previous preference when a pane closes and changes size in one turn", function()
+    eval([[
+      api.nvim_win_close(side[3], true)
+      api.nvim_win_resize(side[1], 47, -1)
+      assert(api.nvim_win_get_width(side[1]) == 47)
+      local hooks = require("config.session_panels")()
+      hooks.close()
+      hooks.complete({success = false})
+      side, tray = layouts[1].opened_wins, layouts[2].opened_wins
+    ]])
+    wait_for("return not api.nvim_win_is_valid(side[3]) and matches(40,79,39,10)")
+  end)
+
+  it("returns to Watches after saving with a hidden pane and a pending resize", function()
+    eval([=[
+      local config = require("auto-session.config")
+      config.root_dir = vim.fn.getcwd() .. "/sessions/"
+      local watch = side[4]
+      watchbuf = api.nvim_win_get_buf(watch)
+      api.nvim_win_close(side[3], true)
+      api.nvim_set_current_win(watch)
+      -- Let WinClosed's structural repair finish before the user's next
+      -- input. The resize and the save below still run in the same turn.
+      vim.schedule(function() pane_closed = true end)
+    ]=])
+    wait_for("return pane_closed and not api.nvim_win_is_valid(side[3])")
+    eval([=[
+      local watch = api.nvim_get_current_win()
+      api.nvim_win_resize(side[1], 47, -1)
+      local session = require("auto-session")
+      assert(session.save_session("WithWatch"))
+      assert(not api.nvim_win_is_valid(watch))
+      function recovered()
+        side, tray = layouts[1].opened_wins, layouts[2].opened_wins
+        return api.nvim_get_current_win() == side[4] and api.nvim_get_current_buf() == watchbuf
+          and not api.nvim_win_is_valid(side[3])
+          and vim.fn.match(api.nvim_buf_get_lines(watchbuf,0,-1,false),"counter") >= 0
+          and api.nvim_win_get_width(side[1]) == 47 and api.nvim_win_get_height(tray[2]) == 10
+          and vim.wo[tray[1]].winbar == bar and bar ~= ""
+          and vim.deep_equal({2,3}, api.nvim_win_get_cursor(file)) and height == vim.o.cmdheight
+      end
+    ]=])
+    wait_for("return recovered()")
+    eval([=[
+      local config = require("auto-session.config")
+      local extra = config.save_extra_data
+      config.save_extra_data = function() error("injected companion failure") end
+      -- Avoid a hit-enter prompt for the intentional error in this UI.
+      local notify, errors = vim.notify, {}
+      vim.notify = function(message, level)
+        if level == vim.log.levels.ERROR then errors[#errors+1] = message end
+      end
+      local ok, saved = pcall(require("auto-session").save_session, "Failed")
+      config.save_extra_data, vim.notify = extra, notify
+      assert(ok and saved == false and vim.fn.filereadable(config.root_dir .. "Failed.vim") == 1)
+      assert(#errors == 1 and errors[1]:find("injected companion failure", 1, true))
+    ]=])
+    wait_for("return recovered()")
+  end)
+
   it("keeps addressed resizes through grid changes and a failed save", function()
     eval([=[api.nvim_win_resize(side[1], 48, -1)]=])
     wait_for("return matches(48,71,35,10)")
