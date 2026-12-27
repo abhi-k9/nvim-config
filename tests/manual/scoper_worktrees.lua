@@ -13,16 +13,6 @@ base = assert(vim.uv.fs_realpath(base))
 for _, name in ipairs({ "DATA", "CACHE", "STATE", "CONFIG" }) do
   vim.env["XDG_" .. name .. "_HOME"] = base .. "/" .. name
 end
-for _, name in ipairs({
-  "SCOPER_STATE_DIR",
-  "SCOPER_EXECUTABLE",
-  "GIT_DIR",
-  "GIT_WORK_TREE",
-  "GIT_INDEX_FILE",
-  "GIT_COMMON_DIR",
-}) do
-  vim.env[name] = nil
-end
 -- Keep user hooks and signing defaults out of the temporary repository.
 vim.env.GIT_CONFIG_GLOBAL = base .. "/empty.gitconfig"
 vim.env.GIT_CONFIG_NOSYSTEM = "1"
