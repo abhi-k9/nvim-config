@@ -159,6 +159,8 @@ do
   if vim.api.nvim_buf_is_valid(other) then vim.api.nvim_buf_delete(other, { force = true }) end
 end
 
+checkpoint("check C++ indentation across the line threshold")
+dofile(repo .. "/tests/fixtures/cpp_indent.lua")
 checkpoint("check empty inserts and the latest-change star")
 dofile(repo .. "/tests/fixtures/scrollbar_insert.lua")(
   repo,

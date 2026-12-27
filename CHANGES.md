@@ -22,6 +22,14 @@ for older changes.
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
    An executable on PATH can work locally without being present in a seed.
 
+## Editing long C++ files
+
+At 5,000 lines, C++ buffers switch to Neovim's `cindent()` to avoid scanning
+the syntax tree for every new line. Alignment can change when reindenting.
+Set [`editing.cpp_cindent_from`](docs/configuration/editing-ui-configuration.md#indenting-long-files)
+to `false` to keep Tree-sitter indentation, or choose another line count.
+The 1 MiB large-file threshold and recovery settings are unchanged.
+
 ## Overview scrollbar and Git previews
 
 - Entering and leaving Insert or Replace mode without typing no longer
