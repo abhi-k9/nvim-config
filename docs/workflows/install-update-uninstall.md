@@ -171,6 +171,7 @@ lists individual files, retention settings and recovery options.
    or an already up-to-date message. Check `git status` again for a clean tree.
    If Git stops, [resolve the problem](update-recovery.md) before opening Neovim.
 4. [ ] On the first update to the maintained fork, [migrate Lazy](#migrate-the-plugin-manager).
+   If Neo-tree came from upstream, [move its checkout aside](update-recovery.md#neo-tree).
    [Restore the tested plugins](#restore-the-tested-plugins). In a
    familiar project, run `:ConfigValidate`. Check that your personal
    settings file loaded if you use one. Keep your backup until you have

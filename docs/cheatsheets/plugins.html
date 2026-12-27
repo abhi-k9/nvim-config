@@ -618,11 +618,11 @@
     <tr><td colspan="2" class="note">Auto-opens on <code>nvim .</code>.
       Follows current file. Live-updates on filesystem changes.</td></tr>
     <tr class="divider"><td colspan="2">In-tree keys <span class="note"><kbd>P</kbd>, <kbd>&lt;C-s&gt;</kbd>, <kbd>&lt;Tab&gt;</kbd>, <kbd>&lt;C-;&gt;</kbd> are neo-tree defaults; <kbd>Y</kbd> / <kbd>&lt;C-S-c&gt;</kbd> are this config's</span></td></tr>
-    <tr><td><kbd class="rosewater">P</kbd></td><td>Toggle the floating preview of the node under the cursor</td></tr>
+    <tr><td><kbd class="rosewater">P</kbd></td><td>Toggle preview (up to 200 lines or 64 KiB for unopened files). Escape dismisses it.</td></tr>
     <tr><td><kbd class="rosewater">&lt;C-s&gt;</kbd></td><td>Quick-jump — labelled jump + open/toggle</td></tr>
     <tr><td><kbd class="rosewater">&lt;Tab&gt;</kbd> <kbd class="rosewater">&lt;C-;&gt;</kbd></td><td>Multi-select toggle / clear selection</td></tr>
     <tr><td><kbd class="rosewater">Y</kbd> <kbd class="rosewater">&lt;C-S-c&gt;</kbd></td><td>Copy node's absolute path to system clipboard (text)</td></tr>
-    <tr><td colspan="2" class="note">If quick jump or selection keys are missing after an update, run
+    <tr><td colspan="2" class="note">If switching from upstream, <a href="../workflows/update-recovery.md#neo-tree">move the old checkout aside</a>. To restore the locked explorer, run
       <code>:Lazy restore neo-tree.nvim</code> and restart. Neo-tree uses its own clipboard for
       <kbd>y</kbd>/<kbd>x</kbd>/<kbd>p</kbd> file operations. Press <kbd>Y</kbd> to copy the absolute path as text,
       especially if your terminal intercepts <kbd>&lt;C-S-c&gt;</kbd>.</td></tr>
