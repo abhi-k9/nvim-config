@@ -18,7 +18,7 @@ def encode(lines):
     return ('\n'.join(lines) + '\n').encode('utf-8')
 
 
-def generate(root, index):
+def generate(root, index, *, env=None):
     root.mkdir()
 
     def write(name, lines):
@@ -65,7 +65,7 @@ def generate(root, index):
     (root / 'compile_commands.json').write_text(json.dumps(commands), encoding='utf-8')
 
     def git(*args):
-        subprocess.run(['git', '-c', 'core.autocrlf=false', *args], cwd=root, check=True)
+        subprocess.run(['git', '-c', 'core.autocrlf=false', *args], cwd=root, check=True, env=env)
 
     git('init', '-q')
     git('add', '*.cpp', '*.hpp')

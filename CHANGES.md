@@ -33,6 +33,11 @@ for older changes.
 
 ## Editing long C++ files
 
+Typing within a line now keeps unchanged indent guides in place. This
+reduces [redraw work](docs/development/performance.md#measure-individual-keystrokes)
+in highlighted files, including C++. Scope colors, fold headers and
+indentation settings still apply.
+
 At 5,000 lines, C++ buffers switch to Neovim's `cindent()` to avoid scanning
 the syntax tree for every new line. Alignment can change when reindenting.
 Set [`editing.cpp_cindent_from`](docs/configuration/editing-ui-configuration.md#indenting-long-files)

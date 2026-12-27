@@ -93,6 +93,9 @@ return {
   -- -------------------------------------------------------------------------
   {
     "saghen/blink.indent",
+    config = function(_, opts)
+      require("config.indent_guides").setup(opts)
+    end,
     event = { "BufReadPost", "BufNewFile" },
     opts = {
       -- Tree-sitter owns ai/ii for conditionals. The default indent
