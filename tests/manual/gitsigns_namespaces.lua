@@ -73,15 +73,21 @@ local function probe()
     "-qm",
     "base"
   )
+  local idle_timers, idle_processes = live_handles()
   local gs = require("gitsigns")
   gs.setup()
   vim.cmd.edit(path)
-  -- The first diff, not just repository discovery, enables window rendering.
+  -- Finish the first diff and its debounce before taking the baseline.
+  -- Both handle checks need interval zero. Neovim 0.13 otherwise creates
+  -- a polling timer inside vim.wait, which counts as a live fixture timer.
   assert(
     vim.wait(5000, function()
+      local timers, processes = live_handles()
       return (vim.b.gitsigns_status_dict or {}).changed == 0
-    end),
-    "missing initial diff"
+        and timers <= idle_timers
+        and processes <= idle_processes
+    end, 0),
+    "initial diff did not settle"
   )
   vim.cmd("redraw!")
   local before = sample()
@@ -112,7 +118,7 @@ local function probe()
     vim.wait(2000, function()
       local timers, processes = live_handles()
       return processes <= before.processes and timers <= before.timers
-    end),
+    end, 0),
     "active processes or timers did not settle"
   )
   if check then assert(after.names == before.names, "clean splits allocated preview names") end
