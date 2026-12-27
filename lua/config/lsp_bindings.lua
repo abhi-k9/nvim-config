@@ -8,11 +8,21 @@ local methods = vim.lsp.protocol.Methods
 local bindings = {}
 local hl_group = vim.api.nvim_create_augroup("user_lsp_highlight", { clear = false })
 
-local function supported_elsewhere(buf, method, except)
-  for _, c in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
-    if c.id ~= except and clang.eligible(c, method, buf) then return true end
+-- LspDetach still lists the departing client. Share one inventory across
+-- all decisions for this buffer and event, including background buffers.
+-- General mappings have no method and survive while any peer remains.
+---@return fun(method?: string): boolean
+local function peer_support(buf, except)
+  local clients
+  return function(method)
+    clients = clients or vim.lsp.get_clients({ bufnr = buf })
+    for _, client in ipairs(clients) do
+      if client.id ~= except and (not method or clang.eligible(client, method, buf)) then
+        return true
+      end
+    end
+    return false
   end
-  return false
 end
 
 local function highlights(buf, enable)
@@ -35,17 +45,6 @@ local function highlights(buf, enable)
     buf = buf,
     callback = vim.lsp.buf.clear_references,
   })
-
-  vim.api.nvim_create_autocmd("LspDetach", {
-    group = hl_group,
-    buf = buf,
-    callback = function(ev)
-      highlights(
-        buf,
-        supported_elsewhere(buf, methods.textDocument_documentHighlight, ev.data.client_id)
-      )
-    end,
-  })
 end
 
 local function capabilities(buf, client, changed)
@@ -57,12 +56,10 @@ local function capabilities(buf, client, changed)
 
   -- A re-registration may narrow a document selector. Check every affected
   -- buffer against the final capabilities before removing or installing maps.
+  local supported_elsewhere = changed and peer_support(buf, client.id)
   if changed then
     owner.release(function(method)
-      return not method
-        or not changed[method]
-        or supported(method)
-        or supported_elsewhere(buf, method, client.id)
+      return not method or not changed[method] or supported(method) or supported_elsewhere(method)
     end)
   end
 
@@ -126,7 +123,7 @@ local function capabilities(buf, client, changed)
   if supported(highlight) then
     highlights(buf, true)
   elseif changed and changed[highlight] then
-    highlights(buf, supported_elsewhere(buf, highlight, client.id))
+    highlights(buf, supported_elsewhere(highlight))
   end
 end
 
@@ -178,15 +175,10 @@ function M.setup()
     callback = function(ev)
       local owned = bindings[ev.buf]
       if not owned then return end
-      local remaining = vim.tbl_filter(function(c)
-        return c.id ~= ev.data.client_id
-      end, vim.lsp.get_clients({ bufnr = ev.buf }))
-      owned.release(function(method)
-        return vim.iter(remaining):any(function(c)
-          return not method or clang.eligible(c, method, ev.buf)
-        end)
-      end)
-      if #remaining == 0 then bindings[ev.buf] = nil end
+      local supported = peer_support(ev.buf, ev.data.client_id)
+      owned.release(supported)
+      if not supported(methods.textDocument_documentHighlight) then highlights(ev.buf, false) end
+      if not supported() then bindings[ev.buf] = nil end
     end,
   })
   vim.api.nvim_create_autocmd("LspAttach", {
