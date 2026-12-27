@@ -246,6 +246,13 @@ original editor before changing anything.
 :echo $SCOPER_STATE_DIR
 ```
 
+Windows short and long names now use the expanded project key when Windows
+can resolve it. If only the old short-name file exists, open that spelling
+and save a scope change to populate the expanded store. Back up both files
+if both exist. The expanded store takes precedence. Review any previous
+state migration before importing edits. Deliberate symlink and junction
+roots retain separate scope files.
+
 An unset `SCOPER_STATE_DIR` is normal. If you already use a custom location,
 keep it consistent across launches. Changing the variable alone does not move
 files. If you explicitly migrated storage with the standalone CLI, follow

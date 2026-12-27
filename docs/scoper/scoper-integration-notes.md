@@ -248,6 +248,13 @@ manual modes. It intentionally requests a restart; automatic reloads avoid one
 when output and argv are unchanged. Scoper restarts only the active project's
 clangd clients and preserves its existing graceful-exit/duplicate-client guards.
 
+Windows 8.3 aliases, directory symlinks and junctions can identify the
+same running project. A nested Git checkout or linked worktree keeps its
+own server. An external generated source can be in scope without giving
+Scoper control of another checkout. For a rootless client, configure a root
+marker or use `startup = "prepare"` so Scoper can check the buffer first.
+Keep logical include paths consistent with the compilation database.
+
 The default `lsp.startup="fallback"` starts immediately with an intact previous
 filtered output, or the full selected database on a cold cache miss, then refreshes
 in a worker. A source with a custom filename needs a cache copy first; until it

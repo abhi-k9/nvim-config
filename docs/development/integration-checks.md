@@ -274,7 +274,11 @@ captures argv and the server environment at the RPC launch boundary. It
 checks PATH order, workspace decoys, custom flags and overrides, receipt
 schemas 1.0, 1.1 and 2.0, missing and malformed receipts, a second editor's
 upgrade, removal and reinstallation. The live-server test below checks two
-manual reloads, filtered rows and cache reuse.
+manual reloads, filtered rows and cache reuse. It loads the host options
+with different project and client paths, checks the database argument at
+each RPC launch and verifies that native and disabled modes leave the last
+client running. Windows uses a real short name when available and falls
+back to a junction. Unix uses a directory symlink.
 
 `tests/scoper_checkout.lua` compares the explicit plugin spec with the
 lock before using its private detached checkout. The Windows debug job

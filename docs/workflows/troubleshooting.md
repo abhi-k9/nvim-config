@@ -176,6 +176,12 @@ If the list still looks wrong, check the [profile and state directory](state-fil
 Keep any editor with unsaved scope changes open while you
 [resolve the conflict](../scoper/scoper-core-notes.md#persistence-and-conflict-recovery).
 
+**Reload misses a client.** Compare the project in `:WorkspaceInfo` with
+the attached root in `:checkhealth vim.lsp`. Short and expanded Windows
+paths can identify the same directory. Check for a missing directory, a
+retargeted link or a nested Git checkout. After correcting the root, run
+`:ScoperReload`, check the selected build and run `:ScoperLspReload`.
+
 **Search or clangd still sees the wrong files.** Check `:ScoperStatus` for
 **ON**, then open a fresh `:ScoperFind` or `:ScoperGrep` picker. For clangd,
 compare **Explicit build** and **Resolved database** in `:WorkspaceInfo`.
