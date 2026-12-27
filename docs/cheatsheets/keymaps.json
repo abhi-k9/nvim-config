@@ -258,7 +258,7 @@
   {"keys": "<leader>xL", "desc": "Location list", "context": "Diagnostics — Trouble"},
   {"keys": "<leader>xq", "desc": "Quickfix list", "context": "Diagnostics — Trouble"},
   {"keys": "<leader>xt", "desc": "Find TODO markers in saved text (Trouble or quickfix, includes strings)", "context": "Diagnostics — Trouble"},
-  {"keys": "]q [q", "desc": "Next / previous item in this tab’s open Trouble list, otherwise quickfix", "context": "Diagnostics — Trouble / Navigate items"},
+  {"keys": "]q [q", "desc": "Next / previous result in this tab’s open Trouble list, otherwise quickfix. From result 1, 3]q reaches 4 and 2[q returns to 2.", "context": "Diagnostics — Trouble / Navigate items"},
   {"keys": "]t [t", "desc": "Next / previous TODO comment (uses parser or syntax)", "context": "Diagnostics — Trouble / Navigate items"},
   {"keys": "<leader>sr", "desc": "Open replace UI", "context": "Search & Replace — grug-far"},
   {"keys": "<leader>sw", "desc": "Replace word under cursor", "context": "Search & Replace — grug-far"},

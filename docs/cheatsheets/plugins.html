@@ -410,6 +410,7 @@
     <tr><td><code>:Trouble todo</code></td><td>Search saved text for TODOs</td></tr>
     <tr><td><code>:Trouble resume</code></td><td>Restore this tab’s last closed panel</td></tr>
     <tr class="divider"><td colspan="2">Inside the list</td></tr>
+    <tr><td><kbd>3]]</kbd> / <kbd>2[[</kbd></td><td>Move forward three results / back two. Headings and continuation lines do not count.</td></tr>
     <tr><td><kbd class="peach">q</kbd> / <kbd>Esc</kbd></td><td>Close the panel / return to the editor with the panel open</td></tr>
     <tr><td><kbd class="peach">&lt;CR&gt;</kbd> / <kbd>o</kbd></td><td>Jump and keep the list / jump and close. Enter on a heading toggles the fold.</td></tr>
     <tr><td><kbd>Ctrl-s</kbd> / <kbd>Ctrl-v</kbd></td><td>Jump in a horizontal / vertical split</td></tr>
@@ -669,7 +670,7 @@
       Use <kbd class="lavender">&lt;leader&gt;wf</kbd> to select a layout.
       <kbd class="lavender">&lt;leader&gt;wD</kbd> deletes the directory session.
       See <a href="../workflows/sessions.md">session commands and automatic exclusions</a>.</td>
-      <td><b>which-key</b></td><td>Pause after a prefix for 200 ms. Marks, registers and spelling open immediately. <code>'timeoutlen'</code> (400 ms) controls ambiguous mappings. <kbd class="lavender">F1</kbd> or <kbd class="lavender">&lt;leader&gt;?</kbd> shows local mappings in Normal mode, falling back to Neovim help. Panels can override F1. Use <code>:WhichKey</code> for Normal mode or <kbd>&lt;leader&gt;fk</kbd> to search across modes.</td>
+      <td><b>which-key</b></td><td>Pause after a prefix for 200 ms. Normal and Visual mappings keep your count and named register. Marks, registers and spelling open immediately. <code>'timeoutlen'</code> (400 ms) controls ambiguous mappings. <kbd class="lavender">F1</kbd> or <kbd class="lavender">&lt;leader&gt;?</kbd> shows local mappings in Normal mode, falling back to Neovim help. Panels can override F1. Use <code>:WhichKey</code> for Normal mode or <kbd>&lt;leader&gt;fk</kbd> to search across modes.</td>
     </tr>
   </table>
 </div>
