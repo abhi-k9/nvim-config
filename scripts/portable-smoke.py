@@ -369,17 +369,20 @@ def main():
                 context = REPO / "tests" / "fixtures" / "window_context.lua"
                 run_phase([*command, str(context)], config, env, 15)
             run_phase([*command, str(fixture), "prepare"], config, env, 180)
-            if args.bench:
-                # Preparation already verified the entire lock. Timed Git
-                # work uses local synthetic repositories only.
-                env.update(GIT_ALLOW_PROTOCOL="file", GIT_TERMINAL_PROMPT="0",
-                           SHELL="cmd.exe" if os.name == "nt" else "/bin/sh")
-                report = benchmark(nvim, config, env, root, args.bench)
-            else:
+            if not args.bench:
                 # Test the first parser install and a mixed-version upgrade
                 # in separate editors without touching the verified cache.
                 for startup in ("cold_install.lua", "lock_upgrade.lua"):
                     run_phase([*command, str(REPO / "tests/fixtures" / startup)], REPO, env, 30)
+            # Only preparation may provision plugins. A locked shallow checkout
+            # need not carry Blink's release tag or a matching native binary.
+            # Exercise the shipped offline fallback before attaching the UI.
+            env.update(NVIM_OFFLINE="1", GIT_ALLOW_PROTOCOL="file", GIT_NO_LAZY_FETCH="1",
+                       GIT_TERMINAL_PROMPT="0")
+            if args.bench:
+                env["SHELL"] = "cmd.exe" if os.name == "nt" else "/bin/sh"
+                report = benchmark(nvim, config, env, root, args.bench)
+            else:
                 # Exercise the actual checkhealth FileType event, Windows launcher
                 # shims and a disposable local registry before the UI loads LSP.
                 for health in ("health_profile.lua", "health_registry.lua"):
