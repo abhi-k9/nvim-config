@@ -16,13 +16,20 @@ case "$RUNNER_OS" in
 esac
 curl --fail -sSL --retry 3 --retry-all-errors -o clangd.zip \
   "https://github.com/clangd/clangd/releases/download/23.1.0/clangd-$platform-23.1.0.zip?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-echo "$digest  clangd.zip" | shasum -a 256 --check -
-unzip -q clangd.zip
-"$PORTABLE_PYTHON" - <<'PY'
+"$PORTABLE_PYTHON" - "$digest" <<'PY'
+import hashlib
 import os
+import sys
+import zipfile
 from pathlib import Path
 
+archive = Path("clangd.zip")
+if hashlib.sha256(archive.read_bytes()).hexdigest() != sys.argv[1]:
+    raise SystemExit("clangd archive digest mismatch")
+with zipfile.ZipFile(archive) as bundle:
+    bundle.extractall()
 exe = next(Path.cwd().glob("clangd*/bin/" + ("clangd.exe" if os.name == "nt" else "clangd")))
+exe.chmod(0o755)
 with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
     print("CPP_CLANGD=" + str(exe), file=env)
 PY
