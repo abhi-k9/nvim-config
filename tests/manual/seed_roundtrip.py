@@ -10,6 +10,8 @@ from contextlib import contextmanager
 
 REPO = Path(__file__).resolve().parents[2]
 WINDOWS = os.name == "nt"
+sys.path.insert(0, str(REPO / "scripts"))
+import performance
 
 
 @contextmanager
@@ -55,7 +57,7 @@ def unpack_config(root):
     sibling.write_bytes(marker)
     archive = root / "nvim-config.zip"
     subprocess.run(["git", "archive", "--format=zip", "--prefix=nvim/", "-o", str(archive), "HEAD"],
-                   cwd=REPO, check=True)
+                   cwd=REPO, env=performance.git_environment(), check=True)
     def shell(posix, windows):
         if WINDOWS:
             command = ["powershell", "-NoProfile", "-Command", "$ErrorActionPreference='Stop'; " + windows]
@@ -76,14 +78,14 @@ def unpack_config(root):
     return cfg
 
 
-def verify_offline_help(root, cfg):
+def verify_offline_help(root, cfg, profile):
     """Follow the first-launch recovery hint with no Git or installed plugins."""
     config = root / "config with spaces"
     app = "nvim-offline"
     shutil.copytree(cfg, config / app, ignore=shutil.ignore_patterns(".git"))
     empty_path = root / "empty-path"
     empty_path.mkdir()
-    env = dict(os.environ, NVIM_APPNAME=app, PATH=str(empty_path), XDG_CONFIG_HOME=str(config),
+    env = dict(profile, NVIM_APPNAME=app, PATH=str(empty_path), XDG_CONFIG_HOME=str(config),
                XDG_DATA_HOME=str(root / "empty-data"), XDG_CACHE_HOME=str(root / "empty-cache"),
                XDG_STATE_HOME=str(root / "empty-state"))
     probe = root / "offline-help.lua"
@@ -114,16 +116,15 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         cfg = unpack_config(root)
-        verify_offline_help(root, cfg)
-        prefs = runpy.run_path(str(REPO / "scripts/portable-smoke.py"))["PREFERENCES"]
+        runner = runpy.run_path(str(REPO / "scripts/portable-smoke.py"))
+        env = runner["isolated_environment"](root, Path(os.environ["PORTABLE_DATA_HOME"]))
+        verify_offline_help(root, cfg, env)
+        prefs = runner["PREFERENCES"]
         prefs = ("local prefs = (function()\n" + prefs + "end)()\n"
                  "prefs.ui.reduced_motion = false\n"
                  "prefs.tools.packages = { 'stylua' }\n"
                  "prefs.tools.parsers = { 'lua', 'javascript' }\nreturn prefs\n")
         (cfg / "local.lua").write_text(prefs, encoding="utf-8")
-        env = dict(os.environ, NVIM_APPNAME="nvim", XDG_CONFIG_HOME=str(cfg.parent),
-                   XDG_DATA_HOME=os.environ["PORTABLE_DATA_HOME"], XDG_STATE_HOME=str(root / "state"),
-                   XDG_CACHE_HOME=str(root / "cache"))
         fixture = cfg / "tests/manual/seed_roundtrip.lua"
         def run(*args, prefix=(), **extra):
             subprocess.run([*prefix, *args], cwd=cfg, env=dict(env, **extra), check=True, timeout=240)
@@ -145,7 +146,7 @@ def main():
         kits = root / "kits"
         subprocess.run([sys.executable, "scripts/offline-kit.py", "build",
                         "--profile", "core", "--lua", "--out-dir", str(kits)],
-                       cwd=REPO, check=True, timeout=150)
+                       cwd=REPO, env=env, check=True, timeout=150)
         kit, = kits.glob("nvim-core-*")
         home = root / "kit user"
         home.mkdir()

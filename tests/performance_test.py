@@ -11,10 +11,11 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from scripts import performance
-
-
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import performance
+
+
 RUNNER = ROOT / "scripts/portable-smoke.py"
 
 
@@ -54,9 +55,41 @@ class PortableReports(unittest.TestCase):
                 env = isolated(profile, data)
                 self.assertEqual(env["HOME"], str(profile))
                 self.assertEqual(env["USERPROFILE"], str(profile))
+                for key in ("TMPDIR", "TEMP", "TMP"):
+                    self.assertEqual(Path(env[key]), profile / "tmp")
+                    self.assertTrue(Path(env[key]).is_dir())
                 self.assertTrue(overrides.keys().isdisjoint(env))
                 self.assertEqual(Path(env["XDG_DATA_HOME"]), (data or profile / "data").resolve())
                 self.assertEqual(os.environ["VIMINIT"], "outside")
+
+    def test_metadata_tracks_the_measured_checkout_even_inside_a_hook(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            env = performance.git_environment()
+            env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
+
+            def git(*args):
+                return subprocess.check_output(["git", *args], cwd=root, env=env, text=True).strip()
+
+            git("init", "-q")
+            (root / "lazy-lock.json").write_text("{}")
+            git("add", ".")
+            git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "--no-gpg-sign", "-qm", "source")
+            revision = git("rev-parse", "HEAD")
+            with patch.dict(os.environ, GIT_DIR=str(root / "elsewhere"), GIT_WORK_TREE=str(root / "other"),
+                            GIT_INDEX_FILE=str(root / "other-index")):
+                result = performance.metadata(root, None, None, False)
+                self.assertEqual(revision, result["revision"])
+                self.assertFalse(result["dirty"])
+                (root / "doc").mkdir()
+                (root / "doc/fixture.txt").touch()
+                self.assertTrue(performance.metadata(root, None, None, False)["dirty"])
+                self.assertFalse((root / "other-index").exists())
+
+    def test_smoke_and_bench_refuse_personal_data_before_launch(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, XDG_DATA_HOME=tmp):
+            for args in ([], ["--bench", "1"], ["--stress"]):
+                self.assert_cli_error("separate test cache", *args, "--data-home", str(Path(tmp) / "alias/.."))
 
     def test_pairs_use_nearest_rank_and_preserve_individual_rows(self):
         report = benchmark()
@@ -132,5 +165,9 @@ class PortableReports(unittest.TestCase):
             self.assert_cli_error("--cycles", "--stress", "--cycles", count)
 
     def test_native_seed_can_read_preferences_outside_the_scripts_directory(self):
-        # seed_roundtrip.py uses runpy with no scripts/ on sys.path.
         self.assertIn("registry_cache", runpy.run_path(str(RUNNER))["PREFERENCES"])
+        # A sibling suite may have added scripts/ to the test process.
+        # Check standalone loading in a fresh interpreter with no such paths.
+        subprocess.run([sys.executable, "-I", "-c",
+                        "import runpy,sys; assert 'registry_cache' in runpy.run_path(sys.argv[1])['PREFERENCES']",
+                        str(RUNNER)], check=True, timeout=10)

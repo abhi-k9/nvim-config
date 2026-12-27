@@ -25,9 +25,25 @@ def same_lock(left, right):
     return lock_digest(left) == lock_digest(right)
 
 
+def git_environment(env=None):
+    """Bind Git to the selected checkout, even inside a Git hook or editor."""
+    child = (os.environ if env is None else env).copy()
+    # Preserve transport, helpers and command-line config. GIT_CONFIG alone
+    # redirects plain git config writes to a different repository's file.
+    for name in ("GIT_CONFIG", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
+                 "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+                 "GIT_IMPLICIT_WORK_TREE", "GIT_PREFIX", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE",
+                 "GIT_REPLACE_REF_BASE", "GIT_QUARANTINE_PATH", "GIT_NAMESPACE"):
+        child.pop(name, None)
+    return child
+
+
 def metadata(source, nvim, msgpack, dedicated):
+    env = git_environment()
+    env["GIT_NO_LAZY_FETCH"] = "1"
+
     def version(*args):
-        result = subprocess.run(args, cwd=source, capture_output=True, text=True, timeout=10)
+        result = subprocess.run(args, cwd=source, env=env, capture_output=True, text=True, timeout=10)
         return result.stdout.splitlines()[0] if result.returncode == 0 and result.stdout else "unknown"
 
     # Hash only the workload and measurement code. A new config revision
@@ -36,11 +52,12 @@ def metadata(source, nvim, msgpack, dedicated):
     for name in ("tests/manual/portable_resources.lua", "scripts/portable-smoke.py", "scripts/performance.py",
                  "tests/manual/benchmark.lua",
                  "tests/manual/portable_smoke.lua", "tests/mason_installer_spec.lua",
-                 "tests/fixtures/mason_specs.lua", "tests/plugin_revisions.lua"):
+                 "tests/fixtures/mason_specs.lua", "tests/plugin_revisions.lua",
+                 "tests/fixtures/editor_environment.lua", "tests/fixtures/drain.lua"):
         harness.update((ROOT / name).read_bytes().replace(b"\r\n", b"\n"))
     status = subprocess.run(["git", "--no-optional-locks", "status", "--porcelain", "--",
-                             "init.lua", "lua", "docs", "lazy-lock.json"],
-                            cwd=source, capture_output=True, timeout=10)
+                             "init.lua", "lua", "doc", "docs", "README.md", "CHANGES.md", "lazy-lock.json"],
+                            cwd=source, env=env, capture_output=True, timeout=10)
     return {
         "schema": SCHEMA,
         "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),

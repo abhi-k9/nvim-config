@@ -3,6 +3,10 @@ import argparse
 import json
 from pathlib import Path
 import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+import performance
 
 
 def functions(count):
@@ -20,6 +24,7 @@ def encode(lines):
 
 def generate(root, index, *, env=None):
     root.mkdir()
+    env = performance.git_environment(env)
 
     def write(name, lines):
         (root / name).write_bytes(encode(lines))
@@ -65,7 +70,8 @@ def generate(root, index, *, env=None):
     (root / 'compile_commands.json').write_text(json.dumps(commands), encoding='utf-8')
 
     def git(*args):
-        subprocess.run(['git', '-c', 'core.autocrlf=false', *args], cwd=root, check=True, env=env)
+        subprocess.run(['git', '-c', 'core.autocrlf=false', '-c', 'core.hooksPath=.disabled', *args],
+                       cwd=root, check=True, env=env, timeout=90)
 
     git('init', '-q')
     git('add', '*.cpp', '*.hpp')

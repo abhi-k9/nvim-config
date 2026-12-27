@@ -35,6 +35,10 @@ with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
 PY
 if [[ "$CPP_PROFILE" == direct ]]; then exit 0; fi
 pin=70095df84e82f9d022ed884aaf6d002dca0cc11d
+# Do not let a parent hook redirect the grammar checkout or its index.
+unset GIT_CONFIG GIT_DIR GIT_COMMON_DIR GIT_WORK_TREE GIT_IMPLICIT_WORK_TREE \
+  GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES \
+  GIT_PREFIX GIT_GRAFT_FILE GIT_SHALLOW_FILE GIT_REPLACE_REF_BASE GIT_QUARANTINE_PATH GIT_NAMESPACE
 git init -q cpp-grammar
 git -C cpp-grammar fetch -q --depth 1 --no-tags https://github.com/tree-sitter/tree-sitter-cpp.git "$pin"
 git -C cpp-grammar checkout -q --detach "$pin"

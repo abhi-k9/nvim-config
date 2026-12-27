@@ -269,16 +269,16 @@ def benchmark(nvim, config, env, root, pairs):
 
 def isolated_environment(root, data_home=None):
     """Keep editor state and PTY shell startup files inside the disposable profile."""
-    env = os.environ.copy()
+    from performance import git_environment
+
+    env = git_environment()
     for name in ("NVIM", "SEED_PHASE", "VIMINIT", "EXINIT", "NVIM_LISTEN_ADDRESS", "VIM", "VIMRUNTIME",
                  "NVIM_RPLUGIN_MANIFEST", "SCOPER_STATE_DIR", "SCOPER_EXECUTABLE",
-                 "BASH_ENV", "ENV", "ZDOTDIR", "HISTFILE", "INPUTRC",
-                 "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
-                 "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-                 "GIT_IMPLICIT_WORK_TREE", "GIT_PREFIX", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE",
-                 "GIT_REPLACE_REF_BASE", "GIT_QUARANTINE_PATH", "GIT_NAMESPACE"):
+                 "BASH_ENV", "ENV", "ZDOTDIR", "HISTFILE", "INPUTRC"):
         env.pop(name, None)
-    env.update(HOME=str(root), USERPROFILE=str(root))
+    temp = root / "tmp"
+    temp.mkdir()
+    env.update(HOME=str(root), USERPROFILE=str(root), TMPDIR=str(temp), TMP=str(temp), TEMP=str(temp))
     env["XDG_CONFIG_DIRS"] = str(root / "system-config")
     env["XDG_DATA_DIRS"] = str(root / "system-data")
     env["NVIM_APPNAME"] = "nvim"

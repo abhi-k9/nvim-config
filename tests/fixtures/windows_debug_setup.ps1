@@ -4,7 +4,18 @@ New-Item -Type Directory $env:NATIVE_ROOT | Out-Null
 $env:NATIVE_REPO = $pwd.Path
 $pin = (Get-Content lazy-lock.json -Raw | ConvertFrom-Json).'nvim-dap'.commit
 Set-Location $env:NATIVE_ROOT
+# A Git hook can redirect even git -C into the caller's worktree.
+# This script runs in its own pwsh process. Keep transport and credentials.
+foreach ($name in @(
+  'GIT_CONFIG', 'GIT_DIR', 'GIT_COMMON_DIR', 'GIT_WORK_TREE', 'GIT_IMPLICIT_WORK_TREE',
+  'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+  'GIT_PREFIX', 'GIT_GRAFT_FILE', 'GIT_SHALLOW_FILE', 'GIT_REPLACE_REF_BASE',
+  'GIT_QUARANTINE_PATH', 'GIT_NAMESPACE'
+)) {
+  if (Test-Path "Env:$name") { Remove-Item "Env:$name" }
+}
 git init -q dap
+if ($LASTEXITCODE) { throw 'Cannot initialize the nvim-dap fixture' }
 git -C dap fetch -q --depth 1 https://github.com/mfussenegger/nvim-dap.git $pin
 if ($LASTEXITCODE) { throw 'Cannot fetch locked nvim-dap' }
 git -C dap checkout -q FETCH_HEAD
