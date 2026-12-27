@@ -41,6 +41,8 @@ describe("Neogen declaration selection", function()
     assert.same({ "class", "file", "func", "type" }, targets)
     assert.equals("doxygen", neogen.get_template("c").annotation_convention)
     assert.equals("doxygen", neogen.get_template("cpp").annotation_convention)
+    assert.equals("doxygen", neogen.get_template("cuda").annotation_convention)
+    assert.equals("tsdoc", neogen.get_template("typescriptreact").annotation_convention)
     local doc = generate("local function greet(name) return name end")
     assert.equals(
       "--- [TODO:description]\n---@param name [TODO:parameter]\n---@return [TODO:return]",

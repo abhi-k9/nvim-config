@@ -140,7 +140,20 @@ Move an inline Python body onto an indented line before generating a docstring.
 For JavaScript and TypeScript, select a single binding in a declaration.
 An attached JSDoc or TSDoc comment prevents a second insertion.
 
-Use `:InspectTree` to check the parser. Type `:Neogen ` followed by Tab to
+For a CUDA kernel or device function, use `<leader>cd` to insert Doxygen.
+The `cuda` parser installs on demand when enabled. With automatic installation
+off, run `:TSInstall cuda` and wait for it to finish. A missing parser leaves
+the buffer unchanged.
+
+On a TypeScript interface or object alias, `:Neogen declaration` lists type
+parameters and direct fields. A nested object or callback gets one entry.
+Methods have their own `:Neogen func` comments. Unions and intersections keep
+a summary and any generic parameters. TSX uses the same rules with the `tsx`
+parser. For a C# record or struct, `:Neogen class` includes primary constructor
+parameters. Use `:Neogen type` on an enum member.
+
+See `:ConfigHelp neogen-usage`. Use `:InspectTree` to check the parser.
+Type `:Neogen ` followed by Tab to
 list the targets for this filetype. For example, use `:Neogen class` inside a
 method to document its enclosing class.
 

@@ -131,7 +131,7 @@ relative to `lua/plugins/`. Open `:Lazy` to see the full plugin list.
 | `rafamadriz/friendly-snippets` | VS Code snippets for Blink and Neovim’s built-in snippet engine. | `completion.lua` |
 | `dlyongemallo/diffview-plus.nvim` | [Git review](../workflows/git-review.md), file history and conflict resolution. | `git.lua` |
 | `abhi-k9/nvim-dap-virtual-text` | Show variable values at the ends of lines when the debugger stops. | `dap.lua` |
-| `abhi-k9/neogen` | `<leader>cd` documents the nearest supported declaration. C and C++ use Doxygen. Use `:Neogen func` to target a function. | `neogen.lua` |
+| `abhi-k9/neogen` | `<leader>cd` documents the nearest supported declaration. C, C++ and CUDA use Doxygen. See `:ConfigHelp neogen-usage`. Use `:Neogen func` to target a function. | `neogen.lua` |
 | `abhi-k9/persistent-breakpoints.nvim` | `<leader>ds` manages project profiles. `<leader>dq` lists the active collection. See [switching and recovery](../workflows/breakpoint-persistence.md). | `dap.lua` |
 | `XXiaoA/atone.nvim`               | `<leader>u` opens a visual undo-tree pane with TreeSitter-highlighted diff preview and persistent node marks. | `atone.lua`       |
 | `folke/lazydev.nvim` | Load Lua type information for `vim.*` and plugin modules as you edit this configuration. | `lazydev.lua` |
@@ -238,6 +238,18 @@ The `f`, `F`, `t`, `T`, `;` and `,` motions stay native. Flash selects the
 exact Treesitter node range by default. To yank whole C/C++ function definitions
 with `yS`, set `opts.treesitter.linewise.function_definition = true` in your
 local Flash plugin spec and select the enclosing function.
+
+By default, overlapping views of a buffer share a label and the current
+eligible split takes priority. To choose a split as well as a match, add
+this entry to the `plugins` list in [local.lua](customization.md) and restart.
+
+```lua
+{ "abhi-k9/flash.nvim", opts = { search = { window_labels = true } } },
+```
+
+Type `s`, part of the target and the label in the desired split. Type more
+text if the available keys run out. Inline labels, including the default
+Tree-sitter range labels, stay shared. See `:ConfigHelp flash.nvim.txt`.
 
 In a `/` or `?` search, Ctrl-s toggles jump labels. After a paste, let the
 scroll finish and type the displayed label. Esc cancels the search.

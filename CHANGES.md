@@ -21,6 +21,16 @@ for older changes.
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
    An executable on PATH can work locally without being present in a seed.
 
+## Jump labels and documentation
+
+- Overlapping splits still share Flash labels by default. Enable
+  [separate split labels](docs/configuration/config-reference.md#jump-labels-and-editing-keys)
+  with `search.window_labels`. Inline Tree-sitter labels stay shared.
+  Native character motions and all mappings are unchanged.
+- `<leader>cd` can generate CUDA Doxygen with the `cuda` parser. TypeScript
+  and TSX declarations list direct properties and generics. C# records and
+  structs include primary constructor parameters. See `:ConfigHelp neogen-usage`.
+
 ## Neo-tree upgrade
 
 The explorer now uses [abhi-k9/neo-tree.nvim](https://github.com/abhi-k9/neo-tree.nvim).

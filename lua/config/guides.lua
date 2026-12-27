@@ -105,6 +105,7 @@ local help_plugins = {
   ["MiniAlign-modifiers-builtin"] = "mini.align",
   ["mini.splitjoin"] = "mini.splitjoin",
   ["flash.nvim.txt"] = "flash.nvim",
+  ["neogen-usage"] = "neogen",
   ["todo-comments.nvim.txt"] = "todo-comments.nvim",
   ["blink-cmp.txt"] = "blink.cmp",
   ["ufo.txt"] = "nvim-ufo",
