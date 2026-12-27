@@ -20,7 +20,7 @@
   "mini.align": { "branch": "main", "commit": "b66a8300762ba0ec34236c995f6d45031f9d089c" },
   "mini.splitjoin": { "branch": "main", "commit": "f40a3f239ced93213d7dd5ef9a4aee6f5df7f83d" },
   "mini.surround": { "branch": "main", "commit": "77f376bdebb3440ad13bc40b48062b29bccb7577" },
-  "neo-tree.nvim": { "branch": "main", "commit": "4179ca09f3d0d4a3ab033e8323d3e37b389e7d35" },
+  "neo-tree.nvim": { "branch": "main", "commit": "b52fbedd12cad1e67c321b67923be7aec72b7cf2" },
   "neogen": { "branch": "main", "commit": "85006ae109d54990369f2a280a1cb1a29b3e1a8e" },
   "neoscroll.nvim": { "branch": "master", "commit": "a4967c584c167ccea8c9a0d5b76cb54218a8d233" },
   "nui.nvim": { "branch": "main", "commit": "10fc361835c856ba4233ef5ea135b919bf3dce97" },

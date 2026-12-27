@@ -109,7 +109,7 @@ The standalone Scoper suite manages its own Plenary revision.
 | Toggleterm fork | Start `:3TermFocus` from a one-line buffer before loading Toggleterm. Check `<leader>tp` in a linked worktree, `<leader>tm` with one shell, and [terminal lifecycle tests](integration-checks.md#checking-terminal-integration). |
 | Diffview+ | Check working-copy pinning, worktree overview, selected-line history and merge help. Reopen a saved review in a fresh editor and verify the index pane contains the staged text. |
 | Trouble fork | Run the Trouble lifecycle spec. Check that a single reference stays visible, closing the source window allows reopening the panel, and a late result leaves the reopened list intact. |
-| Neo-tree fork | Run the [search and preview checks](integration-checks.md#verify-neo-tree-external-search). The optional Scoper filter wraps the renderer’s `show_nodes`. Replace the wrapper when a supported filter hook can preserve mixed directories, nested files and toggle restoration. Run the Scoper explorer spec against the candidate. |
+| Neo-tree fork | Review the [fork notes](https://github.com/abhi-k9/neo-tree.nvim/blob/b52fbedd12cad1e67c321b67923be7aec72b7cf2/FORK.md). Run the [search and preview checks](integration-checks.md#verify-neo-tree-external-search). The optional Scoper filter wraps the renderer’s `show_nodes`. Replace the wrapper when a supported filter hook can preserve mixed directories, nested files and toggle restoration. Run the Scoper explorer spec against the candidate. |
 
 ## Dependency audit
 

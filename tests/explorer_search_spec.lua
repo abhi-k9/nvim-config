@@ -1,4 +1,25 @@
 describe("installed explorer", function()
+  it("loads one copy of the locked fork and its filesystem search", function()
+    local name = "neo-tree.nvim"
+    local plugin = require("lazy.core.config").plugins[name]
+    local lock = vim.json.decode(table.concat(vim.fn.readfile("lazy-lock.json"), "\n"))
+    local git = require("lazy.manage.git")
+    assert.equals("https://github.com/abhi-k9/neo-tree.nvim.git", plugin.url)
+    assert.equals(plugin.url, git.get_origin(plugin.dir))
+    assert.equals(lock[name].commit, git.info(plugin.dir).commit)
+    require("lazy").load({ plugins = { name } })
+    local function check(relative, fn)
+      local files = vim.api.nvim_get_runtime_file(relative, true)
+      assert.equals(1, #files)
+      local expected = assert(vim.uv.fs_realpath(plugin.dir .. "/" .. relative))
+      assert.equals(expected, vim.uv.fs_realpath(files[1]))
+      assert.equals(expected, vim.uv.fs_realpath(debug.getinfo(fn, "S").source:sub(2)))
+    end
+    check("lua/neo-tree.lua", require("neo-tree").setup)
+    local filter = require("neo-tree.sources.filesystem.lib.filter_external")
+    check("lua/neo-tree/sources/filesystem/lib/filter_external.lua", filter.begin)
+  end)
+
   it("finds Unicode names and literal C++ punctuation with the host dependencies", function()
     require("lazy").load({ plugins = { "neo-tree.nvim" } })
     dofile("tests/fixtures/explorer_search.lua")
