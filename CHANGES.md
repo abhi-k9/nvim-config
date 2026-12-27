@@ -36,6 +36,14 @@ Use a matching new seed for offline installs.
 - The Git status panel skips individual ignored build outputs. Untracked
   files remain individually stageable and a lone merge conflict is visible.
 
+## HTTP requests from plugins
+
+[Plenary](https://github.com/abhi-k9/plenary.nvim/blob/aa13cae9df7a941209e80d4f3cea4508967d61a3/README.md#plenarycurl)
+now accepts `literal_headers` for names such as `X_TEST`. Existing
+`headers` entries still expand `content_type` to `Content-Type`. A request
+that supplies the same final name twice now fails before starting curl.
+Move distinct underscore and hyphen names into `literal_headers`.
+
 ## Counted shortcuts
 
 - From result 1, `3]q` now reaches result 4 with or without a Trouble
