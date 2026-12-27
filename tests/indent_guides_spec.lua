@@ -64,6 +64,17 @@ describe("static indent guides", function()
     assert.equals(2, #marks())
   end)
 
+  it("honors a forced redraw after an in-place change to the static style", function()
+    local style = require("blink.indent.config").static
+    local before = style.char
+    style.char = "|"
+    local ok, err = pcall(guides.draw, win, buf, true)
+    style.char = before
+    assert(ok, err)
+    local drawn = api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })
+    assert.equals("| ", drawn[1][4].virt_text[1][1])
+  end)
+
   it("keeps different whitespace at the same indentation level distinct", function()
     vim.bo.tabstop = 2
     vim.wo.listchars = "tab:>-,space:."
@@ -71,6 +82,23 @@ describe("static indent guides", function()
     assert.equals("│.│-", marks()[2][4].virt_text[1][1])
     api.nvim_buf_set_text(buf, 2, 2, 2, 3, { "  " })
     assert.equals("│.│.", marks()[2][4].virt_text[1][1])
+  end)
+
+  it("leaves setup to Blink when the renderer has no reusable cache", function()
+    local original = package.loaded["blink.indent.static"]
+    local renderer = { draw = error }
+    package.loaded["blink.indent.static"] = renderer
+    local setup, configured = guides.setup
+    guides.setup = function(opts)
+      configured = opts
+    end
+    local ok, err = pcall(function()
+      dofile("lua/config/indent_guides.lua").setup({ static = { char = "|" } })
+    end)
+    guides.setup, package.loaded["blink.indent.static"] = setup, original
+    assert(ok, err)
+    assert.equals("|", configured.static.char)
+    assert.equals(error, renderer.draw)
   end)
 
   it("restores guides after a buffer-local toggle", function()

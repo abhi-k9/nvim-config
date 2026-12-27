@@ -36,7 +36,8 @@ for older changes.
 Typing within a line now keeps unchanged indent guides in place. This
 reduces [redraw work](docs/development/performance.md#measure-individual-keystrokes)
 in highlighted files, including C++. Scope colors, fold headers and
-indentation settings still apply.
+indentation settings still apply. Forcing a redraw after changing the
+guide style now refreshes the visible marks too.
 
 At 5,000 lines, C++ buffers switch to Neovim's `cindent()` to avoid scanning
 the syntax tree for every new line. Alignment can change when reindenting.
@@ -246,11 +247,19 @@ and back up the [whole checkpoint directory](docs/workflows/state-files.md#break
 
 - Use `gS` to split or join arguments. Ctrl-f and Ctrl-b animate to the
   native page destinations. In Normal mode, `<leader>la` now includes
-  diagnostics that start on an earlier line and cover the cursor.
+  diagnostics that start on an earlier line and cover the cursor. Fixes
+  from a live server remain available if a second server disconnects
+  or cannot accept the request.
+- In a split showing a help report, `q` closes the copy you are reading.
+  When a temporary buffer changes to a regular filetype, its close
+  shortcut gives way to macro recording or a replacement mapping.
+- Renaming the source buffer cancels a pending `:ImageOpen` preview and
+  its system-viewer fallback.
 - Use `<leader>ci` or `:ClangCompileInfo` for this file and `<leader>cI`
   for another path. Right-click the statusline build label to inspect this
   file, or left-click to choose a build. In native and disabled modes,
-  `DB:saved` marks a choice for inspection only. See `:ConfigHelp compile`.
+  `DB:saved` marks a choice for inspection only. On POSIX, the label now
+  treats a backslash as part of a directory name. See `:ConfigHelp compile`.
 - The default clangd command now logs errors only. Compiler diagnostics
   still appear in the editor. Neovim negotiates positions through standard
   LSP capabilities, avoiding a clangd deprecation warning. See
@@ -270,8 +279,9 @@ and back up the [whole checkpoint directory](docs/workflows/state-files.md#break
 - **C and C++** can use [external Clang files](docs/configuration/tooling-configuration.md#external-clang-files-per-project)
   per project. `:ClangFormatFile` selects a style for Conform and
   `:ClangTidyFile` selects rules for `:ClangTidy`. Discovery stays automatic
-  until you choose a file. If the window's location list changes during
-  a check, rerun it. New results preserve forward history.
+  until you choose a file. A new file can inherit the project's style
+  when its parent exists. An unresolved symlink cannot inherit that style.
+  If the window's location list changes during a check, rerun it. New results preserve forward history.
 - **TOML** uses Tombi. Replace Taplo in custom server lists and
   [port project rules](docs/configuration/tooling-configuration.md#upgrading-from-taplo).
 - **Picker visibility** now applies directory exclusions only to the mapped

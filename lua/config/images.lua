@@ -89,18 +89,11 @@ local function path_for(path)
   if path:find("%c") or path:match("^[%a][%w+.-]*://") then
     return nil, "ImageOpen accepts local file paths, without control characters or URI schemes."
   end
-  local windows = vim.fn.has("win32") == 1
-  if windows and path:match("^%a:") and not path:match("^%a:[/\\]") then
-    return nil, "Use a fully qualified Windows image path; drive-relative paths are ambiguous."
-  end
-  path = util.expand_home(path)
-  -- nvim_win_call switches the editor window without changing the process cwd.
-  local windows_path = windows and (path:sub(1, 1) == "\\" or path:match("^%a:"))
-  if path:sub(1, 1) ~= "/" and not windows_path then
-    path = util.join_relative(vim.fn.getcwd(0, 0), path)
-  end
-  path = util.literal_path(path)
-  if not path then return nil, "Cannot resolve the image directory." end
+  -- nvim_win_call can change the active window without changing the process
+  -- cwd. Resolve relative and drive-rooted paths in the invoking window.
+  local ok, resolved = pcall(util.absolute_path, path, vim.fn.getcwd(0, 0))
+  if not ok then return nil, tostring(resolved) end
+  path = resolved
   if not vim.tbl_contains(formats, vim.fn.fnamemodify(path, ":e"):lower()) then
     return nil, "Choose a raster image (PNG, JPEG, GIF, WebP, BMP, TIFF, AVIF, HEIC or ICO)."
   end
@@ -185,6 +178,9 @@ function M.open(path, force_external)
   end
   local win, buf, cwd =
     vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf(), vim.fn.getcwd(0, 0)
+  -- :file and :saveas can replace the source without changing the buffer
+  -- number. A late decoder must not launch a viewer for its old name.
+  local name = vim.api.nvim_buf_get_name(buf)
   local mode = vim.api.nvim_get_mode().mode
   local ok, api = pcall(require, "snacks.image")
   if not ok or type(api) ~= "table" then
@@ -209,6 +205,7 @@ function M.open(path, force_external)
       and vim.api.nvim_win_is_valid(win)
       and vim.api.nvim_get_current_win() == win
       and vim.api.nvim_win_get_buf(win) == buf
+      and vim.api.nvim_buf_get_name(buf) == name
       and vim.fn.getcwd(0, 0) == cwd
       and vim.api.nvim_get_mode().mode == mode
   end

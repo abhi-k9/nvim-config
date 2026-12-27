@@ -2,8 +2,19 @@
 -- Replacing the same overlay marks makes Neovim run Tree-sitter highlights
 -- across the viewport, even when only one word changed.
 local api = vim.api
-local config = require("blink.indent.config")
-local static = require("blink.indent.static")
+local indent = require("blink.indent")
+-- Only adapt the renderer Blink itself loaded. If it no longer exposes
+-- this cache, leave the normal setup and drawing paths untouched.
+local config = package.loaded["blink.indent.config"]
+local static = package.loaded["blink.indent.static"]
+if
+  type(config) ~= "table"
+  or type(static) ~= "table"
+  or type(static.cache) ~= "table"
+  or type(static.draw) ~= "function"
+then
+  return { setup = indent.setup }
+end
 local draw = static.draw
 local previous
 
@@ -32,7 +43,11 @@ local function draw_static(win, buf, ns, levels, whitespace, range)
   end
 
   local wo, bo = vim.wo[win], vim.bo[buf]
+  -- A forced redraw can follow a style change made in place. Snapshot
+  -- just the inputs to the static renderer, including its short color list.
+  local style = config.static
   local layout = {
+    style = { style.char, style.whitespace_char, style.priority, { unpack(style.highlights) } },
     window = { win, buf, ns, wo.list, wo.listchars, wo.breakindent },
     tabs = { bo.shiftwidth, bo.tabstop, bo.vartabstop },
     range = range,
@@ -41,7 +56,6 @@ local function draw_static(win, buf, ns, levels, whitespace, range)
   }
   if
     last
-    and last.style == config.static
     and vim.deep_equal(last.layout, layout)
     and anchored(buf, ns, last.entry.extmark_ids, range)
   then
@@ -50,8 +64,8 @@ local function draw_static(win, buf, ns, levels, whitespace, range)
   -- Blink still reconciles fold headers and draws the active scope itself.
   draw(win, buf, ns, levels, whitespace, range)
   local entry = static.cache[buf]
-  if next(entry.extmark_ids) then
-    previous = { buf = buf, layout = layout, style = config.static, entry = entry }
+  if entry and type(entry.extmark_ids) == "table" and next(entry.extmark_ids) then
+    previous = { buf = buf, layout = layout, entry = entry }
   end
 end
 
@@ -66,7 +80,7 @@ function M.setup(opts)
       if previous and ev.buf == previous.buf then previous = nil end
     end,
   })
-  require("blink.indent").setup(opts)
+  indent.setup(opts)
 end
 
 return M

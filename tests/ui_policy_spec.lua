@@ -82,6 +82,11 @@ describe("portable UI policies", function()
         return { resolved = "/private/build/Debug/compile_commands.json", label = "Debug" }
       end
       snapshot.enabled = false
+      if vim.fn.has("win32") == 0 then
+        -- A backslash can belong to a sibling directory's literal name.
+        snapshot.lsp.selection = { path = [[/private\sibling/out/compile_commands.json]] }
+        refresh("DB:external")
+      end
       snapshot.root = [[C:\work]]
       snapshot.lsp.selection = { path = [[C:\work\Release\compile_commands.json]] }
       refresh("dir:Release")

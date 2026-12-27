@@ -3,7 +3,8 @@
 -- deciding whether to widen the request, without probing any range twice.
 local api, lsp = vim.api, vim.lsp
 local method = "textDocument/codeAction"
-local generation = 0
+local group = require("config.util").augroup("lsp_actions")
+local latest
 
 -- diagnostic.get({ lnum = row }) includes both endpoint rows. Only the
 -- start row has a lower column bound. The end position is exclusive, except
@@ -63,14 +64,56 @@ local function execute(item, current)
   then
     return apply(action)
   end
-  client:request("codeAction/resolve", action, function(err, resolved)
+  local function resolved_action(err, resolved)
     if not current() or not active(client, ctx.bufnr) then return end
     if err and not (action.edit or action.command) then
       vim.notify(err.message, vim.log.levels.ERROR)
     else
       apply(resolved or action)
     end
-  end, ctx.bufnr)
+  end
+  if not client:request("codeAction/resolve", action, resolved_action, ctx.bufnr) then
+    resolved_action({ message = client.name .. ": cannot resolve code action" })
+  end
+end
+
+local function unwatch()
+  if latest and latest.watch then
+    pcall(api.nvim_del_autocmd, latest.watch)
+    latest.watch = nil
+  end
+end
+
+-- buf_request_all counts attached clients when the first reply arrives.
+-- A failed send or a silent detach can leave a healthy peer's fixes waiting
+-- forever. Track the requests Neovim actually sent, including inline replies.
+local function collect(buf, clients, params, ready)
+  local invocation, results, sent = latest, {}
+  local function check()
+    if not sent or latest ~= invocation then return end
+    for _, client in ipairs(clients) do
+      if active(client, buf) and not results[client.id] then
+        if sent[client.id] then return end
+        results[client.id] = { err = { message = client.name .. ": code action request failed" } }
+      end
+    end
+    sent = nil
+    unwatch()
+    ready(results)
+  end
+  sent = lsp.buf_request(buf, method, params, function(err, result, ctx)
+    results[ctx.client_id] = { err = err, result = result, context = ctx }
+    check()
+  end)
+  check()
+  if sent and latest == invocation and api.nvim_buf_is_loaded(buf) then
+    -- LspDetach fires before the client leaves attached_buffers.
+    invocation.watch = api.nvim_create_autocmd("LspDetach", {
+      group = group,
+      buf = buf,
+      callback = vim.schedule_wrap(check),
+    })
+  end
 end
 
 return function()
@@ -80,10 +123,11 @@ return function()
   local row, col = pos[1] - 1, pos[2]
   local line = api.nvim_get_current_line()
   -- Even at the same cursor position, a new invocation supersedes old replies.
-  generation = generation + 1
-  local invocation = generation
+  unwatch()
+  local invocation = {}
+  latest = invocation
   local function current()
-    return generation == invocation
+    return latest == invocation
       and api.nvim_buf_is_loaded(buf)
       and api.nvim_buf_get_changedtick(buf) == tick
       and vim.uri.from_buf(buf) == uri
@@ -95,7 +139,7 @@ return function()
     if not vim.iter(clients):any(function(c)
       return active(c, buf)
     end) then return end
-    lsp.buf_request_all(buf, method, function(client)
+    collect(buf, clients, function(client)
       local params = lsp.util.make_range_params(win, client.offset_encoding)
       if wide then
         params.range = vim.range(buf, row, 0, row, #line):to_lsp(client.offset_encoding)

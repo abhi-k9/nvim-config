@@ -108,6 +108,33 @@ describe("external C/C++ policies", function()
     end
   )
 
+  it("accepts a new file only under a resolved project and an existing parent", function()
+    local contains = require("config.clang_policy").contains
+    assert.is_true(contains(root, root .. "/new.cpp"))
+    assert.is_false(contains(root, root .. "/missing/new.cpp"))
+    assert.is_false(contains(root, other .. "/new.cpp"))
+    if vim.fn.has("win32") == 0 then
+      -- Normalizing before checking existence would invent the missing directory.
+      assert.is_false(contains(root .. "/missing/..", file))
+    end
+  end)
+
+  it("does not apply an external style to an unresolved symlink", function()
+    local link = root .. "/alias.cpp"
+    local target = other .. "/later.cpp"
+    local ok, err, code = vim.uv.fs_symlink(target, link)
+    if vim.fn.has("win32") == 1 and code == "EPERM" then return end
+    assert(ok, err)
+    vim.cmd("ClangFormatFile " .. vim.fn.fnameescape(style))
+    local policy = require("config.clang_policy")
+    assert.is_nil(policy.style(link))
+    vim.fn.writefile({ "int external;" }, target)
+    assert.is_nil(policy.style(link))
+    assert.equals(0, vim.fn.delete(link))
+    assert.equals(style, policy.style(link))
+    vim.cmd("ClangFormatFile!")
+  end)
+
   local function mock_tidy()
     vim.fn.executable = function(name)
       if name == "clang-tidy" then return 1 end

@@ -17,6 +17,42 @@ local function footer(opts, width)
   return width >= 9 and " q close " or "q"
 end
 
+-- Keymaps are buffer-local, but :split and :sbuffer can show the same
+-- report in several windows. Dismiss the invoking window only.
+function M.dismiss()
+  if vim.bo.modified then
+    vim.notify("Buffer has changes. Save them before closing this window.", vim.log.levels.WARN)
+    return
+  end
+  local ok, err = pcall(vim.cmd.close)
+  if ok then return true end
+  -- :only can leave a help page as the last real window. Switch buffers
+  -- there without quitting Neovim, deleting the page or opening a file.
+  if tostring(err):match("E444:") or tostring(err):match("E5601:") then
+    local alt = vim.fn.bufnr("#")
+    if
+      alt > 0
+      and vim.api.nvim_buf_is_loaded(alt)
+      and vim.bo[alt].buflisted
+      and (
+        require("config.util").is_file_buffer(alt)
+        or (vim.bo[alt].buftype == "" and vim.api.nvim_buf_get_name(alt) == "")
+      )
+    then
+      ok, err = pcall(vim.api.nvim_win_set_buf, 0, alt)
+    else
+      ok, err = pcall(vim.cmd.enew)
+    end
+  end
+  if not ok then
+    vim.notify(
+      "Cannot dismiss this window. Try :new or :buffer. " .. tostring(err),
+      vim.log.levels.WARN
+    )
+  end
+  return ok
+end
+
 function M.open(lines, opts)
   opts = opts or {}
   if #lines == 0 then lines = { "" } end
@@ -79,8 +115,12 @@ function M.open(lines, opts)
     end,
   })
   local function close()
+    if vim.api.nvim_get_current_buf() == buf then return M.dismiss() end
+    -- A refresh callback can outlive focus. Only close its own original
+    -- float, never an unrelated split or a window reused for another buffer.
     if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == buf then
       vim.api.nvim_win_close(win, true)
+      return true
     end
   end
   for _, key in ipairs({ "q", "<Esc>" }) do
@@ -93,8 +133,7 @@ function M.open(lines, opts)
   end
   for key, action in pairs(opts.actions or {}) do
     vim.keymap.set("n", key, function()
-      close()
-      action.run()
+      if close() then action.run() end
     end, { buf = buf, desc = action.desc })
   end
   if opts.line then vim.api.nvim_win_set_cursor(win, { math.min(opts.line, #lines), 0 }) end

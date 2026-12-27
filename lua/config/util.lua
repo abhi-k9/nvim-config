@@ -31,6 +31,13 @@ function M.expand_home(path)
   return M.join_relative(home, path:sub(3))
 end
 
+-- Comparison only, for paths already resolved by their owner (Clang,
+-- Scoper or Mason). Never use a lexical key to resolve a configured root.
+function M.lexical_key(path)
+  path = vim.fs.normalize(path, { plain = true })
+  return vim.fn.has("win32") == 1 and path:lower() or path
+end
+
 -- POSIX resolves a symlink before the following "..". Lexical normalization
 -- alone could select a different file or invent a path through a missing
 -- directory. Resolve only ambiguous parents, leaving the leaf for lstat.

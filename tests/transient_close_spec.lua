@@ -76,6 +76,19 @@ describe("transient window q", function()
     assert.equals("Plugin dismiss", vim.fn.maparg("q", "n", false, true).desc)
   end)
 
+  it("releases only its own q when a transient filetype changes", function()
+    local buf = api.nvim_create_buf(true, false)
+    api.nvim_set_current_buf(buf)
+    vim.bo.filetype = "PlenaryTestPopup"
+    assert.equals("Close window", vim.fn.maparg("q", "n", false, true).desc)
+    vim.bo.filetype = "gitcommit"
+    assert.equals("", vim.fn.maparg("q", "n"))
+    vim.bo.filetype = "PlenaryTestPopup"
+    vim.keymap.set("n", "q", "<Nop>", { buf = buf, desc = "Other owner" })
+    vim.bo.filetype = "lua"
+    assert.equals("Other owner", vim.fn.maparg("q", "n", false, true).desc)
+  end)
+
   it("retains native checkhealth cancellation and normal split closing", function()
     vim.cmd.help("options")
     press_q()

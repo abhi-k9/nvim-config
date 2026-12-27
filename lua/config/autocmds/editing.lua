@@ -122,48 +122,12 @@ vim.api.nvim_create_autocmd("FileType", {
 -- Unlist transient windows and let q dismiss them. Leave q available for
 -- macro recording in commit and rebase buffers. Use :cq to abort a commit.
 -- ---------------------------------------------------------------------------
-local function dismiss_transient()
-  if vim.bo.modified then
-    vim.notify("Buffer has changes. Save them before closing this window.", vim.log.levels.WARN)
-    return
-  end
-  local ok, err = pcall(vim.cmd.close)
-  if ok then return end
-  -- :only can leave a help page as the last real window. Switch buffers
-  -- there without quitting Neovim, deleting the page or opening a file.
-  if tostring(err):match("E444:") or tostring(err):match("E5601:") then
-    local alt = vim.fn.bufnr("#")
-    if
-      alt > 0
-      and vim.api.nvim_buf_is_loaded(alt)
-      and vim.bo[alt].buflisted
-      and (
-        util.is_file_buffer(alt)
-        or (vim.bo[alt].buftype == "" and vim.api.nvim_buf_get_name(alt) == "")
-      )
-    then
-      ok, err = pcall(vim.api.nvim_win_set_buf, 0, alt)
-    else
-      ok, err = pcall(vim.cmd.enew)
-    end
-  end
-  if not ok then
-    vim.notify(
-      "Cannot dismiss this window. Try :new or :buffer. " .. tostring(err),
-      vim.log.levels.WARN
-    )
-  end
-end
+local close_group = augroup("close_with_q")
+local transient = { "help", "man", "qf", "PlenaryTestPopup" }
 
 vim.api.nvim_create_autocmd("FileType", {
-  group = augroup("close_with_q"),
-  pattern = {
-    "help",
-    "man",
-    "qf",
-    "checkhealth",
-    "PlenaryTestPopup",
-  },
+  group = close_group,
+  pattern = vim.list_extend({ "checkhealth" }, transient),
   callback = function(event)
     vim.bo[event.buf].buflisted = false
     if event.match == "checkhealth" then
@@ -177,12 +141,20 @@ vim.api.nvim_create_autocmd("FileType", {
       return
     end
     if vim.fn.maparg("q", "n", false, true).buffer == 1 then return end
-    vim.keymap.set(
-      "n",
-      "q",
-      dismiss_transient,
-      { buf = event.buf, silent = true, desc = "Close window" }
-    )
+    local dismiss = require("config.readonly").dismiss
+    vim.keymap.set("n", "q", dismiss, { buf = event.buf, silent = true, desc = "Close window" })
+    -- Filetype changes keep buffer-local maps. Release only our own binding
+    -- so a reused buffer gets macro recording or its new plugin's q.
+    vim.api.nvim_create_autocmd("FileType", {
+      group = close_group,
+      buf = event.buf,
+      callback = function(ev)
+        if vim.fn.maparg("q", "n", false, true).callback ~= dismiss then return true end
+        if vim.tbl_contains(transient, ev.match) then return end
+        vim.keymap.del("n", "q", { buf = ev.buf })
+        return true
+      end,
+    })
   end,
 })
 
