@@ -37,6 +37,7 @@ return {
 | `editing.trim_whitespace` | `true` | Strip trailing whitespace on save. Accepts a boolean or `function(bufnr)` returning whether to trim the written buffer. Only `true` allows trimming. An error or a non-boolean result warns and leaves whitespace intact. |
 | `editing.trim_skip_filetypes` | `{ "markdown", "diff" }` | Replace the filetype exception list. An empty list removes these configurable exceptions. |
 | `editing.continue_comments` | `false` | When false, remove `c`, `r` and `o` from the filetype's `formatoptions`. When true, leave the filetype/user's flags alone; this does not force continuation in every filetype. |
+| `editing.cpp_cindent_from` | `5000` | First line count at which [C++ indentation](#indenting-long-files) uses Neovim's `cindent()`. Set to `false` to keep Tree-sitter indentation. |
 | `big_file.recovery` | `"never"` | [Large-file swap](../workflows/swap-files.md#editing-large-files). Choose `"on_edit"` to checkpoint the first edit or `"always"` to keep native swap from open. |
 | `editing.equalize_windows` | `true` | Equalize split sizes when Neovim receives `VimResized`. |
 | `editing.prose_undo.enabled` | `true` | Create an insert-mode undo break after configured punctuation in configured prose filetypes. |
@@ -87,6 +88,26 @@ buffer. Range writes and appends such as `:1,3write exports/part.txt` and
 Virtual paths are left to their providers: URI schemes such as `oil://`,
 `git+ssh://` and `provider-name://` do not create local directories. Windows drive
 paths continue to use normal directory creation.
+
+### Indenting long files
+
+In a buffer with `filetype=cpp`, Enter, `o`, `O` and `=` can ask Tree-sitter
+to find indentation rules across the entire syntax tree. From 5,000 lines
+onward the config calls Neovim's built-in `cindent()` instead. It can align
+continuations, templates and case labels differently. Existing text stays
+as written until you edit or reindent it.
+
+The check uses the line count at each indentation request. Shrink the file
+below the threshold and the next request uses Tree-sitter again. Highlighting,
+text objects, folds, clangd, hints and swap keep their own settings. The
+[large-file byte limit](../workflows/swap-files.md#editing-large-files) still applies.
+
+Use `:ConfigInfo editing.cpp_cindent_from` and `:verbose setlocal indentexpr?`
+to check your settings. To keep Tree-sitter at every size where it is available,
+put `cpp_cindent_from = false` in the `editing` table of `local.lua`. To switch
+earlier or later, set a line count of at least 1. A custom C++ indent expression
+takes precedence. Without a matching indent query, Neovim keeps the filetype's
+indenter. See the [C++ measurements](../development/performance.md#measure-indentation-in-long-files).
 
 ### Split or join arguments
 
@@ -526,7 +547,8 @@ in an ordinary file.
 `tests/editing_policy_spec.lua` exercises false/empty/predicate policies,
 background-buffer writes, EditorConfig and safety guards, comment continuation,
 preservation of independent prose mappings, and filesystem versus virtual write
-destinations. `tests/native_snippets_spec.lua` checks first-use expansion,
+destinations. `tests/cpp_indent_spec.lua` checks indentation, overrides and
+threshold crossings. `tests/native_snippets_spec.lua` checks first-use expansion,
 Escape and Doxygen tab stops. `tests/retention_policy_spec.lua`
 uses disposable files for disabled/custom retention. `tests/ui_policy_spec.lua`
 also starts the full configuration with a real override file, a stock scheme,

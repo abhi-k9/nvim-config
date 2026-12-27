@@ -128,7 +128,8 @@ run after project settings have been applied and report warnings in `:messages`.
   array clears the configurable exceptions.
 - Invalid prose filetype or punctuation lists and invalid boolean flags for
   navigation, comment continuation or window equalization use their defaults.
-- An invalid log rotation, fold retention or file-launch autosave threshold
+- An invalid [C++ indentation](editing-ui-configuration.md#indenting-long-files),
+  log rotation, fold retention or file-launch autosave threshold
   disables that condition. Use `false` to disable it intentionally.
 
 Lazy applies its own merging rules to `plugins`. Use `opts` and `config`
