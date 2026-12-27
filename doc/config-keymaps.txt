@@ -98,16 +98,19 @@ JUMP AND SEARCH ~
 s                       Type a pattern, then its label or Enter. If several
                         splits show the match, pick the label in the split
                         you want to enter.
-S                       Select a syntax node. Expand with ; and shrink with ,.
+S                       Select a syntax node in the active split. Expand
+                        with ; and shrink with ,.
 ds:<Enter>              Delete through the next colon. Use . to repeat.
 yr                      Search, choose a label, then type iw to yank a word.
-yR                      Search and pick a syntax node to yank its range.
+yR                      Search and type the inline label in the desired
+                        split to yank that node and return here.
 Esc / Ctrl-C            Cancel a pending remote motion. If the target buffer
                         changes, start again with a fresh label.
 Ctrl-s during / or ?    Toggle Flash labels. Esc cancels the search.
 :ConfigHelp flash.nvim.txt
                         Set search.window_labels to false to share labels.
-                        Inline syntax labels stay shared.
+                        Inline labels also fall back to shared keys if
+                        Neovim cannot isolate them by window.
 
 DOCUMENTATION COMMENTS ~
 

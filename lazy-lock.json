@@ -7,7 +7,7 @@
   "catppuccin": { "branch": "main", "commit": "0fc09c2756ba025daca0ade5134665cadd78c5c9" },
   "conform.nvim": { "branch": "master", "commit": "d016443b1275c990cb7b278777e1129ee403191f" },
   "diffview-plus.nvim": { "branch": "main", "commit": "a33b75f7a611e5861599d7d52577c1625244a49c" },
-  "flash.nvim": { "branch": "main", "commit": "98d42dfa28ac10053a324daedbf83839a2d24ffe" },
+  "flash.nvim": { "branch": "main", "commit": "fbff4c23850385cf20f1745778295f8ec2fce4e1" },
   "friendly-snippets": { "branch": "main", "commit": "7a1c9f7897a4eb078b157a04c7af81e5869215b1" },
   "gitsigns.nvim": { "branch": "main", "commit": "af9d944f1975414b5642cc189fb80af65f04d547" },
   "grug-far.nvim": { "branch": "main", "commit": "2ae674a4e8decb5f5eee099d573fa551e8761f6b" },

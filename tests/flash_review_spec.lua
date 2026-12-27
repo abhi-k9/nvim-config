@@ -119,6 +119,34 @@ describe("Flash motion ownership", function()
     assert.same({ 1, 0 }, eval("return api.nvim_win_get_cursor(origin)"))
   end)
 
+  it("uses the other split's inline Treesitter key for a remote yank", function()
+    vim.rpcrequest(editor.id, "nvim_ui_attach", 112, 32, { rgb = true })
+    eval([[
+      vim.bo.filetype = "lua"
+      api.nvim_buf_set_lines(0,0,-1,false,{"local needle_value = 42"})
+      target = api.nvim_get_current_win()
+      vim.cmd.vsplit()
+      origin = api.nvim_get_current_win()
+      api.nvim_create_autocmd("TextYankPost", {once=true, callback=function()
+        yanked_in = api.nvim_get_current_win()
+      end})
+      function inline_key(win)
+        local p, cells = vim.fn.win_screenpos(win), {}
+        for col=p[2],p[2]+api.nvim_win_get_width(win)-1 do
+          cells[#cells+1] = vim.fn.screenstring(p[1],col)
+        end
+        return table.concat(cells):match("needle_value(%a) = 42")
+      end
+    ]])
+    keys('"zyRneedle')
+    keys(expect([[
+      local first, second = inline_key(origin), inline_key(target)
+      return first and first ~= second and second
+    ]]))
+    expect([[return api.nvim_get_current_win()==origin and vim.fn.getreg("z")=="needle_value"]])
+    assert.equals(eval("return target"), eval("return yanked_in"))
+  end)
+
   local function split_target()
     vim.rpcrequest(editor.id, "nvim_ui_attach", 102, 32, { rgb = true })
     eval([[

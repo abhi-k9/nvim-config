@@ -242,8 +242,16 @@ local Flash plugin spec and select the enclosing function.
 When several splits show the same match, Flash gives it a different label
 in each split by default. Press `s`, type part of the target, then press the
 label in the split you want to enter. Type more text if the available keys
-run out. Inline labels, including the default Tree-sitter range labels,
-stay shared. See `:ConfigHelp flash.nvim.txt`.
+run out.
+
+Tree-sitter search also distinguishes splits. Type `yR`, part of an
+identifier, then the inline label beside the node in the desired split.
+Flash yanks that node and returns to the original window. Use `S` to
+select a node around the cursor in the active split. Both commands keep
+the labels before and after the range.
+
+If Neovim cannot restrict inline text to the intended windows, Flash
+uses shared inline labels for that search. See `:ConfigHelp flash.nvim.txt`.
 
 To share labels across splits again and give the current eligible split
 priority, add this entry to the `plugins` list in
