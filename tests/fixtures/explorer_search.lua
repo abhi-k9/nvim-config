@@ -16,30 +16,43 @@ local function search(command, term, expected)
       done = code
     end,
   }
+  local fzy = require("neo-tree.sources.common.filters.filter_fzy")
+  local old = fzy.has_match
+  local job = vim.fn.jobstart
+  local diag = {}
+  local function hex(s)
+    return (s:gsub("[^ -~]", function(c)
+      return ("<%02x>"):format(c:byte())
+    end))
+  end
+  fzy.has_match = function(n, h)
+    local ok = old(n, h)
+    diag[#diag + 1] = { hex(n), hex(h), ok, tostring(fzy.score(n, h)), hex(n:lower()) }
+    return ok
+  end
+  vim.fn.jobstart = function(args, params)
+    local stdout = params.on_stdout
+    diag[#diag + 1] = { args, params.cwd }
+    params.on_stdout = function(j, data, ...)
+      diag[#diag + 1] = hex(table.concat(data, "|"))
+      return stdout(j, data, ...)
+    end
+    return job(args, params)
+  end
   filter.fzy_sort_files(opts, { find_command = command })
+  vim.fn.jobstart = job
   assert(
     vim.wait(5000, function()
       return done ~= false
     end, 10),
     command .. " timed out"
   )
+  fzy.has_match = old
   assert(done == 0, command .. " exited with " .. tostring(done))
-  if command == "where" and not vim.deep_equal({ expected }, result) then
-    local diag = { term, vim.fn.readdir(root) }
-    for _, args in ipairs({
-      { "where", "/r", ".", "*" },
-      { "cmd.exe", "/d", "/c", "chcp 65001 >nul & where /r . *" },
-      { "cmd.exe", "/d", "/u", "/c", "dir /b /s /a:-d" },
-    }) do
-      local out = vim.system(args, { cwd = root }):wait(5000)
-      local bytes = (out.stdout or ""):gsub("[^ -~]", function(c)
-        return ("<%02x>"):format(c:byte())
-      end)
-      diag[#diag + 1] = { args[1], out.code, bytes, out.stderr }
-    end
-    error(vim.inspect(diag))
-  end
-  assert(vim.deep_equal({ expected }, result), command .. " returned " .. vim.inspect(result))
+  assert(
+    vim.deep_equal({ expected }, result),
+    command .. " returned " .. vim.inspect({ result, diag })
+  )
 end
 
 local ok, err = pcall(function()
