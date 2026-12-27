@@ -4,6 +4,7 @@ Use a paired run to compare revisions. Use a focused probe to investigate
 one operation. For persistent resource growth, see the [native stress tests](ci-troubleshooting.md#manual-native-smoke-and-stress-checks).
 
 [Paired runs](#paired-editor-measurements) · [Reading the results](#interpret-the-measurements) ·
+[C++ indentation](#measure-indentation-in-long-files) ·
 [Bufferline](#measure-bufferline-redraws-under-diagnostic-load) ·
 [Scoper filtering](#measure-scoper-explorer-filtering) ·
 [Worktrees](#check-scoper-with-two-worktrees-and-live-clangd-clients) ·
@@ -123,6 +124,64 @@ interval. A negative value means collection reclaimed more than the new
 allocations, possibly from earlier operations. The fixture leaves collection
 on its normal schedule. Use the same runner for both revisions so plugin
 paths stay fixed across warm samples and the measurement fields match.
+
+## Measure indentation in long files
+
+Use [the C++ source generator](../../tests/manual/cpp_sources.py) with a
+new directory outside the checkout. It makes a local Git repository, a
+compilation database and an uncommitted file with diagnostic errors.
+Omit `--index` for a small project, or include it to generate 7,223 translation
+units for background indexing.
+
+```sh
+python3 tests/manual/cpp_sources.py ../cpp-test --index
+cd ../cpp-test
+nvim src8346.cpp
+```
+
+Use a disposable profile with the locked plugins, the C and C++ parsers
+and clangd. Check `:InspectTree`, `:checkhealth vim.lsp` and
+`:ConfigInfo editing.cpp_cindent_from`. Keep the window size, cursor
+position and source text identical. Compare the default against
+`editing = { cpp_cindent_from = false }` in the profile's `local.lua`.
+Alternate the order across fresh editors. Separate first opens and
+background indexing from runs after clangd has populated its index,
+folds, hints and semantic highlights.
+
+1. Use `4171G0zz` in `src8346.cpp`. Open a line with `o`, press Esc, redraw,
+   undo and redraw. Repeat with `O`, with `A` followed by Enter, and with
+   `ix` as a control. For automation, send the keys through `nvim_input`
+   to an attached UI. Check the line count, cursor and text after each
+   change and undo. Input is asynchronous.
+2. Repeat on the 100, 1,000, 5,000, 10,000 and 20,000-line sources, then
+   compare `giant.cpp`, `switch.cpp`, `templates.hpp` and `diag.cpp`. Line
+   count is an inexpensive proxy. A three-line initializer in `long.cpp`
+   can still take time to parse. The `gen*.cpp` filenames give exact byte
+   sizes. Only files **over** 1 MiB trigger the default large-file policy.
+3. For a timing-independent check, run `nvim --headless --noplugin -u NONE -l tests/run.lua tests/cpp_indent_spec.lua`
+   from the config checkout. The portable fixture counts indentation query
+   traversals across the boundary using Neovim's bundled C grammar.
+
+### Reference run
+
+On Linux with Neovim 0.13.0, clangd 23.1.0 and a 160 × 48 UI, the pinned
+indenter collected 13,353 captures on the 148,032-byte source. Native
+indentation skipped this traversal. The table gives the median of five
+batch medians and of five batch P95s, plus the worst individual cycle.
+Each batch contained 20 edit, redraw, verification and undo cycles with
+a warm index. Values are milliseconds per cycle.
+
+| Edit | Tree-sitter median / P95 / max | Default median / P95 / max |
+| --- | --- | --- |
+| Open below | 106.9 / 177.0 / 232.1 | 56.8 / 103.4 / 398.3 |
+| Append and press Enter | 90.9 / 184.8 / 302.4 | 38.2 / 66.5 / 104.2 |
+| Open above | 106.9 / 197.1 / 267.5 | 32.1 / 62.7 / 201.3 |
+| Insert one letter | 25.5 / 61.2 / 166.8 | 28.3 / 70.4 / 95.9 |
+
+Each line-opening operation had a lower median in all five pairs.
+Individual stalls remained, including a slower worst case for `o`.
+Ordinary letter insertion bypasses indentation and showed no consistent
+gain. See [the alignment tradeoff and opt-out](../configuration/editing-ui-configuration.md#indenting-long-files).
 
 ## Measure Bufferline redraws under diagnostic load
 

@@ -112,10 +112,19 @@ return {
       -- A parser may still be installing. Highlighting and indentation
       -- have independent queries, so try each even when the other fails.
       local indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+      local cpp_indentexpr = "v:lua.require'config.cpp_indent'.indentexpr()"
+      local function expression(buf)
+        return vim.bo[buf].filetype == "cpp" and cpp_indentexpr or indentexpr
+      end
+
       local function attach(buf, lang)
         pcall(vim.treesitter.start, buf, lang)
         local ok, indents = pcall(vim.treesitter.query.get, lang, "indents")
-        if ok and indents then vim.bo[buf].indentexpr = indentexpr end
+        if not ok or not indents then return end
+        local wanted, current = expression(buf), vim.bo[buf].indentexpr
+        -- A delayed install or session restore can follow a custom indenter.
+        if wanted == cpp_indentexpr and current ~= "" and current ~= indentexpr then return end
+        vim.bo[buf].indentexpr = wanted
       end
 
       -- Recheck the buffer after an asynchronous parser installation.
@@ -234,13 +243,22 @@ return {
       end
 
       local function on_filetype(buf, restoring)
-        if not vim.api.nvim_buf_is_loaded(buf) or vim.b[buf].big_file then return end
+        if not vim.api.nvim_buf_is_loaded(buf) then return end
         local ft = vim.bo[buf].filetype
+        -- The runtime cpp indent script only resets 'cindent' on FileType.
+        if (ft ~= "cpp" or vim.b[buf].big_file) and vim.bo[buf].indentexpr == cpp_indentexpr then
+          vim.bo[buf].indentexpr = ""
+        end
+        if vim.b[buf].big_file then return end
         local lang = vim.treesitter.language.get_lang(ft)
         if not lang then return end
         if restoring then
           local active = vim.treesitter.highlighter.active[buf]
-          if active and active.tree:lang() == lang and vim.bo[buf].indentexpr == indentexpr then
+          if
+            active
+            and active.tree:lang() == lang
+            and vim.bo[buf].indentexpr == expression(buf)
+          then
             return
           end
         end
