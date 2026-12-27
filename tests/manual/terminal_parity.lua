@@ -120,13 +120,15 @@ local function reports(term)
   return found
 end
 local function report(term, count)
+  local observed
   assert(
     vim.wait(3000, function()
-      return #reports(term) >= count
+      observed = reports(term)[count]
+      return observed ~= nil
     end),
     "child report timed out"
   )
-  return reports(term)[count]
+  return observed
 end
 local function worker()
   local term
@@ -218,9 +220,9 @@ local ok, err = xpcall(function()
         end),
         "exit timed out"
       )
-      vim.wait(50, function()
-        return not vim.api.nvim_buf_is_valid(buffer)
-      end)
+      -- A backend may intentionally retain a failed terminal. Let the
+      -- job's queued cleanup run before sampling either outcome.
+      dofile(repo .. "/tests/fixtures/drain.lua")(50)
       local label = "exit_" .. code .. "_" .. (hidden and "hidden" or "visible")
       result[label .. "_cleaned"] = not vim.api.nvim_buf_is_valid(buffer)
       if backend == "snacks" and hidden then

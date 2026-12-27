@@ -97,9 +97,8 @@ assert(
 for _, buf in ipairs(buffers) do
   assert(owners[buf] == 100, "expected 100 independent diagnostics per buffer")
 end
-vim.wait(25, function()
-  return false
-end, 5)
+-- Complete queued diagnostic callbacks before priming the measured redraws.
+dofile("tests/fixtures/drain.lua")(25)
 for _ = 1, 3 do
   redraw()
 end
