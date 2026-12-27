@@ -500,6 +500,65 @@ describe("LSP buffer and capability lifecycle", function()
     end)
   end
 
+  it("cancels only superseded clangd actions on their original client", function()
+    local buf = buffer(vim.fn.tempname() .. ".cpp", "cpp")
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_set_current_line("int demo;")
+    local actions = require("config.clang_actions")
+    local one, two = client(), client()
+    local owner, cancelled, replies = one, {}, {}
+    for _, c in ipairs({ one, two }) do
+      c.name = "clangd"
+      attach(buf, c)
+      -- Exercise Neovim's actual pending/cancel/complete bookkeeping. IDs
+      -- overlap between clients, and cancellation can race a successful reply.
+      local id = 0
+      c.rpc.request = function(_, _, callback, complete)
+        id = id + 1
+        local current = id
+        replies[#replies + 1] = function()
+          complete(current)
+          callback(nil, { { name = "demo" } }, current)
+        end
+        return true, current
+      end
+      c.rpc.notify = function(method, params)
+        assert.equals("$/cancelRequest", method)
+        table.insert(cancelled, { c.id, params.id })
+        return true
+      end
+    end
+    vim.lsp.get_clients = function()
+      return { owner }
+    end
+    actions.request(actions.symbol)
+    owner = two
+    actions.request(actions.header)
+    assert.same({ { one.id, 1 } }, cancelled)
+    replies[1]()
+    assert.is_nil(vim.b.lsp_floating_preview)
+    actions.request(actions.symbol)
+    assert.same({ { one.id, 1 }, { two.id, 1 } }, cancelled)
+    replies[2]()
+    replies[3]()
+    assert.is_truthy(vim.b.lsp_floating_preview)
+    vim.api.nvim_win_close(vim.b.lsp_floating_preview, true)
+    -- Supersede a request inside the pending event, before its caller has
+    -- the ID. The completed preview request must be left alone.
+    vim.api.nvim_create_autocmd("LspRequest", {
+      buffer = buf,
+      once = true,
+      callback = function()
+        actions.request(actions.symbol)
+      end,
+    })
+    actions.request(actions.header)
+    assert.same({ { one.id, 1 }, { two.id, 1 }, { two.id, 3 } }, cancelled)
+    replies[4]()
+    replies[5]()
+    vim.api.nvim_win_close(vim.b.lsp_floating_preview, true)
+  end)
+
   it("shows clangd symbol info in a non-focusing preview only for supported filetypes", function()
     local c = client()
     c.name = "clangd"

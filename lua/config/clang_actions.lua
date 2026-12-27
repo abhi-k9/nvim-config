@@ -49,6 +49,16 @@ local function show_symbol(result)
   )
 end
 
+local function cancel(action)
+  if not action or not action.id then return end
+  local owner = vim.lsp.get_client_by_id(action.client_id)
+  -- A cancelled request stays in the table until its server replies.
+  local request = owner and owner.requests[action.id]
+  if request and request.type == "pending" and not owner:is_stopped() then
+    owner:cancel_request(action.id)
+  end
+end
+
 local latest
 function M.request(method)
   local win, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
@@ -64,11 +74,17 @@ function M.request(method)
     or vim.lsp.util.make_text_document_params(buf)
   -- A rename can leave the buffer, changedtick and cursor intact.
   local uri = (params.textDocument or params).uri
-  latest = params
-  local sent = client:request(method, params, function(err, result)
+  -- Both actions already share one display target. Invalidate the old
+  -- response before cancellation, which can run LspRequest hooks inline.
+  local previous, action = latest, { client_id = client.id }
+  latest = action
+  cancel(previous)
+  if latest ~= action then return end
+  local sent, id = client:request(method, params, function(err, result)
+    if latest ~= action then return end
+    latest = nil
     if
-      latest ~= params
-      or win ~= api.nvim_get_current_win()
+      win ~= api.nvim_get_current_win()
       or buf ~= api.nvim_get_current_buf()
       or client:is_stopped()
       or not client.attached_buffers[buf]
@@ -86,6 +102,12 @@ function M.request(method)
       show_header(result)
     end
   end, buf)
-  if not sent then vim.notify("clangd is unavailable", vim.log.levels.WARN) end
+  if not sent then
+    if latest == action then latest = nil end
+    return vim.notify("clangd is unavailable", vim.log.levels.WARN)
+  end
+  action.id = id
+  -- A pending hook can start a newer action before request() returns its ID.
+  if latest ~= action then cancel(action) end
 end
 return M
