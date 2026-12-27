@@ -22,11 +22,14 @@ for older changes.
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
    An executable on PATH can work locally without being present in a seed.
 
-## Overview scrollbar
+## Overview scrollbar and Git previews
 
 - Entering and leaving Insert or Replace mode without typing no longer
   queues extra scrollbar refreshes for the next edit. The [latest-change star](docs/configuration/editing-ui-configuration.md#overview-scrollbar)
   keeps its existing position, priority and toggle. No settings change is needed.
+- Gitsigns still [retains a namespace name](docs/development/testing.md#check-gitsigns-preview-lifetimes)
+  for each new window that displays an attached file. Preview marks clear
+  on close. The plugin revision and Git shortcuts are unchanged.
 
 ## Workspace reports and tool checks
 

@@ -165,6 +165,24 @@ dofile(repo .. "/tests/fixtures/scrollbar_insert.lua")(
   "init.lua",
   phase == "stress" and 50 or 1
 )
+-- A separate process keeps the upstream namespace count out of the host samples.
+do
+  local probe = vim
+    .system({
+      vim.v.progpath,
+      "--headless",
+      "-u",
+      "NONE",
+      "-i",
+      "NONE",
+      "-l",
+      repo .. "/tests/manual/gitsigns_namespaces.lua",
+      config.plugins["gitsigns.nvim"].dir,
+    }, { text = true })
+    :wait(15000)
+  assert(probe.code == 0 and probe.signal == 0, probe.stderr)
+  checkpoint(vim.trim(probe.stderr .. probe.stdout))
+end
 checkpoint("check quickfix, panel and Visual mapping counts")
 dofile(repo .. "/tests/fixtures/mapping_counts.lua")(repo, "init.lua")
 checkpoint("jump to a reference in a modified file with an escaped URI")
