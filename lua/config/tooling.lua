@@ -370,10 +370,10 @@ function M.install_supported(name, probe, entry, node_cache)
   return M.record("Mason install: " .. name, missing)
 end
 
-function M.configure_servers(opts)
+function M.configure_servers(opts, aliases)
   opts = vim.deepcopy(opts)
   local intent = require("config.tool_intent")
-  local servers = intent.mapping()
+  local servers = aliases or intent.mapping()
   -- Installation and automatic activation share prerequisites. Snapshot
   -- successful and failed PATH lookups only for this reconciliation. A later
   -- call must see newly installed tools and changed project overrides.

@@ -40,6 +40,17 @@ describe("declared tool intent", function()
     end
   )
 
+  it("rejects invalid pins at the declaration even for disabled packages", function()
+    assert.has_error(function()
+      intent.packages({ "lua_ls@" }, {})
+    end, "version pins must use name@version")
+    for _, version in ipairs({ "", false, 42 }) do
+      assert.has_error(function()
+        intent.packages({}, { { "stylua", version = version, condition = false } })
+      end, "tool version must be a nonempty string")
+    end
+  end)
+
   it("reads one fresh server policy per package resolution", function()
     local root = vim.fn.getcwd(-1, -1)
     settings.configure({ lsp = { servers = { clangd = false } } })
@@ -379,6 +390,31 @@ describe("installer requirement validation", function()
   end
 
   local owners = { "mason-lspconfig.nvim", "mason-tool-installer.nvim" }
+  it("reads registry aliases once per bridge setup and checks fresh aliases on the next", function()
+    local reads, package_name = 0, "custom-server"
+    package.loaded["mason-registry"] = {
+      get_all_package_specs = function()
+        reads = reads + 1
+        return { { name = package_name, neovim = { lspconfig = "custom" } } }
+      end,
+    }
+    configure({ "custom@1" }, { "another-server@2" }, true)
+    run(owners[1])
+    assert.equals(1, reads)
+    package_name = "another-server"
+    local ok, err = pcall(run, owners[1])
+    assert.is_false(ok)
+    assert.is_truthy(
+      tostring(err):find(
+        "conflicting version requirements for Mason package another-server",
+        1,
+        true
+      )
+    )
+    assert.equals(2, reads)
+    assert.equals(1, calls.servers)
+  end)
+
   it(
     "rejects custom server/package pins using loaded registry metadata before either setup",
     function()

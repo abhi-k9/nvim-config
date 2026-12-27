@@ -72,10 +72,10 @@ return {
       }),
     },
     config = function(_, opts)
-      require("config.tool_intent").validate_installation("servers", opts)
+      local _, aliases = require("config.tool_intent").validate_installation("servers", opts)
       -- Suppress installation only in the bridge's runtime copy. Existing
       -- servers still attach and health/seed checks still see the full list.
-      local runtime = require("config.tooling").configure_servers(opts)
+      local runtime = require("config.tooling").configure_servers(opts, aliases)
       if vim.g.nvim_offline then runtime.ensure_installed = {} end
       require("mason-lspconfig").setup(runtime)
     end,
