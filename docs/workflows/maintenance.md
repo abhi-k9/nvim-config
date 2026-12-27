@@ -28,7 +28,7 @@ the kit installer for updates and repairs. Keep its dependency set intact.
 | Item | Review first | Remove only if you agree |
 | --- | --- | --- |
 | Swap files after a crash | `:SwapClean` lists candidates and files it will keep. | Confirm the reviewed list. Recover modified files separately. [Swap safety](swap-files.md#clean-up-leftovers) |
-| Plugins after an update | Open `:Lazy` and check unused checkouts for local edits and disabled plugins you want to keep. | `:Lazy clean` removes unused checkouts. It is optional. |
+| Plugins after an update | Open `:Lazy` and check unused checkouts for local edits and disabled plugins you want to keep. | [Review local plugins](#before-cleaning-plugins). Both `:Lazy clean` and `:Lazy sync` remove unused checkouts. |
 | Tools installed by Mason | Run `:MasonToolsClean --dry-run`, then `:messages`. Manually installed tools can appear too. | Press `X` on one package in `:Mason`. Use `:MasonToolsClean` only to remove **all** proposed packages. [Protect a package](../configuration/tooling-configuration.md#preview-cleanup-before-removing-packages) |
 | Project sessions | Press `<leader>wf` and check the selected path or name. | Ctrl-d deletes that layout and its companions. [Session deletion](sessions.md#delete-or-archive-a-layout) |
 | Breakpoints | Check `:PBProfileCurrent` and review `<leader>dq`. | `<leader>dX` immediately clears the active profile, including unopened files. Keep the [versioned store](state-files.md#breakpoints) to prevent old entries from returning. |
@@ -44,6 +44,30 @@ The config already rotates large LSP logs and prunes old fold views by
 default. There is no automatic undo purge. For optional cleanup while
 Neovim is closed, see [old undo files](state-files.md#undo-history),
 [logs and reports](state-files.md#logs) and [ShaDa history](state-files.md#shada-marks-registers-history).
+
+## Before cleaning plugins
+
+After pulling the config, [restore the manager and restart](install-update-uninstall.md#migrate-the-plugin-manager)
+before using `:Lazy clean` or `:Lazy sync`. An older editor can still
+delete a development checkout under the plugin root. Close other editors
+using that root, including embedded sessions.
+
+The updated manager keeps a plugin declared with `dir` or a selected
+development path, even when its name differs or the checkout is nested.
+If development lookup falls back to a downloaded plugin, Lazy manages
+that clone. Keep personal repositories outside the installation root if
+you sometimes start without their declarations.
+
+Open `:Lazy` and review the unused entries. In each checkout you want to
+keep, check `git status --ignored`, `git diff` and `git diff --cached`.
+Back up the entire directory outside the plugin root first. Cleanup can
+delete unused managed checkouts even with local commits or edits.
+
+If cleanup stops, close every editor using the profile. Inspect any
+`.lazy-clean-*` directory for files to save. Deletion may be partial.
+Move interrupted directories and stale `.lazy-local-*` guard files
+outside the root only after all writers exit. Restart and review the
+list again before retrying.
 
 ## Repair one component
 
