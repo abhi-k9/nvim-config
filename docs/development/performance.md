@@ -158,6 +158,41 @@ runs first. Use the same runner, matcher and tools for both.
   followed by raw millisecond samples. Use `--cycles 50` for more observations.
   P99 equals the maximum for small samples. Keep timings out of CI gates.
 
+### First characters, split windows and Unicode
+
+Append these options to the same typing command on both checkouts.
+
+| Workload | Options |
+| --- | --- |
+| First characters immediately after Insert entry and after pauses | `--first-only --cycles 250 --entry-ms 0 50 0 50 0 50 0 50 0 300 --interval-ms 10` |
+| Same first characters with clangd attached and inlay hints off | Add `--no-inlay-hints` to the first row |
+| Two vertical splits showing different rows of one buffer | `--windows 2 --entry-ms 36 --interval-ms 36 --cycles 6` |
+| Two splits centered on the same line | `--windows 2 --split aligned` |
+| Four or eight horizontal splits, each with its own buffer | `--windows 4 --split different` or `--windows 8 --split different` |
+| Greek, accented Latin, a wide CJK character and a combining accent | `--unicode` |
+| Six ASCII characters at the same location in the same file | `--unicode ascii` |
+
+`--entry-ms` sets the minimum time between sending `i` and the first
+character. Zero sends the character as soon as the Insert flush arrives.
+With several values, the first recorded cycle uses the first value, then
+the list repeats. `--interval-ms` controls the remaining keys. Use the raw
+arrays to compare pauses separately. Fast single-character sessions can
+cancel pending completion requests before results arrive. Also measure
+continuous typing at a normal cadence.
+
+Use the inlay hint control only to isolate work in the disposable
+profile. The probe checks the hint state after clangd attaches.
+To attribute a pause, time JSON decoding separately and match reply
+IDs to request methods. Even a cancelled request can deliver a full
+reply. By the time the native handler checks the document version,
+Neovim has already decoded it.
+
+The probe sets split positions after the layout settles. By default each
+split shows a different part of the file. With `--unicode`, it inserts
+before `café2498` in `unicode.cpp`. It checks the grid using Neovim's
+display widths and verifies the editor cursor using UTF-8 byte offsets.
+A combining accent changes the rendered text without moving the cursor.
+
 ### Static guide redraws
 
 The pinned blink.indent invalidates the static guides on every buffer
@@ -166,8 +201,19 @@ unchanged rows. The host offers Blink its previous static cache only when
 the viewport, whitespace, indentation, display options, guide style and
 mark positions still match. The [adapter](../../lua/config/indent_guides.lua)
 falls back to Blink's own setup when the cache is unavailable. Blink handles
-scrolling, closed fold headers and active scope highlighting. When updating the pin, check
-`blink.indent.static.draw` and its cache layout, then run
+scrolling, closed fold headers and active scope highlighting.
+
+The pinned renderer shares one viewport per buffer. Two windows showing
+different rows would each clear the other's marks. For shared buffers,
+the host scopes each pair of static and scope namespaces to its window
+with Neovim's experimental `nvim__ns_set`. It passes Blink the matching
+parser and renderer state for the duration of each synchronous draw.
+Closing a split, changing buffers or unloading the file frees that state
+and returns the cleared namespaces for reuse. Without the API, Blink
+retains its original shared namespaces.
+
+When updating the pin, check `blink.indent.draw`, `blink.indent.static.draw`,
+the parser and renderer caches and the two namespace fields. Then run
 
 ```sh
 nvim --headless --noplugin -u NONE -l tests/run.lua tests/indent_guides_spec.lua
@@ -177,6 +223,40 @@ The spec counts writes because a namespace clear can reuse the same
 extmark IDs. A correct run makes zero static mark writes for three inline
 edits and repairs moved and missing guides. Change the static guide character
 and force a redraw too. The new character should appear without an edit.
+The split tests check that alternating between unchanged views causes
+no writes, an edit still invalidates both views and a forced style change
+appears in both windows.
+
+In three alternating pairs against `8cbdf07`, after background indexing,
+two vertical splits showed different parts of `src8346.cpp`. With Neovim
+0.13.0, clangd 23.1.0, the Lua matcher and a 36 ms target interval on
+Linux, the median for 144 following keys per revision fell from 12.605 to
+8.055 ms and P95 from 48.03 to 26.27 ms. Two separate instrumented pairs
+without clangd reduced Tree-sitter highlight range callbacks from 12,024
+to 2,272.
+These timings apply to the offset views. Aligned views and separate
+buffers showed mixed results.
+
+A separate single-window comparison used the first-character sequence
+above in four alternating pairs. Of 1,000 first characters per revision,
+12 took over 50 ms before the split change and 15 after it. P95 was 27.61
+and 29.06 ms respectively. The split change targets redundant redraws
+and leaves the completion and LSP settings unchanged.
+
+In two more pairs on the base revision, first-key P95 was 24.68 ms with
+hints enabled and 15.87 ms with `--no-inlay-hints` (300 keys each).
+In a separate trace of 200 first keys with hints enabled, all five keys
+over 50 ms overlapped decoding an inlay hint response by 18–46 ms.
+Each response was about 600 KB and none of those five requests had been
+cancelled. Neovim 0.13 requests hints for the whole file. Restricting
+the range to visible lines would leave its buffer-wide results incomplete.
+The size of this cost depends on how many hints the file produces.
+
+With `--unicode` in one window, three pairs at a 35 ms interval gave
+225 following keys per revision. The median changed from 8.02 to 7.85 ms,
+P95 from 33.15 to 32.28 ms and P99 from 40.33 to 50.96 ms. Run medians
+varied in both directions. Use ASCII input in the same file as a control
+before attributing a delay to character width or encoding.
 
 ### Per-key reference run
 

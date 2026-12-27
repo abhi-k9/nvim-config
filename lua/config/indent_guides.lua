@@ -69,17 +69,106 @@ local function draw_static(win, buf, ns, levels, whitespace, range)
   end
 end
 
+-- Blink keys both render layers and the parser by buffer. Two views of
+-- different rows repeatedly clear each other's guides, which also makes
+-- Tree-sitter repaint both windows. Only split views need separate state.
+local draw_guides = indent.draw
+local parser = package.loaded["blink.indent.parser"]
+local scope = package.loaded["blink.indent.scope"]
+local views, free_namespaces = {}, {}
+
+local function release(win)
+  local view = views[win]
+  if not view then return end
+  if api.nvim_buf_is_loaded(view.buf) then
+    for _, ns in ipairs(view.ids) do
+      api.nvim_buf_clear_namespace(view.buf, ns, 0, -1)
+    end
+  end
+  -- Namespace IDs live for the process. Rebind a cleared pair on the
+  -- next split so opening and closing views cannot grow that set.
+  table.insert(free_namespaces, view.ids)
+  views[win] = nil
+end
+
+local function draw_view(win, buf, force)
+  -- Blink re-enters indent.draw inside nvim_buf_call for other buffers.
+  if buf ~= api.nvim_get_current_buf() then return draw_guides(win, buf, force) end
+  local view = views[win]
+  if view and view.buf ~= buf then
+    release(win)
+    view = nil
+  end
+  if #vim.fn.win_findbuf(buf) < 2 then
+    if view then release(win) end
+    return draw_guides(win, buf, force or view ~= nil)
+  end
+
+  local static_ns, scope_ns = config.static.ns, config.scope.ns
+  if not view then
+    if not indent.is_enabled({ bufnr = buf }) then return draw_guides(win, buf, force) end
+    api.nvim_buf_clear_namespace(buf, static_ns, 0, -1)
+    api.nvim_buf_clear_namespace(buf, scope_ns, 0, -1)
+    local ids = table.remove(free_namespaces)
+      or { api.nvim_create_namespace(""), api.nvim_create_namespace("") }
+    for _, ns in ipairs(ids) do
+      api.nvim__ns_set(ns, { wins = { win } })
+    end
+    view = { buf = buf, ids = ids }
+    views[win] = view
+  end
+  -- Blink draws synchronously. Give it just this view's state and restore
+  -- the shared namespace IDs even if rendering fails. Its private changedtick
+  -- is shared, so every view must also check its own tick.
+  local tick = vim.b[buf].changedtick
+  local saved = previous
+  config.static.ns, config.scope.ns = unpack(view.ids)
+  parser.cache[buf], static.cache[buf], scope.cache[buf], previous =
+    view.parser, view.static, view.scope, view.previous
+  local ok, err = pcall(draw_guides, win, buf, force or view.tick ~= tick)
+  config.static.ns, config.scope.ns = static_ns, scope_ns
+  view.parser, view.static, view.scope, view.previous =
+    parser.cache[buf], static.cache[buf], scope.cache[buf], previous
+  parser.cache[buf], static.cache[buf], scope.cache[buf], previous = nil, nil, nil, saved
+  if not ok then
+    release(win)
+    error(err)
+  end
+  view.tick = tick
+end
+
 local M = {}
 
 function M.setup(opts)
+  local group = require("config.util").augroup("indent_guides")
   previous = nil
   static.draw = draw_static
   api.nvim_create_autocmd("BufUnload", {
-    group = require("config.util").augroup("indent_guides"),
+    group = group,
     callback = function(ev)
+      for win, view in pairs(views) do
+        if view.buf == ev.buf then release(win) end
+      end
       if previous and ev.buf == previous.buf then previous = nil end
     end,
   })
+  if
+    api.nvim__ns_set
+    and type(draw_guides) == "function"
+    and type(indent.is_enabled) == "function"
+    and type(parser) == "table"
+    and type(parser.cache) == "table"
+    and type(scope) == "table"
+    and type(scope.cache) == "table"
+  then
+    indent.draw = draw_view
+    api.nvim_create_autocmd("WinClosed", {
+      group = group,
+      callback = function(ev)
+        release(tonumber(ev.match))
+      end,
+    })
+  end
   indent.setup(opts)
 end
 
