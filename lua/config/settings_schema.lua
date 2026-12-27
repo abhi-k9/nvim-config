@@ -2,8 +2,8 @@
 -- never supply runtime values. Leave plugin-owned dictionaries open and opaque.
 local M = { fields = {}, children = {} }
 
-local function add(path, kind, default, timing, fallback)
-  M.fields[path] = { kind = kind, default = default, timing = timing, fallback = fallback }
+local function add(path, kind, default, timing, fallbacks)
+  M.fields[path] = { kind = kind, default = default, timing = timing, fallbacks = fallbacks }
   while path ~= "" do
     local parent, key = path:match("^(.*)%.([^.]+)$")
     parent, key = parent or "", key or path
@@ -58,7 +58,7 @@ add("sessions.min_files", "threshold", 2, "autosave")
 add("sessions.suppress", "function", "none", "invocation")
 add("sessions.suppressed_dirs", "names", "built-in exclusions", "session setup")
 
-add("project.root", "root", "global cwd", "invocation", "scoper.project.root")
+add("project.root", "root", "global cwd", "invocation", { "scoper.project.root" })
 add("scoper.project.root", "scope_root", "project resolver", "setup and invocation")
 add("scoper.executable", "optional_path", false, "Scoper setup")
 add("scoper.default_excludes", "strings", "node_modules, .git, target", "Scoper setup")
@@ -78,30 +78,34 @@ for _, kind in ipairs({ "find", "grep", "replace" }) do
     "root",
     search.root_policy(kind, {}),
     "invocation",
-    "search.root"
+    { "search.root" }
   )
 end
-for _, field in ipairs({ "hidden", "respect_gitignore", "follow_links", "exclude_dirs" }) do
+local visibility = { "hidden", "respect_gitignore", "follow_links", "exclude_dirs" }
+for _, field in ipairs(visibility) do
   local kind = field == "exclude_dirs" and "directories" or "boolean"
-  local common = "search." .. field
-  add(common, kind, "per backend", "setup and invocation")
+  add("search." .. field, kind, "per backend", "setup and invocation")
   add("search.fzf." .. field, kind, "legacy alias", "invocation")
-  for _, backend in ipairs({ "telescope", "alternate", "explorer" }) do
-    local default = search.visibility(backend, "find", {})[field]
-    local grep = search.visibility(backend, "grep", {})[field]
+end
+for _, backend in ipairs({ "telescope", "alternate", "explorer" }) do
+  local find, grep = search.visibility(backend, "find", {}), search.visibility(backend, "grep", {})
+  for _, field in ipairs(visibility) do
+    local common = "search." .. field
+    local default = find[field]
     if type(default) == "table" then
       default = table.concat(default, ", ")
-    elseif default ~= grep then
-      default = "find " .. tostring(default) .. ", grep " .. tostring(grep)
+    elseif default ~= grep[field] then
+      default = "find " .. tostring(default) .. ", grep " .. tostring(grep[field])
     end
-    local fallback = backend == "alternate" and "search.fzf." .. field or common
-    add(
-      "search." .. backend .. "." .. field,
-      kind,
-      default,
-      backend == "explorer" and "startup" or "invocation",
-      fallback
-    )
+    -- Only the alternate picker consults the old FZF key. Reporting the
+    -- alias itself must not make it look set by a shared visibility rule.
+    local fallbacks = backend == "alternate" and { "search.fzf." .. field, common } or { common }
+    local timing = backend == "explorer" and "startup" or "invocation"
+    if backend == "explorer" and field == "follow_links" then
+      timing, fallbacks = "unused by Neo-tree", nil
+      default = "Neo-tree policy"
+    end
+    add("search." .. backend .. "." .. field, M.fields[common].kind, default, timing, fallbacks)
   end
 end
 
@@ -141,5 +145,12 @@ add("terminal.lazygit_per_project", "boolean", false, "invocation")
 -- Host-owned fields coexist with plugin and machine-specific extensions.
 M.open =
   { scoper = true, ["scoper.project"] = true, ["scoper.lsp"] = true, ["tools.executables"] = true }
+
+-- The schema is static. Build the command completion order once, on first
+-- inspection. Values and project ownership still come from each fresh report.
+local keys = vim.tbl_extend("force", M.fields, M.children)
+keys[""] = nil
+M.paths = vim.tbl_keys(keys)
+table.sort(M.paths)
 
 return M

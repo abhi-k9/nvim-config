@@ -86,6 +86,36 @@ describe("settings inspection commands", function()
     assert.is_nil(settings.get("ui.icons"))
   end)
 
+  it(
+    "reports the same alternate search priority as the picker, including false and empty lists",
+    function()
+      local search = require("config.search")
+      settings.configure({ search = { hidden = false, follow_links = true, exclude_dirs = {} } })
+      local function check(hidden, via)
+        local info = report("ConfigInfo search.alternate")
+        local policy = search.visibility("alternate", "find")
+        assert.equals(hidden, policy.hidden)
+        contains(
+          info,
+          "search.alternate.hidden = "
+            .. (hidden and "true" or "false (disabled)")
+            .. "  [machine"
+            .. via
+            .. ", default"
+        )
+        assert.is_true(policy.follow_links)
+        contains(info, "follow_links = true  [machine via search.follow_links")
+        assert.same({}, policy.exclude_dirs)
+        contains(info, "exclude_dirs = []  [machine via search.exclude_dirs")
+      end
+      check(false, " via search.hidden")
+      settings.configure({ search = { fzf = { hidden = true } } })
+      check(true, " via search.fzf.hidden")
+      settings.configure({ search = { alternate = { hidden = false } } })
+      check(false, "")
+    end
+  )
+
   it("reports only matching global roots in order, even under lcd", function()
     vim.fn.writefile(
       { '{"search":{"root":"scope","hidden":true},"editing":{"format_on_save":true}}' },
