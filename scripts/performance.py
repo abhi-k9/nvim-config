@@ -92,9 +92,17 @@ def distribution(values):
 
 
 def benchmark_report(samples):
-    pairs = len(samples["cold"])
-    if not pairs or len(samples["warm"]) != pairs:
+    if not isinstance(samples, dict) or samples.keys() != {"cold", "warm"} or not all(
+            isinstance(rows, list) and rows for rows in samples.values()):
         raise ValueError("expected complete cold/warm pairs")
+    pairs = len(samples["cold"])
+    if len(samples["warm"]) != pairs:
+        raise ValueError("expected complete cold/warm pairs")
+    for rows in samples.values():
+        for row in rows:
+            if not isinstance(row, dict) or not row or any(
+                    type(value) not in (int, float) or not math.isfinite(value) for value in row.values()):
+                raise ValueError("expected nonempty, finite numeric benchmark measurements")
     names = samples["cold"][0].keys()
     summary = {}
     for label, rows in samples.items():
@@ -270,6 +278,12 @@ def load(path):
     report = json.loads(path.read_text(encoding="utf-8"))
     if report.get("schema") != SCHEMA:
         raise ValueError("unsupported report schema")
+    if report.get("phase") == "bench":
+        # Never present cached aggregates from a truncated or edited run.
+        measured = benchmark_report(report.get("samples"))
+        for field in ("pairs", "units", "summary"):
+            if report.get(field) != measured[field]:
+                raise ValueError(f"benchmark {field} does not match raw samples")
     return report
 
 

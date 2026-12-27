@@ -106,6 +106,20 @@ class PortableReports(unittest.TestCase):
             with self.assertRaises(ValueError):
                 performance.benchmark_report({"cold": [{"a": 1}], "warm": warm})
 
+    def test_rejects_empty_or_invalid_measurements_and_truncated_reports(self):
+        for row in ({}, {"time": float("nan")}, {"time": float("inf")}, {"time": False}):
+            with self.subTest(row=row), self.assertRaises(ValueError):
+                performance.benchmark_report({"cold": [row], "warm": [row]})
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bench.json"
+            report = benchmark()
+            path.write_text(json.dumps(report))
+            self.assertEqual(report, performance.load(path))
+            report["samples"]["warm"].pop()
+            path.write_text(json.dumps(report))
+            with self.assertRaises(ValueError):
+                performance.load(path)
+
     def test_comparison_separates_counts_and_times_and_handles_a_zero_median(self):
         after = benchmark()
         before = deepcopy(after)
