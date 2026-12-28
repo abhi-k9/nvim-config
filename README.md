@@ -73,7 +73,9 @@ remove the active layout. Use `:AutoSession disable` to keep it. See
 | Recover or maintain this installation | [Unsaved edits](docs/workflows/swap-files.md#recover-unsaved-work) · [Housekeeping](docs/workflows/maintenance.md) · [Uninstall](docs/workflows/maintenance.md#uninstall) |
 | Make a change to this repository | [First contribution](docs/development/contributing.md) · [Development guides](docs/README.md#development) |
 
-[Browse all guides](docs/README.md) or type `:ConfigHelp search` in Neovim.
+[Browse all guides](docs/README.md) or try `:ConfigHelp search mapping active`
+in Neovim. Press Enter on **Which mapping is active?** to check a shortcut
+in your own setup. Press `q` to close the guide.
 
 ## Upgrading an older checkout
 

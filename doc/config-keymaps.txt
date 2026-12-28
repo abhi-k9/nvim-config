@@ -35,10 +35,11 @@ FIND A SHORTCUT ~
 
 After :ConfigHelp and a space, press Tab to complete topics and plugin tags.
 Try :ConfigHelp recovery, :ConfigHelp swap or :ConfigHelp troubleshooting.
-Use :ConfigHelp search [words] to find titles and headings. Press Enter on
-a result. In a guide, / searches the text and gf follows a local link.
-CTRL-O and CTRL-I restore earlier and later views. Press b for topics or
-q to return to your buffer.
+Try :ConfigHelp search mapping active to find headings matching both words.
+Press Enter on a result. In a guide, / searches the text and gf follows a
+Markdown link inside docs/. CTRL-O goes back and CTRL-I goes forward.
+Each split keeps its own history. Press b for topics or q to close this view.
+If a heading was renamed, run the search again.
 
 Check the mode beside Active global or Active buffer #N. A Shadowed global
 row names the winning local action. Source locations point to the script

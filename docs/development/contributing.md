@@ -77,7 +77,7 @@ The order explains why moving a `require` can change when a plugin loads.
 | --- | --- |
 | Lua code or comments | Run `make check` for Luacheck and StyLua. Use the [direct commands](testing.md#run-without-make) if you don't have Make. |
 | Shortcut | Look in both [global mappings](../../lua/config/keymaps.lua) and the relevant [plugin spec](../../lua/plugins/). Update the [keymap guide](../cheatsheets/keymaps.html), then regenerate its search index with `python3 scripts/keymap-index.py`. |
-| Guide or help topic | Run `make check-docs`. For a topic listed in [guides.lua](../../lua/config/guides.lua), open it with `:ConfigHelp` and check its target heading and links. |
+| Guide or help topic | Run `make check-docs`. For a topic listed in [guides.lua](../../lua/config/guides.lua), check the exact heading and run the [focused guide tests](integration-checks.md#verify-guides-and-shortcuts). |
 | Plugin or fork | Check the repository in the spec and the revision in [lazy-lock.json](../../lazy-lock.json). Run `python3 scripts/audit-dependencies.py offline --resolve scope.nvim` with the plugin's lockfile name. See the [dependency audit](plugin-updates.md#dependency-audit). |
 
 ### Check a guide change

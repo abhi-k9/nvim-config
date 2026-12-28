@@ -39,9 +39,13 @@ the definition. Ctrl-o takes you back. If nothing happens, check
 
 Press Space and wait for the shortcut menu. In a picker, Neo-tree or Trouble,
 F1 shows the keys for that view. In Mason and grug-far, use `g?`.
-Try `<leader>fk` to search mappings or `:ConfigHelp` to choose a guide.
-In a guide, press `gf` on a local Markdown link such as
-[Context help](context-help.md).
+Try `<leader>fk` to search shortcuts. Check the mode before pressing Enter.
+It can run an active Normal-mode action. For a read-only list, open
+`:ConfigHelp keymaps` and use `/` to search.
+
+Run `:ConfigHelp quickstart` to read this page inside Neovim. Place the
+cursor on [Context help](context-help.md) and press `gf`. Ctrl-o brings you
+back to this link. Press `q` to close the guide.
 
 ## Find files, text and symbols
 

@@ -251,9 +251,13 @@ and back up the [whole checkpoint directory](docs/workflows/state-files.md#break
   diagnostics that start on an earlier line and cover the cursor. Fixes
   from a live server remain available if a second server disconnects
   or cannot accept the request.
-- In a split showing a help report, `q` closes the copy you are reading.
-  When a temporary buffer changes to a regular filetype, its close
-  shortcut gives way to macro recording or a replacement mapping.
+- In [a guide](docs/getting-started/context-help.md#read-a-guide-or-inspect-the-workspace),
+  `gf`, Ctrl-o and Ctrl-i now keep separate histories in each split. Search
+  follows a heading if its line number changes. If the heading disappears,
+  the current view stays open. Run `:ConfigHelp search` again to refresh it.
+- In a split showing a report, `q` closes the copy you are reading. When a
+  temporary buffer changes to a regular filetype, its close shortcut gives
+  way to macro recording or a replacement mapping.
 - Renaming the source buffer cancels a pending `:ImageOpen` preview and
   its system-viewer fallback.
 - Use `<leader>ci` or `:ClangCompileInfo` for this file and `<leader>cI`

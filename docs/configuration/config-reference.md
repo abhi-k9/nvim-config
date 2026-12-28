@@ -49,6 +49,7 @@ The Lua module name `config.settings` maps to `lua/config/settings.lua`.
 | --- | --- |
 | How a personal setting overrides a default | [Load order](customization.md#load-order-and-override-rules) and [`settings.lua`](../../lua/config/settings.lua) |
 | An editor option or a global key | [`options.lua`](../../lua/config/options.lua) or [`keymaps.lua`](../../lua/config/keymaps.lua) |
+| A help topic or shortcut description | [Guide destinations](../../lua/config/guides.lua), [live mappings and guide rows](../../lua/config/keymap_picker.lua) and [how to update the index](../development/architecture.md#updating-keymap-help) |
 | An action that runs when you open or save a file | [Autocommands](../../lua/config/autocmds/init.lua) and the relevant plugin's event handlers |
 | Where a plugin comes from and when it loads | The spec under [`lua/plugins/`](../../lua/plugins) and the [plugin table](#notable-extras-beyond-a-minimum-setup) below |
 | The tested revision of a plugin | [`lazy-lock.json`](../../lazy-lock.json) and any explicit `commit` in the spec |
@@ -76,7 +77,7 @@ nvim/
 ├── .gitignore               machine-local settings stay untracked
 ├── .luacheckrc               luacheck config
 ├── stylua.toml               stylua config
-├── .githooks/                tracked git hooks (pre-commit → Lua, docs and offline inventories)
+├── .githooks/                pre-commit checks for Lua, docs, shortcut index and offline inventories
 ├── .github/workflows/dependencies.yml  Weekly read-only dependency report
 ├── .github/workflows/release.yml  Package and verify a tagged draft release
 ├── .github/workflows/ci.yml  lint, docs and tests on Neovim 0.13.0, including Scoper on Windows
@@ -153,10 +154,11 @@ For a custom Visual mapping on `<leader>M`, `Vj"a5<leader>M` selects two
 lines and passes register `a` and count 5 to the mapping. The count belongs
 to the mapping, so the selection still spans two lines.
 
-The popup may abbreviate descriptions. Use `<leader>fk` or `:ConfigHelp keymaps`
-in the relevant window for full names, active bindings by mode and the
-local action that overrides a global mapping. Use `:ConfigHelp search` to
-[find a guide by heading](../getting-started/context-help.md#read-a-guide-or-inspect-the-workspace).
+The popup may abbreviate descriptions. Open `:ConfigHelp keymaps` in the
+affected window to inspect full names, modes and local overrides. In the
+`<leader>fk` picker, Enter can run an active Normal-mode mapping. A
+`[Guide]` row describes a shortcut in its usual context and never runs it.
+Use `:ConfigHelp search` to [find a guide by heading](../getting-started/context-help.md#read-a-guide-or-inspect-the-workspace).
 
 | Prefix         | Theme                                    |
 |----------------|------------------------------------------|

@@ -92,7 +92,7 @@ search either report and `q` or Escape to close. See
 | Task | Topics |
 | --- | --- |
 | Start using Neovim | `quickstart`, `navigation`, `buffers`, `scrollbar`, `help`, `keymaps` |
-| Set up your environment | `install`, `offline`, `tools`, `migration` |
+| Set up your environment | `install`, `launcher`, `manager`, `offline`, `tools`, `migration` |
 | Work on a project | `workspace`, `compile`, `git`, `debugging`, `breakpoints`, `profiles` |
 | Compare `:DiagnosticShare` with the detailed dumps | [`diagnostics`](../workflows/troubleshooting.md#share-diagnostics) |
 | Adjust the config | `customization`, `formatting`, `images` |
@@ -115,13 +115,19 @@ Try following a checklist in the editor.
 
 The reader opens a read-only copy without starting a language server or
 installing parsers. Use `/` to search and Ctrl-d / Ctrl-u to scroll.
-In a guide, `gf` follows a relative Markdown link inside `docs/`. Use
-Ctrl-o to go back and Ctrl-i to go forward within that reading session.
-Each visit restores your cursor and scroll position. Following a new link
-after going back replaces the forward history. Press `b` for the topic
-menu or `q` / Esc to close. If you split a report, `q` closes the copy
-in the focused window. Reports recenter on resize. Short footers use
-`^O` and `^I` for Ctrl-o and Ctrl-i.
+Place the cursor on a link label or its target. Press `gf` to follow a
+relative Markdown link inside `docs/`. Open HTML sheets, source files and
+web links separately.
+
+- Ctrl-o goes back and Ctrl-i goes forward. Each split keeps its own
+  cursor, scroll position and history. Following another link after going
+  back replaces the forward history in that split.
+- If a guide changed since your search, Enter looks for the heading again.
+  If it has disappeared, the current view stays open. Run
+  `:ConfigHelp search` again to refresh the list.
+- Press `b` to close this view and choose another topic, or `q` / Esc to
+  close just the focused copy. Reports recenter when you resize the editor.
+  Short footers use `^O` and `^I` for Ctrl-o and Ctrl-i.
 
 For plugin references listed below, type `:ConfigHelp ` and press Tab, or run
 an exact tag such as `:ConfigHelp dap-adapter`. This loads the provider and

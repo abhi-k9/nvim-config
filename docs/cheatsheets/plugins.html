@@ -184,7 +184,7 @@
     <tr><td><code>buffer</code></td><td>Words from open buffers (fallback)</td></tr>
     <tr class="divider"><td colspan="2">Behavior</td></tr>
     <tr><td colspan="2" class="note">Auto-show docs after 200 ms · ghost text inline ·
-      signature window enabled · Rust fuzzy matcher (prebuilt)</td></tr>
+      signature window enabled · prefers the Rust matcher. An <a href="../workflows/offline-install.md">offline kit</a> built with <code>--lua</code> uses the Lua matcher.</td></tr>
     <tr class="divider"><td colspan="2">Snippets</td></tr>
     <tr><td colspan="2" class="note">Try <code>fn</code>, <code>cls</code>, <code>if</code>, <code>for</code>
       — different per language via <b>friendly-snippets</b>.</td></tr>
@@ -206,8 +206,7 @@
       load when a file references them.</td></tr>
     <tr class="divider"><td colspan="2">Add a library</td></tr>
     <tr><td colspan="2" class="note">Edit <code>library</code> in <code>lua/plugins/lazydev.lua</code> (e.g. add
-      <code>"lazy.nvim"</code> to get lazy-spec types). The blink completion source is wired in
-      <code>completion.lua</code>.</td></tr>
+      <code>"lazy.nvim"</code> to get lazy-spec types). The Blink source loads only for Lua buffers when LazyDev is available. See <code>lua/plugins/completion.lua</code>.</td></tr>
   </table>
 </div>
 
@@ -215,7 +214,7 @@
 <div class="card">
   <div class="card-header"><div class="dot" style="background:var(--sapphire)"></div><h2 id="formatting">conform.nvim <span class="note">format runner</span></h2></div>
   <table>
-    <tr><td><code>:FormatInfo</code></td><td>Inspect save gates, formatter order, LSP fallback and trim rules. <kbd>r</kbd> refreshes the source file.</td></tr>
+    <tr><td><code>:FormatInfo</code></td><td>Check whether saving will format or trim the file, which formatter runs first and when LSP can take over. Press <kbd>r</kbd> to refresh the report.</td></tr>
     <tr><td><code>:ConformInfo</code></td><td>Per-buffer formatter status</td></tr>
     <tr><td><kbd class="sapphire">&lt;leader&gt;cf</kbd></td><td>Format buffer or selection <span class="note">this config's own files too — hand-aligned blocks sit in <code>-- stylua: ignore start/end</code></span></td></tr>
     <tr class="divider"><td colspan="2">Formatters by filetype</td></tr>
@@ -666,7 +665,7 @@
       Use <kbd class="lavender">&lt;leader&gt;wf</kbd> to select a layout.
       <kbd class="lavender">&lt;leader&gt;wD</kbd> deletes the directory session.
       See <a href="../workflows/sessions.md">session commands and automatic exclusions</a>.</td>
-      <td><b>which-key</b></td><td>Pause after a prefix for 200 ms. Normal and Visual mappings keep your count and named register. Marks, registers and spelling open immediately. <code>'timeoutlen'</code> (400 ms) controls ambiguous mappings. <kbd class="lavender">F1</kbd> or <kbd class="lavender">&lt;leader&gt;?</kbd> shows local mappings in Normal mode, falling back to Neovim help. Panels can override F1. Use <code>:WhichKey</code> for Normal mode or <kbd>&lt;leader&gt;fk</kbd> to search across modes.</td>
+      <td><b>which-key</b></td><td>Pause after a prefix for 200 ms. Normal and Visual mappings keep your count and named register. Marks, registers and spelling open immediately. <code>'timeoutlen'</code> (400 ms) controls ambiguous mappings. <kbd class="lavender">F1</kbd> or <kbd class="lavender">&lt;leader&gt;?</kbd> shows local mappings in Normal mode, falling back to Neovim help. Panels can override F1. Use <code>:WhichKey</code> for Normal mode. Search across modes with <kbd>&lt;leader&gt;fk</kbd> or inspect <a href="../getting-started/context-help.md#why-a-shortcut-appears-or-disappears">local overrides</a> with <code>:ConfigHelp keymaps</code>.</td>
     </tr>
   </table>
 </div>
@@ -691,7 +690,7 @@
     </tr>
     <tr>
       <td><code>:checkhealth vim.deprecated</code></td><td>Deprecated API calls (config or plugins)</td>
-      <td><code>:Lazy log</code></td><td>Recent plugin operations</td>
+      <td><code>:Lazy log</code></td><td>Recent plugin updates</td>
       <td><code>:MasonLog</code></td><td>Open Mason’s log in a new tab</td>
     </tr>
   </table>

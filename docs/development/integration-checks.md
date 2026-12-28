@@ -7,6 +7,7 @@ sessions, tool installations and project files out of the test.
 | Change | Checks |
 | --- | --- |
 | Maintained plugins | [Contract and spec by feature](#changing-a-fork-integration) · [Pin changes](plugin-updates.md) |
+| Guides and shortcuts | [Topic destinations, history and keymap search](#verify-guides-and-shortcuts) |
 | Search and navigation | [Telescope](#checking-search-backends) · [Neo-tree](#verify-neo-tree-external-search) · [Scoper and clangd](#check-scoper-with-a-live-clangd) |
 | Saving and recovery | [AutoSession and Scope](#checking-an-auto-session-upgrade) · [Diffview+](diffview-notes.md#session-ownership-and-upgrade-checks) · [Large files](#check-large-file-recovery) · [Swap files](architecture.md#swap-file-ownership) |
 | Editing | [Folds](#checking-folding-changes) · [Snippets](#check-neogen-and-snippets) · [TODOs](#checking-todo-marker-matches) · [Native comparisons](#native-feature-comparisons) |
@@ -143,6 +144,24 @@ Run a single host regression from the repository root. This command exercises fi
 ```sh
 nvim --headless --noplugin -u NONE -l tests/run.lua tests/dap_sidebar_width_spec.lua
 ```
+
+## Verify guides and shortcuts
+
+Run `make check-docs` first. It compares the printed shortcuts with their
+source and checks the generated search index. For behavior inside Neovim,
+use the [single-spec command](contributing.md#run-just-that-test) with the
+file that matches your change.
+
+| Change | Spec | What to verify |
+| --- | --- | --- |
+| Topic name, heading or plugin tag | `tests/workflow_guides_spec.lua` | Every Markdown topic opens at the intended heading. Plugin tags open native help. |
+| Link, search or history | `tests/help_navigation_spec.lua` and `tests/guide_links_spec.lua` | Split copies navigate independently. A failed destination keeps the current view. Moved headings still resolve. |
+| A shortcut or its description | `tests/keymap_picker_spec.lua` | The picker shows the correct mode and owner. A stale or shadowed mapping cannot run. |
+| Staged guide or index checks | `tests/hooks_spec.lua` | A corrected working file cannot mask a stale staged copy. |
+
+For a manual check, follow the [first-launch link exercise](../getting-started/context-help.md#read-a-guide-or-inspect-the-workspace).
+After Ctrl-o returns you to the link, press Ctrl-i to revisit the linked
+section. Press `q` to close the guide.
 
 ## Checking search backends
 

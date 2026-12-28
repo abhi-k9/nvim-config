@@ -145,9 +145,16 @@ in a browser but fail in Neovim. Use relative links to Markdown files inside
 check direct topics in [guides.lua](../../lua/config/guides.lua), search for
 the heading with `:ConfigHelp search` and follow a link with `gf`.
 
-`tests/help_navigation_spec.lua` checks local link boundaries, outline
-search, view history and resizing. `tests/transient_close_spec.lua` covers
-closing the last help window and preserving edits and native handlers.
+Use the full heading line, including its leading `#` characters, for a
+section in the topic list. The reader skips fenced examples. Outline
+results store the heading and its occurrence in that file so inserting a
+paragraph above a result cannot redirect it to unrelated text.
+
+A guide buffer can be visible in two splits. Each link starts a new view
+with the invoking split’s history. The reader resolves the destination
+before closing the current view. If either step fails, the current view
+and its history stay intact. Run the [guide checks](integration-checks.md#verify-guides-and-shortcuts)
+after changing this behavior.
 
 The [dismiss action](../../lua/config/readonly.lua) closes the window
 where the user pressed `q`. A split can share a report's buffer. The
@@ -226,12 +233,17 @@ editor, follow the [plugin help troubleshooting steps](../getting-started/contex
 
 ## Updating keymap help
 
-Edit the key and description cells in [the printable guide](../cheatsheets/keymaps.html),
-then run `python3 scripts/keymap-index.py` and commit the generated
-`docs/cheatsheets/keymaps.json` alongside it. `make check-docs` checks the index.
-The picker and `:ConfigHelp keymaps` read this data without parsing HTML at
-runtime. Live descriptions still come from the mappings themselves. Put
-abbreviations in the which-key display rules only.
+1. Edit [the printable guide](../cheatsheets/keymaps.html). Put each leader
+   chord in a single `<kbd>` at the start of its key cell, followed by a
+   description cell. A mention in an example cannot replace the action row.
+   Use `<tr class="prefix">` for groups that only open a submenu.
+2. Run `python3 scripts/keymap-index.py`. Inspect the diff in
+   `docs/cheatsheets/keymaps.json` and stage it with the HTML. The picker
+   and `:ConfigHelp keymaps` read this index without parsing HTML at runtime.
+3. Run `make check-docs` on the working tree. With Python available, the
+   [optional hook](testing.md#check-staged-files-before-committing) also
+   checks the staged pair. If it reports a stale index, compare
+   `git diff --cached -- docs/cheatsheets/keymaps.*` with the working files.
 
 Keep printable styles in [layout.css](../cheatsheets/layout.css). Use local
 fonts and avoid remote resources. Check narrow and wide windows, keyboard
