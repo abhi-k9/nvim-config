@@ -94,6 +94,8 @@ local function close_trees(trees)
         local tree = trees[i]
         if tree.position == "current" and api.nvim_win_is_valid(tree.win) then
           tree.fallback = api.nvim_win_get_buf(tree.win)
+          tree.tick = api.nvim_buf_get_changedtick(tree.fallback)
+          tree.name = api.nvim_buf_get_name(tree.fallback)
         end
       end
     end
@@ -114,6 +116,8 @@ local function restore_tree(tree, failed)
       not api.nvim_win_is_valid(win)
       or api.nvim_win_get_tabpage(win) ~= tree.tab
       or api.nvim_win_get_buf(win) ~= tree.fallback
+      or api.nvim_buf_get_changedtick(tree.fallback) ~= tree.tick
+      or api.nvim_buf_get_name(tree.fallback) ~= tree.name
     then
       return
     end

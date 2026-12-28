@@ -16,23 +16,30 @@ for _, scope in ipairs({ "All buffers", "Current buffer" }) do
 end
 table.insert(choices, { label = "Reset to all diagnostics" })
 
+local api = vim.api
 local generation = 0
 return function()
   generation = generation + 1
-  local request, tab = generation, vim.api.nvim_get_current_tabpage()
+  local request, answered = generation, false
+  local tab = api.nvim_get_current_tabpage()
+  local win, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
   vim.ui.select(choices, {
     prompt = "Show diagnostics",
     format_item = function(choice)
       return choice.label
     end,
   }, function(choice)
-    if not choice or generation ~= request or vim.api.nvim_get_current_tabpage() ~= tab then
+    if answered or generation ~= request then return end
+    answered = true
+    if not choice or api.nvim_get_current_win() ~= win or api.nvim_get_current_buf() ~= buf then
       return
     end
     local trouble = require("trouble")
     -- open() reuses an existing view with its original section filters.
     -- Replace only this tab's diagnostics view, leaving list panels alone.
     trouble.close({ mode = "diagnostics" })
+    -- Closing a focused panel can trigger window hooks or another selection.
+    if generation ~= request or api.nvim_get_current_tabpage() ~= tab then return end
     trouble.open({ mode = "diagnostics", filter = vim.deepcopy(choice.filter) })
   end)
 end

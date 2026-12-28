@@ -304,6 +304,58 @@ describe("live picker help", function()
     assert.is_true(vim.bo[c].modified)
   end)
 
+  it("protects edits from a successful post-read hook on the next close", function()
+    local buf = buffers[1]
+    edit(buf, "approved draft")
+    open("fb")
+    select_row(buf)
+    vim.api.nvim_create_autocmd("BufReadPost", {
+      buf = buf,
+      once = true,
+      callback = function()
+        edit(buf, "newer draft")
+      end,
+    })
+    answers = { 1 }
+    mapping("n", "<M-r>").callback()
+    assert.same({ "newer draft" }, lines_of(buf))
+    assert.is_true(vim.bo[buf].modified)
+    mapping("n", "<C-d>").callback()
+    assert.equals(1, #questions)
+    assert.same({ "newer draft" }, lines_of(buf))
+    assert.equals("original\n", bytes(buf))
+  end)
+
+  it("skips a marked file if its output options change after approval", function()
+    local a, b = unpack(buffers)
+    edit(a, "first")
+    edit(b, "second")
+    open("fB")
+    select_row(a, true)
+    select_row(b, true)
+    vim.api.nvim_create_autocmd("BufReadPost", {
+      buf = a,
+      once = true,
+      callback = function()
+        vim.bo[b].fileformat = "dos"
+      end,
+    })
+    answers = { 3 }
+    mapping("n", "<M-r>").callback()
+    assert.same({ "original" }, lines_of(a))
+    assert.same({ "second" }, lines_of(b))
+    assert.equals("dos", vim.bo[b].fileformat)
+    vim.fn.confirm = function()
+      vim.bo[b].bomb = true
+      return 3
+    end
+    mapping("n", "<M-x>").callback()
+    assert.is_false(vim.api.nvim_buf_is_valid(a))
+    assert.is_true(vim.bo[b].modified)
+    assert.equals("original\n", bytes(b))
+    assert.matches("changed since confirmation", table.concat(messages))
+  end)
+
   it("keeps the original edits when a reload hook aborts the read", function()
     local buf = buffers[1]
     edit(buf, "irreplaceable")
@@ -523,6 +575,28 @@ describe("live picker help", function()
     end
     assert.same({ "original" }, lines_of(c))
     assert.is_false(vim.bo[c].modified)
+  end)
+
+  it("skips a deleted save target but still creates a confirmed new file", function()
+    local a, b = unpack(buffers)
+    local new = vim.fn.tempname() .. "-new.txt"
+    files[#files + 1] = new
+    vim.api.nvim_buf_set_name(b, new)
+    edit(a, "keep draft")
+    edit(b, "new file")
+    open("fb")
+    select_row(a, true)
+    select_row(b, true)
+    vim.fn.confirm = function()
+      assert.equals(0, vim.fn.delete(files[1]))
+      return 3
+    end
+    mapping("i", "<M-x>").callback()
+    assert.is_nil(vim.uv.fs_stat(files[1]))
+    assert.is_true(vim.bo[a].modified)
+    assert.same({ "keep draft" }, lines_of(a))
+    assert.same({ "new file" }, vim.fn.readfile(new))
+    assert.is_false(vim.api.nvim_buf_is_valid(b))
   end)
 
   it("never writes or reloads unnamed drafts or read-only files", function()

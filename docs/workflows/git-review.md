@@ -30,8 +30,10 @@ if you are investigating memory use.
 On a tracked file, place the cursor on a line or select a range. Press
 `<leader>gy` to copy its permalink or `<leader>gY` to open it in your browser.
 If no clipboard is available, paste with `"0p`. When several supported
-repositories are configured, select one or cancel. Copying uses local Git
-metadata only. Neither action uploads edits.
+repositories are configured, select one or cancel. Cancel leaves the clipboard
+and browser alone. If you edited the file while waiting, select the lines
+again and repeat the shortcut. Copying uses local Git metadata only.
+Neither action uploads edits.
 
 Links point to the full local HEAD commit, including detached HEAD. Push the
 commit separately if the recipient cannot see it. An unsaved edit or byte
@@ -199,9 +201,10 @@ mapping timeout. Press Esc to cancel or finish with one letter. You can
 also type the full shortcut without pausing. Without which-key a prompt
 waits for the same letter or Esc.
 
-Finish a pending choice in the same pane. If you switch windows or tabs,
-or the active buffer changes while the menu is open, the delayed choice
-is ignored. Return to LOCAL, check your edits and start the shortcut again.
+Finish a pending choice in the same pane. A delayed choice is ignored if
+you switch windows or tabs, change the active buffer or edit LOCAL while
+the menu is open. This protects LOCAL even when you opened the menu in
+OURS, THEIRS or BASE. Check the result and start the shortcut again.
 
 | Shortcut | Replace LOCAL with | Required layout |
 | --- | --- | --- |
@@ -250,8 +253,10 @@ Put `--` before filenames that start with a dash. The plugin sets
   History skips the remote reachability scan for subject colours. Revision
   panes above 20,000 lines skip Tree-sitter highlighting.
 - The revision prompts reject options and ranges. Esc cancels the prompt.
-  `<leader>gD` cancels a pending comparison. A lookup times out after ten
-  seconds. Diffview's own Git calls can still take longer. Check
+  `<leader>gD` cancels a pending comparison. Editing the file during
+  the prompt or Git lookup cancels `<leader>gf`. Review your edits and run
+  the shortcut again. A lookup times out after ten seconds. Diffview's
+  own Git calls can still take longer. Check
   `:DiffviewLog`, `:pwd`, Git 2.31+ on PATH and whether the refs have a
   common ancestor.
 - Use `:ConfigHelp diffview-commands`, `:ConfigHelp diffview-conflict-versions`

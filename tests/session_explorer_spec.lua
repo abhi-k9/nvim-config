@@ -218,6 +218,18 @@ describe("session explorer cleanup", function()
     assert.equals("neo-tree", vim.bo[api.nvim_win_get_buf(owner)].filetype)
   end)
 
+  it("leaves an edited fallback visible after a veto", function()
+    local fallback
+    local owner = veto_with_current_tree(function(win, other)
+      fallback = api.nvim_win_get_buf(win)
+      api.nvim_buf_set_lines(fallback, 0, -1, false, { "new work" })
+      api.nvim_set_current_win(other)
+    end)
+    assert.equals(fallback, api.nvim_win_get_buf(owner))
+    assert.same({ "new work" }, api.nvim_buf_get_lines(fallback, 0, -1, false))
+    assert.is_true(vim.bo[fallback].modified)
+  end)
+
   it("leaves a replacement buffer in the former explorer window alone", function()
     local owner, draft = veto_with_current_tree(function(win, other, buf)
       api.nvim_win_set_buf(win, buf)

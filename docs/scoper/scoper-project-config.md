@@ -59,8 +59,10 @@ Settings load at setup, when the configured root changes, and on explicit config
 reload. An explicit reload resolves the root once for both the JSON file and
 personal state, including when a custom resolver changes without a directory
 change. Editing the file does not trigger a watcher. Ordinary Scoper commands
-still save only personal state under `stdpath("data")/scoper/`; they never rewrite
-`.scoper.json`.
+save [personal state](../workflows/state-files.md#scoper) under
+`stdpath("data")/scoper/` by default. A nonempty `SCOPER_STATE_DIR`
+overrides that location. Check `:echo $SCOPER_STATE_DIR` if two profiles
+unexpectedly share selections. Only an explicit export writes `.scoper.json`.
 
 Reloading a changed database selection in `selected` or `filtered` mode also
 restarts affected running clangd clients with the updated command. Updating the

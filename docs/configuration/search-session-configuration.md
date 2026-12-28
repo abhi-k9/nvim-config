@@ -154,10 +154,17 @@ normalizes paths against the active window's directory and can use it again
 later. If the two directories differ, the config refuses to start a
 replacement. Change to the intended directory first.
 
-`<leader>sf` requires a saved file. It refuses filenames containing newlines,
-trailing whitespace or a literal `$NAME` because Grug-far can reinterpret
-the name and target another file. Use Grug-far's own options to filter
-replacements. The file and grep visibility settings apply only to searches.
+`<leader>sf` requires a saved file. It refuses newlines or trailing whitespace
+in the filename and literal `$NAME` in either the path or the working directory.
+Grug-far can expand a variable before making the path relative, so a file
+with the same name in a different folder could receive the replacement.
+If only the directory triggers the warning, use `:lcd` to choose a directory
+without that pattern, check `:pwd` and try again. Verify **Paths** and keep
+the working directory stable through the replacement. If the file path
+itself triggers the warning, edit the file directly.
+
+Use Grug-far's own options to filter replacements. The file and grep
+visibility settings apply only to searches.
 
 ## Changing directories after startup
 
@@ -348,8 +355,13 @@ With several eligible marks, **Skip** leaves one alone and **All remaining**
 includes the current row and the remaining eligible marks in marking order.
 **Cancel** (the default) or Esc abandons the whole request, including earlier
 Yes answers. Processing starts only after confirmation finishes.
-If a later save renames or changes a file already saved by Alt-x, that
-buffer stays open. Check its current name and contents before closing it.
+
+A save or reload skips a row if its text, name or output settings (such as
+line endings or BOM) change while you confirm or process earlier rows.
+It also skips a file deleted, replaced or changed on disk during that time.
+A named new file can still be created if it was missing when you began.
+If a later save changes an earlier Alt-x buffer, that buffer stays open.
+Check the skipped rows and `:messages` before trying again.
 
 Marks survive changes to the query. **All remaining includes hidden marks.**
 Clear the query first to review them or press Alt-u with an empty query to
@@ -363,12 +375,11 @@ buffers and special buffers. Reload also requires a readable file on disk.
 Use `:write path` in an unnamed draft to give it a filename first.
 
 **If Alt-r fails**, the picker keeps your query, highlighted row and marks.
-A file deleted, replaced or changed while you confirm is skipped. If a read
-hook interrupts the reload, the buffer keeps your draft and its encoding,
-BOM and line endings. Newer edits made by a hook take precedence. Check
-the modified rows and `:messages` before retrying. A failed read can leave
-the buffer read-only. Save to a new path with `:write path` if you need
-a separate copy.
+If a read hook interrupts the reload, the buffer keeps your draft and its
+encoding, BOM and line endings. Newer edits made by a hook take precedence.
+Even after a successful read, a `+` means there are edits to review before
+closing. A failed read can leave the buffer read-only. Save to a new path
+with `:write path` if you need a separate copy.
 
 `<leader>fB` explicitly shares these actions and hints with Scope's all-tabs
 picker while retaining its cross-tab Enter behavior and Ctrl-w action. This
@@ -409,18 +420,24 @@ and filter final results. Without ripgrep, individual-file finding uses the
 native fallback because fd accepts directory roots. Picker results keep the scope
 captured when the picker opened; editing a scope does not mutate an open picker.
 
-Disabled scoping ignores both lists. Enabled scoping with empty includes searches
-the whole project while applying all exclusions; exclusions always win. The existing `g:scoper_follow_links` policy
-remains independent and defaults on. Restricted replacement remains refused:
-grug-far cannot retain the required per-instance directory and scope contract.
+Disabled scoping ignores both lists. Enabled scoping with empty includes
+searches the whole project. Exclusions always win while scoping is enabled.
+`g:scoper_follow_links` defaults to on for Telescope Find. Grep uses
+ripgrep's default and skips directory links.
+[Restricted replacement](../scoper/glob-cheatsheet.md#grug-far-ripgrep-engine)
+is unavailable because Grug-far can change directories between preview and write.
 
 ## Selector and explorer ownership
 
-The config leaves `vim.ui.select` to Neovim or your own provider. The native
-menu shows numbered choices for code actions and `:ConfigHelp`. Enter the
-number and press Enter, or submit an empty response to cancel. This menu
-has no fuzzy filtering or preview. You can open a known guide directly,
-for example `:ConfigHelp quickstart`. The old `selector.provider` setting
+The config leaves `vim.ui.select` to Neovim or your own provider. For the
+`<leader>xf` diagnostics filter, finish the selection in the same window and
+buffer. A late choice after switching files is ignored. Reopen the menu in
+the intended file.
+
+The native menu shows numbered choices for code actions and `:ConfigHelp`.
+Type the number and press Enter, or submit an empty response to cancel.
+This menu has no fuzzy filtering or preview. You can open a known guide
+directly, for example `:ConfigHelp quickstart`. The old `selector.provider` setting
 has no effect and can be removed from local overrides.
 
 `explorer.auto_open=false` disables the config-owned startup directory hook.

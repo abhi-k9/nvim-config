@@ -68,6 +68,10 @@ ripgrep uses the last matching glob, unlike Scoper's unconditional exclusion
 precedence. Do not surround Files Filter patterns with shell quotes; spaces
 within a line are part of the pattern. Flags can also contain `--glob` options.
 
-Scoper's active scope is not automatically applied to ordinary Grug-Far searches.
-Inspect the result list before replacing. See [search configuration](../configuration/search-session-configuration.md)
+Use `:ScoperGrep` to inspect a restricted scope. With active includes or
+exclusions, `:ScoperReplace` stops with a warning because Grug-Far can
+resolve paths again in a different window when writing. Ordinary `:GrugFar`
+ignores the scope. Set **Paths** and **Files Filter** explicitly and inspect
+every result before replacing. See
+[search configuration](../configuration/search-session-configuration.md)
 for scope and replacement boundaries.

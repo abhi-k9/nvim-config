@@ -93,6 +93,18 @@ describe("Git review requests", function()
     assert.is_nil(package.loaded.diffview)
   end)
 
+  it("drops a file comparison if the source changes during input or Git lookup", function()
+    vim.cmd.normal(vim.g.mapleader .. "gf")
+    api.nvim_set_current_line("new draft")
+    prompt("HEAD")
+    assert.equals(0, #requests)
+    compare("gf", "HEAD")
+    api.nvim_set_current_line("another edit")
+    finish(1, { code = 128, signal = 0 })
+    assert.same({}, notices)
+    assert.is_nil(package.loaded.diffview)
+  end)
+
   it("ignores duplicate input, superseded replies, closed requests and renamed sources", function()
     local success = { code = 0, signal = 0, stdout = string.rep("a", 40) }
     compare("gf", "HEAD")
