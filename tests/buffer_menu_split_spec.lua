@@ -57,6 +57,22 @@ describe("buffer menu split placement", function()
     assert.is_true(ok, tostring(err))
   end)
 
+  it("cancels navigation if WinEnter repurposes the chosen editor", function()
+    local draft = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_create_autocmd("WinEnter", {
+      once = true,
+      callback = function()
+        vim.api.nvim_set_current_buf(draft)
+        vim.api.nvim_buf_set_lines(draft, 0, -1, false, { "new work" })
+      end,
+    })
+    local opened = require("config.bufferline").open(file)
+    local visible = vim.api.nvim_win_get_buf(editor)
+    vim.api.nvim_buf_delete(draft, { force = true })
+    assert.is_false(opened)
+    assert.equals(draft, visible)
+  end)
+
   it("keeps the filename suffix and last action reachable on a small screen", function()
     local columns, lines = vim.o.columns, vim.o.lines
     vim.o.columns, vim.o.lines = 40, 10
@@ -176,6 +192,16 @@ describe("buffer menu split placement", function()
     pending()
     assert.equals(editor, vim.api.nvim_get_current_win())
     assert.equals(2, #vim.api.nvim_tabpage_list_wins(fixture_tab))
+  end)
+
+  it("does not undo a pin applied while the menu action was queued", function()
+    local line = require("bufferline")
+    assert.is_false(line.is_pinned(file))
+    local pending = queued_action("6")
+    line.toggle_pin(file)
+    pending()
+    assert.is_true(line.is_pinned(file))
+    line.toggle_pin(file)
   end)
 
   it("uses the live close handler for a queued menu action", function()

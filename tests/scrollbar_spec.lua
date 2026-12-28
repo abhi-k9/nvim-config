@@ -587,6 +587,26 @@ describe("right-hand file overview", function()
     assert.equals("changed", eval("return vim.fn.getline(240)"))
   end)
 
+  it("keeps the active overview when a hidden file of the same type is large", function()
+    start()
+    expect_initial_diff()
+    eval(
+      [[
+      local original = api.nvim_get_current_buf()
+      local hidden = vim.fn.bufadd(...)
+      vim.g.big_file_size = 10
+      vim.fn.bufload(hidden)
+      assert(vim.b[hidden].big_file and vim.bo[hidden].filetype == vim.bo.filetype)
+      assert(api.nvim_get_current_buf() == original and not vim.b.big_file)
+      vim.api.nvim_buf_set_lines(0, 89, 90, false, { "visible draft" })
+    ]],
+      plain
+    )
+    -- Require a new mark so a stale viewport cannot satisfy the check.
+    expect([[overview() and overview("~")]])
+    assert.equals("visible draft", eval("return vim.fn.getline(90)"))
+  end)
+
   it("excludes panels and large files even when the same window and filetype are reused", function()
     start()
     -- Remove other sources of asynchronous refresh before changing only

@@ -143,13 +143,15 @@ vim.api.nvim_create_autocmd("FileType", {
     if vim.fn.maparg("q", "n", false, true).buffer == 1 then return end
     local dismiss = require("config.readonly").dismiss
     vim.keymap.set("n", "q", dismiss, { buf = event.buf, silent = true, desc = "Close window" })
+    local installed = vim.fn.maparg("q", "n", false, true)
     -- Filetype changes keep buffer-local maps. Release only our own binding
     -- so a reused buffer gets macro recording or its new plugin's q.
     vim.api.nvim_create_autocmd("FileType", {
       group = close_group,
       buf = event.buf,
       callback = function(ev)
-        if vim.fn.maparg("q", "n", false, true).callback ~= dismiss then return true end
+        local current = vim.fn.maparg("q", "n", false, true)
+        if not require("config.mapping_owner").same(installed, current) then return true end
         if vim.tbl_contains(transient, ev.match) then return end
         vim.keymap.del("n", "q", { buf = ev.buf })
         return true

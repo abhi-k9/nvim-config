@@ -245,11 +245,15 @@ return {
       local function on_filetype(buf, restoring)
         if not vim.api.nvim_buf_is_loaded(buf) then return end
         local ft = vim.bo[buf].filetype
-        -- The runtime cpp indent script only resets 'cindent' on FileType.
-        if (ft ~= "cpp" or vim.b[buf].big_file) and vim.bo[buf].indentexpr == cpp_indentexpr then
-          vim.bo[buf].indentexpr = ""
+        -- Rereads can keep an indenter from the previous FileType. Release
+        -- only our expressions, including one restored from a session.
+        local current = vim.bo[buf].indentexpr
+        if vim.b[buf].big_file then
+          if current == indentexpr or current == cpp_indentexpr then vim.bo[buf].indentexpr = "" end
+          return
         end
-        if vim.b[buf].big_file then return end
+        -- The runtime cpp indent script only resets 'cindent' on FileType.
+        if ft ~= "cpp" and current == cpp_indentexpr then vim.bo[buf].indentexpr = "" end
         local lang = vim.treesitter.language.get_lang(ft)
         if not lang then return end
         if restoring then

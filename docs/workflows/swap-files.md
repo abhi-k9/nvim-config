@@ -31,8 +31,9 @@ If the OS denies permission to check a local owner PID, the guard and cleanup
 commands treat the swap as in use. An explicit `:SwapDelete` path preserves
 literal dollar signs in filenames.
 
-A swap's name is the edited file's full path with `%` for every path
-separator, plus `.swp`. When a swap with that name already exists, the
+With a directory ending in `//` (the default), Neovim encodes the full
+path in the swap name using `%` for path separators. Other directory
+settings can use shorter names. When a `.swp` already exists, the
 next one is `.swo`, then `.swn`, and so on. Examples:
 
 | Swap name | Edited file |
@@ -45,7 +46,8 @@ next one is `.swo`, then `.swn`, and so on. Examples:
 Files **larger than** `vim.g.big_file_size` (default 1 MiB) skip swap by
 default. If you decide to edit one, run **`:BigFileSwap`** before typing or
 when the first unprotected edit warns you. It enables local swap, runs
-`:preserve` immediately and reports the swap path. It does not write the
+`:preserve` immediately and checks the original filename, host and process
+ID in the swap header before reporting the path. It does not write the
 original file or turn highlighting, LSP, automatic folding, saved fold views
 or parser installation back on.
 
@@ -85,8 +87,10 @@ before replacing the saved file.
 If a checkpoint fails, **keep the editor open**. Use `:write {unused-path}`
 to save a separate copy of the draft. Check `:set directory? updatecount?`,
 free space and permissions. After fixing the problem, retry `:BigFileSwap`.
-If another swap appeared while you were reading, the default guard marks
-the buffer read-only. Verify the owner and recover any stale draft separately.
+If another swap appeared or the active path now belongs to another writer,
+the default guard marks the buffer read-only. Keep both drafts. Check for
+a moved swap and verify the owner of the replacement before closing the
+editor or cleaning up. Neovim can remove its active swap path on exit.
 Retrying does not clear read-only mode. Avoid `:e!` with unsaved edits.
 
 ## When you open a file that has a swap
@@ -103,9 +107,9 @@ long E325 prompt. What happens depends on who owns the swap:
   check cannot establish whether an editor is running on a different
   machine sharing the swap directory. Verify that editor is closed before
   taking over or deleting its swap.
-- **A different Unix user.** Neovim's stock prompt remains in force; the
-  guard does not choose for that owner.
-- **No running owner: a leftover.** A one-line prompt offers
+- **A different Unix user.** Neovim handles the prompt. If the guard
+  cannot look up your own Unix account, it opens the file read-only.
+- **No running owner: a leftover.** A prompt offers
   Recover / Open read-only / Edit anyway / Delete swap / Quit, and the
   default button is picked for you:
   - **Delete** when the swap reports no unsaved changes.
@@ -118,7 +122,8 @@ long E325 prompt. What happens depends on who owns the swap:
   program). The guard avoids the stock E325 prompt during session restore.
   It deletes an empty swap older than a minute. Otherwise, the file opens
   read-only with a notice. Preserve a copy if you might need it. Once you
-  have checked the owner and contents, use `:SwapDelete`, then `:e!`.
+  have checked the owner and contents, use `:SwapDelete`. Save any draft
+  separately before using `:e!` to reload.
 
 `:SwapGuardToggle` switches to stock Neovim behaviour (edit anyway for a
 running owner, the full E325 prompt otherwise) until you toggle it again or restart Neovim.
@@ -147,14 +152,15 @@ running owner, the full E325 prompt otherwise) until you toggle it again or rest
    if the write failed or anything is missing. `:e!` discards changes in the current buffer.
 4. [ ] **Remove the old swap.** In the original buffer, run `:SwapDelete`.
    Compare the listed path and unsaved-change status with the copy you
-   recovered. Cancel if unsure. The command refuses a running editor's
-   swap. After cleanup, the next open should no longer warn about that
-   old swap.
+   recovered. Cancel if unsure. The command skips this editor's active
+   swap and refuses other live local owners. After cleanup, the next open
+   should no longer warn about that old swap.
 
-If Neovim cannot locate the swap by source filename, check the swap directory
-printed by `:checkhealth config`. In the shell, pass the **exact swap path**
-to `nvim -r` instead. Quote it literally, especially if a directory contains
-a dollar sign. For example, in a POSIX shell you can run
+If recovery reports E305 even though a swap exists, check the swap
+directory shown by `:echo &directory`. A name containing brackets such
+as `draft [x].txt` can confuse the lookup by source filename. In the shell,
+pass the **exact swap path** to `nvim -r`. Quote it literally, especially
+if a directory contains a dollar sign. In a POSIX shell you can run
 `nvim -r '/data/$ARCHIVE/nvim/swap/%work%notes.txt.swp'`. Verify the original
 filename in the recovery message and compare the text before saving. The
 inventory uses Neovim’s stored directory values without expanding them again.
@@ -179,29 +185,41 @@ two groups:
   (check it, then `:SwapDelete! <path>`). A change you undid before the
   crash still counts as unsaved: the swap keeps that flag.
 
-It then shows both lists and asks once, with Cancel as the default.
-Both cleanup commands recheck the file and its owner after confirmation.
-They also verify the entry they acquire for deletion. If the entry has
-changed or the filesystem cannot protect the operation, they stop and
-report the affected path. Check the message before retrying. Even
-`:SwapDelete!` cannot override this safeguard.
-Swaps of the Neovim you run it from are never listed. A swap whose
+Each group shows at most eight entries and a count of any others.
+If there are deletion candidates, one confirmation covers the **entire**
+Delete group. Cancel is the default. Cancel and use an exact path if
+you want to check individual entries first.
+
+Both cleanup commands recheck the file, header and owner after confirmation
+and verify the entry acquired for deletion. A different clean swap at
+the same path still counts as a change. If a check fails, the command
+reports the affected path and can continue with other entries. Inspect
+the current swap before retrying. Even `:SwapDelete!` cannot override
+this safeguard.
+
+`:SwapClean` omits this editor's own swaps. A swap whose
 recorded process ID now belongs to an unrelated running program is kept
 as "in use"; that errs on the safe side.
 Per-file `.` or `./subdirectory` entries cannot be scanned globally, so they
 are excluded from this inventory. Use `:SwapDelete` for the current file or an
 explicit swap path when those locations need attention.
 
-`:SwapDelete <path>` deletes one swap by path, for example a kept one you
-have checked. Paste the path as `:SwapClean` shows it: file-name
-completion is off for this command, because it would turn the `%` in swap
-names into the current file's name. It only takes a swap: a regular file
-(not a link or folder) named `*.swp`, `*.swo`, … whose header Neovim can
-read, so a mistyped path can't delete an ordinary file. For an unreadable
-swap, use `:SwapDelete! <path>`. An explicit bang also permits deleting a
-swap from another or unknown host, after confirmation that its owner's
-liveness cannot be checked here. Use it only after verifying that editor
-is closed; `:SwapClean` never forces deletion of these swaps.
+`:SwapDelete` without a path looks for this file's leftovers. It also
+recognizes the unchanged unreadable swap that caused the guard to open
+this file read-only. Renaming the buffer or replacing that swap invalidates
+the association.
+
+`:SwapDelete <path>` targets one regular file named `*.swp`, `*.swo`, etc.
+Use the **swap path**, which can differ from the original filename shown
+by `:SwapClean`. Paste it literally, including spaces and `%` characters.
+Completion is off because it would expand `%` to the current filename.
+An explicit path can even target this editor's own active recovery file.
+
+`:SwapDelete! <path>` also permits unreadable files and swaps from another
+or unknown host. **An ordinary file with a swap suffix can be deleted this
+way.** Verify the exact file, any needed recovery copies and that the owner
+has stopped before confirming. A live local owner in another process still
+blocks deletion.
 
 Check both the swap path and the original file shown in the confirmation
 when the header is readable. On POSIX, a path containing `..` follows any
@@ -307,8 +325,9 @@ save anything marked "modified: YES" before moving the state folder.
 - `:checkhealth config` checks that the swap folder is writable. If it
   isn't, Neovim edits without a swap (E303) and there is nothing to
   recover after a crash.
-- `:swapname` shows the current buffer's swap. It's empty after Edit
-  anyway, Open read-only or Recover, which is why `:SwapDelete` searches
-  by the name recorded inside each swap instead.
+- `:swapname` shows this editor's current swap, if any. After Edit anyway,
+  Open read-only or Recover it can show a new `.swo` while the original
+  `.swp` still holds a crashed draft. `:SwapDelete` searches by the
+  original filename recorded inside each swap.
 - More in [plugins.html → Swap files](../cheatsheets/plugins.html) and
   [workflows.html → Troubleshoot](../cheatsheets/workflows.html).

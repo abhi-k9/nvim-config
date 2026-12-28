@@ -7,12 +7,13 @@ local Swap = require("config.swap")
 return function()
   -- ---------------------------------------------------------------------------
   -- With a path, :SwapDelete targets one named swap. Without a path, it
-  -- looks for leftovers belonging to the current file. After a crash,
-  -- swapname() can be empty. Read the original filename from each header
-  -- to find all generations, including .swo and .swn.
+  -- looks for leftovers belonging to the current file. swapname() may
+  -- report our new .swo instead of the crashed editor's .swp. Match
+  -- generations by the original filename in each header.
   -- ---------------------------------------------------------------------------
   vim.api.nvim_create_user_command("SwapDelete", function(cmd)
-    local targets
+    local targets, active, unreadable
+    local stats, own_skipped = {}, {}
     if cmd.args ~= "" then
       -- Keep the % separators from dir// mangling and any $NAME literal.
       local path = Util.literal_path(Util.expand_home(cmd.args))
@@ -29,18 +30,23 @@ return function()
         vim.notify("SwapDelete: this buffer has no file name.", vim.log.levels.INFO)
         return
       end
-      targets = Swap.swaps_for(path)
-      -- Include the active swap if its directory changed. Also include
-      -- the guard's unreadable swap only if it still matches this file
-      -- and the original metadata. Pass "%" for the current buffer.
+      targets = Swap.swaps_for(path, stats)
+      -- The active path can be outside the scanned directories. Never
+      -- infer a deletion target from swapname(), even if the file moved.
+      active = vim.fn.swapname("%")
+      if active ~= "" and vim.uv.fs_lstat(active) and not vim.tbl_contains(targets, active) then
+        own_skipped[#own_skipped + 1] = active
+      end
+      -- Only the guard can associate an unreadable header with this file.
       local hint = vim.b.swap_unreadable
-      local unreadable = type(hint) == "table"
+      if
+        type(hint) == "table"
         and hint.file == path
-        and Swap.same_swap_file(hint.stat, vim.uv.fs_lstat(hint.path))
-      for _, sn in ipairs({ vim.fn.swapname("%"), unreadable and hint.path or "" }) do
-        if sn ~= "" and vim.uv.fs_stat(sn) and not vim.tbl_contains(targets, sn) then
-          targets[#targets + 1] = sn
-        end
+        and hint.path ~= active
+        and not vim.tbl_contains(targets, hint.path)
+      then
+        unreadable = hint
+        targets[#targets + 1] = hint.path
       end
     end
 
@@ -49,11 +55,11 @@ return function()
     -- requires both a path and !. Even then, refuse a swap in use by
     -- another local process. Show any unsaved changes before asking.
     local explicit = cmd.args ~= ""
-    local mypid, deletable, lines, own_skipped = vim.fn.getpid(), {}, {}, {}
-    local stats = {}
+    local mypid, deletable, lines = vim.fn.getpid(), {}, {}
     for _, swap in ipairs(targets) do
       local st = vim.uv.fs_lstat(swap)
       local info = st and st.type == "file" and vim.fn.swapinfo(swap) or {}
+      local scanned = stats[swap]
       local refuse
       if not st then
         refuse = explicit and "no such file"
@@ -61,6 +67,17 @@ return function()
         refuse = ("not a regular file (%s)"):format(st.type)
       elseif not vim.fs.basename(swap):match("%.sw[a-z]$") then
         refuse = "not a swap file name (*.swp, *.swo, …)"
+      elseif
+        scanned
+        and (not Swap.same_swap_file(scanned.stat, st) or not vim.deep_equal(scanned.header, info))
+      then
+        refuse = "swap changed during discovery"
+      elseif
+        unreadable
+        and unreadable.path == swap
+        and (not info.error or not Swap.same_swap_file(unreadable.stat, st))
+      then
+        refuse = "the guard's unreadable swap has changed"
       elseif info.error and explicit and not cmd.bang then
         refuse = ("unreadable as a swap file (%s); :SwapDelete! %s deletes it anyway"):format(
           info.error,
@@ -88,7 +105,7 @@ return function()
             ),
             vim.log.levels.WARN
           )
-        elseif own and not explicit then
+        elseif (own or swap == active) and not explicit then
           own_skipped[#own_skipped + 1] = swap
         else
           deletable[#deletable + 1] = swap
@@ -188,9 +205,9 @@ return function()
   -- there is no single source file for this scan.
   -- -------------------------------------------------------------------------
   vim.api.nvim_create_user_command("SwapClean", function()
-    local list, dirs, interrupted = Swap.inventory()
-    local delete, keep = {}, {}
     local stats = {}
+    local list, dirs, interrupted = Swap.inventory(stats)
+    local delete, keep = {}, {}
     for _, dir in ipairs(interrupted) do
       keep[#keep + 1] = "  Active or interrupted cleanup. Check for recovery data in " .. dir
     end
@@ -220,9 +237,6 @@ return function()
       elseif s.kind == "clean" then
         delete[#delete + 1] = { s.swap, ("  %s\n    no unsaved changes"):format(s.fname or s.swap) }
       end
-    end
-    for _, d in ipairs(delete) do
-      stats[d[1]] = vim.uv.fs_lstat(d[1])
     end
 
     local function block(title, lines)
@@ -258,7 +272,7 @@ return function()
       local path = d[1]
       local st = vim.uv.fs_lstat(path)
       local ok, err = false, "changed since it was checked; not deleted"
-      if Swap.same_swap_file(stats[path], st) then
+      if Swap.same_swap_file(stats[path].stat, st) then
         local info = vim.fn.swapinfo(path)
         -- A path may have become active or dirty without being replaced.
         -- Unknown/corrupt headers are safe to remove only for the original
@@ -270,10 +284,12 @@ return function()
         -- ownership module verifies the file it actually acquired.
         if not Swap.same_swap_file(st, vim.uv.fs_lstat(path)) then
           err = "changed while its header was checked; not deleted"
-        elseif eligible then
-          ok, err = require("config.swap_ownership").remove(path, st, info)
-        else
+        elseif not eligible then
           err = "now active, dirty or unreadable; not deleted"
+        elseif not vim.deep_equal(stats[path].header, info) then
+          err = "header changed after confirmation; not deleted"
+        else
+          ok, err = require("config.swap_ownership").remove(path, st, info)
         end
       end
       if ok then

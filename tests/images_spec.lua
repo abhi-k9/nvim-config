@@ -319,6 +319,19 @@ describe("optional local-image previews", function()
     end
   end)
 
+  it("ignores stale results when the image changes during conversion", function()
+    settings.configure({ images = { enabled = true } })
+    for _, result in ipairs({ false, "failed to decode" }) do
+      local job = start()
+      vim.fn.writefile({ "replacement", tostring(result) }, file)
+      finish(job, result)
+      assert.is_nil(api.placed)
+      assert.equals(0, #launches)
+      assert.equals(win, vim.api.nvim_get_current_win())
+      assert.is_nil(vim.uv.fs_stat(job.opts.src))
+    end
+  end)
+
   it("makes system-opener failures actionable instead of raising errors", function()
     tools = {}
     module.open(file, true)

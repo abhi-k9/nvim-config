@@ -103,7 +103,7 @@
     <tr>
       <td><kbd class="vs">Ctrl+F4</kbd></td>
       <td>Close current document</td>
-      <td><kbd class="sky">&lt;leader&gt;bd</kbd> <span class="note">keeps window</span></td>
+      <td><kbd class="sky">&lt;leader&gt;bd</kbd> <span class="note">keeps ordinary splits, closes the file across tabs and skips unsaved edits</span></td>
     </tr>
     <tr>
       <td><kbd class="vs">Ctrl+Tab</kbd></td>
@@ -202,8 +202,8 @@
     </tr>
     <tr>
       <td><kbd class="vs">Edit → Undo History</kbd> <span class="note">(limited)</span></td>
-      <td>Browse the full edit history visually</td>
-      <td><kbd class="peach">&lt;leader&gt;u</kbd> <span class="note">atone.nvim — tree pane with live diff preview, persists across sessions via <code>undofile</code></span></td>
+      <td>Browse retained undo branches</td>
+      <td><kbd class="peach">&lt;leader&gt;u</kbd> <span class="note">Atone shows a tree and diff preview. Eligible writes save undo history. For unsaved work after a crash, see <a href="../workflows/swap-files.md#recover-unsaved-work">swap recovery</a>.</span></td>
     </tr>
     <tr>
       <td><kbd class="vs">Ctrl+X</kbd> / <kbd class="vs">Ctrl+C</kbd> / <kbd class="vs">Ctrl+V</kbd></td>
@@ -316,9 +316,9 @@
   <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2 id="debug">Debugging (DAP)</h2></div>
   <table>
     <tr><th>Visual Studio</th><th>Action</th><th>This config</th></tr>
-    <tr><td colspan="3" class="note">The plain F-keys work as in Visual Studio: <kbd class="mauve">&lt;F5&gt;</kbd> continue,
-      <kbd class="mauve">&lt;F6&gt;</kbd> pause, <kbd class="mauve">&lt;F9&gt;</kbd> breakpoint, <kbd class="mauve">&lt;F10&gt;</kbd> step over,
-      <kbd class="mauve">&lt;F11&gt;</kbd> step into. Shift/Ctrl+F-key combos aren't bound (the Windows console doesn't pass them
+    <tr><td colspan="3" class="note">In a source window, press <kbd class="mauve">&lt;F5&gt;</kbd> to continue,
+      <kbd class="mauve">&lt;F6&gt;</kbd> to pause, <kbd class="mauve">&lt;F9&gt;</kbd> to toggle a breakpoint, <kbd class="mauve">&lt;F10&gt;</kbd> to step over,
+      <kbd class="mauve">&lt;F11&gt;</kbd> to step into. Shift/Ctrl+F-key combos aren't bound (the Windows console doesn't pass them
       on reliably) — use the leader keys in the right column.</td></tr>
     <tr>
       <td><kbd class="vs">F5</kbd></td>
@@ -426,7 +426,7 @@
     <tr>
       <td><kbd class="vs">Ctrl+F4</kbd><span class="vs-name">Close document window</span></td>
       <td>Close current pane</td>
-      <td><kbd class="sky">&lt;leader&gt;wc</kbd></td>
+      <td><kbd class="sky">&lt;leader&gt;wc</kbd> <span class="note">leaves the last editor window open</span></td>
     </tr>
     <tr>
       <td>"Maximize" pane <span class="vs-name">close others (destructive)</span></td>
@@ -435,7 +435,7 @@
     </tr>
     <tr>
       <td><kbd class="vs">Shift+Alt+Enter</kbd><span class="vs-name">Toggle Full Screen Mode</span></td>
-      <td>Temporarily full-screen the current window, restore on second press</td>
+      <td>Maximize the current split, restore on second press</td>
       <td><kbd class="sky">&lt;leader&gt;wm</kbd> <span class="note">restores sizes if the split layout is unchanged; otherwise equalizes it. Works with neo-tree.</span></td>
     </tr>
     <tr>
@@ -649,12 +649,13 @@
       <td><kbd class="vs">Ctrl+`</kbd></td>
       <td>Open integrated terminal</td>
       <td><kbd class="teal">&lt;C-\&gt;</kbd> float<br>
-        <kbd class="teal">&lt;leader&gt;tt</kbd> float · <kbd class="teal">&lt;leader&gt;th</kbd> horiz · <kbd class="teal">&lt;leader&gt;tv</kbd> vertical</td>
+        <kbd class="teal">&lt;leader&gt;tt</kbd> float · <kbd class="teal">&lt;leader&gt;th</kbd> horiz · <kbd class="teal">&lt;leader&gt;tv</kbd> vertical<br>
+        <span class="note">A running shell keeps its directory. Use <kbd>&lt;leader&gt;ts</kbd> to select a job.</span></td>
     </tr>
     <tr>
       <td>Inside terminal</td>
       <td>Leave terminal-input mode</td>
-      <td><kbd class="teal">&lt;Esc&gt;&lt;Esc&gt;</kbd></td>
+      <td><kbd class="teal">&lt;Esc&gt;&lt;Esc&gt;</kbd> in a shell or <kbd class="teal">&lt;C-\&gt;&lt;C-n&gt;</kbd> even in LazyGit. <span class="note">Return to the source split before using debugger keys.</span></td>
     </tr>
     <tr>
       <td><kbd class="vs">F7</kbd> / <kbd class="vs">Ctrl+Shift+B</kbd></td>

@@ -39,13 +39,20 @@ end
 
 local function protected(buf)
   local name = vim.fn.swapname(buf)
-  return name ~= "" and vim.uv.fs_stat(name) ~= nil
+  if name == "" then return false end
+  -- :preserve can succeed on a displaced open descriptor while the
+  -- reported pathname belongs to a different writer.
+  local stat = vim.uv.fs_lstat(name)
+  if not stat or stat.type ~= "file" then return false end
+  return require("config.swap").owns_swap(vim.fn.swapinfo(name), api.nvim_buf_get_name(buf))
 end
 
 -- A late 'swapfile' change can bypass SwapExists. Check even unreadable
 -- replacements at the path Neovim used before the read, then look for
 -- matching headers elsewhere (including after :file or a directory change).
 local function collision(buf, path)
+  local name = vim.fn.swapname(buf)
+  if name ~= "" and vim.uv.fs_lstat(name) then return true end
   local b = vim.b[buf]
   for _, record in pairs({ initial = b.big_file_swap, unreadable = b.swap_unreadable }) do
     if record.file == path and vim.uv.fs_lstat(record.path) then return true end

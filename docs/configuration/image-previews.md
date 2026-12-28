@@ -111,8 +111,12 @@ when you want to reclaim space.
 Detection and conversion run asynchronously. A new request cancels the previous
 conversion. If you change windows, buffers, directories or modes, or
 rename the source with `:file` or `:saveas`, the editor discards a late
-result without opening an app or stealing focus. Retry from the intended
-window. Terminal detection, snapshot copying and conversion share the
+result without opening an app or stealing focus. It also drops the preview
+and external fallback if the image changes or disappears during preparation.
+Otherwise the fallback could open different content at the same path.
+Wait for the image to finish saving and retry from the intended window.
+
+Terminal detection, snapshot copying and conversion share the
 `timeout_ms` deadline. Choose a positive whole number up to 3,600,000
 milliseconds.
 A copy already running in the OS may finish after cancellation; its completion

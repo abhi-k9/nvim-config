@@ -184,7 +184,8 @@ return function(bufnum, anchor)
   end
 
   local line = require("bufferline")
-  local pin_action = line.is_pinned(bufnum) and "Unpin buffer" or "Pin buffer"
+  local pinned = line.is_pinned(bufnum)
+  local pin_action = pinned and "Unpin buffer" or "Pin buffer"
   local actions = {
     -- stylua: ignore start
     { "Open in vsplit", function() buffers.open(bufnum, "vertical") end },
@@ -192,7 +193,10 @@ return function(bufnum, anchor)
     { "Copy absolute path", copy_path(":p") },
     { "Copy relative path", copy_path(":.") },
     { "Copy filename", copy_path(":t") },
-    { pin_action, function() line.toggle_pin(bufnum) end },
+    { pin_action, function()
+      -- Honor the displayed action even if another shortcut got there first.
+      if line.is_pinned(bufnum) == pinned then line.toggle_pin(bufnum) end
+    end },
     { "Close", function() line.close(bufnum) end },
     -- stylua: ignore end
     {

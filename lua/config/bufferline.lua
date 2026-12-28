@@ -66,7 +66,12 @@ function M.open(buf, split)
     for _, candidate in ipairs(api.nvim_tabpage_list_wins(tab)) do
       if editor(candidate) then
         win = candidate
+        local previous = api.nvim_win_get_buf(win)
         api.nvim_set_current_win(win)
+        -- A WinEnter hook may have put other work in the chosen split.
+        if not api.nvim_win_is_valid(win) or api.nvim_win_get_buf(win) ~= previous then
+          return false
+        end
         break
       end
     end
