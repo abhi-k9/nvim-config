@@ -84,7 +84,7 @@ AllowShortCaseLabelsOnASingleLine: false
 AllowShortLambdasOnASingleLine: All       # short lambdas inline is idiomatic & tidy
 
 # --- Line breaking -----------------------------------------------------
-BinPackArguments: false       # one-arg-per-line when a call wraps (clearer diffs)
+BinPackArguments: false       # one per line unless all fit together on the next line
 BinPackParameters: false      # same for declarations
 BreakConstructorInitializers: BeforeColon
 BreakBeforeBinaryOperators: NonAssignment

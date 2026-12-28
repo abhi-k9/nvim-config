@@ -71,8 +71,10 @@ Lazydev loads libraries only when a Lua buffer refers to them.
 ### Conditions, version pins and offline installs
 
 Entries in `tools.packages` may use `condition = false` or a function returning
-a boolean. Server entries in `tools.servers` are name/version strings; disable
-their installation and automatic activation with `lsp.servers.NAME = false`.
+a boolean. Return `false` to opt out. A missing return value is a configuration
+error because it could silently drop a required tool from an offline seed.
+Server entries in `tools.servers` are name/version strings. Disable their
+installation and automatic activation with `lsp.servers.NAME = false`.
 An explicit opt-out applies to installation, health checks and offline seed
 validation. Missing installation prerequisites can block an automatic install.
 A working installation can still run without a downloader. A missing runtime
@@ -81,7 +83,12 @@ such as Node affects already installed servers too.
 If two enabled entries request different versions of the same package,
 setup reports an error before either installer runs. This check includes
 server aliases and requirements added by Lazy `opts` functions. Disabled
-entries do not count. Offline seeds must contain the requested version.
+entries do not count. For `tools.packages`, use either an exact pin or a
+`version_range`. A plain duplicate keeps the range. Two different enabled
+ranges conflict. The installer resolves ranges, so a range cannot establish
+the Node requirement of a specific release. Use an exact pin if the offline
+seed must contain a specific version.
+
 An empty package directory can look installed to Mason, so both the seed
 check and `:checkhealth config` inspect the install receipt and verify the
 recorded binaries and links. A package that declares executables needs
@@ -284,8 +291,15 @@ Ctrl-o returns to the original file, including unsaved edits.
 These Normal-mode actions require a matching file or symbol. Starting
 either action again cancels the previous pending request on its original
 client. Stay in the same window at the same position while waiting.
-Edits, renames and moves can invalidate the reply. Check `:checkhealth vim.lsp`
-if the keys are absent.
+After an edit, rename, move or server reattachment, repeat the action.
+Check `:checkhealth vim.lsp` if the keys are absent.
+
+In Normal mode, `<leader>la` asks each code action provider about the cursor.
+If the live providers reply without errors and offer no enabled action, it
+tries the whole nonempty line once. Use `V` then `<leader>la` to request the
+line directly. Cancelling the menu ends the request. If a provider detaches,
+its old actions expire even if it immediately reattaches. Reopen the menu
+to get fresh actions.
 
 ## External Clang files per project
 
@@ -451,11 +465,15 @@ configured formatter selection and LSP fallback. The Conform mapping waits for
 formatting to finish or time out before returning to editing. Use `v` or `V`
 for a range where supported. A Ctrl-v block stays selected and unchanged.
 
-The LSP-only action ignores a late response if you edit the buffer while waiting.
-Saving, renaming, unloading or deleting the buffer, detaching its formatting server,
-starting another format, or reaching the five-second timeout cancels the
-outstanding request. Replies to cancelled requests cannot alter the buffer.
-Cancellation is advisory: the server may still finish its work.
+The LSP-only action asks one server at a time. It drops late edits if the
+text changed and skips a server that withdrew formatting support. Saving
+or running `<leader>cf` cancels the pending request for that buffer before
+Conform starts, so an old reply cannot change the text during formatting.
+
+Renaming, unloading or deleting the buffer, detaching the current formatter,
+repeating `<leader>lf` or reaching the five-second timeout also cancels the
+request. The server may still finish its work. Neovim ignores that reply.
+To retry, run `<leader>lf` again and wait before editing or saving.
 
 Neovim can run an `LspRequest` autocommand before returning the new request ID.
 The wrapper also cancels that ID if the hook already invalidated or superseded

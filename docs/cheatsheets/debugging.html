@@ -31,10 +31,10 @@
   <table>
     <tr class="divider"><td colspan="2">Start / stop</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dc</kbd></td><td>Continue a session, or choose a launch if none is running. <span class="note">The picker includes project settings and generated <code>‹fallback›</code> entries. Press Esc to cancel.</span></td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;dl</kbd></td><td>Run last config</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;dR</kbd></td><td>Restart session <span class="note">(VS Ctrl+Shift+F5)</span></td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dl</kbd></td><td>Run last configuration without rereading the file</td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dR</kbd></td><td>Restart with the previous configuration</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dt</kbd></td><td>Terminate <span class="note">UI closes when no other session needs it, unless auto-close is off — <kbd class="mauve">&lt;leader&gt;dU</kbd></span></td></tr>
-    <tr><td colspan="2" class="note">A failed launch or attach leaves the current panels alone.
+    <tr><td colspan="2" class="note">Continue, run last, restart and terminate invalidate pending launch choices. A failed launch or attach leaves the current panels alone.
       Saving the layout keeps your program running. Quitting Neovim closes the adapter session. Whether the program exits depends on how you launched or attached to it.
       The Python fallback checks <code>debug.python</code>, <code>$VIRTUAL_ENV</code>, <code>$CONDA_PREFIX</code>, then
       <code>.venv</code> and <code>venv</code> under the debug root. Finally it looks for <code>python</code> and <code>python3</code> on PATH, preferring <code>python3</code> outside Windows.</td></tr>
@@ -43,7 +43,7 @@
     <tr><td><kbd class="mauve">&lt;leader&gt;dC</kbd></td><td>Run to cursor</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dg</kbd></td><td>Set next statement — jump exec to cursor <span class="note">(VS yellow-arrow drag)</span></td></tr>
     <tr class="divider"><td colspan="2">Pause / threads</td></tr>
-    <tr><td><kbd class="mauve">&lt;leader&gt;dp</kbd></td><td>Pause — first thread, no picker (all-stop halts all)</td></tr>
+    <tr><td><kbd class="mauve">&lt;leader&gt;dp</kbd></td><td>Pause the first thread by default. A newer pause supersedes a pending lookup.</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dT</kbd></td><td>Toggle the pause thread-picker back on (non-stop adapters)</td></tr>
     <tr><td><kbd class="mauve">&lt;leader&gt;dk</kbd> <kbd class="mauve">&lt;leader&gt;dj</kbd></td><td>Move up / down the call stack</td></tr>
     <tr class="divider"><td colspan="2">Inspect</td></tr>
@@ -279,7 +279,7 @@
       <td><code>"initCommands": [...]</code></td><td>LLDB startup cmds, before target creation (no <code>MIMode</code>). <strong>Slow launches?</strong> the project template includes <code>settings set target.preload-symbols false</code> and <code>settings set symbols.load-on-demand true</code> as optional tuning.</td>
     </tr>
     <tr>
-      <td class="note">perf</td><td class="note">On-demand module symbols can help repeated launches too. File/line breakpoints work; some function-name breakpoints and type/global lookups may fail until debug info is enabled. Remove the second command and restart the session if needed. See <a href="../configuration/debug-terminal-configuration.md#codelldb-symbol-loading-for-slow-launches">details and compatibility checks</a>. The generated fallback keeps only the first command.</td>
+      <td class="note">perf</td><td class="note">On-demand module symbols can help repeated launches too. File/line breakpoints work; some function-name breakpoints and type/global lookups may fail until debug info is enabled. To undo this, remove the second command, save, end the session and choose again with <code>:DapLaunch</code>. See <a href="../configuration/debug-terminal-configuration.md#codelldb-symbol-loading-for-slow-launches">details and compatibility checks</a>. The generated fallback keeps only the first command.</td>
       <td><code>"sourceLanguages": ["rust"]</code></td><td>Nicer Rust enum/Option/Result rendering</td>
     </tr>
     <tr>

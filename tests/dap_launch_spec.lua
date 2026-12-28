@@ -181,6 +181,34 @@ describe("debug launch discovery", function()
     assert.equals(2, calls)
     assert.is_nil(items)
   end)
+
+  it("discards pending choices on Run Last, Restart and Terminate", function()
+    local keys = {}
+    for _, key in ipairs(dofile("lua/plugins/dap.lua")[1].keys) do
+      keys[key[1]] = key[2]
+    end
+    local ran
+    dap.run_last = function()
+      ran = "last"
+    end
+    dap.restart = function()
+      ran = "restart"
+    end
+    dap.session = function()
+      return {}
+    end
+    dap.terminate = function()
+      ran = "terminate"
+    end
+    for key, action in pairs({ dl = "last", dR = "restart", dt = "terminate" }) do
+      module.choose()
+      keys["<leader>" .. key]()
+      assert.equals(action, ran)
+      dap.choose(items[1])
+      assert.is_nil(chosen)
+    end
+  end)
+
   it("rejects an unregistered adapter and accepts it after registration", function()
     dap.adapters.native = nil
     module.choose()

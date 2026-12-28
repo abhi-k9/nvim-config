@@ -5,6 +5,13 @@
 
 local policy = require("config.format_policy")
 
+-- Conform can process LSP replies while waiting synchronously, even before
+-- the buffer-local BufWritePre cancellation gets a turn.
+local function cancel_direct(buf)
+  local direct = package.loaded["config.lsp_format"]
+  if direct then direct.cancel(buf) end
+end
+
 -- The config defines :FormatToggle. Register it in init so it works even
 -- before Conform loads and survives Lazy removing its command stubs.
 local function register_save_policy(plugin)
@@ -44,6 +51,7 @@ local function register_save_policy(plugin)
     desc = "Apply the configured save formatter once to ordinary files",
     callback = function(event)
       local buf = event.buf
+      cancel_direct(buf)
       if not enabled() or policy.paused(buf) then return end
       if policy.exclusion(buf) then return end
       local ok, err = pcall(function()
@@ -90,6 +98,7 @@ return {
           end
           -- Finish the explicit operation before returning to editing. The
           -- locked async LSP fallback can outlive its buffer-local listener.
+          cancel_direct(vim.api.nvim_get_current_buf())
           require("conform").format({ async = false })
         end,
         mode = { "n", "x" },

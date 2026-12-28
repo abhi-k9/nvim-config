@@ -469,7 +469,7 @@ describe("LSP buffer and capability lifecycle", function()
     end
   )
 
-  for _, race in ipairs({ "rename", "shutdown" }) do
+  for _, race in ipairs({ "rename", "shutdown", "reattach" }) do
     it("ignores a pending clangd header switch after " .. race, function()
       local buf = buffer(vim.fn.tempname() .. ".cpp", "cpp")
       vim.api.nvim_set_current_buf(buf)
@@ -489,6 +489,10 @@ describe("LSP buffer and capability lifecycle", function()
       vim.api.nvim_feedkeys(" ch", "mx", false)
       if race == "rename" then
         vim.api.nvim_buf_set_name(buf, vim.fn.tempname() .. ".cpp")
+      elseif race == "reattach" then
+        vim.api.nvim_exec_autocmds("LspDetach", { buf = buf, data = { client_id = c.id } })
+        c.attached_buffers[buf] = nil
+        start_attach(buf, c)
       else
         c:stop(true)
       end
@@ -790,18 +794,80 @@ describe("LSP buffer and capability lifecycle", function()
       assert.equals(1, #menu.items)
     end)
 
+    local function reattach(c)
+      api.nvim_exec_autocmds("LspDetach", { buf = buf, data = { client_id = c.id } })
+      c.attached_buffers[buf] = nil
+      start_attach(buf, c)
+      drain()
+    end
+
+    it("does not wait for a detached peer that immediately reattaches", function()
+      local peer = server()
+      api.nvim_feedkeys(" la", "mx", false)
+      requests[1].respond({ fix })
+      reattach(peer)
+      assert.is_not_nil(menu)
+      requests[2].respond({ { title = "Old attachment" } })
+      assert.equals(1, #menu.items)
+      assert.equals(fix.title, menu.items[1].action.title)
+    end)
+
+    it("discards disabled cursor actions from a detached owner during line fallback", function()
+      local peer = server()
+      api.nvim_feedkeys(" la", "mx", false)
+      requests[1].respond({})
+      requests[2].respond({ { title = "Unavailable", disabled = { reason = "Read only" } } })
+      reattach(peer)
+      requests[3].respond({})
+      assert.is_nil(menu)
+      assert.same({ "No code actions available" }, notices)
+    end)
+
+    it("rejects an old resolve after the same server reattaches", function()
+      api.nvim_feedkeys(" la", "mx", false)
+      requests[1].respond({ fix })
+      menu.choose(menu.items[1])
+      reattach(servers[1])
+      local edit = { range = requests[1].params.range, newText = "stale" }
+      requests[2].respond({ edit = { changes = { [vim.uri.from_buf(buf)] = { edit } } } })
+      assert.equals(line, api.nvim_get_current_line())
+    end)
+
+    it("releases the detach listener when an edit invalidates the resolve", function()
+      api.nvim_feedkeys(" la", "mx", false)
+      requests[1].respond({ fix })
+      menu.choose(menu.items[1])
+      api.nvim_set_current_line("changed")
+      requests[2].respond(nil, { message = "stale" })
+      assert.same({}, notices)
+      assert.equals(0, #api.nvim_get_autocmds({ group = "user_lsp_actions", event = "LspDetach" }))
+    end)
+
+    it("consumes a cancelled selection even if a delayed callback follows", function()
+      api.nvim_feedkeys(" la", "mx", false)
+      requests[1].respond({ fix })
+      menu.choose(nil)
+      menu.choose(menu.items[1])
+      assert.equals(1, #requests)
+    end)
+
     it("reports an unsent resolve and keeps a usable original edit", function()
       api.nvim_feedkeys(" la", "mx", false)
       local edit = { range = requests[1].params.range, newText = "fixed" }
-      requests[1].respond({
+      local actions = {
         fix,
         { title = "Local edit", edit = { changes = { [vim.uri_from_bufnr(buf)] = { edit } } } },
-      })
-      servers[1].request = function()
-        return false
+      }
+      requests[1].respond(actions)
+      local send = servers[1].request
+      servers[1].request = function(self, method, ...)
+        if method == "codeAction/resolve" then return false end
+        return send(self, method, ...)
       end
       menu.choose(menu.items[1])
       assert.matches("resolve", notices[1])
+      api.nvim_feedkeys(" la", "mx", false)
+      requests[2].respond(actions)
       menu.choose(menu.items[2])
       assert.matches("fixed", api.nvim_get_current_line())
       assert.equals(1, #notices)

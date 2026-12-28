@@ -174,6 +174,7 @@ function M.setup()
   vim.api.nvim_create_autocmd("LspDetach", {
     group = attach_group,
     callback = function(ev)
+      clang.detach(ev.buf, ev.data.client_id)
       local owned = bindings[ev.buf]
       if not owned then return end
       local supported = peer_support(ev.buf, ev.data.client_id)

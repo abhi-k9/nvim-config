@@ -275,8 +275,14 @@ function M.choose()
   end, request)
 end
 
+-- Continuing, reusing a launch or terminating supersedes an open picker
+-- and any configuration provider that is still waiting for an answer.
+function M.cancel()
+  active_request = nil
+end
+
 function M.start()
-  active_request = nil -- Continue also supersedes outstanding choices.
+  M.cancel()
   local ok, dap = pcall(require, "dap")
   if ok and type(dap) == "table" then
     local inspected, active = pcall(function()
