@@ -57,9 +57,11 @@ Both suites use temporary config and state directories. The host copies the
 checkout's runtime files, including uncommitted changes, and its lockfile.
 Only deliberate updates should rewrite that copy. The tests ignore private
 `local.lua` and `local.json` files. Both entry points clear inherited
-startup commands, RPC addresses, remote-plugin manifests and Scoper
-overrides before starting child editors. Dependencies persist under
-`stdpath("cache")/config-tests/` for later runs.
+startup commands, RPC addresses, remote-plugin manifests, Scoper overrides
+and Git paths such as `GIT_DIR` and `GIT_INDEX_FILE`. This keeps fixture
+writes out of the calling repository, even inside a Git hook. The host
+runner switches to a temporary home after plugin setup. Dependencies
+persist under `stdpath("cache")/config-tests/` for later runs.
 
 [tests/run.lua](../../tests/run.lua) starts Neovim with `--noplugin` to
 isolate it from user packages. [tests/minimal_init.lua](../../tests/minimal_init.lua)
@@ -146,21 +148,24 @@ requires recreating untracked artifacts at unchanged pins.
 The host runner compares installed Git revisions against the checkout’s
 `lazy-lock.json` before loading the test cache and checks new installs again
 before running specs. `tests/plugin_revisions.lua` overlaps at most four local
-Git checks, waits for all of them and sorts the errors by plugin. Missing
-checkouts can be installed. An invalid checkout or a revision mismatch stops
-both single-spec and full runs. Stop
-other test runs, move the **test-only** plugin directory printed by the error
-aside and rerun the command with network access. Leave your editor’s data
-directory alone. The host checks HEAD plus staged and unstaged tracked
-changes. It ignores untracked build outputs. The standalone Scoper launcher
-also checks tracked changes when Git is available. The portable smoke preparation step can restore its own
-dedicated cache and verifies the result against the same source lock.
+Git checks, waits for all of them and sorts the errors by plugin. A revision
+mismatch or a tracked change in the index or working tree stops both
+single-spec and full runs. Untracked build outputs are ignored. The
+standalone Scoper launcher also checks tracked changes when Git is
+available. Portable smoke can restore its own dedicated cache and verifies
+the result against the same source lock.
 
-If `workflow_guides_spec.lua` fails on a plugin help tag, check the
-test checkout's `doc/tags` file. A manual Git checkout can match the
-pin and lack that generated index. Let Lazy install the missing checkout
-or [rebuild its tags](../getting-started/context-help.md#read-a-guide-or-inspect-the-workspace)
-using the **test cache** path.
+- [ ] **Missing checkout.** With `NVIM_OFFLINE=1`, the host and Scoper
+  runners stop if their checkout is missing. Prepare the relevant suite
+  online with that variable unset, then retry offline.
+- [ ] **Stale or modified checkout.** Stop other test runs. Inspect the
+  reported changes and move the affected **test checkout** aside before
+  retrying online. Leave your editor’s data directory alone.
+- [ ] **Missing plugin help.** After verifying the pins, the host runner
+  builds a missing `doc/tags` from the plugin’s `doc/*.txt` files. It
+  leaves existing indexes alone. If a tag still fails, check the provider
+  and the index in the test cache. Rerun `tests/workflow_guides_spec.lua`
+  and expect each tag to open the matching plugin help file.
 
 ### What the suites exercise
 
@@ -238,13 +243,13 @@ stricter assertion fails at the current pin. For a local stress run, pass
 The JSON samples give Lua heap before and after collection (`heap` and
 `collected`) and resident memory (`rss`, when available), all in KiB.
 The probe checks for leftover marks, extra `WinClosed` handlers and active
-timer or process growth separately from the optional name check. These
-handles belong to the Lua event loop. If you see
-`active processes or timers did not settle`, compare the JSON samples
-and repeat in a fresh process. On Neovim 0.13.0 the final `vim.wait()`
-can itself add a timer while counting handles. With a zero-timer baseline
-the assertion can fail even when all three samples report zero. Check
-for persistent growth outside the wait before attributing it to Gitsigns.
+timer or process growth separately from the optional name check. Both
+handle checks use a zero polling interval so `vim.wait()` does not count
+its own timer. If `initial diff did not settle` appears, check that Git
+and Gitsigns can finish the first diff before measuring splits. If
+`active processes or timers did not settle` appears, compare `timers` and
+`processes` with `before` and repeat in a fresh editor. The probe prints
+`detached` before allowing two seconds for pending work to finish.
 
 For rendered cells and window isolation, run `tests/scrollbar_spec.lua`
 with the host runner.
