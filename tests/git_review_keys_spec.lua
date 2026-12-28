@@ -184,6 +184,22 @@ describe("Git review keyboard input", function()
     unchanged()
   end)
 
+  it("protects a newer LOCAL draft when the choice started in a revision pane", function()
+    merge_draft()
+    eval([[
+      local view = require("diffview.lib").get_current_view()
+      api.nvim_set_current_win(view.cur_layout.a.id)
+      assert(api.nvim_get_current_buf() ~= buf and local_map("cso"))
+    ]])
+    keys("<Space>cs")
+    eventually([[return popup("Replace entire file with OURS")]])
+    eval([[api.nvim_buf_set_lines(buf,-1,-1,false,{"-- newer LOCAL edit"}); saved=content()]])
+    keys("o")
+    eventually([[return not popup("Replace entire file with OURS")]])
+    assert.is_true(eval("return vim.bo[buf].modified and vim.deep_equal(saved, content())"))
+    unchanged()
+  end)
+
   it("returns pre-existing local choices to the shared editing buffer", function()
     eval([[
       mine = function() vim.g.personal = true end

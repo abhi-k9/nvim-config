@@ -361,6 +361,16 @@ describe("optional Scoper explorer decoration", function()
     assert.equals(1, calls)
   end)
 
+  it("drops a stale root label when checking a directory changes the scope", function()
+    package.loaded.scoper.excluded_directory_matcher = function()
+      return function()
+        scope_changed()
+        return true
+      end
+    end
+    assert.equals(decorations, render("directory", root, root, 1))
+  end)
+
   it("discards a filtered scan or marker invalidated inside a file predicate", function()
     package.loaded.scoper.matcher = function()
       return function()
@@ -416,6 +426,18 @@ describe("optional Scoper explorer decoration", function()
     assert.same({ rows[1], rows[2], rows[3] }, result)
     assert.same({ rows[4].path, rows[5].path, rows[6].path }, calls)
     assert.is_true(count <= 2)
+  end)
+
+  it("keeps directories when the exclusion predicate gives no definite answer", function()
+    package.loaded.scoper.excluded_directory_matcher = function()
+      return function()
+        return vim.NIL
+      end
+    end
+    Adapter.configure(opts, true, true)
+    local rows = { { type = "directory", path = root .. "/src" } }
+    assert.same(rows, filtered(nil, nil, rows))
+    assert.equals(decorations, render("directory", rows[1].path))
   end)
 
   it("filters files and definite subtrees without mutating scan items", function()

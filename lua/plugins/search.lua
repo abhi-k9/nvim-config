@@ -57,6 +57,16 @@ return {
           )
           return
         end
+        -- The pinned parser also expands cwd before making this file
+        -- relative. ripgrep would run in the unexpanded directory.
+        if vim.fn.getcwd():find("%$[%w_]+") then
+          vim.notify(
+            "Current-file search cannot preserve literal $NAME in the working directory. "
+              .. "Change directory before opening grug-far.",
+            vim.log.levels.WARN
+          )
+          return
+        end
         -- The Paths parser understands backslash-escaped spaces and keeps
         -- quotes literally. Use an absolute path because a one-character
         -- prefill can be dropped, which would search the entire directory.

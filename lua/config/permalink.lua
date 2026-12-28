@@ -55,6 +55,7 @@ local function deliver(url, open)
 end
 
 return function(open)
+  current = nil
   if not util.is_file_buffer(0) then return warn("Choose a file tracked by Git") end
   local buf, win = api.nvim_get_current_buf(), api.nvim_get_current_win()
   local file, tick = api.nvim_buf_get_name(buf), api.nvim_buf_get_changedtick(buf)
@@ -103,8 +104,10 @@ return function(open)
       end
     end
     local function selected(repo)
-      if not seen[repo] or not valid() then return end
+      if current ~= fields then return end
+      local active = valid()
       current = nil
+      if not active or not seen[repo] then return end
       local url = require("snacks.gitbrowse").get_url(repo, fields, { what = "permalink" })
       if url == repo then return warn("Unsupported permalink provider") end
       deliver(url, open)

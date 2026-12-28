@@ -126,6 +126,8 @@ describe("Git permalink actions", function()
     assert.is_truthy(table.concat(notice):find("HEAD"))
     choose(nil)
     assert.equals("untouched", vim.fn.getreg("0"))
+    choose(choices[1])
+    assert.equals("untouched", vim.fn.getreg("0"))
     choices = nil
     press(" gY", function()
       return choices ~= nil

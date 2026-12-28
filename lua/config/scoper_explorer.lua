@@ -202,7 +202,7 @@ local function filter_items(items, scope, tree_path, scan)
         scan.files = scan.files + 1
         keep = scope.matches(path, scan.files > FILE_LIMIT) ~= false
       elseif item.type == "directory" and scope.excluded_directory then
-        keep = tree_root(scope, path, tree_path) or not scope.excluded_directory(path)
+        keep = tree_root(scope, path, tree_path) or scope.excluded_directory(path) ~= true
       end
     end
     if keep then
@@ -284,29 +284,32 @@ function M.decorate(original, options)
     if root then observe_project() end
     local scope = capture()
     if not scope.root or not related_tree_key(scope, state.path) then return result end
-    if root and options.show_scope ~= false then
-      result = vim.tbl_extend("force", {}, result)
-      result.text = result.text .. " [scope: " .. tostring(scope.scope or "active") .. "]"
-    end
+    local excluded = false
     if node.type == "file" or node.type == "directory" and scope.excluded_directory then
       local path = node:get_id()
       if type(path) ~= "string" then return result end
-      local directory = node.type == "directory"
-      local ok, value
-      if directory then
-        ok, value = pcall(scope.excluded_directory, path)
+      if node.type == "directory" then
+        local ok, value = pcall(scope.excluded_directory, path)
+        excluded = ok and value == true
       else
         -- When filtering, preserve the paths already cached by the scan.
         -- Rendering later rows could otherwise displace them.
-        ok, value = pcall(scope.matches, path, filter_enabled)
+        local ok, value = pcall(scope.matches, path, filter_enabled)
+        excluded = ok and value == false
       end
       if cached ~= scope or owner ~= package.loaded.scoper then return result end
-      if ok and (directory and value == true or not directory and value == false) then
-        result = vim.tbl_extend("force", {}, result)
-        local marker = options.marker or "-"
-        result.text = (marker ~= "" and marker .. " " or "") .. result.text
-        if options.dim ~= false then result.highlight = options.highlight or "NeoTreeDimText" end
-      end
+    end
+    -- A predicate may have changed the scope. Decorate only after validation.
+    local label = root and options.show_scope ~= false
+    if not label and not excluded then return result end
+    result = vim.tbl_extend("force", {}, result)
+    if label then
+      result.text = result.text .. " [scope: " .. tostring(scope.scope or "active") .. "]"
+    end
+    if excluded then
+      local marker = options.marker or "-"
+      result.text = (marker ~= "" and marker .. " " or "") .. result.text
+      if options.dim ~= false then result.highlight = options.highlight or "NeoTreeDimText" end
     end
     return result
   end
