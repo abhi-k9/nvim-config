@@ -124,7 +124,16 @@ def updated(sources, overrides=None, resolver=resolve):
         previous_track = track
         track = overrides.get(repo, track)
         commit = commits[(repo, track)].lower()
-        replacement = f"{match['prefix']}{action}@{commit} # {track}"
+        # Change just the ref and track. Keep quotes, spacing and any
+        # compatibility note following the track, including on a no-op.
+        value, _, comment = match["value"].partition("#")
+        value = value.replace(f"{action}@{current}", f"{action}@{commit}", 1)
+        if comment.split()[:1] == [previous_track]:
+            comment = comment.replace(previous_track, track, 1)
+        else:
+            value = value.rstrip() + " "
+            comment = f" {track}" + (f" {comment.strip()}" if comment.strip() else "")
+        replacement = match["prefix"] + value + "#" + comment
         text = output[path]
         output[path] = text[:match.start()] + replacement + text[match.end():]
         if current.lower() != commit:

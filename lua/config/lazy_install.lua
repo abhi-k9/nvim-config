@@ -21,7 +21,10 @@ local function locked_commit(lockfile)
   end
   if stat.type ~= "file" then return nil, "Expected a regular plugin lockfile: " .. lockfile end
   local ok, lock = pcall(function()
-    return vim.json.decode(table.concat(vim.fn.readfile(lockfile), "\n"))
+    -- Text-mode readfile turns NUL into valid JSON whitespace.
+    local text = vim.fn.readfile(lockfile, "B"):gsub("^\239\187\191", "")
+    assert(not text:find("\0", 1, true))
+    return vim.json.decode(text)
   end)
   if not ok or type(lock) ~= "table" then
     return nil, "Cannot read a valid plugin lockfile: " .. lockfile

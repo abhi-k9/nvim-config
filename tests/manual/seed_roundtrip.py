@@ -131,7 +131,8 @@ def main():
         def editor(phase, prefix=()):
             run("nvim", "--headless", "-i", "NONE", "-c",
                 "lua local ok,e=pcall(dofile,vim.env.SEED_FIXTURE); if not ok then print(e); vim.cmd('cquit 1') end",
-                "-c", "qa!", prefix=prefix, SEED_PHASE=phase, SEED_FIXTURE=str(fixture))
+                "-c", "qa!", prefix=prefix, SEED_PHASE=phase, SEED_FIXTURE=str(fixture),
+                NVIM_OFFLINE="1" if phase == "offline" else "0")
         editor("prepare")
         seed = [sys.executable, "scripts/offline-seed.py"]
         run(*seed, "build", "--out-dir", str(root / "transfer"))

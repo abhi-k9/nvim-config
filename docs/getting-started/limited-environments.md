@@ -60,6 +60,9 @@ an explicit `debug.python` still takes precedence. See the
 1. Run `:checkhealth config`. Look up the package in the
    [Mason report](../configuration/tooling-configuration.md#reading-the-mason-health-report).
    Check **Optional tooling skipped on this machine** for other builds.
+   If the report flags an invalid compiler or Python override, run
+   `:ConfigValidate`. Set the executable to a single command name or path
+   in your personal settings, or remove the override and restart.
 2. Install the prerequisites for the features you need. Restart Neovim so
    it checks your environment again and can enable the affected servers.
 3. Inspect packages in `:Mason`. To retry an install, use

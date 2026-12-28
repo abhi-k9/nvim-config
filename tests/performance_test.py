@@ -62,6 +62,17 @@ class PortableReports(unittest.TestCase):
                 self.assertEqual(Path(env["XDG_DATA_HOME"]), (data or profile / "data").resolve())
                 self.assertEqual(os.environ["VIMINIT"], "outside")
 
+    def test_metadata_isolates_the_editor_version_probe(self):
+        with patch.dict(os.environ, NVIM_LOG_FILE="personal.log"), \
+                patch.object(subprocess, "run", return_value=Mock(returncode=0, stdout="version\n")) as run:
+            result = performance.metadata(ROOT, "nvim", None, False)
+            probe, = (call for call in run.call_args_list if call.args[0][0] == "nvim")
+            env = probe.kwargs["env"]
+            self.assertEqual(Path(env["NVIM_LOG_FILE"]).parent, Path(env["XDG_STATE_HOME"]))
+            self.assertFalse(Path(env["XDG_STATE_HOME"]).exists())
+            self.assertEqual(os.environ["NVIM_LOG_FILE"], "personal.log")
+            self.assertEqual(result["environment"]["nvim"], "version")
+
     def test_metadata_tracks_the_measured_checkout_even_inside_a_hook(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -805,7 +805,8 @@ class CompletenessCheck(Base):
             return S.run_check(self.data)
 
     def test_inspection_uses_only_the_selected_profile_and_disposable_history(self):
-        inherited = ("VIMINIT", "EXINIT", "NVIM", "NVIM_LISTEN_ADDRESS", "NVIM_RPLUGIN_MANIFEST")
+        inherited = ("VIMINIT", "EXINIT", "NVIM", "NVIM_LISTEN_ADDRESS", "NVIM_RPLUGIN_MANIFEST",
+                     "SCOPER_STATE_DIR", "SCOPER_EXECUTABLE")
         with mock.patch.dict(os.environ, dict.fromkeys(inherited, "parent")), \
                 mock.patch.object(S.subprocess, "run", wraps=subprocess.run) as run:
             self.assertEqual(self.check("complete"), [])
@@ -817,7 +818,8 @@ class CompletenessCheck(Base):
             self.assertFalse(set(inherited).intersection(env))
             self.assertEqual(os.environ["VIMINIT"], "parent")
             root = Path(env["OFFLINE_SEED_CHECK_OUT"]).parent
-            for key in ("XDG_STATE_HOME", "XDG_CACHE_HOME", "NVIM_LOG_FILE"):
+            for key in ("XDG_STATE_HOME", "XDG_CACHE_HOME", "NVIM_LOG_FILE",
+                        "XDG_DATA_DIRS", "XDG_CONFIG_DIRS"):
                 self.assertEqual(Path(env[key]).parent, root)
             self.assertFalse(root.exists())
 
@@ -836,6 +838,41 @@ class CompletenessCheck(Base):
     def test_reports(self):
         self.assertEqual(self.check("gaps"), ["missing parser gitcommit"])
         self.assertEqual(self.check("complete"), [])
+
+    def test_bad_lock_is_refused_before_the_editor_or_archive_writer_runs(self):
+        (self.data / "lazy").mkdir()
+        lock = self.tmp / "lazy-lock.json"
+        out = self.tmp / "out"
+        args = argparse.Namespace(data_dir=str(self.data), out_dir=str(out), only="lazy",
+                                  no_check=False, allow_mismatch=True)
+        pin = {"commit": "a" * 40}
+        for raw in ("{", "[]", "{}", '{"plug":{}, "plug":' + json.dumps(pin) + '}',
+                    json.dumps({"../other": pin}), json.dumps({"plug": {"commit": "main"}})):
+            with self.subTest(raw=raw), mock.patch.object(S, "CONFIG_DIR", self.tmp), \
+                    mock.patch.object(S, "run_check", return_value=[]) as check:
+                lock.write_text(raw)
+                with self.assertRaisesRegex(SystemExit, "lazy-lock.json"):
+                    S.cmd_build(args)
+                check.assert_not_called()
+                self.assertFalse(out.exists())
+
+    def test_lock_change_during_the_probe_invalidates_the_build(self):
+        (self.data / "lazy").mkdir()
+        (self.data / "site").mkdir()
+        out = self.tmp / "out"
+        lock = self.tmp / "lazy-lock.json"
+        lock.write_bytes(b"{}")
+        args = argparse.Namespace(data_dir=str(self.data), out_dir=str(out), only="site",
+                                  no_check=False, allow_mismatch=False)
+
+        def change_lock(_):
+            lock.write_bytes(b"{}\n")
+            return []
+
+        with mock.patch.object(S, "CONFIG_DIR", self.tmp), mock.patch.object(S, "run_check", change_lock), \
+                self.assertRaisesRegex(SystemExit, "lazy-lock.json"), redirect_stdout(io.StringIO()):
+            S.cmd_build(args)
+        self.assertFalse(out.exists() and any(out.iterdir()))
 
     def test_build_and_install_with_concurrent_output_writer(self):
         out = self.tmp / "out"
@@ -1105,6 +1142,17 @@ class VenvRelocation(Base):
         before = (script.read_bytes(), script.stat().st_ino)
         S.repair_venvs(self.data)
         self.assertEqual((script.read_bytes(), script.stat().st_ino), before)
+
+    def test_failed_launcher_write_reports_incomplete_relocation_and_can_retry(self):
+        venv, _ = self.make_relocated_venv()
+        script = venv / "bin/report"
+        before = script.read_bytes()
+        with mock.patch.object(S, "replace_entrypoint", side_effect=PermissionError("busy")), \
+                redirect_stderr(io.StringIO()):
+            self.assertFalse(S.repair_venvs(self.data))
+        self.assertEqual(script.read_bytes(), before)
+        self.assertTrue(S.repair_venvs(self.data))
+        self.assert_launcher_works(venv)
 
     def test_relocates_distlib_wrapper_to_long_path_with_spaces_and_quotes(self):
         destination = (self.data / "mason" / "packages" / ("long space's " + "x" * 130) / "venv")
@@ -1585,7 +1633,9 @@ class KitPreflightTests(unittest.TestCase):
     def test_environment_is_process_local(self):
         with mock.patch.dict(os.environ, dict(VIMINIT="unsafe", NVIM="parent", NVIM_APPNAME="custom",
                                               NVIM_RPLUGIN_MANIFEST="personal.vim",
-                                              XDG_CONFIG_HOME="regular", NVIM_OFFLINE="1")):
+                                              XDG_CONFIG_HOME="regular", NVIM_OFFLINE="1",
+                                              SCOPER_STATE_DIR="state", SCOPER_EXECUTABLE="tool",
+                                              XDG_CONFIG_DIRS="outside", XDG_DATA_DIRS="other")):
             env = K.environment(ROOT)
             self.assertEqual(env["NVIM_APPNAME"], "nvim")
             self.assertEqual(env["XDG_CONFIG_HOME"], str(ROOT / "app/config"))
@@ -1594,8 +1644,13 @@ class KitPreflightTests(unittest.TestCase):
             self.assertEqual(env["NVIM_OFFLINE"], "1")
             builder = K.environment(ROOT, offline=False)
             self.assertNotIn("NVIM_OFFLINE", builder)
+            for key in ("SCOPER_STATE_DIR", "SCOPER_EXECUTABLE"):
+                self.assertNotIn(key, builder)
+                self.assertEqual(env[key], os.environ[key])
             for child in (builder, env):
                 self.assertNotIn("NVIM_RPLUGIN_MANIFEST", child)
+                for key in ("XDG_CONFIG_DIRS", "XDG_DATA_DIRS"):
+                    self.assertEqual(Path(child[key]).parent, ROOT)
             self.assertEqual(os.environ["NVIM_RPLUGIN_MANIFEST"], "personal.vim")
             self.assertEqual(os.environ["XDG_CONFIG_HOME"], "regular")
 
