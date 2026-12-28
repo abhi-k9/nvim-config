@@ -46,10 +46,10 @@ hooks:
 test:
 	$(PYTHON) tests/bootstrap_git_test.py
 	$(PYTHON) tests/profile_launcher_test.py
-	$(NVIM) --headless --noplugin -u NONE -l tests/run.lua
+	$(NVIM) --headless --noplugin -u NONE -i NONE -l tests/run.lua
 
 test-scoper:
-	$(NVIM) --headless --noplugin -u NONE -l tests/run_scoper.lua
+	$(NVIM) --headless --noplugin -u NONE -i NONE -l tests/run_scoper.lua
 
 # scripts/offline-seed.py against hostile seeds and a fake nvim; no network.
 test-seed:

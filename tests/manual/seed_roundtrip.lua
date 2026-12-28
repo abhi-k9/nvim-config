@@ -1,5 +1,6 @@
 -- Run by seed_roundtrip.py in disposable native profiles.
 local phase = assert(vim.env.SEED_PHASE)
+if phase == "offline" then assert(vim.g.nvim_offline, "offline mode was not active") end
 local langs = { "lua", "javascript" }
 local ts = require("nvim-treesitter")
 local site = vim.fn.stdpath("data") .. "/site"
@@ -48,4 +49,5 @@ for _, lang in ipairs(langs) do
 end
 local stylua = vim.fn.exepath("stylua")
 assert(vim.fs.relpath(vim.fs.joinpath(vim.fn.stdpath("data"), "mason"), stylua), stylua)
-assert(vim.system({ stylua, "--version" }):wait(5000).code == 0)
+local version = vim.system({ stylua, "--version" }):wait(5000)
+assert(version.code == 0 and version.signal == 0, version.stderr)

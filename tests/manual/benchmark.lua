@@ -26,13 +26,16 @@ end
 resources("startup")
 -- Isolate an external process round trip from the editor operations that
 -- follow. Project setup, Git commits and creation of files are not timed.
+local function run_git(...)
+  local result = vim.system({ "git", ... }):wait(5000)
+  assert(result.code == 0 and result.signal == 0, result.stderr)
+end
 measure("git_process", function()
-  assert(vim.system({ "git", "--version" }):wait(5000).code == 0)
+  run_git("--version")
 end)
 local root = vim.fn.tempname()
 local function git(dir, ...)
-  local job = vim.system({ "git", "-C", dir, ... }):wait(5000)
-  assert(job.code == 0, job.stderr)
+  run_git("-C", dir, ...)
 end
 for _, directory in ipairs({ root, root .. "/other" }) do
   vim.fn.mkdir(directory, "p")

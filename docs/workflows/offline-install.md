@@ -130,8 +130,10 @@ default location.
 
 Keep a trusted copy of the transfer folder for maintenance. You can now
 remove the transfer drive. The kit ignores `VIMINIT`, `EXINIT` and `NVIM_RPLUGIN_MANIFEST`
-from the calling shell. Explicit tool and project overrides such as
-`SCOPER_STATE_DIR` still apply. Unset it to keep scopes inside the kit.
+from the calling shell. Both the builder and launcher point `XDG_CONFIG_DIRS`
+and `XDG_DATA_DIRS` inside their own profiles so system plugins cannot
+supply a missing dependency. The launcher still honors `SCOPER_STATE_DIR`
+and `SCOPER_EXECUTABLE`. Unset them to use the kit defaults.
 Install Git locally for Git workflows and ripgrep for project searches. Compilers,
 SDKs and project dependencies stay separate.
 

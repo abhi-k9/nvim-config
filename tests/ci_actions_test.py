@@ -42,6 +42,21 @@ class ActionPins(unittest.TestCase):
         self.assertTrue(output[actions.WORKFLOW].endswith("# v3\n"))
         self.assertEqual(changes, ["owner/action: track v2 -> v3 (commit unchanged)"])
 
+    def test_refresh_preserves_quoting_spacing_and_maintenance_notes(self):
+        sha = "a" * 40
+        source = f"  - uses: 'owner/action@{sha}'  # v1  pinned for compatibility\n"
+        same, changes = actions.updated({actions.WORKFLOW: source}, resolver=lambda *_: sha)
+        self.assertEqual(changes, [])
+        self.assertEqual(same[actions.WORKFLOW], source)
+        output, _ = actions.updated(same, {"owner/action": "v2"}, lambda *_: "b" * 40)
+        self.assertEqual(output[actions.WORKFLOW], source.replace(sha, "b" * 40).replace("v1", "v2"))
+
+    def test_pinning_a_tag_keeps_its_note_without_repeating_the_tag(self):
+        for comment in ("v1 for compatibility", "for compatibility"):
+            source = f'uses: "owner/action@v1" # {comment}\n'
+            output, _ = actions.updated({actions.WORKFLOW: source}, resolver=lambda *_: "b" * 40)
+            self.assertEqual(output[actions.WORKFLOW], f'uses: "owner/action@{"b" * 40}" # v1 for compatibility\n')
+
     def test_missing_track_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "Missing update"):
             actions.check_pins({actions.WORKFLOW: f"uses: owner/action@{'a' * 40}\n"})

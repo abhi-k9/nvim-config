@@ -20,7 +20,7 @@ and duplicate leader mappings. The first run needs Git and network access
 to fetch the locked plugins. Use Neovim 0.13.0 or newer.
 
 ```sh
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/config_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/config_spec.lua
 ```
 
 Replace `tests/config_spec.lua` with the relevant `tests/*_spec.lua` path.
@@ -71,10 +71,12 @@ test initializer disables automatic parser and tool installs. Installer
 specs supply their own tasks. If setup fails, read the child editor's
 traceback before investigating assertions in the spec.
 
-In a directory run, Plenary gives each child a temporary directory and
-expects a completion record. Let the spec return normally. An early
-`:qa` can exit successfully while leaving tests unfinished, which fails
-the run. When testing a fuzzy picker, use a distinctive filename in the
+Single-spec and directory runs both require a completion record from
+Plenary. Let the spec return normally. An early `:qa` can exit with code
+zero and leave tests unfinished. If you see `No test results`, check
+the child output for a premature quit or a failure to write the report.
+
+When testing a fuzzy picker, use a distinctive filename in the
 query. A short query can match the random directory shared by all rows.
 
 ### Synchronize host fixtures
@@ -113,13 +115,13 @@ that make up `make test`.
 ```sh
 python3 tests/bootstrap_git_test.py
 python3 tests/profile_launcher_test.py
-nvim --headless --noplugin -u NONE -l tests/run.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua
 ```
 
 For Scoper, offline seed tests, lint and formatting, run
 
 ```sh
-nvim --headless --noplugin -u NONE -l tests/run_scoper.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run_scoper.lua
 python3 -m unittest discover -s tests -p "offline_seed_test.py"
 luacheck init.lua lua scripts tests
 stylua --check init.lua lua scripts tests
@@ -147,7 +149,11 @@ requires recreating untracked artifacts at unchanged pins.
 
 The host runner compares installed Git revisions against the checkout’s
 `lazy-lock.json` before loading the test cache and checks new installs again
-before running specs. `tests/plugin_revisions.lua` overlaps at most four local
+before running specs. For an invalid pin, check the source lockfile first.
+Each key must name one plugin directory and each commit needs 40 hexadecimal
+digits. Run `make check-inventory` before replacing any cached checkouts.
+
+`tests/plugin_revisions.lua` overlaps at most four local
 Git checks, waits for all of them and sorts the errors by plugin. A revision
 mismatch or a tracked change in the index or working tree stops both
 single-spec and full runs. Untracked build outputs are ignored. The
@@ -220,7 +226,7 @@ the result against the same source lock.
   `stdpath("cache")/config-tests/`. Run one Scoper spec with the following command.
 
 ```sh
-nvim --headless --noplugin -u NONE -l tests/run_scoper.lua tests/state_contract_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run_scoper.lua tests/state_contract_spec.lua
 ```
 
 ### Check Gitsigns preview lifetimes
@@ -410,9 +416,11 @@ git diff -- .github/workflows/
 Commit and push the reviewed diff when ready. `--check` and `make check-actions`
 work offline. They check block-style `uses` entries in every `.yml` and `.yaml`
 workflow, including the scheduled dependency report. Workflows sharing an
-action repository and update tag must agree on the commit. The updater
-resolves each pair once, checks for concurrent edits before writing, then
-replaces each changed file atomically. If interrupted, inspect the diff and
+action repository and update tag must agree on the commit. Put the update
+tag first in the comment, as in `# v7 keep until the runner upgrade`.
+The updater preserves the note and quotes. It resolves each pair once,
+checks for concurrent edits before writing and replaces each changed file
+atomically. If interrupted, inspect the diff and
 rerun the check. This pins the action source, while tools downloaded
 by actions, Mason and parser versions keep their existing update policies.
 

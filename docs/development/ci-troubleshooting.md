@@ -9,6 +9,7 @@ matching check from the repository root.
 | Lua style or lint | `make check` |
 | Documentation or generated keymap index | `make check-docs` |
 | Plugin source, branch or commit | `make check-dependencies` |
+| Action pins | Run `make check-actions` offline. Check the commit and the update tag in the workflow before [refreshing pins](testing.md#update-github-actions). |
 | Full configuration | Rerun [the failing spec](#automatic-checks-execution-bounds-and-failure-visibility), then use `make test` if needed. |
 | Benchmark report format or comparison | `make check-performance` |
 | Standalone Scoper | `make test-scoper` |
@@ -251,6 +252,7 @@ These limits apply to the automatic jobs in `ci.yml`.
 | Job | Maximum job time | Test/check step limit |
 | --- | --- | --- |
 | Lint and documentation | 10 minutes | 3 minutes for lint and format, 4 minutes for docs, action pins, reports and dependency checks |
+| Action pins | Run `make check-actions` offline. Check the commit and the update tag in the workflow before [refreshing pins](testing.md#update-github-actions). |
 | Full configuration | 20 minutes | 10 minutes tests |
 | Scoper, each OS | 10 minutes | 5 minutes for specs, 2 minutes each for plugin fetch, Git paths and Windows fixtures |
 | Python seed tests, each OS | 5 minutes | 3 minutes tests |
@@ -267,7 +269,7 @@ the spec. To isolate an initialization failure, run the command below from
 the checkout root. Replace `tests/config_spec.lua` with the failing spec.
 
 ```sh
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/config_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/config_spec.lua
 ```
 
 `scripts/ci-run.py` streams child output with runner commands suspended.

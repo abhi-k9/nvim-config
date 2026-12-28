@@ -88,10 +88,14 @@ def environment(root, offline=True):
         env.pop(key, None)
     env.update(NVIM_APPNAME="nvim", XDG_CONFIG_HOME=str(root / "app/config"),
                XDG_CACHE_HOME=str(root / "cache"), XDG_DATA_HOME=str(root / "data"),
-               XDG_STATE_HOME=str(root / "state"))
+               XDG_STATE_HOME=str(root / "state"),
+               XDG_CONFIG_DIRS=str(root / "system-config"), XDG_DATA_DIRS=str(root / "system-data"))
     if offline:
         env["NVIM_OFFLINE"] = "1"
-    elif not WINDOWS:
+    else:
+        env.pop("SCOPER_STATE_DIR", None)
+        env.pop("SCOPER_EXECUTABLE", None)
+    if not offline and not WINDOWS:
         # A Git config shared with Windows may request CRLF even on POSIX.
         # Neovim can then misread Vimscript plugins. Override only our child
         # Git processes, preserving any other inherited command settings.

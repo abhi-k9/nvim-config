@@ -104,12 +104,36 @@ describe("headless test runner failures", function()
     assert.is_nil(vim.uv.fs_stat(repo))
   end)
 
+  it("refuses malformed pins before inspecting or installing cached plugins", function()
+    local check = dofile("tests/plugin_revisions.lua")
+    local lock = dir .. "/lock.json"
+    vim.fn.mkdir(dir .. "/fixture")
+    local file = assert(io.open(lock, "wb"))
+    file:write('{\0"missing":{"commit":"' .. string.rep("a", 40) .. '"}}')
+    file:close()
+    local function rejected()
+      local ok, err = pcall(check, lock, dir)
+      assert.is_false(ok)
+      assert.matches("invalid plugin pin", err)
+    end
+    rejected()
+    for _, pins in ipairs({
+      { fixture = {} },
+      { missing = { commit = "main" } },
+      { ["../sibling"] = { commit = string.rep("a", 40) } },
+    }) do
+      vim.fn.writefile({ vim.json.encode(pins) }, lock)
+      rejected()
+    end
+  end)
+
   it("bounds Git concurrency and drains all checks even after failures", function()
     local check = dofile("tests/plugin_revisions.lua")
-    local lock, pins = dir .. "/lock.json", { absent = { commit = "new" } }
+    local old, new = string.rep("a", 40), string.rep("b", 40)
+    local lock, pins = dir .. "/lock.json", { absent = { commit = new } }
     for i = 1, 10 do
       vim.fn.mkdir(dir .. "/plugin" .. i .. "/.git", "p")
-      pins["plugin" .. i] = { commit = "new" }
+      pins["plugin" .. i] = { commit = new }
     end
     vim.fn.writefile({ vim.json.encode(pins) }, lock)
     local system, live, peak, done = vim.system, 0, 0, 0
@@ -125,7 +149,7 @@ describe("headless test runner failures", function()
           return {
             code = 0,
             signal = name == "plugin6" and 9 or 0,
-            stdout = "# branch.oid " .. (name == "plugin2" and "old" or "new") .. "\n",
+            stdout = "# branch.oid " .. (name == "plugin2" and old or new) .. "\n",
           }
         end,
       }
@@ -136,10 +160,10 @@ describe("headless test runner failures", function()
     assert.same({ 4, 9, 0 }, { peak, done, live })
     assert.is_true(missing)
     assert.same({
-      "plugin2: expected new, found old",
-      "plugin4: expected new, found invalid checkout",
-      "plugin6: expected new, found invalid checkout",
-      "plugin9: expected new, found invalid checkout",
+      "plugin2: expected " .. new .. ", found " .. old,
+      "plugin4: expected " .. new .. ", found invalid checkout",
+      "plugin6: expected " .. new .. ", found invalid checkout",
+      "plugin9: expected " .. new .. ", found invalid checkout",
     }, errors)
   end)
 
@@ -152,15 +176,24 @@ describe("headless test runner failures", function()
     return result
   end
 
+  local plenary = vim.api.nvim_get_runtime_file("lua/plenary/busted.lua", false)[1]
+  local plugin = vim.fs.dirname(vim.fs.dirname(vim.fs.dirname(assert(plenary))))
+  local add_plenary = ("vim.opt.runtimepath:append(%q)"):format(plugin)
+
+  it("fails a single spec that quits without publishing its results", function()
+    vim.fn.writefile({ 'vim.cmd("qa!")' }, dir .. "/tests/example_spec.lua")
+    local result = run({ add_plenary }, "tests/example_spec.lua")
+    assert.equals(1, result.code)
+    assert.matches("No test results", result.stderr)
+  end)
+
   it("keeps child home writes inside the lifetime of the runner", function()
-    local result = run({
-      'package.preload["plenary.busted"] = function() return { run = function()',
-      "  assert(vim.env.HOME == vim.env.USERPROFILE)",
-      '  assert(vim.fn.writefile({}, vim.env.HOME .. "/marker") == 0)',
-      '  vim.fn.writefile({vim.env.HOME}, "child-home")',
-      '  vim.cmd("qa!")',
-      "end } end",
-    }, "tests/example_spec.lua", { HOME = dir, USERPROFILE = dir })
+    vim.fn.writefile({
+      "assert(vim.env.HOME == vim.env.USERPROFILE)",
+      'assert(vim.fn.writefile({}, vim.env.HOME .. "/marker") == 0)',
+      'vim.fn.writefile({vim.env.HOME}, "child-home")',
+    }, dir .. "/tests/example_spec.lua")
+    local result = run({ add_plenary }, "tests/example_spec.lua", { HOME = dir, USERPROFILE = dir })
     assert.equals(0, result.code, result.stderr)
     local child = vim.fn.readfile(dir .. "/child-home")[1]
     assert.is_not.equals(dir, child)
@@ -198,6 +231,7 @@ describe("headless test runner failures", function()
       GIT_SSL_CAINFO = "fixture-ca",
       GIT_ALLOW_PROTOCOL = "file",
     }
+    vim.fn.writefile({ 'io.stdout:write("clean child")' }, dir .. "/tests/example_spec.lua")
     local result = run({
       ("for _, key in ipairs(%s) do assert(not vim.env[key], key) end"):format(
         vim.inspect(paths, { newline = "", indent = "" })
@@ -205,10 +239,7 @@ describe("headless test runner failures", function()
       ("for key, value in pairs(%s) do assert(vim.env[key] == value, key) end"):format(
         vim.inspect(transport, { newline = "", indent = "" })
       ),
-      'package.preload["plenary.busted"] = function() return { run = function()',
-      '  io.stdout:write("clean child")',
-      '  vim.cmd("qa!")',
-      "end } end",
+      add_plenary,
     }, "tests/example_spec.lua", vim.tbl_extend("error", env, transport))
     assert.equals(0, result.code, result.stderr)
     assert.matches("clean child", result.stdout)
@@ -217,26 +248,17 @@ describe("headless test runner failures", function()
   it("keeps the parent remote plugin manifest out of the child editor", function()
     local manifest = dir .. "/personal.vim"
     vim.fn.writefile({ "let g:parent_manifest = 1" }, manifest)
-    local result = run(
-      {
-        'package.preload["plenary.busted"] = function() return { run = function()',
-        'vim.cmd("runtime plugin/rplugin.vim")',
-        "if not vim.g.loaded_remote_plugins or vim.g.parent_manifest then",
-        '  io.stderr:write("foreign manifest")',
-        '  vim.cmd("cquit 1")',
-        "end",
-        'if vim.env.VIMINIT or vim.env.EXINIT then vim.cmd("cquit 1") end',
-        'io.stdout:write("isolated child\\n")',
-        'vim.cmd("qa!")',
-        "end } end",
-      },
-      "tests/example_spec.lua",
-      {
-        NVIM_RPLUGIN_MANIFEST = manifest,
-        VIMINIT = "let g:caller = 1",
-        EXINIT = "let g:caller = 1",
-      }
-    )
+    vim.fn.writefile({
+      'vim.cmd("runtime plugin/rplugin.vim")',
+      'assert(vim.g.loaded_remote_plugins and not vim.g.parent_manifest, "foreign manifest")',
+      "assert(not vim.env.VIMINIT and not vim.env.EXINIT)",
+      'io.stdout:write("isolated child\\n")',
+    }, dir .. "/tests/example_spec.lua")
+    local result = run({ add_plenary }, "tests/example_spec.lua", {
+      NVIM_RPLUGIN_MANIFEST = manifest,
+      VIMINIT = "let g:caller = 1",
+      EXINIT = "let g:caller = 1",
+    })
     assert.equals(0, result.code, result.stderr)
     assert.matches("isolated child", result.stdout)
   end)
@@ -249,13 +271,11 @@ describe("headless test runner failures", function()
 
   for _, target in ipairs({ "tests/example_spec.lua", "tests/" }) do
     it("stops before running specs on child init failure for " .. target, function()
-      local plenary = vim.api.nvim_get_runtime_file("lua/plenary/busted.lua", false)[1]
-      local plugin = vim.fs.dirname(vim.fs.dirname(vim.fs.dirname(assert(plenary))))
       vim.fn.writefile({
         'describe("child", function() it("ran", function() vim.fn.writefile({}, "ran") end) end)',
       }, dir .. "/tests/example_spec.lua")
       local result = run({
-        ("vim.opt.runtimepath:append(%q)"):format(plugin),
+        add_plenary,
         'if vim.env.FIXTURE_PARENT_READY then error("child-only init failure") end',
         'vim.env.FIXTURE_PARENT_READY = "1"',
       }, target)

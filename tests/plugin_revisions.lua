@@ -5,11 +5,37 @@ return function(lockfile, root)
   local env = dofile(tests .. "/fixtures/editor_environment.lua")(vim.fn.environ())
   -- A local cache check must never fetch objects from a promisor remote.
   env.GIT_NO_LAZY_FETCH = "1"
-  local lock = vim.json.decode(table.concat(vim.fn.readfile(lockfile), "\n"))
+  local text = vim.fn.readfile(lockfile, "B"):gsub("^\239\187\191", "")
+  local decoded, lock = pcall(vim.json.decode, text)
   local errors, missing, pending = {}, false, {}
 
+  -- Validate the entire inventory before using a name as a path or starting
+  -- any jobs. A missing commit must never compare equal to a failed Git read.
+  if not decoded or text:find("\0", 1, true) or type(lock) ~= "table" or not next(lock) then
+    error("empty or invalid plugin pins in " .. lockfile)
+  end
+  for name, pin in pairs(lock) do
+    local commit = type(pin) == "table" and pin.commit
+    if
+      type(name) ~= "string"
+      or name == ""
+      or name == "."
+      or name == ".."
+      or name:find("[/\\:%z]")
+      or type(commit) ~= "string"
+      or #commit ~= 40
+      or not commit:match("^%x+$")
+    then
+      errors[#errors + 1] = "invalid plugin pin: " .. tostring(name)
+    end
+  end
+  if #errors > 0 then
+    table.sort(errors)
+    error(lockfile .. ": " .. table.concat(errors, "\n"))
+  end
+
   local function compare(name, actual)
-    local expected = lock[name].commit
+    local expected = lock[name].commit:lower()
     if actual ~= expected then
       errors[#errors + 1] = ("%s: expected %s, found %s"):format(
         name,
