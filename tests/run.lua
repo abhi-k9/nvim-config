@@ -123,18 +123,23 @@ local home = run .. "/home"
 assert(vim.fn.mkdir(home) == 1)
 vim.env.HOME, vim.env.USERPROFILE = home, home
 
--- Plenary's Windows directory finder starts PowerShell with the target as
--- cwd. A single spec is a file, so invoke the same Busted entry point directly.
+-- Keep the child's exit signal and diagnostics for a single spec. As in
+-- Plenary's directory runner, a clean exit alone cannot prove completion.
 if stat.type == "file" then
+  local report = run .. "/result.json"
   local result = vim
     .system({
       vim.v.progpath,
       "--headless",
       "--noplugin",
+      "-i",
+      "NONE",
       "-u",
       child_init,
       "-c",
-      'lua require("plenary.busted").run(vim.env.NVIM_TEST_SPEC)',
+      ('lua require("plenary.busted").run(vim.env.NVIM_TEST_SPEC, { check_init = true, report = %q })'):format(
+        report
+      ),
     }, { env = { NVIM_TEST_SPEC = vim.fn.fnamemodify(target, ":p") }, text = true })
     :wait(60000)
   io.stdout:write(result.stdout or "")
@@ -143,6 +148,13 @@ if stat.type == "file" then
     io.stderr:write(("tests: %s timed out after 60 seconds\n"):format(target))
   elseif result.signal ~= 0 then
     io.stderr:write(("tests: %s terminated by signal %d\n"):format(target, result.signal))
+  elseif result.code == 0 then
+    assert(vim.fn.filereadable(report) == 1, "No test results from " .. target)
+    local results = vim.json.decode(table.concat(vim.fn.readfile(report), "\n"))
+    for _, key in ipairs({ "pass", "fail", "pending", "errs" }) do
+      assert(vim.islist(results[key]), "Invalid test results from " .. target)
+    end
+    assert(#results.fail + #results.errs == 0, "Failed test results from " .. target)
   end
   vim.cmd(("cquit %d"):format((result.code ~= 0 or result.signal ~= 0) and 1 or 0))
   return

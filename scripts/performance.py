@@ -9,6 +9,7 @@ from pathlib import Path
 import platform
 import statistics
 import subprocess
+import tempfile
 import time
 
 
@@ -42,9 +43,17 @@ def metadata(source, nvim, msgpack, dedicated):
     env = git_environment()
     env["GIT_NO_LAZY_FETCH"] = "1"
 
-    def version(*args):
-        result = subprocess.run(args, cwd=source, env=env, capture_output=True, text=True, timeout=10)
+    def version(*args, child_env=env):
+        result = subprocess.run(args, cwd=source, env=child_env, capture_output=True, text=True, timeout=10)
         return result.stdout.splitlines()[0] if result.returncode == 0 and result.stdout else "unknown"
+
+    # This probe runs before creating the editor profile. Even --version
+    # opens a log, which could otherwise belong to the calling editor.
+    nvim_version = None
+    if nvim:
+        with tempfile.TemporaryDirectory() as temp:
+            child = dict(env, NVIM_LOG_FILE=str(Path(temp) / "nvim.log"), XDG_STATE_HOME=temp)
+            nvim_version = version(nvim, "--version", child_env=child)
 
     # Hash only the workload and measurement code. A new config revision
     # must be distinguishable from a change to the experiment itself.
@@ -67,7 +76,7 @@ def metadata(source, nvim, msgpack, dedicated):
         "harness": harness.hexdigest(),
         "environment": {
             "os": platform.system(), "release": platform.release(), "arch": platform.machine(),
-            "cpus": os.cpu_count(), "nvim": version(nvim, "--version") if nvim else None, "git": version("git", "--version"),
+            "cpus": os.cpu_count(), "nvim": nvim_version, "git": version("git", "--version"),
             "python": platform.python_version(), "msgpack": msgpack.__version__ if msgpack else None, "ui": [180, 60] if nvim else None,
             "plugin_cache": "dedicated" if dedicated else "fresh",
         },

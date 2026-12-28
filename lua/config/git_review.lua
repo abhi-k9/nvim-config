@@ -102,6 +102,16 @@ function M.side_prefix()
   return false
 end
 
+-- A choice made from OURS, THEIRS or BASE still replaces LOCAL. Follow
+-- the pinned conflict_choose_side action to its actual target pane.
+local function merge_result()
+  local view = require("diffview.lib").get_current_view()
+  local layout = view and view.cur_layout
+  local main = layout and layout:get_main_win()
+  local buf = main and main.file and main.file.bufnr
+  if buf and main:is_valid() and api.nvim_win_get_buf(main.id) == buf then return buf end
+end
+
 -- which-key normally replays the full chord. After a tab switch, replaying
 -- <leader>cso in ordinary editing could swap a parameter and insert a line.
 -- Give each popup callbacks tied to the original buffer and its current text.
@@ -109,13 +119,23 @@ function M.side_choices()
   local choices = {}
   if not vim.t.git_review then return choices end
   local win, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
+  local result = merge_result()
+  if not result then return choices end
   local tick = api.nvim_buf_get_changedtick(buf)
+  local name, result_tick = api.nvim_buf_get_name(result), api.nvim_buf_get_changedtick(result)
   for _, lhs in ipairs(sides) do
     local map = side(lhs)
     if map then
       local function choose()
         if api.nvim_get_current_win() ~= win or api.nvim_get_current_buf() ~= buf then return end
         if not vim.t.git_review or api.nvim_buf_get_changedtick(buf) ~= tick then return end
+        if
+          merge_result() ~= result
+          or api.nvim_buf_get_name(result) ~= name
+          or api.nvim_buf_get_changedtick(result) ~= result_tick
+        then
+          return
+        end
         local current = side(lhs)
         if current and current.callback == map.callback then map.callback() end
       end
@@ -332,12 +352,14 @@ function M.compare(file_only)
   -- after each one so a late reply cannot open a review in another window.
   local request = origin(api.nvim_get_current_win())
   local cwd, name = vim.fn.getcwd(), api.nvim_buf_get_name(0)
+  local tick = file_only and api.nvim_buf_get_changedtick(0)
   pending = request
   local function current()
     return pending == request
       and api.nvim_get_current_win() == request.win
       and api.nvim_get_current_buf() == request.buf
       and api.nvim_buf_get_name(0) == name
+      and (not file_only or api.nvim_buf_get_changedtick(0) == tick)
       and vim.fn.getcwd() == cwd
   end
 

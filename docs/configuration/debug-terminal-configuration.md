@@ -99,6 +99,11 @@ switch debug sessions or a resize replaces the layouts during that save,
 the config leaves the new panels alone. Use `<leader>du` to toggle them.
 See [session behavior](../workflows/sessions.md#tabs-and-panels).
 
+By default, F6 or `<leader>dp` asks the adapter for threads and pauses the
+first one it returns. A newer pause supersedes a pending thread lookup.
+If the adapter stops all threads together, choosing a different thread
+cannot change that behavior. Use `<leader>dT` to toggle the thread picker.
+
 Pre-set pause/auto-close globals win so existing configuration keeps working.
 Set the corresponding settings before DAP loads. Changing the global later also
 changes the live toggle. Repeated `require("config.dap").setup()` preserves user
@@ -176,8 +181,10 @@ and use only trusted project files.
 
 **Choose a launch from a source file.** The picker lists the name, adapter,
 request type, program, working directory and adapter command status. Confirm
-even a single result. Cancel to leave the current session unchanged. Starting another
-launch or continuing a session supersedes earlier requests.
+even a single result. Cancel to leave the current session unchanged. Choosing
+again, continuing, running the last configuration, restarting or terminating
+via the mappings invalidates earlier choices. A late provider or picker
+response cannot start the old launch. Use `:DapLaunch` for a fresh choice.
 
 If the file, buffer, debug filetype or working directory changes while you
 choose, reopen the picker from the intended window. Neovim returns there
@@ -198,6 +205,11 @@ marked **custom launch context** use their own directory or environment,
 so Neovim's PATH cannot predict which program will run. Selection checks
 static commands again and reports missing adapters. Use `:DapShowLog` for
 adapter errors.
+
+**Share a problem.** Review `:DiagnosticShare` first. Keep `:DiagnosticDump`
+local. It masks DAP values such as standalone bearer credentials and URLs
+with sensitive parameters like `access_token`. Paths, logs and other arguments
+can still contain private text. `:DiagnosticDump!` disables DAP redaction.
 
 **Apply changes.** `:DapEditLaunch` opens the configured path literally,
 including spaces, `%`, `#` and `$`. It creates no files or directories until
@@ -259,7 +271,9 @@ debug information. On-demand loading has lookup tradeoffs until that information
 is enabled: function-name breakpoints can miss inline functions or functions
 absent from stripped symbol tables; expression type lookups and lookups of globals
 absent from those tables can also fail. If a breakpoint or expression regresses,
-remove `"settings set symbols.load-on-demand true"` and start a new debug session.
+remove `"settings set symbols.load-on-demand true"`, save the file, end the
+session and select the edited entry with `:DapLaunch`. Restart reuses the old
+configuration.
 Keep the first command to retain deferred symbol-table loading, or remove the
 whole field to use LLDB's defaults.
 

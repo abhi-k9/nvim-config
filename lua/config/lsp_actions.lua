@@ -43,10 +43,17 @@ end
 -- Neovim keeps stopping clients attached until the transport exits. They
 -- must no longer supply actions, including replies to an earlier resolve.
 local function active(client, buf)
-  return client.attached_buffers[buf] and not client:is_stopped()
+  return not latest.detached[client.id] and client.attached_buffers[buf] and not client:is_stopped()
+end
+
+local function finish()
+  if not latest then return end
+  pcall(api.nvim_del_autocmd, latest.watch)
+  latest = nil
 end
 
 local function execute(item, current)
+  local invocation = latest
   local client, action, ctx = item.client, item.action, item.ctx
   local function apply(a)
     if a.disabled then return vim.notify(a.disabled.reason, vim.log.levels.ERROR) end
@@ -62,10 +69,14 @@ local function execute(item, current)
     or (action.edit and action.command)
     or not client:supports_method("codeAction/resolve", ctx.bufnr)
   then
+    finish()
     return apply(action)
   end
   local function resolved_action(err, resolved)
-    if not current() or not active(client, ctx.bufnr) then return end
+    if latest ~= invocation then return end
+    local valid = current() and active(client, ctx.bufnr)
+    finish()
+    if not valid then return end
     if err and not (action.edit or action.command) then
       vim.notify(err.message, vim.log.levels.ERROR)
     else
@@ -74,13 +85,6 @@ local function execute(item, current)
   end
   if not client:request("codeAction/resolve", action, resolved_action, ctx.bufnr) then
     resolved_action({ message = client.name .. ": cannot resolve code action" })
-  end
-end
-
-local function unwatch()
-  if latest and latest.watch then
-    pcall(api.nvim_del_autocmd, latest.watch)
-    latest.watch = nil
   end
 end
 
@@ -98,22 +102,15 @@ local function collect(buf, clients, params, ready)
       end
     end
     sent = nil
-    unwatch()
+    invocation.check = nil
     ready(results)
   end
+  invocation.check = check
   sent = lsp.buf_request(buf, method, params, function(err, result, ctx)
     results[ctx.client_id] = { err = err, result = result, context = ctx }
     check()
   end)
   check()
-  if sent and latest == invocation and api.nvim_buf_is_loaded(buf) then
-    -- LspDetach fires before the client leaves attached_buffers.
-    invocation.watch = api.nvim_create_autocmd("LspDetach", {
-      group = group,
-      buf = buf,
-      callback = vim.schedule_wrap(check),
-    })
-  end
 end
 
 return function()
@@ -123,9 +120,20 @@ return function()
   local row, col = pos[1] - 1, pos[2]
   local line = api.nvim_get_current_line()
   -- Even at the same cursor position, a new invocation supersedes old replies.
-  unwatch()
-  local invocation = {}
+  finish()
+  local invocation = { detached = {} }
   latest = invocation
+  -- Record detach synchronously, even during send, selection or resolution.
+  -- The same client can reattach before the scheduled collection resumes.
+  invocation.watch = api.nvim_create_autocmd({ "LspDetach", "BufUnload" }, {
+    group = group,
+    buf = buf,
+    callback = function(ev)
+      if ev.event == "BufUnload" then return finish() end
+      invocation.detached[ev.data.client_id] = true
+      if invocation.check then vim.schedule(invocation.check) end
+    end,
+  })
   local function current()
     return latest == invocation
       and api.nvim_buf_is_loaded(buf)
@@ -135,10 +143,15 @@ return function()
 
   local function request(wide, disabled)
     local clients = lsp.get_clients({ bufnr = buf, method = method })
-    if #clients == 0 then return lsp.buf.code_action() end
+    if #clients == 0 then
+      finish()
+      return lsp.buf.code_action()
+    end
     if not vim.iter(clients):any(function(c)
       return active(c, buf)
-    end) then return end
+    end) then
+      return finish()
+    end
     collect(buf, clients, function(client)
       local params = lsp.util.make_range_params(win, client.offset_encoding)
       if wide then
@@ -156,7 +169,7 @@ return function()
         or api.nvim_get_current_buf() ~= buf
         or not vim.deep_equal(api.nvim_win_get_cursor(win), pos)
       then
-        return
+        return finish()
       end
       local items, failure, available, answered = {}, nil, false, false
       for _, client in ipairs(clients) do
@@ -170,16 +183,22 @@ return function()
           end
         end
       end
-      if not answered then return end
+      if not answered then return finish() end
       if not available and not wide and not failure and #line > 0 then
         return request(true, items)
       end
-      -- Preserve disabled reasons if widening found nothing to offer.
-      if #items == 0 and disabled then items = disabled end
+      -- Keep cursor-only reasons only while their owners remain attached.
+      if #items == 0 and disabled then
+        for _, item in ipairs(disabled) do
+          if active(item.client, buf) then table.insert(items, item) end
+        end
+      end
       if #items == 0 then
+        finish()
         if failure then return vim.notify(failure.message, vim.log.levels.ERROR) end
         return vim.notify("No code actions available", vim.log.levels.INFO)
       end
+      local delivered = false
       vim.ui.select(items, {
         prompt = "Code actions:",
         kind = "codeaction",
@@ -189,7 +208,10 @@ return function()
           return #clients > 1 and (title .. " [" .. item.client.name .. "]") or title
         end,
       }, function(item)
-        if item and current() and active(item.client, buf) then execute(item, current) end
+        if delivered or latest ~= invocation then return end
+        delivered = true
+        if not item or not current() or not active(item.client, buf) then return finish() end
+        execute(item, current)
       end)
     end)
   end

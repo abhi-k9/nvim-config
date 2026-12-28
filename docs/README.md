@@ -5,9 +5,11 @@
 [Recovery](#installation-and-recovery) · [Cheatsheets](#reference) · [Development](#development)
 
 In Neovim, use `:ConfigHelp` to choose a topic or `:ConfigHelp search` to
-find a heading. Press Enter on a search result. Inside a guide, `gf` follows
-a Markdown link inside `docs/`, Ctrl-o goes back and `q` closes the reader.
-Open templates, HTML sheets and external links outside the guide reader.
+find a heading. Add words to narrow the results, for example
+`:ConfigHelp search first launch`. Press Enter to read the section.
+Inside a guide, `gf` follows Markdown links within `docs/`. Ctrl-o goes back,
+Ctrl-i goes forward and `q` closes the focused view. Open template files,
+HTML sheets and web links separately.
 
 ## Getting started
 

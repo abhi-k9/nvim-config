@@ -184,7 +184,9 @@ checks out that commit before loading the manager. Only a missing lockfile
 falls back to `main`. Recover an unexpectedly missing lockfile first.
 If you link the lockfile from another directory, check that the target
 exists and is readable. A broken link stops installation so you can
-repair it without losing the pin.
+repair it without losing the pin. If startup reports an invalid lockfile,
+[compare it with the matching revision](update-recovery.md#verify-plugin-versions)
+and restore the intended file before retrying. Deleting it loses the pin.
 
 1. **Close all editors using the profile.** Back up your configuration and
    local plugin edits. Pull the config or unpack the new release. For an
@@ -200,7 +202,9 @@ repair it without losing the pin.
 3. **Restore and restart.** Run `:Lazy restore`, wait for completion and
    quit. Start Neovim again. Already loaded Lua code stays in memory until exit.
 4. **Verify the installation.** Use `:lua print(vim.fn.stdpath("data") .. "/lazy/lazy.nvim")`.
-   In a terminal opened in that folder, run these commands in any shell.
+   Open a fresh terminal in that folder, outside any Git hook or editor.
+   The installer clears repository overrides such as `GIT_CONFIG` for its
+   child processes. An inherited override can redirect your own checks.
 
    ```sh
    git config --get remote.origin.url

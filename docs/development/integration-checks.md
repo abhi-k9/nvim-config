@@ -7,6 +7,7 @@ sessions, tool installations and project files out of the test.
 | Change | Checks |
 | --- | --- |
 | Maintained plugins | [Contract and spec by feature](#changing-a-fork-integration) · [Pin changes](plugin-updates.md) |
+| Guides and shortcuts | [Topic destinations, history and keymap search](#verify-guides-and-shortcuts) |
 | Search and navigation | [Telescope](#checking-search-backends) · [Neo-tree](#verify-neo-tree-external-search) · [Scoper and clangd](#check-scoper-with-a-live-clangd) |
 | Saving and recovery | [AutoSession and Scope](#checking-an-auto-session-upgrade) · [Diffview+](diffview-notes.md#session-ownership-and-upgrade-checks) · [Large files](#check-large-file-recovery) · [Swap files](architecture.md#swap-file-ownership) |
 | Editing | [Folds](#checking-folding-changes) · [Snippets](#check-neogen-and-snippets) · [TODOs](#checking-todo-marker-matches) · [Native comparisons](#native-feature-comparisons) |
@@ -130,8 +131,11 @@ For restarts and competing editors, run `tests/git_review_handoff_spec.lua`.
 For interactive Git reviews, run `tests/git_review_spec.lua` with the [host runner](testing.md#testing).
 It creates its own commits, conflicts and linked worktree. The shared
 buffer case also checks that Diffview+ restores LSP code lenses after a
-refused close and a tab move. The Linux and
-Windows CI jobs also run the path fixture against the exact Diffview+ pin.
+refused close and a tab move. Run `tests/git_review_keys_spec.lua` for a
+delayed choice from OURS after a LOCAL edit and `tests/git_review_async_spec.lua`
+for a source edit during revision lookup.
+
+The Linux and Windows CI jobs run the path fixture against the exact Diffview+ pin.
 To repeat it with your locked plugin checkout, run
 
 ```bash
@@ -141,8 +145,26 @@ nvim --headless --noplugin -u NONE -i NONE -l tests/fixtures/git_review_paths.lu
 Run a single host regression from the repository root. This command exercises fixed columns with the locked DAP UI.
 
 ```sh
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/dap_sidebar_width_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/dap_sidebar_width_spec.lua
 ```
+
+## Verify guides and shortcuts
+
+Run `make check-docs` first. It compares the printed shortcuts with their
+source and checks the generated search index. For behavior inside Neovim,
+use the [single-spec command](contributing.md#run-just-that-test) with the
+file that matches your change.
+
+| Change | Spec | What to verify |
+| --- | --- | --- |
+| Topic name, heading or plugin tag | `tests/workflow_guides_spec.lua` | Every Markdown topic opens at the intended heading. Plugin tags open native help. |
+| Link, search or history | `tests/help_navigation_spec.lua` and `tests/guide_links_spec.lua` | Split copies navigate independently. A failed destination keeps the current view. Moved headings still resolve. |
+| A shortcut or its description | `tests/keymap_picker_spec.lua` | The picker shows the correct mode and owner. A stale or shadowed mapping cannot run. |
+| Staged guide or index checks | `tests/hooks_spec.lua` | A corrected working file cannot mask a stale staged copy. |
+
+For a manual check, follow the [first-launch link exercise](../getting-started/context-help.md#read-a-guide-or-inspect-the-workspace).
+After Ctrl-o returns you to the link, press Ctrl-i to revisit the linked
+section. Press `q` to close the guide.
 
 ## Checking search backends
 
@@ -225,7 +247,7 @@ before a live test. It observes JSON after Neovim combines the server,
 Blink and local settings.
 
 ```sh
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/clangd_initialization_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/clangd_initialization_spec.lua
 ```
 
 For a live position check, open a disposable C++ file containing
@@ -471,7 +493,7 @@ a new plugin cache. The directory must have enough room for the locked plugins.
   export XDG_CACHE_HOME="$profile/cache"
   mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME"
   for spec in search_policy session_atomic session_delete session_ui_visibility git_review; do
-    nvim --headless --noplugin -u NONE -l tests/run.lua "tests/${spec}_spec.lua"
+    nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua "tests/${spec}_spec.lua"
   done
   make ci
   printf 'Disposable test profile: %s\n' "$profile"
@@ -529,7 +551,7 @@ swap ownership at dispatch. A reload can supersede an edit and another
 editor can claim the file while it is open without a swap.
 
 ```sh
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/bigfile_recovery_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/bigfile_recovery_spec.lua
 nvim --headless --noplugin -u NONE -i NONE -l tests/fixtures/large_file_recovery.lua
 nvim --headless -u NONE -i NONE -l tests/manual/large_file_recovery.lua /path/to/baseline 21 > timings.csv
 ```
@@ -647,7 +669,7 @@ and distinguish requesting a redraw from painting it.
 
 ## Checking centered scrolling
 
-Run `nvim --headless --noplugin -u NONE -l tests/run.lua tests/neoscroll_spec.lua`.
+Run `nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/neoscroll_spec.lua`.
 The attached UI starts at line 401 with `scroll=15`. At 25, 70 and 210 ms
 between keys, Ctrl-d then Ctrl-u and the reverse sequence should return
 to line 401 with the original viewport. Three Ctrl-d presses should
@@ -688,7 +710,7 @@ pending messages.
 
 ## Checking terminal integration
 
-Run `nvim --headless --noplugin -u NONE -l tests/run.lua tests/terminal_window_spec.lua`
+Run `nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/terminal_window_spec.lua`
 after changing the Toggleterm pin. The POSIX case distinguishes output from
 an explicit send using the same job. It checks the reader's row, editor
 focus and a marker expanded by the shell. The fork's `tests/scrollback_spec.lua`
@@ -729,7 +751,7 @@ exit status, retained output and shutdown checks.
 
 ## Checking configured filesystem roots
 
-Run `nvim --headless --noplugin -u NONE -l tests/run.lua tests/filesystem_roots_spec.lua`
+Run `nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/filesystem_roots_spec.lua`
 on Linux or macOS with ripgrep. The fixture puts different text and launch
 configurations in two directories named `src`. It reads the file found by
 the configured command, runs ripgrep and calls the installed DAP provider.
@@ -748,7 +770,7 @@ a missing checkout that a warm cache can hide.
 Run the following focused test from the repository root.
 
 ```sh
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/health_profile_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/health_profile_spec.lua
 ```
 
 Run `tests/tool_intent_spec.lua` to check that resolving several servers
@@ -786,7 +808,7 @@ installed, empty PATH, slow, hung and aliased executable cases separately.
 ## Verify Ruff initialization
 
 ```sh
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/ruff_initialization_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/ruff_initialization_spec.lua
 ```
 
 A local Neovim process stands in for the server and records the first
@@ -809,12 +831,16 @@ summary. Only the [writer](../../lua/config/diagnostics.lua) is shared with
 the full dump. Add fixed labels, booleans or bounded counts. Avoid
 stringifying user values, exceptions, plugin specs or callback results.
 Keep DAP redaction and the log-tail limits independent of the summary.
+Use synthetic credentials only. Include a standalone bearer value and a URL
+with an `access_token` query parameter in the launch arguments. Check that
+the default dump hides both, the raw dump preserves both and the shareable
+summary includes neither.
 
 ```sh
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/diagnostic_share_spec.lua
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/diagnostic_redaction_spec.lua
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/diagnostic_tail_spec.lua
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/retention_policy_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/diagnostic_share_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/diagnostic_redaction_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/diagnostic_tail_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/retention_policy_spec.lua
 ```
 
 The sharing spec reads the final files, checks that synthetic private data
@@ -827,8 +853,8 @@ before including evidence in an issue.
 ## Verify format and workspace reports
 
 ```sh
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/format_info_spec.lua
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/workspace_info_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/format_info_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/workspace_info_spec.lua
 ```
 
 The format spec uses real Neovim LSP clients with a controlled transport.

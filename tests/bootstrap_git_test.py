@@ -167,11 +167,31 @@ if arg[1] then vim.fn.writefile({'editor'}, arg[1]) end
         return subprocess.run(self.editor, env=dict(self.env, **env), cwd=self.project,
                               check=True, timeout=20, capture_output=True)
 
+    def test_migration_uses_the_manager_config_even_with_a_caller_override(self):
+        backup = self.legacy()
+        caller = self.project / ".git/config"
+        before = caller.read_bytes()
+        self.launch(GIT_CONFIG=str(caller), EXPECT_SETUP="1")
+        self.check_manager()
+        self.assertEqual(caller.read_bytes(), before)
+        self.assertEqual(self.git("config", "remote.origin.url", cwd=backup), self.upstream)
+
     def test_git_tracing_does_not_change_migration_decisions(self):
         backup = self.legacy()
         self.launch(GIT_TRACE="1", EXPECT_SETUP="1")
         self.check_manager()
         self.assertEqual(self.git("config", "remote.origin.url", cwd=backup), self.upstream)
+
+    def test_embedded_nul_is_not_json_whitespace(self):
+        lock = self.root / "config/nvim/lazy-lock.json"
+        original = lock.read_bytes()
+        lock.write_bytes(original.replace(b"{", b"{\0", 1))
+        result = self.launch()
+        self.assertFalse(self.manager.exists())
+        self.assertIn(b"lockfile", result.stdout + result.stderr)
+        lock.write_bytes(b"\xef\xbb\xbf" + original)
+        self.launch(EXPECT_SETUP="1")
+        self.check_manager()
 
     def test_broken_lock_link_is_not_an_unpinned_install(self):
         lock = self.root / "config/nvim/lazy-lock.json"

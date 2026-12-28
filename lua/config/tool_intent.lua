@@ -88,7 +88,9 @@ function M.enabled(entry)
   if condition == nil then return true end
   if type(condition) == "boolean" then return condition end
   assert(type(condition) == "function", "tool condition must be a function or boolean")
-  return condition() == true
+  local enabled = condition()
+  assert(type(enabled) == "boolean", "tool condition must return a boolean")
+  return enabled
 end
 
 function M.package(entry)
@@ -104,6 +106,13 @@ function M.package(entry)
     version == nil or type(version) == "string" and version ~= "",
     "tool version must be a nonempty string"
   )
+  if type(entry) == "table" and entry.version_range ~= nil then
+    assert(not version, "cannot specify both version and version_range for " .. name)
+    assert(
+      type(entry.version_range) == "string" and entry.version_range:find("%S"),
+      "tool version_range must be a nonempty string"
+    )
+  end
   return name, version
 end
 
@@ -118,9 +127,15 @@ function M.packages(servers, packages, mapping)
   end
   local wanted = {}
   local function add(name, version, enabled, source, check, range)
+    -- Match the pinned installer's case folding and wildcard spelling.
+    if range then range = range:lower():gsub("^x$", "*") end
     local item = wanted[name]
-    if item and item.enabled and enabled and item.version ~= version then
-      error("conflicting version requirements for Mason package " .. name)
+    if item and item.enabled and enabled then
+      if item.version ~= version or (item.range and range and item.range ~= range) then
+        error("conflicting version requirements for Mason package " .. name)
+      end
+      -- The pinned installer retains a range when merging a plain entry.
+      range = range or item.range
     end
     if not item or enabled then
       local checks = item and item.checks or nil

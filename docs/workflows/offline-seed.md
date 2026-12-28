@@ -54,7 +54,9 @@ their usual tools.
 
    Run this only from a trusted config. The check loads its `init.lua` and
    local settings with the selected data directory. It ignores shell startup
-   overrides, disables ShaDa and uses temporary state, cache and log paths.
+   overrides and Scoper overrides, disables ShaDa and uses temporary state,
+   cache and log paths. It also isolates `XDG_CONFIG_DIRS` and `XDG_DATA_DIRS`
+   so plugins from another installation cannot satisfy the check.
 
    The check reads server aliases from the local Mason registry and uses
    built-in names for the default servers. It does not start the LSP bridge
@@ -88,7 +90,11 @@ their usual tools.
    format), which `build` also prints.
 
    `build` runs the same check as step 2 and stops if it finds gaps or
-   can't run. With Git on PATH, it also checks each plugin against
+   can't run. A plugin seed needs unique names in `lazy-lock.json`, each
+   naming one directory with a full 40-digit hexadecimal commit. Even
+   `--allow-mismatch` requires valid pins. If the lock changes during the
+   check or build, finish the update, restore the matching plugins and
+   rebuild. With Git on PATH, the builder also checks each plugin against
    `lazy-lock.json` and stops on staged or unstaged changes to tracked files.
    Save local edits before running `:Lazy restore` and build from clean checkouts.
    Without Git, the builder warns and skips revision and tracked-file checks.
@@ -319,9 +325,9 @@ The installer stops at the first failure.
    New seeds record the builder venv path for exact relocation; older seeds
    need an unambiguous venv creation command in `pyvenv.cfg`. Signed, custom,
    ambiguous or oversized recognized Windows Python launchers are left intact
-   and reported as incomplete. POSIX launcher repair is best-effort: unsupported
-   scripts can remain unchanged, and successful installation does not prove
-   every entry point is portable. Smoke-test the commands you need and reinstall
-   unsupported packages at the final path. An incomplete
-   repair exits with an error after installation; any previous data remains
-   in the backup. General virtual environments are not fully portable.
+   and reported as incomplete. On POSIX, unsupported scripts can remain
+   unchanged. Smoke-test the commands you need and reinstall unsupported
+   packages at the final path. A failed launcher rewrite makes the installer
+   exit with an error after moving the data into place. Keep the backup,
+   check the reported path and permissions, then retry the install with
+   `--force` or [roll back](#roll-back-a-seed).

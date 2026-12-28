@@ -6,7 +6,7 @@
 #
 # Run make check-docs for the full set of checks. It also validates plugin
 # pins, local links and the generated keymap index. The pre-commit hook runs
-# this script and the plugin inventory check on a copy of the staged files.
+# this script, the index check and both inventories on a staged snapshot.
 #
 # This script needs a POSIX shell (Git Bash works on Windows). The style
 # comparison uses clang-format 15+ when available. Set CLANG_FORMAT to use
@@ -118,13 +118,18 @@ done <"$tmp1"
     | grep -oE "\"<leader>[^\"[:space:]]+\"|'<leader>[^'[:space:]]+'" \
     | sed 's/^.//;s/.$//'
 } | sort -u >"$tmp2" || :
-# A keycap boundary keeps following prose punctuation out of the chord.
-# Only the actual 1…9 range implies its interior digits. Include 0 separately.
+# Rows alternate key and description cells, sometimes across lines. Only
+# the odd cells count, even if a description starts with a shortcut.
 sed -E 's@<kbd([[:space:]][^>]*)?>@<kbd>@g; s/&lt;/</g; s/&gt;/>/g' docs/cheatsheets/keymaps.html \
-  | awk '{ print }
-      /<kbd><leader>1<\/kbd>[[:space:]]*…[[:space:]]*<kbd><leader>9<\/kbd>/ {
-        for (i = 2; i <= 8; i++) print "<kbd><leader>" i "</kbd>"
-      }' \
+  | awk -F '</?td>' '/<tr[ >]/ { cell = 0 }
+    {
+      for (i = 2; i < NF; i += 2) {
+        if (++cell % 2 == 0) continue
+        print $i
+        if ($i ~ /<kbd><leader>1<\/kbd>[[:space:]]*…[[:space:]]*<kbd><leader>9<\/kbd>/)
+          for (digit = 2; digit <= 8; digit++) print "<kbd><leader>" digit "</kbd>"
+      }
+    }' \
   | grep -oE '<kbd><leader>[^[:space:]<]+</kbd>' \
   | sed 's@^<kbd>@@; s@</kbd>$@@' | sort -u >"$tmp3" || :
 only_in "$tmp2" "$tmp3" | while IFS= read -r m; do
@@ -143,6 +148,8 @@ while IFS= read -r c; do
   grep -qwF -- "$c" $docs_files ||
     report "user command :$c is not named in README, reference guides or cheatsheets"
 done <"$tmp1"
+
+# ── Guard 4: Scoper commands in the plugin sheet ─────────────────────────────
 # Keep the hook offline. tests/scoper_plugin_spec.lua checks both directions
 # against the real plugin and the host's two explorer commands.
 grep -ohE ':Scoper[A-Z][A-Za-z0-9]*' docs/cheatsheets/plugins.html \
@@ -275,8 +282,10 @@ fi
 
 # ── Guard 8: no retired APIs or commands in the docs ────────────────────────
 retired='vim\.lsp\.set_log_level|vim\.lsp\.get_log_path|npm (install|i) (-g|--global) tree-sitter-cli|:Session(Save|Restore|Delete|Search|Toggle|PurgeOrphaned)([^A-Za-z]|$)'
-# shellcheck disable=SC2086
-grep -nE "$retired" $docs_files 2>/dev/null | cut -d: -f1-2 | while IFS= read -r hit; do
+# The command inventory uses selected reference pages. Retired instructions
+# are misleading anywhere, including nested guides and native help.
+find README.md doc docs -type f \( -name '*.txt' -o -name '*.md' -o -name '*.html' \) \
+  -exec grep -nE "$retired" /dev/null {} + | cut -d: -f1-2 | while IFS= read -r hit; do
   report "retired API/command in the docs at $hit"
 done
 

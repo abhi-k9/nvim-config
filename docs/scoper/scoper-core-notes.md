@@ -71,6 +71,10 @@ per captured scope. A scope change or toggle discards the cached decisions.
 A local `:tcd` keeps the current project. If you follow it with a global
 `:cd` to the same directory, Neo-tree checks the project before filtering
 its first scan or drawing the root label, even if Neovim skips `DirChanged`.
+If `ScoperChanged` fires during a match, the adapter discards the pending
+filter result or label. The next refresh uses the new scope. To check a
+missing file, compare `:ScoperShow` with the tree root and use
+`:ScoperExplain` on the file.
 
 ## Search membership
 
@@ -319,8 +323,8 @@ failed-save project switching, setup versus patch semantics, file/glob query
 plans, outside roots and logical symlinks. From the config repository root, run the locked plugin's specs.
 
 ```sh
-nvim --headless --noplugin -u NONE -l tests/run_scoper.lua tests/state_contract_spec.lua
-nvim --headless --noplugin -u NONE -l tests/run_scoper.lua tests/scope_query_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run_scoper.lua tests/state_contract_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run_scoper.lua tests/scope_query_spec.lua
 ```
 
 For Neovim's directory and event behavior, see

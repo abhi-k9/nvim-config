@@ -43,10 +43,10 @@
 <div class="card">
   <div class="card-header"><div class="dot" style="background:var(--blue)"></div><h2>Find help inside Neovim</h2></div>
   <table>
-    <tr><td>Find a section</td><td><code>:ConfigHelp search mapping active</code> matches both words. Press Enter on the heading.</td></tr>
-    <tr><td>Read linked guides</td><td><kbd>gf</kbd> follows a local link. Ctrl-o goes back and Ctrl-i goes forward. Use <kbd>b</kbd> for topics or <kbd>q</kbd> to close.</td></tr>
+    <tr><td>Find a section</td><td><code>:ConfigHelp search mapping active</code> matches both words. Press Enter on <b>Which mapping is active?</b> If a heading has moved, the reader finds its new line. If it disappeared, repeat the search.</td></tr>
+    <tr><td>Read linked guides</td><td><kbd>gf</kbd> follows Markdown links inside <code>docs/</code>. Each split has its own history. Ctrl-o goes back and Ctrl-i goes forward. Use <kbd>b</kbd> for topics or <kbd>q</kbd> to close this view.</td></tr>
     <tr><td>Recover work</td><td>Try <code>:ConfigHelp recovery</code>, <code>:ConfigHelp swap</code> or <code>:ConfigHelp troubleshooting</code>.</td></tr>
-    <tr><td>Check an override</td><td>Use <code>:ConfigHelp keymaps</code> in the affected window. A shadowed global entry names the active local binding by mode.</td></tr>
+    <tr><td>Check an override</td><td>Open <code>:ConfigHelp keymaps</code> in the affected window. Search with <kbd>/</kbd>. A shadowed global row names the local binding that wins in that mode.</td></tr>
   </table>
 </div>
 
@@ -98,7 +98,7 @@
     <tr><td><kbd class="green">gc</kbd><span class="note">(visual)</span></td><td>Toggle selection</td></tr>
     <tr class="divider"><td colspan="2">Format</td></tr>
     <tr><td><kbd class="green">&lt;leader&gt;cf</kbd></td><td>Format with Conform and LSP fallback. Use v or V for a range. Ctrl-v blocks stay unchanged.</td></tr>
-    <tr><td><kbd class="green">&lt;leader&gt;lf</kbd></td><td>Format the whole buffer through LSP</td></tr>
+    <tr><td><kbd class="green">&lt;leader&gt;lf</kbd></td><td>Format the whole buffer through LSP. Wait for edits before saving. A save cancels pending formatting.</td></tr>
   </table>
 </div>
 
@@ -132,7 +132,7 @@
     <tr><td><span class="step">3</span></td><td>Open a conflicted file → OURS | THEIRS side by side, above the result you edit (cycle with <kbd>g&lt;C-x&gt;</kbd> to see BASE, then <kbd>1do</kbd> in LOCAL obtains a BASE hunk)</td></tr>
     <tr><td><span class="step">4</span></td><td>Walk conflict regions with <kbd class="red">]x</kbd>/<kbd class="red">[x</kbd></td></tr>
     <tr><td><span class="step">5</span></td><td>Resolve one region with <kbd class="red">&lt;leader&gt;co</kbd> OURS, <kbd class="red">&lt;leader&gt;ct</kbd> THEIRS, <kbd class="red">&lt;leader&gt;ca</kbd> all or <kbd class="red">dx</kbd> none. Uppercase applies to every conflict. Use <kbd class="red">&lt;leader&gt;cb</kbd> for BASE or <kbd class="red">&lt;leader&gt;cB</kbd> for all conflicts. Both require ancestor markers.</td></tr>
-    <tr><td>Whole file</td><td>Pause after <kbd>&lt;leader&gt;cs</kbd> for choices. Esc cancels. In the same pane, finish with o or t for OURS or THEIRS, or b for BASE in four panes. Copying replaces clean merges and unsaved edits. If one side deleted the file, confirming that choice removes it and stages deletion. The default is No.</td></tr>
+    <tr><td>Whole file</td><td>Pause after <kbd>&lt;leader&gt;cs</kbd> for choices. Esc cancels. Stay in this pane and leave LOCAL unchanged. Finish with o for OURS, t for THEIRS or b for BASE in four panes. Copying replaces clean merges and unsaved edits. If one side deleted the file, confirming that choice removes it and stages deletion. The default is No.</td></tr>
     <tr><td><span class="step">6</span></td><td>Save any retained file and stage it with <code>git add -- "path/to/file"</code> or LazyGit. <a href="../workflows/git-review.md#check-the-resolution-before-continuing">Review the index</a> and check <code>git status</code> for unmerged paths before continuing.</td></tr>
   </table>
 </div>
@@ -307,7 +307,7 @@
     <tr><td>Scope markers</td><td colspan="3"><code>:ScoperMarkersToggle</code> changes this editor's display only. Set <code>explorer.scope_markers.enabled=true</code> for startup. Excluded files/subtrees get <code>-</code> and muted text; folders disjoint from all include roots are also marked; ancestors and uncertain glob folders stay unchanged. Missing plugins are harmless.</td></tr>
     <tr><td><code>:ScoperFilterToggle</code></td><td colspan="3">Toggle the included-minus-excluded Neo-tree view; independent of markers. Keeps ancestors/uncertain folders. Off by default; set <code>explorer.scope_filter=true</code> for startup. <a href="../configuration/search-session-configuration.md#optional-scoped-only-neo-tree-view">Details</a>.</td></tr>
     <tr>
-      <td>Add / change keymap</td><td>Use a normal Lazy <code>keys</code> override for plugin maps; core-map extensions need explicit trusted Lua</td>
+      <td>Add / change keymap</td><td>Use a Lazy <code>keys</code> override for plugin mappings. See <a href="../development/architecture.md#adding-a-discoverable-shortcut">how to add a shared shortcut</a>.</td>
       <td>Add / change option</td><td><code>local.lua</code> → <code>options</code></td>
     </tr>
     <tr>
@@ -379,8 +379,8 @@
     <tr>
       <td>LSP not attaching</td>
       <td><code>:checkhealth vim.lsp</code> → check filetype match · <code>:log lsp</code> → check server errors · <code>:Mason</code> → is server installed?</td>
-      <td>Completion silent</td>
-      <td><code>:Lazy</code> → is blink.cmp loaded? · is an LSP attached? · check <code>InsertEnter</code> autocmd fired</td>
+      <td>No completions</td>
+      <td>Type part of a word in Insert mode and press Ctrl-n. Check <code>:Lazy</code> for blink.cmp and <code>:checkhealth vim.lsp</code> for an attached server.</td>
     </tr>
     <tr>
       <td>Wrong colors</td>
@@ -426,9 +426,9 @@
     </tr>
     <tr>
       <td>Swap-file prompt every time you open a file</td>
-      <td>A previous session may have left a swap. For a recognized same-user, same-host crash leftover, defaults favor Delete when no unsaved changes are recorded and read-only when the source is newer. Use <code>:SwapDelete</code> to inspect/confirm removal of a leftover; <code>:SwapClean</code> reviews eligible candidates in bulk. Recover and save any needed work first. Foreign/unknown-host swaps stay read-only because local PID checks cannot establish remote liveness. See <a href="../workflows/swap-files.md">swap recovery and deletion rules</a>.</td>
+      <td>Check the owner and <a href="../workflows/swap-files.md#recover-unsaved-work">recover any edits</a> first. Save a separate copy. Use <code>:SwapDelete</code> to review this file’s leftovers. One confirmation in <code>:SwapClean</code> covers the full Delete group, including entries omitted from the preview.</td>
       <td>File opened read-only out of nowhere</td>
-      <td>The swap guard may have found a live local editor, an unreadable swap or a foreign/unknown host. Read the notice before taking over. Close a known other writer first; do not delete a swap solely because its PID is absent locally. Reopen after resolving ownership/recovery. <code>:SwapGuardToggle</code> restores stock collision handling, not permission to overwrite another editor's work.</td>
+      <td>Check the swap notice. A live editor, an unreadable swap or an unknown owner can trigger read-only mode. Verify the other editor has closed. Save any draft here separately before <code>:e!</code>. A local process check cannot verify a remote owner.</td>
     </tr>
   </table>
 </div>

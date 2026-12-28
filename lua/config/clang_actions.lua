@@ -60,6 +60,14 @@ local function cancel(action)
 end
 
 local latest
+function M.detach(buf, id)
+  if latest and latest.buf == buf and latest.client_id == id then
+    local stale = latest
+    latest = nil
+    cancel(stale)
+  end
+end
+
 function M.request(method)
   local win, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
   local clients = vim.lsp.get_clients({ bufnr = buf, name = "clangd" })
@@ -76,7 +84,7 @@ function M.request(method)
   local uri = (params.textDocument or params).uri
   -- Both actions already share one display target. Invalidate the old
   -- response before cancellation, which can run LspRequest hooks inline.
-  local previous, action = latest, { client_id = client.id }
+  local previous, action = latest, { buf = buf, client_id = client.id }
   latest = action
   cancel(previous)
   if latest ~= action then return end

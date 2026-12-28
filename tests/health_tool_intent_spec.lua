@@ -134,6 +134,27 @@ describe("health reports effective tool intent", function()
     assert.is_nil(package.loaded["mason-lspconfig"])
   end)
 
+  it("warns about an invalid compiler override when building parsers", function()
+    declared.parsers = { "lua" }
+    require("config.settings").configure({ tools = { executables = { compiler = 42 } } })
+    local offline, auto = vim.g.nvim_offline, vim.g.treesitter_auto_install
+    vim.g.nvim_offline, vim.g.treesitter_auto_install = false, true
+    local ok, err = pcall(require("config.health").check)
+    vim.g.nvim_offline, vim.g.treesitter_auto_install = offline, auto
+    assert.is_true(ok, tostring(err))
+    assert.is_truthy(table.concat(messages, "\n"):find("tools.executables.compiler", 1, true))
+  end)
+
+  it("reports a malformed Python override and continues checking other requirements", function()
+    declared.packages = { "clang-format" }
+    require("config.settings").configure({ tools = { executables = { python = { "private" } } } })
+    require("config.health").check()
+    local report = table.concat(messages, "\n")
+    assert.is_truthy(report:find("tools.executables.python", 1, true))
+    assert.is_falsy(report:find("private", 1, true))
+    assert.is_truthy(report:find("clang-format — missing", 1, true))
+  end)
+
   it("distinguishes a missing custom probe from a working Mason Python", function()
     declared.packages = { "clang-format" }
     require("config.settings").configure({ tools = { executables = { python = "custom-python" } } })

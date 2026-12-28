@@ -15,7 +15,7 @@ an update in a disposable profile and a full restart.
 
 For a manager upgrade, run `python3 tests/bootstrap_git_test.py` for
 first installs, interrupted downloads and legacy migrations. Run
-`nvim --headless --noplugin -u NONE -l tests/run.lua tests/lock_upgrade_spec.lua`
+`nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/lock_upgrade_spec.lua`
 to verify automatic installation, restore and cleanup with a nested local
 override. The fixture also enables `checker.check_pinned` in its disposable
 editor and verifies that an incoming commit sets `outdated` while
@@ -179,7 +179,7 @@ pin and any matching source links together.
 
 ## Verify Node requirements
 
-Run `nvim --headless --noplugin -u NONE -l tests/run.lua tests/node_runtime_spec.lua`
+Run `nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/node_runtime_spec.lua`
 and repeat with `tests/mason_installer_spec.lua`. Keep the version probe
 behind the installer's pending-work check. Count launches with an executable
 shim on PATH. Expect zero at startup and on current installs, one per short

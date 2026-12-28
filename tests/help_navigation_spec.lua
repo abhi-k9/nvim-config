@@ -5,12 +5,14 @@ end
 
 describe("guide navigation and report layout", function()
   local win, columns, lines, select
+  local fixture = assert(vim.env.NVIM_TEST_CONFIG) .. "/docs/outline-fixture.md"
   before_each(function()
     win, columns, lines, select =
       api.nvim_get_current_win(), vim.o.columns, vim.o.lines, vim.ui.select
   end)
   after_each(function()
     vim.ui.select = select
+    vim.fn.delete(fixture)
     while api.nvim_get_current_win() ~= win do
       api.nvim_win_close(0, true)
     end
@@ -49,6 +51,70 @@ describe("guide navigation and report layout", function()
       assert.equals(win, api.nvim_get_current_win())
     end
   )
+
+  it("keeps link history independent in two windows showing the same guide", function()
+    local guide = require("config.guides").show("quickstart")
+    api.nvim_set_current_win(win)
+    vim.cmd.split()
+    api.nvim_win_set_buf(0, guide.buf)
+    assert.is_true(vim.fn.search("swap-files.md") > 0)
+    press("gf")
+    local recovery = api.nvim_get_current_win()
+    assert.equals("## Recover unsaved work", api.nvim_get_current_line())
+
+    api.nvim_set_current_win(guide.win)
+    assert.is_true(vim.fn.search("Context help") > 0)
+    press("gf")
+    assert.equals("# Find help inside a workflow", api.nvim_get_current_line())
+    assert.is_true(api.nvim_win_is_valid(recovery))
+    assert.is_false(api.nvim_win_is_valid(guide.win))
+    press("<C-o>")
+    assert.matches("Context help", api.nvim_get_current_line())
+    press("q")
+
+    api.nvim_set_current_win(recovery)
+    press("<C-o>")
+    assert.matches("swap%-files.md", api.nvim_get_current_line())
+    press("q")
+  end)
+
+  it("leaves the guide and its history alone when the window cannot close", function()
+    vim.cmd.ConfigHelp("quickstart")
+    assert.is_true(vim.fn.search("swap-files.md") > 0)
+    local original = api.nvim_get_current_win()
+    vim.bo.modifiable = true
+    vim.bo.buftype = ""
+    vim.bo.modified = true
+    press("gf")
+    assert.equals(original, api.nvim_get_current_win())
+    vim.bo.modified = false
+    press("<C-o>")
+    assert.equals(original, api.nvim_get_current_win())
+  end)
+
+  it("resolves the selected heading again when a guide changes on disk", function()
+    local heading = "## Moving fixture heading"
+    vim.fn.writefile({ "# Fixture", heading }, fixture)
+    vim.cmd("ConfigHelp search moving fixture heading")
+    local outline = api.nvim_get_current_win()
+    vim.fn.writefile({ "# Fixture", "Other text" }, fixture)
+    press("<CR>")
+    assert.equals(outline, api.nvim_get_current_win())
+    vim.fn.writefile({ "# Fixture", "~~~", heading, "~~~", heading .. " extra", heading }, fixture)
+    press("<CR>")
+    assert.equals(heading, api.nvim_get_current_line())
+    assert.equals(6, vim.fn.line("."))
+  end)
+
+  it("distinguishes repeated headings within a single guide", function()
+    local heading = "## Repeated fixture heading"
+    vim.fn.writefile({ "# Fixture", heading, "First", heading, "Second" }, fixture)
+    vim.cmd("ConfigHelp search repeated fixture heading")
+    assert.equals(2, vim.fn.line("$"))
+    api.nvim_win_set_cursor(0, { 2, 0 })
+    press("<CR>")
+    assert.equals("Second", vim.fn.getline(vim.fn.line(".") + 1))
+  end)
 
   it("keeps b for topics and completes the recovery shortcuts", function()
     for name, title in pairs({

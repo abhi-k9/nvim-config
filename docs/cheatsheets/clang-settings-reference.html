@@ -35,7 +35,7 @@
       <tr><td>InsertBraces</td><td><span class="val">true</span> — braces on single-statement if/for/while</td></tr>
       <tr><td>SortIncludes / IncludeBlocks</td><td><span class="val">CaseSensitive</span> / <span class="val">Regroup</span></td></tr>
       <tr><td>Include order</td><td>1 project <code>""</code> · 2 lib <code>&lt;...&gt;</code> · 3 C <code>&lt;*.h&gt;</code> · 4 stdlib</td></tr>
-      <tr><td>BinPackArguments / Parameters</td><td><span class="off">false</span> — one per line when wrapping</td></tr>
+      <tr><td>BinPackArguments / Parameters</td><td><span class="off">false</span> — one per line unless the entire list fits on the next line</td></tr>
       <tr><td>AllowShort* (if/loops)</td><td><span class="off">Never</span> · functions <span class="val">Empty</span> · lambdas <span class="val">All</span></td></tr>
       <tr><td>FixNamespaceComments</td><td><span class="val">true</span> → <code>} // namespace foo</code></td></tr>
       <tr><td>Cpp11BracedListStyle</td><td><span class="val">true</span> → <code>{1, 2, 3}</code></td></tr>
@@ -60,7 +60,7 @@
   <div class="card col-2">
     <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2 id="enabled-checks">.clang-tidy — enabled families <span class="note">then noisy members subtracted</span></h2></div>
     <table class="wide">
-      <tr><td>Enabled</td><td><span class="val">bugprone-* cppcoreguidelines-* modernize-* performance-* readability-* misc-*</span></td></tr>
+      <tr><td style="width:25%">Enabled</td><td><span class="val">bugprone-* cppcoreguidelines-* modernize-* performance-* readability-* misc-*</span></td></tr>
       <tr><td>Subtracted (noise/style)</td><td><span class="off">use-trailing-return-type · avoid-c-arrays (both the modernize- and cppcoreguidelines- names — they're aliases) · use-nodiscard · identifier-length · magic-numbers · named-parameter · braces-around-statements · function-cognitive-complexity · pro-bounds-pointer-arithmetic · pro-bounds-array-to-pointer-decay · pro-type-vararg · non-private-member-variables · avoid-non-const-global · easily-swappable-parameters · no-recursion</span></td></tr>
       <tr><td>HeaderFilterRegex</td><td><span class="val">.*</span> — standalone clang-tidy reports non-system headers, including vendored code. Narrow CLI output here; use .clangd If/Diagnostics for editor exclusions.</td></tr>
       <tr><td>WarningsAsErrors</td><td><span class="off">'' (empty)</span> <span class="note">— clangd honours it too: listed checks would show as errors in the editor, and fail a standalone clang-tidy run</span></td></tr>

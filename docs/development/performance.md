@@ -227,7 +227,7 @@ When updating the pin, check `blink.indent.draw`, `blink.indent.static.draw`,
 the parser and renderer caches and the two namespace fields. Then run
 
 ```sh
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/indent_guides_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/indent_guides_spec.lua
 ```
 
 The spec counts writes because a namespace clear can reuse the same
@@ -324,7 +324,7 @@ folds, hints and semantic highlights.
    count is an inexpensive proxy. A three-line initializer in `long.cpp`
    can still take time to parse. The `gen*.cpp` filenames give exact byte
    sizes. Only files **over** 1 MiB trigger the default large-file policy.
-3. For a timing-independent check, run `nvim --headless --noplugin -u NONE -l tests/run.lua tests/cpp_indent_spec.lua`
+3. For a timing-independent check, run `nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/cpp_indent_spec.lua`
    from the config checkout. The portable fixture counts indentation query
    traversals across the boundary using Neovim's bundled C grammar.
 

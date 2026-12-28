@@ -88,9 +88,9 @@ AllowShortLambdasOnASingleLine:           All
 AllowShortEnumsOnASingleLine:             true
 
 # ─── Function arguments / parameters ────────────────────────────────────
-# When a call/declaration doesn't fit on one line, put EACH arg on its
-# own line rather than packing as many as fit. Diffs are smaller and
-# review is easier when only one param changed.
+# A short argument or parameter list can move together to the next line.
+# When the list itself needs multiple lines, put one item on each line.
+# Set the two AllowAll options below to false to disable the exception.
 BinPackArguments:                         false
 BinPackParameters:                        false
 AllowAllArgumentsOnNextLine:              true

@@ -64,8 +64,10 @@ snapshot, back up the entire directory and follow the plugin's
 
 ## Inspect and repair breakpoints
 
-- `<leader>dx` lists live DAP breakpoints. Use `<leader>dq` for the active
-  profile, including files marked `[unloaded]` and lines marked `[unresolved]`.
+- `<leader>dx` fills the quickfix list with live DAP breakpoints and opens
+  it in Trouble or the native quickfix window. An empty list gives a message
+  without opening a window. Use `<leader>dq` to check the active profile,
+  including files marked `[unloaded]` and lines marked `[unresolved]`.
 - To move an unresolved breakpoint, open its file, put the cursor at the new
   location and run `:PBEdit 42` if 42 was the saved line. Accept or edit the
   existing fields. Use `:PBRemoveUnresolved 42` to drop that entry instead.

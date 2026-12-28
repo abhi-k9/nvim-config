@@ -37,7 +37,8 @@ For a shorter introduction in any language, see the
 4. [ ] **Edit and save.** Press `i` to type, then Esc to return to Normal mode.
    Ctrl+S saves a file and leaves Insert mode. You can also use `:w` to
    write. Expect `:set modified?` to report `nomodified`.
-   Use `:q` to close the window.
+   Leave the file open for the next steps. If you stop here, `:q` closes
+   this window and quits Neovim if it is the last one.
 
 Once you can edit, try the next steps as you need them.
 
@@ -47,7 +48,8 @@ Once you can edit, try the next steps as you need them.
    [clangd's compilation database](#c-project-setup).
 6. [ ] **Build.** Press `Space t h` to open a horizontal shell. Run your usual
    build or test command. Confirm it succeeds and the expected executable
-   exists before using F5.
+   exists before using F5. Press Esc twice to leave shell input, then
+   Ctrl+K to focus the source split above the terminal.
 7. [ ] **Debug.** Check the launch file path in `:WorkspaceInfo`.
    Use `:DapEditLaunch` to open it and adapt the
    [launch template](../templates/dap/launch.json.example) for your executable,
@@ -146,10 +148,10 @@ see [customization](../configuration/customization.md#project-context-and-trust)
 | Locate changes in the scroll bar | `<leader>wb` toggles the [overview](../configuration/editing-ui-configuration.md#overview-scrollbar). Saving clears standalone change marks. Git hunks can remain until staged. The blue `*` marks the latest edit. |
 | Temporarily maximize a split | `<leader>wm`; press again to restore while the layout is unchanged |
 
-Closing a buffer differs from closing a window. `<leader>bd` redirects windows
-showing that buffer before deleting it; a terminal buffer close can stop its job.
-`<leader>bD` explicitly force-deletes and can discard edits. Prefer the ordinary
-close until you have reviewed unsaved work.
+Use `<leader>wc` to close just one split. Use `<leader>bd` to close a file
+across all tabs while keeping ordinary splits. Closing a terminal buffer can
+stop its job. Use `<leader>bD` only to discard edits you have reviewed.
+If closing fails, check `:messages` and `:ls!` for a hidden draft before retrying.
 
 Use `:tabnew` for another layout and `gt` / `gT` to change tab pages. By default,
 scope.nvim presents buffers per tab. The same file is still one buffer, so edits
@@ -237,8 +239,8 @@ Trailing-whitespace cleanup and EditorConfig settings apply independently.
 Use `za` to toggle the fold under the cursor, `zM` to close all folds and `zR`
 to open all. By default `zr` does the same as `zR`. If you configure fold
 kinds to keep closed, `zr` honors those choices. Use `K` to peek inside a
-closed fold. Open and closed states are saved per file. Edits or a slow
-provider can affect [fold persistence](../configuration/editing-ui-configuration.md#fold-persistence-and-split-sizing).
+closed fold. Ordinary splits can open different folds but share one saved
+view per file. Modified buffers skip [saving and restoring folds](../configuration/editing-ui-configuration.md#fold-persistence-and-split-sizing).
 
 ## Search, replacement and large projects
 
@@ -513,9 +515,12 @@ directory layout. `<leader>wr` always restores the directory layout.
 Use `<leader>wf` to choose a [saved session](../workflows/sessions.md).
 Restore only trusted sessions because Neovim executes the saved script.
 
-Use `u` / `<C-r>` or `<leader>u` for retained undo history. For a crash, read
-[swap recovery](../workflows/swap-files.md) before deleting swap files; cleanup,
-undo history, session deletion and Git reset lose different kinds of data.
+Use `u` / `<C-r>` or `<leader>u` for retained undo history. After a crash,
+[recover unsaved text](../workflows/swap-files.md#recover-unsaved-work) before
+restoring the layout. Compare the draft with the disk copy and save any
+needed edits separately. Sessions cannot restore unsaved text. When editing
+a [large file](../workflows/swap-files.md#editing-large-files), run
+`:BigFileSwap` before typing to opt into crash recovery with the defaults.
 [State-file guidance](../workflows/state-files.md) explains paths and retention.
 
 ## Customize gradually and recognize the boundaries

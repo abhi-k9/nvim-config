@@ -108,6 +108,11 @@ custom executable names remain open to extensions.
 4. Import shipped plugin specs, then append `plugins` as ordinary Lazy specs.
 5. Configure LSP/DAP defaults, apply their overrides, and activate integrations.
 
+After applying `globals`, startup forces offline mode if the environment
+contains `NVIM_OFFLINE=1`. Other values leave `globals.nvim_offline` alone.
+Check `:lua print(vim.g.nvim_offline)` in the running editor. To resume
+online installs, unset the variable, remove any local opt-in and restart.
+
 Options set before startup survive the shipped defaults. A value in
 `options` overrides both. Put changes in the returned `globals` or `options`
 tables so the loader can apply them at the right step.

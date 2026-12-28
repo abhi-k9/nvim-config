@@ -38,7 +38,7 @@ helper only for decisions that must stay identical across consumers.
 | Tool provisioning | [Mason specs](../../lua/plugins/mason.lua) | The tool installer runs its deferred check even in an empty editor. Only the LSP bridge needs both Mason and the client settings before it can enable servers. |
 | Tool requirements | [Tool intent](../../lua/config/tool_intent.lua) | Health and seed checks read the same declarations. Seed checks require readable local metadata. Neither formatter execution nor client configuration starts the installers. |
 | Explorer display | [Scoper adapter](../../lua/config/scoper_explorer.lua) | Markers use a name component. Only the opt-in filter borrows the renderer and releases it when switched off. |
-| Save recovery | [Session panels](../../lua/config/session_panels.lua) | Sidebars belong to a tab. An in-place tree can return only to the same split and fallback buffer. |
+| Save recovery | [Session panels](../../lua/config/session_panels.lua) | Sidebars belong to a tab. Restore an in-place tree or close its temporary editor only while the same split still shows the unchanged file. |
 | Debugger setup | [Defaults](../../lua/config/dap_defaults.lua) and [registration](../../lua/config/dap.lua) | Build adapters and optional fallback launches at setup. Replace generated entries by identity so user entries survive. Resolve the project when a launch runs. |
 | DAP UI visibility | [Session panels](../../lua/config/session_panels.lua) and the pinned DAP UI fork | Keep the one-use function from `dapui.suspend()` until save completion. The fork owns tabs, panes, focus and debugger identity. The host owns restart and shutdown policy. |
 | Normal-mode code actions | [Action collector](../../lua/config/lsp_actions.lua) | Track requests actually sent and recheck after detach. A failed send or a departing client must leave other clients' fixes available. Visual selections use Neovim's range action. |
@@ -72,7 +72,7 @@ which takes a directory string instead of a buffer context.
   defaults, template keys or precedence.
 
 ```sh
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/settings_inspection_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/settings_inspection_spec.lua
 ```
 
 The consumer owns runtime defaults and invalid-value behavior. Keep the
@@ -116,6 +116,14 @@ can be cached across calls.
 
 ### Buffer picker actions
 
+The [buffer version](../../lua/config/buffer_version.lua) records a buffer
+number, file name, text revision and options that affect the bytes written.
+Changing line endings or the byte-order mark (BOM) can leave `changedtick`
+unchanged. Picker actions, explicit discard and explorer recovery all recheck
+this snapshot after prompts or window hooks. Saving can format the text, so
+Alt-x takes a fresh snapshot before closing. A save or reload must also
+check the file on disk. See [buffer actions](../configuration/search-session-configuration.md#context-help-and-buffer-actions).
+
 `tests/picker_help_spec.lua` drives both live buffer pickers and scripts the
 answers to `confirm()`. Check disk bytes, in-memory edits, the modified flag
 and tab membership separately. In particular, a failed read can empty the
@@ -124,9 +132,11 @@ A throwing post-write hook can prevent later observers from running. Check
 that a second close still protects the newer text after such a failure.
 For Alt-r, compare raw bytes before the read and after writing the recovered
 draft. Reading lines alone hides a lost BOM, CRLF, missing final newline or
-DOS Ctrl-Z. Test both `BufReadPre` and `BufReadPost` errors. A post-read hook
-can leave newer text marked clean. Check that it survives, stays modified
-and keeps its own write options. Include a hidden buffer in another tab and
+DOS Ctrl-Z. Test both `BufReadPre` and `BufReadPost` errors and a successful
+read with a post-read edit. Check that the newer text survives, stays
+modified and keeps its own write options. Change the BOM or line endings on
+a later mark and remove a save target during confirmation. Both rows
+should be skipped. Include a hidden buffer in another tab and
 check the highlighted row after the results have redrawn.
 
 For a manual check, mark two disposable edits with Tab, press Alt-r, answer
@@ -145,9 +155,16 @@ in a browser but fail in Neovim. Use relative links to Markdown files inside
 check direct topics in [guides.lua](../../lua/config/guides.lua), search for
 the heading with `:ConfigHelp search` and follow a link with `gf`.
 
-`tests/help_navigation_spec.lua` checks local link boundaries, outline
-search, view history and resizing. `tests/transient_close_spec.lua` covers
-closing the last help window and preserving edits and native handlers.
+Use the full heading line, including its leading `#` characters, for a
+section in the topic list. The reader skips fenced examples. Outline
+results store the heading and its occurrence in that file so inserting a
+paragraph above a result cannot redirect it to unrelated text.
+
+A guide buffer can be visible in two splits. Each link starts a new view
+with the invoking split’s history. The reader resolves the destination
+before closing the current view. If either step fails, the current view
+and its history stay intact. Run the [guide checks](integration-checks.md#verify-guides-and-shortcuts)
+after changing this behavior.
 
 The [dismiss action](../../lua/config/readonly.lua) closes the window
 where the user pressed `q`. A split can share a report's buffer. The
@@ -216,7 +233,11 @@ A mapping can outlive its server's last usable request. During shutdown,
 Neovim can still list a client as attached until its transport exits. Check
 `client:is_stopped()` before using a delayed action or format response.
 A rename can also preserve the buffer number and changedtick, so compare
-the original document URI. See the [clangd shutdown check](integration-checks.md#check-scoper-with-a-live-clangd).
+the original document URI. Record detach immediately. A client may already
+have reattached by the time the next scheduled callback runs. Before
+Conform can wait for a formatter, cancel direct LSP formatting for that
+buffer. The wait can deliver an old reply before another `BufWritePre`
+listener runs. See the [clangd shutdown check](integration-checks.md#check-scoper-with-a-live-clangd).
 
 Document plugin help with `:ConfigHelp <tag>` and add the exact tag and lazy
 plugin name in `lua/config/guides.lua`. Verify the provider opens from a
@@ -226,12 +247,17 @@ editor, follow the [plugin help troubleshooting steps](../getting-started/contex
 
 ## Updating keymap help
 
-Edit the key and description cells in [the printable guide](../cheatsheets/keymaps.html),
-then run `python3 scripts/keymap-index.py` and commit the generated
-`docs/cheatsheets/keymaps.json` alongside it. `make check-docs` checks the index.
-The picker and `:ConfigHelp keymaps` read this data without parsing HTML at
-runtime. Live descriptions still come from the mappings themselves. Put
-abbreviations in the which-key display rules only.
+1. Edit [the printable guide](../cheatsheets/keymaps.html). Put each leader
+   chord in a single `<kbd>` at the start of its key cell, followed by a
+   description cell. A mention in an example cannot replace the action row.
+   Use `<tr class="prefix">` for groups that only open a submenu.
+2. Run `python3 scripts/keymap-index.py`. Inspect the diff in
+   `docs/cheatsheets/keymaps.json` and stage it with the HTML. The picker
+   and `:ConfigHelp keymaps` read this index without parsing HTML at runtime.
+3. Run `make check-docs` on the working tree. With Python available, the
+   [optional hook](testing.md#check-staged-files-before-committing) also
+   checks the staged pair. If it reports a stale index, compare
+   `git diff --cached -- docs/cheatsheets/keymaps.*` with the working files.
 
 Keep printable styles in [layout.css](../cheatsheets/layout.css). Use local
 fonts and avoid remote resources. Check narrow and wide windows, keyboard
@@ -297,7 +323,9 @@ Check inherited options and functions before setup. Seed preflight must
 fail if it cannot inspect plugins. Each `config.tool_intent.resolved()`
 inventory reads a fresh plugin list. Each Mason installer uses its own
 resolved options and checks the other installer for conflicts. A broken
-parser override must leave both installers usable.
+parser override must leave both installers usable. Resolve enabled versions
+and ranges once per package before checking Node. A duplicate entry without
+a version still uses the merged range. See [tool selection rules](../configuration/tooling-configuration.md#conditions-version-pins-and-offline-installs).
 
 During server setup, pass the aliases from `validate_installation` to
 `configure_servers`. Pin checks and activation then agree even if the registry
@@ -310,14 +338,17 @@ Mason can use it.
 
 For swaps, `lua/config/autocmds/swap.lua` handles collisions at open time.
 `lua/config/swap.lua` reads headers and classifies entries for both cleanup and
-diagnostics. `lua/config/swap_commands.lua` owns explicit confirmation and
-rechecks the approved header and owner. The final removal belongs to
+diagnostics. Cleanup records metadata before reading each header. After
+confirmation, `lua/config/swap_commands.lua` compares the file and header
+with that snapshot and checks for a live owner again. Large-file checkpoints
+also verify the source path in the header. Another swap from this same
+process could belong to a different file. The final removal belongs to
 `lua/config/swap_ownership.lua`. Run the process regression on a disposable
 profile from the checkout root.
 
 ```sh
 nvim --headless --noplugin -u NONE -i NONE -l tests/fixtures/swap_ownership.lua
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/swap_ownership_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/swap_ownership_spec.lua
 ```
 
 The fixture replaces an approved swap with a real writer, checkpoints later

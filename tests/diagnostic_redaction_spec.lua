@@ -212,6 +212,9 @@ describe("diagnostic dump of a shared DAP configuration", function()
         "-H",
         "Authorization: Bearer sample-auth",
         "proxy-authorization: Basic sample-proxy",
+        "--service=https://example.invalid/run?mode=debug&access_token=sample-query",
+        "https://example.invalid/#api-key=sample-fragment",
+        "Bearer sample-bearerarg",
         "--service=https://user:sample-url@example.invalid/resource",
       },
       Env = { NORMAL = "sample-variable" },
@@ -234,7 +237,7 @@ describe("diagnostic dump of a shared DAP configuration", function()
     local config = vim.tbl_extend("force", protected, {
       type = "custom",
       public = "useful-setting",
-      routes = { "LANG=en", "https://example.invalid/path/@public" },
+      routes = { "LANG=en", "https://example.invalid/path/@public?mode=debug#section" },
     })
     package.loaded.dap = {
       session = function()
@@ -246,7 +249,9 @@ describe("diagnostic dump of a shared DAP configuration", function()
       local text = table.concat(vim.fn.readfile(path), "\n")
       assert.matches("useful%-setting", text)
       assert.is_truthy(text:find("LANG=en", 1, true))
-      assert.is_truthy(text:find("https://example.invalid/path/@public", 1, true))
+      assert.is_truthy(
+        text:find("https://example.invalid/path/@public?mode=debug#section", 1, true)
+      )
       for marker in vim.inspect(protected):gmatch("sample%-%w+") do
         assert.equals(raw, text:find(marker, 1, true) ~= nil, marker)
       end

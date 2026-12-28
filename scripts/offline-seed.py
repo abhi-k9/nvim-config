@@ -102,8 +102,27 @@ def read_lock():
     lock = CONFIG_DIR / "lazy-lock.json"
     if not lock.is_file():
         fail(f"no lazy-lock.json in {CONFIG_DIR}")
-    raw = lock.read_bytes()
-    return json.loads(raw), hashlib.sha256(raw).hexdigest()
+
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            fail("duplicate key in lazy-lock.json")
+        return result
+
+    try:
+        raw = lock.read_bytes()
+        pins = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique)
+    except (OSError, ValueError, RecursionError):
+        fail(f"cannot read a valid lazy-lock.json in {CONFIG_DIR}")
+    if not isinstance(pins, dict):
+        fail("expected a JSON object in lazy-lock.json")
+    for name, pin in pins.items():
+        # Each name becomes one directory below lazy/, even without Git.
+        if (name in ("", ".", "..") or re.search(r"[/\\:\x00]", name)
+                or not isinstance(pin, dict) or not isinstance(pin.get("commit"), str)
+                or not re.fullmatch(r"[0-9a-fA-F]{40}", pin["commit"])):
+            fail("invalid plugin name or commit in lazy-lock.json")
+    return pins, hashlib.sha256(raw).hexdigest()
 
 
 def lock_problem(expected_hash):
@@ -149,7 +168,8 @@ def nvim_env(data_dir):
     env = git_environment()
     # The invoking shell may belong to another Neovim profile. Keep its
     # startup overrides, RPC endpoint and remote plugins out of this check.
-    for name in ("NVIM", "VIMINIT", "EXINIT", "NVIM_LISTEN_ADDRESS", "NVIM_RPLUGIN_MANIFEST"):
+    for name in ("NVIM", "VIMINIT", "EXINIT", "NVIM_LISTEN_ADDRESS", "NVIM_RPLUGIN_MANIFEST",
+                 "SCOPER_STATE_DIR", "SCOPER_EXECUTABLE"):
         env.pop(name, None)
     env["XDG_CONFIG_HOME"] = str(CONFIG_DIR.parent)
     if app_name() != "nvim":
@@ -183,11 +203,12 @@ def run_check(data_dir):
     with tempfile.TemporaryDirectory(prefix="nvim-seed-check-") as temp:
         out = Path(temp) / "report.json"
         env.update(OFFLINE_SEED_CHECK_OUT=str(out), NVIM_LOG_FILE=str(Path(temp) / "nvim.log"),
-                   XDG_STATE_HOME=str(Path(temp) / "state"), XDG_CACHE_HOME=str(Path(temp) / "cache"))
+                   XDG_STATE_HOME=str(Path(temp) / "state"), XDG_CACHE_HOME=str(Path(temp) / "cache"),
+                   XDG_CONFIG_DIRS=str(Path(temp) / "system-config"), XDG_DATA_DIRS=str(Path(temp) / "system-data"))
         try:
             res = subprocess.run(
                 [nvim, "--headless", "-i", "NONE", "-u", str(CONFIG_DIR / "init.lua"),
-                 "+lua dofile(vim.env.OFFLINE_SEED_CHECK_SCRIPT)"],
+                 "+lua dofile(vim.env.OFFLINE_SEED_CHECK_SCRIPT)", "+cquit 2"],
                 cwd=CONFIG_DIR, env=env, stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=CHECK_TIMEOUT,
             )
@@ -251,7 +272,7 @@ def plugin_problem(path, expected):
         return "cannot verify Git checkout"
     lines = status.splitlines()
     head = next((line.split()[-1] for line in lines if line.startswith("# branch.oid ")), None)
-    if head != expected:
+    if head != expected.lower():
         return f"have {head or '?'}, lockfile {expected}"
     # Native builds leave untracked artifacts. Only tracked edits indicate
     # that the locked plugin sources would differ on the offline machine.
@@ -450,6 +471,11 @@ def cmd_build(args):
     if bad:
         fail("--only takes " + ", ".join(PARTS) + "; got " + ", ".join(bad))
 
+    # Bind the probe and the archive to the same pins. A pull during a slow
+    # probe must invalidate this build just like a pull during compression.
+    lock, lock_hash = read_lock()
+    if "lazy" in parts and not lock:
+        fail("no plugin pins in lazy-lock.json")
     if not args.no_check:
         try:
             gaps = run_check(data_dir)
@@ -461,7 +487,6 @@ def cmd_build(args):
                 fail(msg + "\nStart Neovim online and let it finish, or pass --allow-mismatch.")
             warn(msg)
 
-    lock, lock_hash = read_lock()
     paths, summary, mason_pkgs, parsers = collect(data_dir, parts, lock, args.allow_mismatch)
     if "lazy" in parts:
         native_advice(data_dir)
@@ -469,8 +494,15 @@ def cmd_build(args):
     nvim_version = ""
     nvim = shutil.which("nvim")
     if nvim:
-        res = subprocess.run([nvim, "--version"], capture_output=True, text=True)
-        nvim_version = res.stdout.splitlines()[0] if res.stdout else ""
+        # Even a version query can open a log before Neovim reads any init.
+        with tempfile.TemporaryDirectory() as temp:
+            env = dict(os.environ, NVIM_LOG_FILE=str(Path(temp) / "nvim.log"), XDG_STATE_HOME=temp)
+            try:
+                res = subprocess.run([nvim, "--version"], env=env, capture_output=True, text=True, timeout=10)
+                if res.returncode == 0 and res.stdout:
+                    nvim_version = res.stdout.splitlines()[0]
+            except (OSError, UnicodeError, subprocess.TimeoutExpired) as exc:
+                warn(f"could not record Neovim version: {exc}")
     manifest = json.dumps({
         "built": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "platform": plat,
@@ -850,11 +882,13 @@ def repair_posix_entrypoints(venv):
     restored path may contain spaces or exceed the kernel's shebang limit.
     """
     if WINDOWS:
-        return
+        return True
     venv = venv.resolve()
     bindir, python = venv / "bin", venv / "bin" / "python"
     if not python.is_file():
-        return
+        warn(f"missing Python interpreter after relocation: {python}")
+        return False
+    complete = True
     pattern = re.compile(r"^/(?:.*/)?venv/bin/python(?:\d+(?:\.\d+)*)?$")
     coding_cookie = re.compile(br"^[ \t\f]*#.*?coding[:=][ \t]*([-_.a-zA-Z0-9]+)")
     for script in sorted(bindir.iterdir()):
@@ -946,7 +980,9 @@ def repair_posix_entrypoints(venv):
                 source.seek(body_offset)
                 replace_entrypoint(script, header, source)
         except (OSError, RuntimeError, ValueError) as exc:
+            complete = False
             warn(f"could not relocate Python entrypoint {script}: {exc}")
+    return complete
 
 
 def _pe_image_end(raw):
@@ -1196,34 +1232,32 @@ def repair_venvs(data_dir, source_roots=None):
                 vals[key.strip()] = val.strip()
         home = vals.get("home", "")
         python = cfg.parent / ("Scripts/python.exe" if WINDOWS else "bin/python")
-        if home and Path(home).exists() and python.is_file():
-            if WINDOWS:
-                complete = repair_windows_entrypoints(cfg.parent, source_roots.get(cfg.parent.parent.name), vals.get("command", "")) and complete
-            else:
-                repair_posix_entrypoints(cfg.parent)
-            continue
         name = cfg.parent.parent.name
-        version = vals.get("version") or vals.get("version_info", "")
-        if ".".join(version.split(".")[:2]) != here:
-            warn(f"Mason package {name} needs Python {version} (its venv points at {home}); "
-                 f"this is Python {platform.python_version()}. Install Python {version[:4]} and run "
-                 f"this install again with --force, or {name} won't start.")
-            complete = False
-            continue
-        # `venv --upgrade` fails on the dangling bin/python* links left by the old home.
-        for exe in (cfg.parent / ("Scripts" if WINDOWS else "bin")).glob("python*"):
-            if exe.is_symlink() and not exe.exists():
-                exe.unlink()
-        res = subprocess.run([sys.executable, "-m", "venv", "--upgrade", "--without-pip", str(cfg.parent)],
-                             capture_output=True, text=True)
-        if res.returncode == 0:
-            if WINDOWS:
-                complete = repair_windows_entrypoints(cfg.parent, source_roots.get(name), vals.get("command", "")) and complete
-            else:
-                repair_posix_entrypoints(cfg.parent)
+
+        if not (home and Path(home).exists() and python.is_file()):
+            version = vals.get("version") or vals.get("version_info", "")
+            if ".".join(version.split(".")[:2]) != here:
+                warn(f"Mason package {name} needs Python {version} (its venv points at {home}); "
+                     f"this is Python {platform.python_version()}. Install Python {version[:4]} and run "
+                     f"this install again with --force, or {name} won't start.")
+                complete = False
+                continue
+            # `venv --upgrade` fails on the dangling bin/python* links left by the old home.
+            for exe in (cfg.parent / ("Scripts" if WINDOWS else "bin")).glob("python*"):
+                if exe.is_symlink() and not exe.exists():
+                    exe.unlink()
+            res = subprocess.run([sys.executable, "-m", "venv", "--upgrade", "--without-pip", str(cfg.parent)],
+                                 capture_output=True, text=True)
+            if res.returncode != 0:
+                warn(f"could not repair {name}'s venv (exit {res.returncode}): {(res.stderr or res.stdout).strip()}")
+                complete = False
+                continue
             print(f"  re-pointed {name}'s venv at {sys.executable}")
+        if WINDOWS:
+            repaired = repair_windows_entrypoints(cfg.parent, source_roots.get(name), vals.get("command", ""))
         else:
-            warn(f"could not repair {name}'s venv (exit {res.returncode}): {(res.stderr or res.stdout).strip()}")
+            repaired = repair_posix_entrypoints(cfg.parent)
+        if not repaired:
             complete = False
     return complete
 

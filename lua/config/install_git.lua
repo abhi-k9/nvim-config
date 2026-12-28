@@ -4,6 +4,7 @@
 return function(argv)
   local env = vim.fn.environ()
   for _, name in ipairs({
+    "GIT_CONFIG", -- conflicts with the migration check's explicit --local
     "GIT_DIR",
     "GIT_COMMON_DIR",
     "GIT_WORK_TREE",

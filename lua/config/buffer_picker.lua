@@ -2,6 +2,7 @@
 -- buffer IDs, never on the displayed (possibly shortened) paths.
 local api = vim.api
 local util = require("config.util")
+local buffer_version = require("config.buffer_version")
 local M = {}
 
 local questions = {
@@ -19,15 +20,17 @@ local function ineligible(buf, action)
     return "needs a loaded, named file"
   end
   if bo.readonly or not bo.modifiable then return "read-only" end
-  if action ~= "save_close" and not bo.modified then return "unchanged" end
-  if action == "reload" then
-    local path = api.nvim_buf_get_name(buf)
-    local stat = vim.uv.fs_stat(path)
-    if not stat or stat.type ~= "file" or vim.fn.filereadable(path) == 0 then
-      return "no readable file"
-    end
-    return nil, stat
+  if not bo.modified then
+    if action == "save_close" then return end -- Only close this row.
+    return "unchanged"
   end
+  local path = api.nvim_buf_get_name(buf)
+  local stat, _, code = vim.uv.fs_stat(path)
+  -- A new file may be created only if it was already missing at approval.
+  if action ~= "reload" and code == "ENOENT" then return nil, false end
+  if not stat or stat.type ~= "file" then return "no regular file" end
+  if action == "reload" and vim.fn.filereadable(path) == 0 then return "no readable file" end
+  return nil, stat
 end
 
 -- Collect approvals before touching anything. Cancel (including Esc) backs
@@ -36,7 +39,7 @@ local function approve(targets, action)
   local approved, all = {}, false
   local question = questions[action]
   for _, target in ipairs(targets) do
-    if action == "close" and vim.bo[target.buf].buftype == "terminal" then
+    if action == "close" and vim.bo[target.snapshot.buf].buftype == "terminal" then
       question = question .. " Closing a terminal stops its job."
       break
     end
@@ -81,19 +84,8 @@ local function write(buf)
   return ok, err
 end
 
--- These options affect bytes on disk independently of the lines. Restore
--- binary first since changing it also adjusts other buffer-local options.
-local write_options = {
-  "binary",
-  "fileencoding",
-  "fileformat",
-  "bomb",
-  "endofline",
-  "endoffile",
-  "fixendofline",
-}
-
-local function restore_draft(buf, draft, options)
+local function restore_draft(snapshot, draft)
+  local buf = snapshot.buf
   local bo = vim.bo[buf]
   -- A failed read can make the buffer read-only. Keep those protections
   -- even if restoring the draft encounters another error.
@@ -102,9 +94,7 @@ local function restore_draft(buf, draft, options)
   vim.cmd("noautocmd setlocal noreadonly modifiable")
   local ok, err = pcall(function()
     api.nvim_buf_set_lines(buf, 0, -1, false, draft)
-    for _, key in ipairs(write_options) do
-      if bo[key] ~= options[key] then bo[key] = options[key] end
-    end
+    buffer_version.restore_options(snapshot)
     bo.modified = true
   end)
   if readonly then vim.cmd("noautocmd setlocal readonly") end
@@ -112,23 +102,24 @@ local function restore_draft(buf, draft, options)
   if not ok then error(err) end
 end
 
-local function reload(buf)
+local function reload(snapshot)
+  local buf = snapshot.buf
   -- :edit! clears the text before BufReadPre can veto the read. Snapshot
   -- just the current approved buffer, never the entire marked batch.
   local draft = api.nvim_buf_get_lines(buf, 0, -1, false)
-  local bo, options = vim.bo[buf], {}
-  for _, key in ipairs(write_options) do
-    options[key] = bo[key]
-  end
+  local bo = vim.bo[buf]
   local listed, tab = bo.buflisted, api.nvim_get_current_tabpage()
-  -- A failed BufReadPost can leave callback edits marked clean. The native
-  -- read itself doesn't advance changedtick between these two read events.
-  local read_tick
-  local watch = api.nvim_create_autocmd("BufReadPre", {
+  -- Neovim can reset 'modified' after BufReadPost, even on success.
+  -- The native read doesn't advance changedtick between these events.
+  local read_tick, edited
+  local watch = api.nvim_create_autocmd({ "BufReadPre", "BufReadPost" }, {
     buf = buf,
-    once = true,
-    callback = function()
-      read_tick = api.nvim_buf_get_changedtick(buf)
+    callback = function(ev)
+      if ev.event == "BufReadPre" then
+        read_tick = api.nvim_buf_get_changedtick(buf)
+      else
+        edited = bo.modified
+      end
     end,
   })
   local ok, err = pcall(api.nvim_buf_call, buf, function()
@@ -137,48 +128,43 @@ local function reload(buf)
     if #draft == 1 and draft[1] == "" and vim.fn.wordcount().bytes == 0 then draft[1] = nil end
     vim.cmd("silent keepalt keepjumps edit!")
   end)
-  if not read_tick then pcall(api.nvim_del_autocmd, watch) end
+  pcall(api.nvim_del_autocmd, watch)
   if api.nvim_buf_is_loaded(buf) then
     -- :edit! also lists hidden files owned by other Scope tabs.
     if not listed and api.nvim_get_current_tabpage() == tab then bo.buflisted = false end
-    if not ok and not bo.modified then
-      if read_tick and api.nvim_buf_get_changedtick(buf) ~= read_tick then
-        bo.modified = true
-      else
-        api.nvim_buf_call(buf, function()
-          restore_draft(buf, draft, options)
-        end)
-      end
+    if edited or (not ok and read_tick and api.nvim_buf_get_changedtick(buf) ~= read_tick) then
+      bo.modified = true
+    elseif not ok and not bo.modified then
+      api.nvim_buf_call(buf, function()
+        restore_draft(snapshot, draft)
+      end)
     end
   end
   return ok, err
 end
 
-local function unchanged(target)
-  local buf = target.buf
-  return api.nvim_buf_is_valid(buf)
-    and api.nvim_buf_get_name(buf) == target.name
-    and api.nvim_buf_get_changedtick(buf) == target.tick
-end
-
 local function perform(target, action)
-  local buf = target.buf
+  local buf = target.snapshot.buf
   -- A previous save/read hook can rename, edit or remove a later target.
   -- "All" authorizes only the versions the user was asked about.
-  local reason, version = ineligible(buf, action)
+  local reason, stat = ineligible(buf, action)
   if reason then return reason end
-  if not unchanged(target) then return "changed since confirmation" end
+  if not buffer_version.unchanged(target.snapshot) then return "changed since confirmation" end
   -- The same buffer and name can point at a different file after confirm().
-  if action == "reload" and not util.same_file_version(target.version, version) then
+  if target.stat ~= stat and not util.same_file_version(target.stat, stat) then
     return "file changed since confirmation"
   end
   if action == "close" or not vim.bo[buf].modified then return end
-  local update = action == "reload" and reload or write
-  local ok, err = update(buf)
+  local ok, err
+  if action == "reload" then
+    ok, err = reload(target.snapshot)
+  else
+    ok, err = write(buf)
+  end
   if not ok then return tostring(err):match("^[^\n]+") end
   if
     not api.nvim_buf_is_valid(buf)
-    or api.nvim_buf_get_name(buf) ~= target.name
+    or api.nvim_buf_get_name(buf) ~= target.snapshot.name
     or vim.bo[buf].modified
   then
     return "buffer changed during operation"
@@ -192,16 +178,14 @@ local function collect(entries, action)
     if buf and api.nvim_buf_is_valid(buf) then
       local name = api.nvim_buf_get_name(buf)
       local label = name ~= "" and vim.fn.strtrans(name) or ("[No Name] #%d"):format(buf)
-      local reason, version = ineligible(buf, action)
+      local reason, stat = ineligible(buf, action)
       if reason then
         skipped[#skipped + 1] = label .. " (" .. reason .. ")"
       else
         targets[#targets + 1] = {
-          buf = buf,
-          name = name,
+          snapshot = buffer_version.capture(buf),
           label = label,
-          tick = api.nvim_buf_get_changedtick(buf),
-          version = version,
+          stat = stat,
         }
       end
     end
@@ -224,7 +208,9 @@ local function apply(prompt, picker, action)
       skipped[#skipped + 1] = target.label .. " (" .. reason .. ")"
     elseif action == "close" or action == "save_close" then
       -- A successful write can include formatting. Remember the saved version.
-      target.tick = api.nvim_buf_get_changedtick(target.buf)
+      if action == "save_close" then
+        target.snapshot = buffer_version.capture(target.snapshot.buf)
+      end
       pending[#pending + 1] = target
     end
   end
@@ -232,8 +218,8 @@ local function apply(prompt, picker, action)
   -- Later write hooks can also change an earlier, already saved target.
   local close = {}
   for _, target in ipairs(pending) do
-    if unchanged(target) then
-      close[#close + 1] = target.buf
+    if buffer_version.unchanged(target.snapshot) then
+      close[#close + 1] = target.snapshot.buf
     else
       skipped[#skipped + 1] = target.label .. " (changed since confirmation)"
     end

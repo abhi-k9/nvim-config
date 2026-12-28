@@ -203,20 +203,47 @@ describe("buffer deletion under window autocmds", function()
     )
   end)
 
-  it("preserves edits made to a target by a replacement hook", function()
+  it("keeps changed output settings when a hook runs during explicit discard", function()
     local victim = vim.api.nvim_get_current_buf()
+    vim.api.nvim_buf_set_lines(victim, 0, -1, false, { "discard me" })
+    local tick = vim.api.nvim_buf_get_changedtick(victim)
     local survivor = vim.api.nvim_create_buf(true, false)
+    local format = vim.bo[victim].fileformat == "unix" and "dos" or "unix"
     vim.api.nvim_create_autocmd("BufWinEnter", {
       group = group,
       buf = survivor,
       once = true,
       callback = function()
-        vim.api.nvim_buf_set_lines(victim, 0, -1, false, { "keep me" })
+        vim.bo[victim].fileformat = format
       end,
     })
 
-    assert.are.equal("failed", util.delete_buffer_keep_windows(victim))
-    assert.are.same({ "keep me" }, vim.api.nvim_buf_get_lines(victim, 0, -1, false))
+    assert.equals("failed", util.delete_buffer_keep_windows(victim, true))
+    assert.equals(tick, vim.api.nvim_buf_get_changedtick(victim))
+    assert.equals(format, vim.bo[victim].fileformat)
     assert.is_true(vim.bo[victim].modified)
+    assert.equals("deleted", util.delete_buffer_keep_windows(victim, true))
   end)
+
+  for _, force in ipairs({ false, true }) do
+    local action = force and "explicit discard" or "ordinary close"
+    it("preserves edits made by a replacement hook during " .. action, function()
+      local victim = vim.api.nvim_get_current_buf()
+      if force then vim.api.nvim_buf_set_lines(victim, 0, -1, false, { "discard me" }) end
+      local survivor = vim.api.nvim_create_buf(true, false)
+      vim.api.nvim_create_autocmd("BufWinEnter", {
+        group = group,
+        buf = survivor,
+        once = true,
+        callback = function()
+          vim.api.nvim_buf_set_lines(victim, 0, -1, false, { "keep me" })
+        end,
+      })
+
+      assert.equals("failed", util.delete_buffer_keep_windows(victim, force))
+      assert.same({ "keep me" }, vim.api.nvim_buf_get_lines(victim, 0, -1, false))
+      assert.is_true(vim.bo[victim].modified)
+      assert.equals("deleted", util.delete_buffer_keep_windows(victim, true))
+    end)
+  end
 end)

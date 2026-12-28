@@ -89,9 +89,20 @@ local function norm(p)
   return p
 end
 
+-- A process can have several active swaps. A checkpoint for a different
+-- file in this same editor cannot protect the draft we're checking.
+function M.owns_swap(info, path)
+  if info.error or info.pid ~= vim.fn.getpid() or not M.local_swap_host(info) then return false end
+  local source = info.fname and norm(info.fname)
+  return source ~= nil and source == norm(path)
+end
+
 -- Both recovery lookup and inventory must recognize the same filenames.
 -- The caller decides how to handle unreadable headers and relative dirs.
-local function each_swap(dirs, visit, interrupted)
+-- Destructive commands request snapshots. Take metadata before reading the
+-- header so a replacement during discovery cannot become the approved file.
+-- Reports and large-file collision checks need only the headers.
+local function each_swap(dirs, visit, interrupted, snapshots)
   -- A missing or unreadable directory must not stop the rest of the scan.
   for _, dir in ipairs(dirs) do
     local prefix = dir:gsub("/$", "") .. "/"
@@ -105,8 +116,10 @@ local function each_swap(dirs, visit, interrupted)
         interrupted[#interrupted + 1] = prefix .. name
       elseif t == "file" and name:match("%.sw[a-z]$") then
         local swap = prefix .. name
+        local stat = snapshots and vim.uv.fs_lstat(swap)
         local ok, info = pcall(vim.fn.swapinfo, swap)
         info = ok and type(info) == "table" and info or { error = "unreadable" }
+        if snapshots then snapshots[swap] = { stat = stat, header = info } end
         visit(swap, info)
       end
     end
@@ -114,12 +127,12 @@ local function each_swap(dirs, visit, interrupted)
 end
 
 -- Match the source path recorded in each readable swap header.
-function M.swaps_for(path)
+function M.swaps_for(path, snapshots)
   local want, found = norm(path), {}
   if not want then return found end
   each_swap(swap_dirs(path), function(swap, info)
     if not info.error and info.fname and norm(info.fname) == want then found[#found + 1] = swap end
-  end)
+  end, nil, snapshots)
   return found
 end
 
@@ -128,7 +141,7 @@ end
 -- or dirty. A remote or unknown host means
 -- we cannot establish whether its editor is still running. For unreadable
 -- headers, only a zero-byte file over a minute old qualifies as empty.
-function M.inventory()
+function M.inventory(snapshots)
   local dirs, interrupted = swap_dirs(), {}
   local mypid, now, list = vim.fn.getpid(), os.time(), {}
   each_swap(dirs, function(swap, info)
@@ -154,7 +167,7 @@ function M.inventory()
       kind = kind,
       error = info.error,
     }
-  end, interrupted)
+  end, interrupted, snapshots)
   return list, dirs, interrupted
 end
 

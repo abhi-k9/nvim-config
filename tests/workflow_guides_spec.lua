@@ -93,6 +93,24 @@ describe("in-editor workflow references", function()
     assert.equals("Everyday workflows", first_topic)
     assert.equals(current, vim.api.nvim_get_current_win())
   end)
+  it("resolves every Markdown topic in the menu to its exact heading", function()
+    local topics
+    vim.ui.select = function(items, _, callback)
+      topics = items
+      callback(nil)
+    end
+    local guides = require("config.guides")
+    guides.show()
+    for _, topic in ipairs(topics) do
+      local name, file, heading = topic[1], topic[3], topic[4]
+      if file then
+        local reader = assert(guides.show(name), name)
+        local first = vim.fn.readfile("docs/" .. file, "", 1)[1]
+        assert.equals(heading or first, vim.api.nvim_get_current_line(), name)
+        reader.close()
+      end
+    end
+  end)
   it("dismisses only the copy of a reference where q was pressed", function()
     local view = require("config.readonly").open({ "Report" })
     vim.cmd.wincmd("p")

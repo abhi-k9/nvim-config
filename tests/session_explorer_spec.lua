@@ -180,6 +180,27 @@ describe("session explorer cleanup", function()
     assert.is_true(session.save_session("Retry"))
   end)
 
+  it("keeps the temporary editor if a save hook renames its file", function()
+    vim.cmd.only()
+    local editor, buf
+    local renamed = root .. "/renamed.txt"
+    config.pre_save_cmds = vim.list_extend(vim.list_slice(config.pre_save_cmds), {
+      function()
+        editor, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
+        api.nvim_buf_set_name(buf, renamed)
+        return false
+      end,
+    })
+    vim.env.AUTOSESSION_UNIT_TESTING = "1"
+    assert.is_false(session.auto_save_session())
+    assert.is_true(vim.wait(3000, function()
+      return tree(second) == "filesystem" and not vim.t[second].session_sidebar
+    end))
+    assert.equals(vim.fs.normalize(renamed), vim.fs.normalize(api.nvim_buf_get_name(buf)))
+    assert.is_true(api.nvim_win_is_valid(editor))
+    assert.equals(buf, api.nvim_win_get_buf(editor))
+  end)
+
   local function veto_with_current_tree(change_layout)
     vim.cmd("Neotree close")
     local owner = api.nvim_get_current_win()
@@ -216,6 +237,30 @@ describe("session explorer cleanup", function()
       api.nvim_set_current_win(other)
     end)
     assert.equals("neo-tree", vim.bo[api.nvim_win_get_buf(owner)].filetype)
+  end)
+
+  it("leaves an edited fallback visible after a veto", function()
+    local fallback
+    local owner = veto_with_current_tree(function(win, other)
+      fallback = api.nvim_win_get_buf(win)
+      api.nvim_buf_set_lines(fallback, 0, -1, false, { "new work" })
+      api.nvim_set_current_win(other)
+    end)
+    assert.equals(fallback, api.nvim_win_get_buf(owner))
+    assert.same({ "new work" }, api.nvim_buf_get_lines(fallback, 0, -1, false))
+    assert.is_true(vim.bo[fallback].modified)
+  end)
+
+  it("keeps a fallback visible if a save hook changes only the BOM", function()
+    local fallback, bom
+    local owner = veto_with_current_tree(function(win, other)
+      fallback = api.nvim_win_get_buf(win)
+      bom = not vim.bo[fallback].bomb
+      vim.bo[fallback].bomb = bom
+      api.nvim_set_current_win(other)
+    end)
+    assert.equals(fallback, api.nvim_win_get_buf(owner))
+    assert.equals(bom, vim.bo[fallback].bomb)
   end)
 
   it("leaves a replacement buffer in the former explorer window alone", function()

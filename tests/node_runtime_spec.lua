@@ -147,6 +147,18 @@ describe("Node prerequisites", function()
     end
   end)
 
+  it("uses the merged range for every install check on a package", function()
+    local range = { "prettierd", version_range = "^0.28.0" }
+    for _, entries in ipairs({ { range, "prettierd" }, { "prettierd", range } }) do
+      local pending = configure(entries)
+      assert.is_true(pending(1))
+      assert.is_true(pending(2))
+    end
+    assert.equals(0, #calls)
+    range.condition = false
+    assert.is_false(configure({ "prettierd", range })(1))
+  end)
+
   it("leaves ranges, older pins, user vetoes and unknown releases alone", function()
     assert.is_true(configure({ "prettierd@0.28.0" })())
     assert.is_true(configure({ { "prettierd", version_range = "^0.28.0" } })())

@@ -35,6 +35,19 @@ hints. Review these additions before using it as your `.clangd`.
   For missing headers or unexpected language features, [verify the build](../../scoper/scoper-integration-notes.md#inspect-and-verify)
   before changing flags.
 
+To check a copied file without editing source, run the matching command
+from the directory containing the dotfile.
+
+```sh
+clang-format --style=file:.clang-format --assume-filename=probe.cpp --dump-config
+clang-tidy --config-file=.clang-tidy --verify-config
+```
+
+The first prints the effective C++ style. The second reports invalid checks
+or options. If a key is unknown, check the tool's `--version` against the
+template comments before changing the project policy. These commands test
+the standalone tools. Clangd uses its own embedded libraries.
+
 For [clangd logging and position encoding](../../configuration/tooling-configuration.md#clangd-logging-and-position-encoding),
 use personal editor settings. The server reads logging flags at startup.
 Changing `.clangd` diagnostic rules would change the warnings you see while editing.

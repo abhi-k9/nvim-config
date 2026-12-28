@@ -65,7 +65,7 @@ local function gather(profile, parser_builds)
   if parser_builds then
     p.explicit_cc = settings.get("tools.executables.compiler", vim.env.CC)
     if p.explicit_cc then
-      p.compiler = request(p.explicit_cc)
+      if type(p.explicit_cc) == "string" then p.compiler = request(p.explicit_cc) end
     else
       p.msvc = tools.msvc_install_path()
       if not p.msvc then p.compiler = first(compilers) end
@@ -86,7 +86,7 @@ local function gather(profile, parser_builds)
   end
   if profile.python then
     p.explicit = settings.get("tools.executables.python")
-    if p.explicit then p.custom = request(p.explicit) end
+    if type(p.explicit) == "string" then p.custom = request(p.explicit) end
   end
   -- Try alternatives only on failure. Mason resolves PATH independently
   -- of the optional custom runtime, and only pending PyPI installs need it.
@@ -209,7 +209,9 @@ function M.check()
     offline_help,
   })
   if parser_builds then
-    if p.explicit_cc then
+    if p.explicit_cc and type(p.explicit_cc) ~= "string" then
+      h.warn("Invalid tools.executables.compiler. Run :ConfigValidate and check your settings.")
+    elseif p.explicit_cc then
       check(
         p.compiler,
         "Configured C compiler",
@@ -324,7 +326,9 @@ function M.check()
   if profile.needs_python then
     check_python(p.python, { "Selected Mason PyPI tools need Python 3 with venv/ensurepip." })
   end
-  if p.explicit and not vim.tbl_contains(p.python, p.custom) then
+  if p.explicit and type(p.explicit) ~= "string" then
+    h.warn("Invalid tools.executables.python. Run :ConfigValidate and check your settings.")
+  elseif p.explicit and not vim.tbl_contains(p.python, p.custom) then
     check_python(
       { p.custom },
       { "Configured interpreter for the optional runtime probe." },

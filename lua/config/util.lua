@@ -107,7 +107,7 @@ function M.absolute_path(path, base, directory)
   return resolved
 end
 
--- Recheck both identity and in-place edits before removing recovery data.
+-- Compare the file on disk before applying a pending action to its path.
 function M.same_file_version(before, after)
   return before
     and after
@@ -277,12 +277,17 @@ end
 function M.delete_buffer_keep_windows(bufnr, force)
   if bufnr == 0 then bufnr = vim.api.nvim_get_current_buf() end
   if not vim.api.nvim_buf_is_valid(bufnr) then return "deleted" end
-  force = force or vim.bo[bufnr].buftype == "terminal"
+  local terminal = vim.bo[bufnr].buftype == "terminal"
+  force = force or terminal
   if not force and vim.bo[bufnr].modified then return "skipped" end
-  -- A wipe closes every window still showing this buffer.
-  local name = vim.api.nvim_buf_get_name(bufnr)
+  -- A discard authorizes the current draft. Terminal output can keep
+  -- arriving until the close ends the job.
+  local version = force and not terminal and require("config.buffer_version")
+  local discard = version and version.capture(bufnr)
+  local name = discard and discard.name or vim.api.nvim_buf_get_name(bufnr)
   detach_set_from_windows({ [bufnr] = true })
   if not vim.api.nvim_buf_is_valid(bufnr) then return "deleted" end
+  if discard and not version.unchanged(discard) then return "failed" end
   local ok = delete_hidden_buffer(bufnr, force, name)
   return ok and "deleted" or "failed"
 end

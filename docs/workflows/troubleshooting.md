@@ -81,55 +81,30 @@ rows, reset with `<leader>xf`. For missing `gS`, check `:Lazy` for
 Try the same key in a terminal outside tmux or Zellij. If it works there,
 check which shortcuts the multiplexer handles before they reach Neovim.
 
-### `<C-Space>` and other "modified special key" combos
+### Ctrl-Space and other modified keys
 
-Neovim can distinguish `<C-CR>`, `<S-CR>`, `<C-Tab>` and similar combinations
-only when the terminal sends distinct encodings. Neovim supports CSI-u/parts of
-the kitty keyboard protocol and xterm's separate `modifyOtherKeys` mechanism;
-these are not interchangeable names for one protocol. Support depends on the
-terminal version and its settings, and a multiplexer can intercept the encoding.
-See `:help tui-input` and `:help tui-csiu` before choosing mappings that rely on it.
+If Ctrl-Space inserts a space or opens the leader menu, try Ctrl-n or
+Ctrl-p in Insert mode. Both open completion. Check what Neovim receives
+before changing a mapping.
 
-`<C-Space>` needs no protocol in most terminals: they send it as a NUL
-byte, which Neovim reads as `<C-Space>`. On the Windows console (and
-zellij/tmux running over it), though, Ctrl+Space can arrive as a bare
-`<Space>` — i.e. it behaves like `<leader>` — so a mapping on `<C-Space>`
-silently does the wrong thing. That's why completion (blink.cmp) is also
-reachable through **`<C-n>` / `<C-p>`** in this config, which every terminal
-can send. See `docs/cheatsheets/keymaps.html` and the completion section of
-`docs/cheatsheets/vs-to-nvim.html`.
+1. Run `:lua print(vim.fn.keytrans(vim.fn.getcharstr()))` and press the key
+   once. Repeat outside your multiplexer in the same terminal.
+2. If the result changes, check the multiplexer’s bindings. If you see
+   `<Space>` both times, check the terminal and OS shortcuts. Two keys that
+   arrive identically need different terminal bindings or an alternative
+   Neovim shortcut.
 
-To investigate a missing key, compare what Neovim receives with and without your
-multiplexer: enter Insert mode and type `<C-v>` followed by the desired key (or
-use `:lua print(vim.fn.keytrans(vim.fn.getcharstr()))` and press it). If the key
-arrives as another key, changing a Neovim map cannot recover the lost distinction.
-Check terminal/multiplexer protocol settings or use the provided alternative map.
+Many terminals send Ctrl-Space as NUL. Modified keys such as Shift-Enter
+and Ctrl-Tab need distinct encodings. See `:help tui-input` and
+`:help tui-csiu` for the protocols Neovim supports.
 
-### Mouse drag-select and scroll under zellij
+### Mouse selection in Zellij
 
-With `mouse = "a"` (the default here) Neovim handles the mouse itself. Under
-**zellij**, versions and terminal combinations have exhibited these behaviors:
-
-- **Drag-select doesn't auto-scroll symmetrically** — dragging past the top
-  or bottom edge scrolls unevenly or not at all.
-- **The scroll wheel restarts/clears an in-progress selection** instead of
-  extending it.
-
-The config's mouse handling uses `mouse = "a"` with no
-wheel or drag remaps, so there's
-no custom drag-selection implementation. Compare a session outside the
-multiplexer to isolate the layer involved, then try these workarounds:
-
-- Hold **Shift** while selecting to bypass the application's mouse capture
-  and use the terminal's own text selection (works in most terminals).
-- Disable zellij's mouse mode (dump its config with `zellij setup
-  --dump-config`, set `mouse_mode false`) so the terminal handles the mouse
-  directly.
-- Prefer keyboard motions for scrolling (such as `<C-d>` and `<C-u>`) and
-  Visual mode for selection.
-
-These are tracked in zellij's own issue tracker; check there for the current
-status before assuming a given version still has them.
+If dragging past the edge scrolls unevenly or the wheel clears a selection,
+try the same action outside Zellij. Neovim uses `mouse = "a"` here, with
+no custom drag or wheel mappings. Try Visual mode with Ctrl-d and Ctrl-u
+to scroll the selection. In terminals that support it, holding Shift while
+dragging selects terminal text instead.
 
 ## Startup reports E282 for an existing init.lua
 
@@ -263,38 +238,39 @@ before clearing caches. A new report describes the restarted editor.
 
 ## Troubleshooting hangs
 
-When nvim becomes unresponsive — frozen for tens of seconds, won't take
-input, no cursor blink — the goal is to capture enough state that
-someone can tell you what hung. There's a one-shot command baked in:
+Try Ctrl-c. If the editor responds, save your edits first. Run
+`:DiagnosticDump` in the affected editor and look in `:messages` for the
+report path. If it still ignores input, [protect your work before restarting](#when-nvim-is-fully-hung).
 
 ### `:DiagnosticDump`
 
-Writes a timestamped report to `stdpath('log')` containing:
+The command writes a timestamped report to `stdpath('log')`. Check the
+sections relevant to the problem.
 
-- nvim version + platform + path roots + cwd
-- swap/undo settings, the swap guard and big-file flags, the session file
-- recent `:messages` history
-- active LSP clients with their root dirs and attached-buffer counts
-- every loaded buffer with line count + treesitter-active flag +
-  big_file flag (huge buffers with treesitter on are a classic hang)
-- swap totals and up to 20 entries classified by `:SwapClean`
-- scoper: root, active scope, the clangd cmd last applied, the last
-  compile_commands filter result and how the last background run ended
+- Neovim version, platform, paths and working directory
+- Swap and undo settings, swap guard, large-file flags and session file
+- Recent `:messages` history
+- Active LSP clients, root directories and attached buffer counts
+- Line count, Tree-sitter status and large-file flag for each loaded buffer
+- Swap totals and up to 20 entries classified by `:SwapClean`
+- Scoper root, active scope, last clangd command, compilation database
+  filter result and outcome of the last background run
 - DAP session state with values under `env`, `environment`, `envVars`,
   `envFile`, `environmentFile`, `environmentVariables` and HTTP headers redacted. Sensitive keys include `api_key`,
   `clientKey`, `passphrase`, `bearer` and `connectionString`. Matching
   ignores case and separators.
   Launch argument lists hide values after flags such as `--password`,
   `--pass` and `/api-key`, and inline values such as `--api-key=...` and
-  `/PASSWORD:...`. The dump also masks strings with URL user information
-  or a leading sensitive assignment or header such as `ACCESS_TOKEN=...`
-  or `Authorization: ...`. It hides single-string launch arguments
+  `/PASSWORD:...`. The dump also masks standalone `Bearer ...` credentials,
+  URLs with user information or sensitive parameters such as `access_token`,
+  and strings beginning with `ACCESS_TOKEN=...` or `Authorization: ...`.
+  It hides single-string launch arguments
   because shell quoting can obscure value boundaries.
   Other arguments and field names can still contain private text.
   A failed debugger inspection omits the error text.
   `:DiagnosticDump!` skips value redaction. Review either report locally.
-- plugin list from lazy.nvim
-- up to 64 KiB from the end of each available current and previous LSP log
+- Plugin list from lazy.nvim
+- Up to 64 KiB from the end of each available current and previous LSP log
 
 Each section has a 128 KiB output limit. Long `:messages` histories retain the
 newest text. Section and log cuts preserve complete UTF-8 characters, so a
@@ -336,12 +312,10 @@ you regain control.
   describes the trigger and mentions the restart. Keep full reports
   and logs private.
 
-For especially nasty hangs on Windows, [ProcDump](https://learn.microsoft.com/sysinternals/downloads/procdump)
-captures a memory snapshot of the still-frozen process so the call
-stacks of every nvim thread are recoverable: `procdump -ma <pid>`.
-Capture before killing the process if a native stack is needed. Memory dumps can
-contain source code, credentials and other process data; share them privately
-only with the intended debugger/support recipient.
+If you need a native stack on Windows, use [ProcDump](https://learn.microsoft.com/sysinternals/downloads/procdump)
+before terminating the frozen editor. Run `procdump -ma <pid>` with the
+verified process ID. The memory dump can include source code, credentials
+and other private data. Keep it in a protected location.
 
 ### Slow C++ hover or noisy clangd logs
 

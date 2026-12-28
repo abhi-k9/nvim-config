@@ -51,6 +51,40 @@ describe("declared tool intent", function()
     end
   end)
 
+  it(
+    "rejects a missing condition result instead of silently omitting a seed requirement",
+    function()
+      assert.has_error(function()
+        intent.packages({}, { { "stylua", condition = function() end } })
+      end, "tool condition must return a boolean")
+    end
+  )
+
+  it("rejects conflicting ranges and a combined exact pin and range", function()
+    local range = { "prettierd", version_range = "^0.28" }
+    for _, entries in ipairs({ { range, "prettierd" }, { "prettierd", range } }) do
+      assert.equals("^0.28", intent.packages({}, entries).prettierd.range)
+    end
+    assert.has_error(function()
+      intent.packages({}, { range, { "prettierd", version_range = "^0.29" } })
+    end, "conflicting version requirements for Mason package prettierd")
+    assert.has_error(function()
+      intent.packages({}, { { "prettierd@0.28.1", version_range = "^0.28" } })
+    end, "cannot specify both version and version_range for prettierd")
+  end)
+
+  it("compares wildcard ranges using the pinned installer's spelling", function()
+    local wanted = intent.packages({}, {
+      { "prettierd", version_range = "0.28.X" },
+      { "prettierd", version_range = "0.28.x" },
+    })
+    assert.equals("0.28.x", wanted.prettierd.range)
+    assert.equals(
+      "*",
+      intent.packages({}, { { "prettierd", version_range = "X" } }).prettierd.range
+    )
+  end)
+
   it("reads one fresh server policy per package resolution", function()
     local root = vim.fn.getcwd(-1, -1)
     settings.configure({ lsp = { servers = { clangd = false } } })

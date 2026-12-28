@@ -184,7 +184,7 @@
     <tr><td><code>buffer</code></td><td>Words from open buffers (fallback)</td></tr>
     <tr class="divider"><td colspan="2">Behavior</td></tr>
     <tr><td colspan="2" class="note">Auto-show docs after 200 ms · ghost text inline ·
-      signature window enabled · Rust fuzzy matcher (prebuilt)</td></tr>
+      signature window enabled · prefers the Rust matcher. An <a href="../workflows/offline-install.md">offline kit</a> built with <code>--lua</code> uses the Lua matcher.</td></tr>
     <tr class="divider"><td colspan="2">Snippets</td></tr>
     <tr><td colspan="2" class="note">Try <code>fn</code>, <code>cls</code>, <code>if</code>, <code>for</code>
       — different per language via <b>friendly-snippets</b>.</td></tr>
@@ -206,8 +206,7 @@
       load when a file references them.</td></tr>
     <tr class="divider"><td colspan="2">Add a library</td></tr>
     <tr><td colspan="2" class="note">Edit <code>library</code> in <code>lua/plugins/lazydev.lua</code> (e.g. add
-      <code>"lazy.nvim"</code> to get lazy-spec types). The blink completion source is wired in
-      <code>completion.lua</code>.</td></tr>
+      <code>"lazy.nvim"</code> to get lazy-spec types). The Blink source loads only for Lua buffers when LazyDev is available. See <code>lua/plugins/completion.lua</code>.</td></tr>
   </table>
 </div>
 
@@ -215,7 +214,7 @@
 <div class="card">
   <div class="card-header"><div class="dot" style="background:var(--sapphire)"></div><h2 id="formatting">conform.nvim <span class="note">format runner</span></h2></div>
   <table>
-    <tr><td><code>:FormatInfo</code></td><td>Inspect save gates, formatter order, LSP fallback and trim rules. <kbd>r</kbd> refreshes the source file.</td></tr>
+    <tr><td><code>:FormatInfo</code></td><td>Check whether saving will format or trim the file, which formatter runs first and when LSP can take over. Press <kbd>r</kbd> to refresh the report.</td></tr>
     <tr><td><code>:ConformInfo</code></td><td>Per-buffer formatter status</td></tr>
     <tr><td><kbd class="sapphire">&lt;leader&gt;cf</kbd></td><td>Format buffer or selection <span class="note">this config's own files too — hand-aligned blocks sit in <code>-- stylua: ignore start/end</code></span></td></tr>
     <tr class="divider"><td colspan="2">Formatters by filetype</td></tr>
@@ -264,7 +263,7 @@
     <tr><td colspan="2" class="note">Use <code>:WorkspaceInfo</code> to find the debug root. The default launch file is
       <code>.vscode/launch.json</code> under that root. See the <a href="../templates/dap/launch.json.example">launch template</a>.
       Press <kbd class="mauve">&lt;leader&gt;dL</kbd> or run <code>:DapLoadLaunchJSON</code> to parse and preview the file.
-      Choose a fresh launch to use saved changes. Continue resumes the current session.</td></tr>
+      Choose a fresh launch to use saved changes. Continue resumes the current session. Running the last launch, restarting or terminating cancels a pending choice.</td></tr>
     <tr><td><code>:DapLaunch</code></td><td>Choose a launch and check the program, working directory and adapter command.</td></tr>
     <tr><td><code>:DapLaunchInfo</code></td><td>Read full details without starting the program. Press q or Esc to close.</td></tr>
     <tr><td><code>:DapEditLaunch</code></td><td>Open the configured file in a split. Save when ready.</td></tr>
@@ -384,7 +383,7 @@
     <tr><td><kbd class="red">&lt;leader&gt;cb</kbd> <kbd class="red">&lt;leader&gt;ca</kbd></td><td>Take BASE / keep all marker versions</td></tr>
     <tr><td><kbd class="red">dx</kbd></td><td>Delete the conflict region</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;cO</kbd> <kbd class="red">&lt;leader&gt;cT</kbd> <kbd class="red">&lt;leader&gt;cB</kbd> <kbd class="red">&lt;leader&gt;cA</kbd> · <kbd class="red">dX</kbd></td><td>Apply to every conflict in the file</td></tr>
-    <tr><td><kbd class="red">&lt;leader&gt;cs</kbd></td><td>Pause for whole-file choices in a merge pane. Finish in the same pane or press Esc to cancel. Ordinary editing keeps the parameter swap.</td></tr>
+    <tr><td><kbd class="red">&lt;leader&gt;cs</kbd></td><td>Pause for whole-file choices in a merge pane. Finish in the same pane with LOCAL unchanged or press Esc to cancel. Ordinary editing keeps the parameter swap.</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;cso</kbd> <kbd class="red">&lt;leader&gt;cst</kbd> <kbd class="red">&lt;leader&gt;csb</kbd></td><td>Replace the entire result with OURS / THEIRS / BASE <span class="note">Copying discards unsaved and cleanly merged edits. BASE requires four panes. Confirming a deleted side removes the file and stages deletion. The default is No.</span></td></tr>
     <tr><td colspan="2" class="note">These actions are local to merge views. Press <kbd>F1</kbd> to check the focused pane.
       If any targeted conflict lacks ancestor markers, cb and cB warn and leave the result unchanged.</td></tr>
@@ -395,7 +394,7 @@
 <div class="card">
   <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2>trouble.nvim</h2></div>
   <table>
-    <tr><td><kbd>&lt;leader&gt;xf</kbd></td><td>Filter Trouble diagnostics by scope and severity or reset</td></tr>
+    <tr><td><kbd>&lt;leader&gt;xf</kbd></td><td>Filter Trouble by scope and severity or reset. Finish in the original window and buffer.</td></tr>
     <tr><td><kbd>&lt;leader&gt;xh</kbd></td><td>Quickfix history. Enter browses, Ctrl-q activates the list.</td></tr>
     <tr><td><code>:Trouble diagnostics</code></td><td>Show published diagnostics. Add <code>filter.buf=0</code> for the current buffer, including an unnamed draft.</td></tr>
     <tr><td><code>:Trouble symbols</code></td><td>Show the LSP outline</td></tr>
@@ -438,10 +437,10 @@
     <tr class="divider"><td colspan="2">Buffer pickers (Insert and Normal)</td></tr>
     <tr><td><kbd>&lt;M-a&gt;</kbd> / <kbd>&lt;M-u&gt;</kbd></td><td>Mark / unmark all matching buffers</td></tr>
     <tr><td><kbd>&lt;M-s&gt;</kbd></td><td>Save modified buffers</td></tr>
-    <tr><td><kbd>&lt;M-x&gt;</kbd></td><td>Save and close buffers. Failed writes stay open.</td></tr>
+    <tr><td><kbd>&lt;M-x&gt;</kbd></td><td>Save and close buffers. Failed writes and files changed during confirmation stay open.</td></tr>
     <tr><td><kbd>&lt;M-r&gt;</kbd></td><td>Discard unsaved edits and reload buffers from disk</td></tr>
     <tr><td><kbd>&lt;C-d&gt;</kbd> / <kbd>&lt;M-d&gt;</kbd></td><td>Close clean buffers and keep windows. Unsaved edits stay open.</td></tr>
-    <tr><td colspan="2" class="note">Use marked buffers or the highlighted row. Confirm one at a time or choose All remaining, including hidden marks. Cancel aborts the whole batch. F1 shows keys.</td></tr>
+    <tr><td colspan="2" class="note">Actions use marked buffers or the highlighted row. All remaining includes hidden marks. Cancel stops the batch before it starts. If a file or draft changes during confirmation, check <code>:messages</code> for skipped rows.</td></tr>
     <tr><td colspan="2" class="note">Use <kbd>&lt;leader&gt;fd</kbd> for workspace diagnostics or <kbd>&lt;leader&gt;fD</kbd> for the current buffer.
       See the <a href="../configuration/search-session-configuration.md#moving-from-fzf-lua">migration guide</a> for changed keys and grep globs.</td></tr>
   </table>
@@ -666,7 +665,7 @@
       Use <kbd class="lavender">&lt;leader&gt;wf</kbd> to select a layout.
       <kbd class="lavender">&lt;leader&gt;wD</kbd> deletes the directory session.
       See <a href="../workflows/sessions.md">session commands and automatic exclusions</a>.</td>
-      <td><b>which-key</b></td><td>Pause after a prefix for 200 ms. Normal and Visual mappings keep your count and named register. Marks, registers and spelling open immediately. <code>'timeoutlen'</code> (400 ms) controls ambiguous mappings. <kbd class="lavender">F1</kbd> or <kbd class="lavender">&lt;leader&gt;?</kbd> shows local mappings in Normal mode, falling back to Neovim help. Panels can override F1. Use <code>:WhichKey</code> for Normal mode or <kbd>&lt;leader&gt;fk</kbd> to search across modes.</td>
+      <td><b>which-key</b></td><td>Pause after a prefix for 200 ms. Normal and Visual mappings keep your count and named register. Marks, registers and spelling open immediately. <code>'timeoutlen'</code> (400 ms) controls ambiguous mappings. <kbd class="lavender">F1</kbd> or <kbd class="lavender">&lt;leader&gt;?</kbd> shows local mappings in Normal mode, falling back to Neovim help. Panels can override F1. Use <code>:WhichKey</code> for Normal mode. Search across modes with <kbd>&lt;leader&gt;fk</kbd> or inspect <a href="../getting-started/context-help.md#why-a-shortcut-appears-or-disappears">local overrides</a> with <code>:ConfigHelp keymaps</code>.</td>
     </tr>
   </table>
 </div>
@@ -691,7 +690,7 @@
     </tr>
     <tr>
       <td><code>:checkhealth vim.deprecated</code></td><td>Deprecated API calls (config or plugins)</td>
-      <td><code>:Lazy log</code></td><td>Recent plugin operations</td>
+      <td><code>:Lazy log</code></td><td>Recent plugin updates</td>
       <td><code>:MasonLog</code></td><td>Open Mason’s log in a new tab</td>
     </tr>
   </table>
@@ -708,10 +707,9 @@
     </tr>
     <tr>
       <td><code>:DiagnosticDump</code></td>
-      <td colspan="3">Writes a snapshot (version, paths, swap/undo settings, <code>:messages</code>, active LSP
-        clients, loaded buffers w/ treesitter state, swap files, scoper's scope and clangd filter state,
-        DAP session, plugin list, LSP-log tail) to
-        <code>stdpath('log')/diagnostic_&lt;timestamp&gt;_&lt;pid&gt;.txt</code> (with a suffix for repeats). Review it before sharing: messages and logs can contain source text, paths or secrets. DAP redaction is heuristic; <code>:DiagnosticDump!</code> writes that section unredacted.</td>
+      <td colspan="3">Writes a private report under <code>stdpath('log')</code> with paths, messages,
+        LSP logs, debugger settings, buffers and tool state. The default hides recognized DAP credentials.
+        Other fields and logs may contain secrets. <code>:DiagnosticDump!</code> disables DAP redaction.</td>
     </tr>
     <tr>
       <td><code>:lua print(vim.lsp.log.get_filename())</code></td>
@@ -738,7 +736,7 @@
     </tr>
     <tr>
       <td>Large file (over 1 MiB by default)</td>
-      <td colspan="3">Swap defaults to off. Use <code>:BigFileSwap</code> to checkpoint this buffer.
+      <td colspan="3">Swap defaults to off. Use <code>:BigFileSwap</code> to checkpoint this buffer. Verify the reported path before relying on recovery.
         Set <code>big_file.recovery</code> to <code>on_edit</code> for a first-edit checkpoint
         or <code>always</code> for native swap from open. Each split uses manual folds and skips spelling until a reread below the limit restores its settings.</td>
     </tr>
@@ -758,7 +756,8 @@
     <tr>
       <td>Another / unknown host</td>
       <td colspan="3">The file opens read-only because a local PID check cannot establish the remote owner's liveness.
-        Verify that editor is closed before taking over. A different Unix user's swap retains Neovim's stock prompt.</td>
+        Verify that editor is closed before taking over. A different Unix user's swap retains Neovim's stock prompt.
+        If the guard cannot look up your own Unix account, the file opens read-only.</td>
     </tr>
     <tr>
       <td>Unreadable swap</td>
@@ -773,24 +772,26 @@
     </tr>
     <tr>
       <td><code>:SwapDelete</code></td>
-      <td colspan="3">Delete the current buffer's leftover swap without hunting the path — it scans the
-        swap dir and matches by the swap's recorded file name (needed because <code>swapname()</code> is empty
-        after Edit-anyway / Open-RO), plus an unreadable swap the guard opened the file over. Shows the exact
-        path + facts and asks to confirm (default <b>Cancel</b>). This session's own active swap is left alone.</td>
+      <td colspan="3">Find leftovers by the original filename in each header.
+        An active <code>.swo</code> can coexist with a crashed editor's <code>.swp</code>.
+        Review the paths before confirming. The default is <b>Cancel</b>. This form skips the active swap and can also find
+        the unchanged unreadable swap that triggered the guard.</td>
     </tr>
     <tr>
       <td><code>:SwapDelete {path}</code></td>
-      <td colspan="3">Delete a specific swap file by path — clears a leftover without opening the file it
-        belongs to. Refuses any swap a different running Nvim is actively using, and anything that isn't a
-        swap (a link, a folder, a file not named <code>*.sw?</code>). An unreadable or foreign-host swap needs
-        <code>:SwapDelete! {path}</code>, after checking that it holds no needed work and its remote editor is closed.</td>
+      <td colspan="3">Pass the exact path to a regular file ending in <code>.swp</code>, <code>.swo</code> or another swap suffix.
+        Keep spaces and <code>%</code> literal. An explicit path can target your own active swap.
+        Another live local editor blocks removal. <code>:SwapDelete! {path}</code> also accepts
+        remote or unreadable swaps. Verify the owner and recover edits first.
+        This form can even delete an ordinary file with a swap suffix.</td>
     </tr>
     <tr>
       <td><code>:SwapClean</code></td>
       <td colspan="3">Review swaps in scannable <code>'directory'</code> entries: lists the leftovers it would delete (no running
         local owner and no unsaved changes, or unreadable, zero-byte swaps older than a minute) and the ones it keeps
         (running process, unknown/remote owner, unsaved changes or unreadable data). Per-file <code>.</code> entries cannot be scanned globally.
-        One confirm, default <b>Cancel</b>. Both cleanup commands keep changed entries.
+        Each group shows up to eight entries. One confirmation covers the full Delete group and defaults to <b>Cancel</b>.
+        Both commands recheck the file, header and owner. Even a replacement with a clean header stays in place.
         Check any <code>.nvim-swap-…</code> folder for recovery data after an interruption.
         Full workflow, shell
         commands per OS in the <a href="../workflows/swap-files.md">swap guide</a>.</td>

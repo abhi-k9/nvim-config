@@ -11,7 +11,6 @@ map("n", "<leader>cI", ":<C-u>ScoperCompileInfo ", { desc = "Inspect another sou
 map("n", "<leader>wp", "<cmd>ScoperShow<cr>", { desc = "Scoper panel" })
 map("n", "<leader>wi", "<cmd>WorkspaceInfo<cr>", { desc = "Workspace summary" })
 local settings = require("config.settings")
-local navigation = settings.boolean("mappings.navigation", true)
 
 -- ---------------------------------------------------------------------------
 -- Navigation and popup dismissal
@@ -35,33 +34,23 @@ map("n", "<Esc>", function()
   end
 end, { desc = "Clear hlsearch & dismiss floats" })
 
--- Move by displayed lines when text wraps. A count such as 5j still
--- counts real lines, so relative line numbers remain useful.
--- stylua: ignore start
-if navigation then
+if settings.boolean("mappings.navigation", true) then
+  -- Without a count, follow wrapped lines. A count still uses file lines.
+  -- stylua: ignore start
   map({ "n", "x" }, "j", "v:count == 0 ? 'gj' : 'j'", { expr = true, silent = true, desc = "Down (display line)" })
   map({ "n", "x" }, "k", "v:count == 0 ? 'gk' : 'k'", { expr = true, silent = true, desc = "Up (display line)" })
-end
--- stylua: ignore end
+  -- stylua: ignore end
 
--- Center the destination and reveal search matches inside closed folds.
-if navigation then
   map("n", "n", "nzzzv", { desc = "Next search match (centered)" })
   map("n", "N", "Nzzzv", { desc = "Previous search match (centered)" })
-  -- Neoscroll replaces these at VeryLazy. Keep centering without plugins
-  -- and when reduced motion skips the animation provider.
+  -- Neoscroll replaces these at VeryLazy unless reduced motion is enabled.
   map({ "n", "x" }, "<C-d>", "<C-d>zz", { desc = "Half page down (centered)" })
   map({ "n", "x" }, "<C-u>", "<C-u>zz", { desc = "Half page up (centered)" })
-end
 
--- Hold Alt-h or Alt-l to scroll long lines in a window with wrap off.
-local HSCROLL_STEP = 16
-if navigation then
-  map("n", "<A-l>", HSCROLL_STEP .. "zl", { desc = "Scroll right" })
-  map("n", "<A-h>", HSCROLL_STEP .. "zh", { desc = "Scroll left" })
-  -- Same in visual mode so you can scroll while keeping a selection.
-  map("x", "<A-l>", HSCROLL_STEP .. "zl", { desc = "Scroll right" })
-  map("x", "<A-h>", HSCROLL_STEP .. "zh", { desc = "Scroll left" })
+  -- Scroll unwrapped lines without losing a Visual selection.
+  local step = 16
+  map({ "n", "x" }, "<A-l>", step .. "zl", { desc = "Scroll right" })
+  map({ "n", "x" }, "<A-h>", step .. "zh", { desc = "Scroll left" })
 end
 
 -- Use mode "x" for Visual mappings throughout this file. Mode "v" also

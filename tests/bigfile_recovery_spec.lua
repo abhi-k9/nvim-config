@@ -210,6 +210,37 @@ describe("large-file swap policy", function()
     assert.equals("", vim.fn.swapname(buf))
   end)
 
+  if vim.fn.has("win32") == 0 then
+    it("rejects a displaced swap even when the replacement belongs to this editor", function()
+      edit("always")
+      vim.cmd("normal! x")
+      vim.cmd.preserve()
+      drain()
+      local swap = vim.fn.swapname(buf)
+      local moved = swap .. ".saved"
+      local other = dir .. "/other.txt"
+      vim.fn.writefile({ "other" }, other)
+      local writer = vim.fn.bufadd(other)
+      vim.fn.bufload(writer)
+      api.nvim_buf_call(writer, function()
+        vim.cmd("normal! x")
+        vim.cmd.preserve()
+      end)
+      assert(vim.uv.fs_rename(swap, moved))
+      assert(vim.uv.fs_copyfile(vim.fn.swapname(writer), swap))
+      api.nvim_buf_delete(writer, { force = true })
+      vim.cmd.BigFileSwap()
+      local header = vim.fn.swapinfo(swap)
+      -- Return the editor's own file before Neovim does its exit cleanup.
+      assert(vim.uv.fs_rename(moved, swap))
+      assert.equals(vim.fn.getpid(), header.pid)
+      assert.matches("other%.txt$", header.fname)
+      assert.matches("Another swap", warnings[#warnings] or "")
+      assert.is_true(vim.bo.modified and vim.bo.readonly)
+      assert.equals("irst", vim.fn.getline(1))
+    end)
+  end
+
   it("allows retry after a real directory failure without reloading the draft", function()
     edit("on_edit")
     vim.o.directory = file .. "/impossible//"

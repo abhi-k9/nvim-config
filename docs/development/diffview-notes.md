@@ -46,9 +46,17 @@ bindings, even in the one-pane layout with diff mode off. Keep direct chords
 available to Diffview. A shorter `nowait` mapping can swallow them.
 
 The which-key filter excludes only Diffview's three side bindings.
-Its dynamic choices capture the window, buffer, change tick and callback
-and check them again before dispatch. Without which-key, the same actions
-are available through a single-key prompt. Neither path installs a map.
+Its dynamic choices check the original window, buffer, change tick and
+callback again before dispatch. The single-key prompt used without which-key
+shares these checks. Neither path installs a map.
+
+Starting in OURS, THEIRS or BASE still replaces LOCAL. The host follows
+the pinned `conflict_choose_side` action in `lua/diffview/actions.lua` to
+`view.cur_layout:get_main_win()`. It checks that window's displayed buffer
+against `main.file.bufnr`, then verifies the captured buffer, name and
+change tick before invoking the mapping. Recheck this lookup on upgrades.
+In `tests/git_review_keys_spec.lua`, pause in OURS, edit LOCAL without
+moving focus and finish the choice. The new LOCAL text must stay modified.
 
 The pinned plugin looks up existing bindings by the exact left-hand side
 reported by Neovim. For example, Neovim reports a space followed by `cso`
@@ -222,10 +230,10 @@ can still call `:mksession` directly.
 Run these specs from the config root with the chosen dependency available to the test profile.
 
 ```sh
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/git_review_session_spec.lua
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/git_review_restore_spec.lua
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/git_review_replacement_spec.lua
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/git_review_handoff_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/git_review_session_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/git_review_restore_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/git_review_replacement_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/git_review_handoff_spec.lua
 ```
 
 The fixtures use separate editors for saving and restoring. Check

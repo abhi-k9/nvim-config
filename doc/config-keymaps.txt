@@ -35,10 +35,11 @@ FIND A SHORTCUT ~
 
 After :ConfigHelp and a space, press Tab to complete topics and plugin tags.
 Try :ConfigHelp recovery, :ConfigHelp swap or :ConfigHelp troubleshooting.
-Use :ConfigHelp search [words] to find titles and headings. Press Enter on
-a result. In a guide, / searches the text and gf follows a local link.
-CTRL-O and CTRL-I restore earlier and later views. Press b for topics or
-q to return to your buffer.
+Try :ConfigHelp search mapping active to find headings matching both words.
+Press Enter on a result. In a guide, / searches the text and gf follows a
+Markdown link inside docs/. CTRL-O goes back and CTRL-I goes forward.
+Each split keeps its own history. Press b for topics or q to close this view.
+If a heading was renamed, run the search again.
 
 Check the mode beside Active global or Active buffer #N. A Shadowed global
 row names the winning local action. Source locations point to the script
@@ -79,13 +80,15 @@ MANAGE BUFFERS AND SHELLS ~
                         <M-s> saves, <M-x> saves and closes, <M-r> discards
                         edits and reloads from disk. <C-d> or <M-d> closes
                         clean buffers. Confirm each or all remaining buffers.
-                        Cancel stops the batch before any changes.
+                        Cancel stops the batch before any changes. Hidden
+                        marks count. Check :messages for skipped files.
 <leader>bs              Choose a buffer by name, including off-screen entries.
 <leader>bj / <leader>bJ Jump to or close a visible buffer by its letter.
 <leader>bm              Open the current buffer's action menu. Use j/k and
                         Enter or a number from 1 to 8. Esc cancels.
-<leader>bd              Close a saved buffer and keep its split when possible.
-<leader>bD              Discard unsaved edits and close the buffer.
+<leader>bd              Close a saved buffer across tabs and keep splits.
+<leader>bD              Discard current edits and close across tabs. If a
+                        hook changes the draft, find it again with :ls!
 
 <leader>ts / <leader>tp Select a shell across projects or in this project.
 <leader>tm              Focus, rename, hide or restart an exited terminal.

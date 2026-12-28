@@ -135,6 +135,48 @@ describe("asynchronous LSP formatting", function()
     assert.is_false(vim.bo[buf].modified)
   end)
 
+  it("cancels direct formatting before the save formatter can process events", function()
+    local settings = require("config.settings")
+    settings.configure({ editing = { format_on_save = true } })
+    local conform = require("conform")
+    local format, during = conform.format
+    local original = vim.api.nvim_get_current_line()
+    conform.format = function()
+      response()
+      during = vim.api.nvim_get_current_line()
+    end
+    local ok, err = pcall(vim.cmd.write)
+    conform.format = format
+    settings.reset()
+    assert(ok, err)
+    assert.equals(original, during)
+    assert.same({ original }, vim.fn.readfile(vim.api.nvim_buf_get_name(buf)))
+    assert.same({ 1 }, cancelled)
+  end)
+
+  it("supersedes direct formatting before a manual Conform request", function()
+    local conform = require("conform")
+    local format = conform.format
+    local original = vim.api.nvim_get_current_line()
+    conform.format = function()
+      response()
+    end
+    local ok, err = pcall(dofile("lua/plugins/formatting.lua")[1].keys[1][2])
+    conform.format = format
+    assert(ok, err)
+    assert.equals(original, vim.api.nvim_get_current_line())
+    assert.same({ 1 }, cancelled)
+  end)
+
+  it("drops a reply after dynamic formatting support is withdrawn", function()
+    local original = vim.api.nvim_get_current_line()
+    client.supports_method = function()
+      return false
+    end
+    response()
+    assert.equals(original, vim.api.nvim_get_current_line())
+  end)
+
   it("saves the chosen Conform formatter's output before a stale LSP reply arrives", function()
     local conform = require("conform")
     local ran = 0

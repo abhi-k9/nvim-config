@@ -47,6 +47,11 @@ persistent undo history, not the source file. A running editor may write the
 history back, so do cleanup after quitting. Undo files can retain earlier source
 text, including text already removed from the saved file.
 
+In a named file, run `:setlocal undofile?` and `:echo undofile(expand('%:p'))`.
+The second command prints the expected path. Check that it exists after
+saving. Use `<leader>u` to browse retained branches. For edits lost before
+a write, check [swap recovery](swap-files.md#recover-unsaved-work) first.
+
 To review old undo files, open the **undo folder** and sort by date
 modified. Ninety days is an example cutoff. Keep older files for projects
 you may resume. These commands list candidates in the current folder.
@@ -272,9 +277,10 @@ neither your scope definitions nor a backup of your build selection.
   external files themselves separately.
 
 - Fold views live under `viewdir` and contain folds only in this config.
-  Modified buffers skip view saves and restores. See
-  [fold persistence](../configuration/editing-ui-configuration.md#fold-persistence-and-split-sizing)
-  for how edits affect the delayed restore.
+  Modified buffers and large files skip view saves and restores. Splits
+  share one saved view per file. Each split can then change folds without a
+  delayed restore undoing that choice. See
+  [fold persistence](../configuration/editing-ui-configuration.md#fold-persistence-and-split-sizing).
   At most once every 24 hours, an exit prunes recognized views older than
   90 days by default. Editors sharing a view directory and Neovim state directory
   share the cleanup marker under `stdpath('state')/fold-view-cleanup/`.
