@@ -220,9 +220,9 @@ the original document URI. See the [clangd shutdown check](integration-checks.md
 
 Document plugin help with `:ConfigHelp <tag>` and add the exact tag and lazy
 plugin name in `lua/config/guides.lua`. Verify the provider opens from a
-fresh editor in `tests/workflow_guides_spec.lua`. A manually populated cache
-can match every commit and still [lack generated help tags](../getting-started/context-help.md#read-a-guide-or-inspect-the-workspace).
-Let Lazy prepare the test cache before copying it between profiles.
+fresh editor in `tests/workflow_guides_spec.lua`. The [test runner](testing.md#verify-test-dependencies-after-a-fork-update)
+prepares missing help indexes in its verified cache. For an installed
+editor, follow the [plugin help troubleshooting steps](../getting-started/context-help.md#read-a-guide-or-inspect-the-workspace).
 
 ## Updating keymap help
 

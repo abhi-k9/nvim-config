@@ -55,15 +55,19 @@ editor with a 180 × 60 attached UI, fresh home, state and project data.
 The verified plugin paths stay fixed. One unmeasured process primes the
 warm XDG cache. Each cold sample starts with an empty XDG cache. The order
 alternates between pairs. OS filesystem caches and compiled artifacts may
-stay warm. The profile uses reduced motion. Language servers, Mason registry
-refresh, automatic provisioning, parser downloads and native sorter builds
-stay off. Available bundled parsers vary by platform.
+stay warm. After preparation, measured editors run with reduced motion
+and `NVIM_OFFLINE=1`. Blink can use its Lua fallback, so keep the same
+matcher available on both sides. Language servers, Mason registry refresh,
+automatic provisioning, parser downloads and native sorter builds stay
+off. Available bundled parsers vary by platform.
 
 The versioned JSON includes UTC, config revision and modification flag,
 workload and lock fingerprints, environment, cache policy, units, raw rows
 and summaries. Each metric reports count, median, nearest-rank P90 and
 maximum. The last stdout JSON omits the individual rows. Keep the full
-`--json-out` files for comparisons. The comparison rejects differing
+`--json-out` files for comparisons. The reader checks cold/warm pairs and
+recomputes the summaries from the raw rows. If they disagree, recover the
+original report or repeat the measurement. The comparison rejects differing
 harnesses, profiles, sample counts, toolchains, locks, parser availability
 and sorter availability. Even matching metadata cannot establish identical
 hardware, CPU load or power settings.
@@ -90,18 +94,23 @@ or deterministic counts such as duplicate handlers and unexpected probes.
   statusline evaluation, redraws and a 200-diagnostic tabline workload use
   the batch sizes in the metric names. The two keymap measurements build
   the live reference with a cold and warm static guide index.
-- `telescope_buffers` includes construction, first results, filtering and
-  close. The construction and result-wait metrics are parts of this total.
+- `telescope_buffers` includes construction, the completed initial result
+  list, filtering to the selected `source.cpp` buffer and closing the picker.
+  The construction and result-wait metrics are parts of this total.
   Neo-tree measurements separate the open and refresh calls from waiting
   for actual filenames. Session restore verifies the contents of two saved
   splits after replacing the layout. A delayed sidebar draw cannot satisfy
   that check. The terminal command waits for a file written by the shell.
   Waits measure the remaining delay after a call returns.
-- Debugger UI, Git review and Scoper use real plugins. Scoper switches two
-  small projects with empty databases. For large databases with clangd use
-  `tests/manual/scoper_worktrees.lua`. A separate editor builds 22 local
-  Mason receipts outside the timed intervals. The setup, installed check
-  and update must finish without a Python prerequisite probe.
+- `git_review` opens Diffview+, waits for both the index and working copy
+  of `source.lua` to show their distinct contents, then closes the review.
+  An initialized layout can still have empty panes.
+- The debugger UI, Git review and Scoper measurements use real plugins.
+  Scoper switches two small projects with empty databases. For large
+  databases with clangd use `tests/manual/scoper_worktrees.lua`.
+- A separate editor builds 22 local Mason receipts outside the timed
+  intervals. The setup, installed check and update must finish without
+  a Python prerequisite probe.
 - Startup and end snapshots report plugin, module, buffer, window and
   autocommand counts, Lua heap and RSS when available. These endpoints
   include first-use initialization. Use the [warmed stress checks](ci-troubleshooting.md#manual-native-smoke-and-stress-checks)
@@ -161,6 +170,8 @@ runs first. Use the same runner, matcher and tools for both.
 ### First characters, split windows and Unicode
 
 Append these options to the same typing command on both checkouts.
+Choose either `--no-clangd` or `--no-inlay-hints` when using a control.
+The latter requires an attached server.
 
 | Workload | Options |
 | --- | --- |

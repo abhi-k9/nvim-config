@@ -51,6 +51,10 @@ The regular **stress** and **performance** checkboxes only apply with
 **cpp** set to **none**. **include_tests** still enables the regular
 suites. Collection is manual to avoid scheduled large builds.
 
+Expect some setup steps to be skipped. `bare` uses Neovim and the C++
+parser without the plugin cache. `direct` runs `clangd --check` without
+Neovim, plugins or a parser build. These skips apply only to the C++ job.
+
 Open the step summary or download each platform's 30-day
 `performance-*` artifact. Each contains one `cpp.json`. Keep different runs in separate directories.
 See [the comparison guide](performance.md#compare-c-revisions) for local
@@ -144,9 +148,10 @@ your own program if it has a large PDB.
 
 **Windows and macOS UI checks.** The UI smoke runner copies shipped config files into a disposable directory, ignores
 private `local.lua`, isolates config/state/cache and reads the copied lockfile.
-CI reuses a dedicated plugin data cache. Language servers, Mason package/parser
-installation and native-sorter builds are disabled for this check. Optional
-tool installation has separate existing regression coverage.
+CI reuses a dedicated plugin data cache. Preparation can download plugins.
+The measured UI then runs with `NVIM_OFFLINE=1` and local Git transport only.
+Language servers, Mason installs, parser downloads and native sorter builds
+stay off during this check. Separate fixtures exercise tool installation.
 The fixture enables reduced motion, so Neovim handles scrolling and
 the statusline uses a static dot for LSP progress when a server is active.
 
@@ -234,9 +239,10 @@ remain available after wiping and recreating the control buffer. The
 
 Neovim's [matchparen](https://github.com/neovim/neovim/blob/v0.13.0/runtime/lua/nvim/matchparen.lua#L54)
 registers one-shot `SafeState` handlers. The blocking test loop delays
-idle processing. Compare `matchparen_before_safe_state` with
-`matchparen_after_safe_state` in the JSON report before treating growth
-as a leak. Check other groups and ungrouped handlers separately.
+idle processing. The fixture fails if a queued one-shot matchparen handler
+survives explicit `SafeState` delivery. Compare `matchparen_before_safe_state`
+with `matchparen_after_safe_state` in the JSON report. New registrations
+can change the count. Check other groups and ungrouped handlers separately.
 
 ## Automatic checks: execution bounds and failure visibility
 
