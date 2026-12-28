@@ -233,9 +233,12 @@ use `<leader>du` to toggle the current panels.
 A veto or failure during a mid-session save restores the Neo-tree sources
 and debugger layouts the save closed. Each `:Neotree current` view returns
 to its own split, even if a save hook moved focus. Closing the tree exposes
-an editor buffer. If a hook edits, renames or replaces that buffer, recovery
-leaves it visible. Review the file before reopening `:Neotree current`.
-A closed split stays closed.
+an editor buffer. A tab with just a sidebar can also gain a temporary
+editor while the layout is saved. If a hook edits, renames or replaces
+either buffer, recovery leaves it visible. Changing the line endings or
+byte-order mark counts as an edit. Review the file before reopening
+`:Neotree current`. A closed split stays closed.
+
 On success the active tab's explorer stays closed and explorers in other
 tabs reopen. Panels stay closed on exit.
 

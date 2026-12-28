@@ -28,6 +28,11 @@ Omit that argument to run the full config suite. A missing path or a
 directory without specs fails the run. Scoper has a separate runner
 whose spec paths are relative to the plugin checkout.
 
+The runner isolates each child editor. The parent can open its log before
+the runner starts. If you see a log permission warning on a restricted
+host, set `XDG_STATE_HOME` to a private writable directory outside the
+checkout before launching Neovim. A startup prompt can consume test input.
+
 | Command | What it does |
 | --- | --- |
 | `make check` | Runs `make lint` (Luacheck) and `make fmt-check` (StyLua) on Lua sources, scripts and tests. |
@@ -389,8 +394,11 @@ value first so you can restore it. Otherwise, undo the setting with
 
 The [pre-commit hook](../../.githooks/pre-commit) uses a temporary copy of
 the Git index, including the staged tool settings. It runs Luacheck and
-StyLua on staged Lua files, then checks the documentation and offline
-plugin and Node inventories across that snapshot. A failed check blocks the commit.
+StyLua on staged Lua files and checks the guides. With Python, it also
+compares the staged shortcut sheet with its generated index and checks
+the offline plugin and Node inventories. If the index is stale, run
+`python3 scripts/keymap-index.py` and stage both files. Fixing only the
+working copy leaves the staged check failing.
 If Luacheck, StyLua or Python is missing, the hook warns and skips the
 affected check. CI requires all three tools.
 

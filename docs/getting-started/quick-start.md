@@ -106,7 +106,9 @@ use `:WorkspaceInfo` to compare the [directories used by each feature](../config
   See [TODO searches](../configuration/config-reference.md#todo-markers).
 - **Replace text** — [Check the target and save your edits](../configuration/search-session-configuration.md#check-a-project-replacement) first.
   `<leader>sf` searches the current saved file and `<leader>sr` opens
-  a project search. Wait for grug-far to finish searching and review the paths.
+  a project search. Wait for grug-far to finish and review **Paths**. Keep
+  the working directory fixed. If a literal `$NAME` in the path prevents
+  a current-file search, edit that file directly.
   - **One replacement for all matches.** Fill in **Replace**, check the preview
     and press `\r` (backslash, then `r`) in Normal mode.
   - **Different edits per match.** Leave **Replace** empty. On a result, use
@@ -126,7 +128,8 @@ use `:WorkspaceInfo` to compare the [directories used by each feature](../config
 ### Filter diagnostics and revisit results
 
 Use `<leader>xf` to choose errors, warnings, both or all severities for
-this buffer or all buffers. Reset returns to all diagnostics in this tab.
+this buffer or all buffers. Finish in the original window and buffer.
+Reset returns to all diagnostics in this tab.
 Only the Trouble panel changes. Counts, diagnostic sharing, quickfix and
 window-local location lists stay intact.
 
@@ -166,12 +169,15 @@ For adapter setup, program input or slow CodeLLDB launches, see
 ## Keep a useful layout and resume work
 
 - **Split** the focused window with `<leader>wv` or `<leader>ws`. Ctrl-h/j/k/l move between windows.
-- **Close** the current buffer with `<leader>bd` to keep the split.
+- **Close** a saved buffer with `<leader>bd`. This closes it across tabs
+  while keeping ordinary splits. Unsaved buffers stay open. Use `<leader>wc`
+  to close just the focused split.
 - **Manage several buffers** with `<leader>fb` in this tab or `<leader>fB` across
   tabs. Filter by name and mark rows with Tab. Ctrl-d closes clean buffers,
   Alt-s saves, Alt-x saves and closes, and Alt-r discards edits and reloads
-  from disk. Confirm each file or choose **All remaining**. Press F1 for
-  [all picker keys](../configuration/search-session-configuration.md#context-help-and-buffer-actions).
+  from disk. Confirm each file or choose **All remaining**, including
+  marks hidden by a filter. Check `:messages` for skipped files before
+  retrying. Press F1 for [all picker keys](../configuration/search-session-configuration.md#context-help-and-buffer-actions).
 - **Resume** a project with `nvim .`. To save a session explicitly use
   `<leader>wS`; `<leader>wf` picks a saved session. Save edited files first.
   [Named layouts and automatic sessions](../workflows/sessions.md) preserve

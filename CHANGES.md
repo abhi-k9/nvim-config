@@ -22,6 +22,19 @@ for older changes.
    [Node requirements](docs/configuration/tooling-configuration.md#nodejs-requirements).
    An executable on PATH can work locally without being present in a seed.
 
+## Installation and tool selection
+
+- Startup rejects malformed plugin manager pins. If the lockfile changes
+  during an [offline seed build](docs/workflows/offline-seed.md#build-a-manual-seed-online),
+  finish updating the plugins and rebuild. After moving a seed, resolve
+  any Python launcher repair errors before using the affected tools.
+- Mason package conditions must return a boolean. Choose an exact version
+  or a range for each package. Conflicting enabled ranges stop setup.
+  See [conditions and version pins](docs/configuration/tooling-configuration.md#conditions-version-pins-and-offline-installs).
+- The [optional pre-commit hook](docs/development/testing.md#check-staged-files-before-committing)
+  now verifies the staged shortcut index when Python is available. Regenerate
+  it with `python3 scripts/keymap-index.py` and stage it with the HTML sheet.
+
 ## Scoper and Windows project paths
 
 - Scoper now recognizes the same checkout when Neovim expands a Windows
@@ -258,8 +271,8 @@ and back up the [whole checkpoint directory](docs/workflows/state-files.md#break
 - In a split showing a report, `q` closes the copy you are reading. When a
   temporary buffer changes to a regular filetype, its close shortcut gives
   way to macro recording or a replacement mapping.
-- Renaming the source buffer cancels a pending `:ImageOpen` preview and
-  its system-viewer fallback.
+- Renaming the source buffer or replacing the image while it loads
+  cancels a pending `:ImageOpen` preview and its system-viewer fallback.
 - Use `<leader>ci` or `:ClangCompileInfo` for this file and `<leader>cI`
   for another path. Right-click the statusline build label to inspect this
   file, or left-click to choose a build. In native and disabled modes,
@@ -273,11 +286,24 @@ and back up the [whole checkpoint directory](docs/workflows/state-files.md#break
 - With clangd attached, use `<leader>ch` for the matching header or source
   and `<leader>lS` for symbol details. These shortcuts, Normal-mode code
   actions and manual LSP formatting discard late replies after a rename
-  or server shutdown. Wide statuslines show Scoper's
+  or server detach. Saving or running `<leader>cf` cancels a pending
+  `<leader>lf` request. Wide statuslines show Scoper's
   [database selection](docs/scoper/scoper-integration-notes.md#choose-the-source-database).
 - `<leader>xf` filters Trouble and `<leader>xh` opens quickfix history.
   [Git permalinks](docs/workflows/git-review.md#link-to-committed-lines)
-  use `<leader>gy` to copy and `<leader>gY` to open.
+  use `<leader>gy` to copy and `<leader>gY` to open. Canceling either
+  selector now discards any delayed choice.
+- Buffer picker saves and reloads skip files changed during confirmation.
+  Edits made by read hooks stay marked as modified. A failed session save
+  leaves newer work visible in a split that had shown Neo-tree.
+- A delayed whole-file Git choice protects newer LOCAL edits even when
+  started in OURS, THEIRS or BASE. Editing the source cancels a pending
+  file comparison.
+- Current-file replacement refuses a literal `$NAME` in the path or working
+  directory because grug-far can resolve the wrong file. Check `:pwd` and
+  the **Paths** field before replacing.
+- Continuing, restarting, terminating or reusing a debug launch through
+  the mappings cancels pending choices. Run `:DapLaunch` to choose again.
 
 ## Settings to review
 
@@ -314,12 +340,19 @@ and back up the [whole checkpoint directory](docs/workflows/state-files.md#break
   before replacing a layout. Save edits separately.
 - **Large files** skip swap by default. Use `:BigFileSwap` or choose a
   [recovery policy](docs/workflows/swap-files.md#editing-large-files).
+  The command checks the swap header against this file and editor. If the
+  checkpoint fails, keep Neovim open and save the draft to a separate file.
+- **Closing files.** `<leader>bD` keeps edits made while windows switch,
+  including changes to line endings. Check `:ls!` for a hidden draft.
+- **Swap cleanup.** Changed swaps stay in place even when a replacement
+  reports no unsaved edits. Review the new file before retrying.
 
 ## Troubleshooting
 
 Use `:ConfigValidate` for local settings, `:WorkspaceInfo` for directory
 and scope selection and `:FormatInfo` for save behavior. Start with
 [`:DiagnosticShare`](docs/workflows/troubleshooting.md#share-diagnostics)
-when asking for help. Review the summary before sending it. `:DiagnosticDump`
-covers more debugger environment and argument names, but paths, logs and
-messages can still contain private details. Keep detailed dumps local.
+when asking for help. Review the summary before sending it. Keep detailed
+dumps local. `:DiagnosticDump` masks standalone bearer credentials and
+URLs with sensitive parameters in debugger data. Messages, paths and
+logs can still contain secrets.

@@ -323,8 +323,8 @@ failed-save project switching, setup versus patch semantics, file/glob query
 plans, outside roots and logical symlinks. From the config repository root, run the locked plugin's specs.
 
 ```sh
-nvim --headless --noplugin -u NONE -l tests/run_scoper.lua tests/state_contract_spec.lua
-nvim --headless --noplugin -u NONE -l tests/run_scoper.lua tests/scope_query_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run_scoper.lua tests/state_contract_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run_scoper.lua tests/scope_query_spec.lua
 ```
 
 For Neovim's directory and event behavior, see

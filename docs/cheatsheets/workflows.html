@@ -98,7 +98,7 @@
     <tr><td><kbd class="green">gc</kbd><span class="note">(visual)</span></td><td>Toggle selection</td></tr>
     <tr class="divider"><td colspan="2">Format</td></tr>
     <tr><td><kbd class="green">&lt;leader&gt;cf</kbd></td><td>Format with Conform and LSP fallback. Use v or V for a range. Ctrl-v blocks stay unchanged.</td></tr>
-    <tr><td><kbd class="green">&lt;leader&gt;lf</kbd></td><td>Format the whole buffer through LSP</td></tr>
+    <tr><td><kbd class="green">&lt;leader&gt;lf</kbd></td><td>Format the whole buffer through LSP. Wait for edits before saving. A save cancels pending formatting.</td></tr>
   </table>
 </div>
 
@@ -132,7 +132,7 @@
     <tr><td><span class="step">3</span></td><td>Open a conflicted file → OURS | THEIRS side by side, above the result you edit (cycle with <kbd>g&lt;C-x&gt;</kbd> to see BASE, then <kbd>1do</kbd> in LOCAL obtains a BASE hunk)</td></tr>
     <tr><td><span class="step">4</span></td><td>Walk conflict regions with <kbd class="red">]x</kbd>/<kbd class="red">[x</kbd></td></tr>
     <tr><td><span class="step">5</span></td><td>Resolve one region with <kbd class="red">&lt;leader&gt;co</kbd> OURS, <kbd class="red">&lt;leader&gt;ct</kbd> THEIRS, <kbd class="red">&lt;leader&gt;ca</kbd> all or <kbd class="red">dx</kbd> none. Uppercase applies to every conflict. Use <kbd class="red">&lt;leader&gt;cb</kbd> for BASE or <kbd class="red">&lt;leader&gt;cB</kbd> for all conflicts. Both require ancestor markers.</td></tr>
-    <tr><td>Whole file</td><td>Pause after <kbd>&lt;leader&gt;cs</kbd> for choices. Esc cancels. In the same pane, finish with o or t for OURS or THEIRS, or b for BASE in four panes. Copying replaces clean merges and unsaved edits. If one side deleted the file, confirming that choice removes it and stages deletion. The default is No.</td></tr>
+    <tr><td>Whole file</td><td>Pause after <kbd>&lt;leader&gt;cs</kbd> for choices. Esc cancels. Stay in this pane and leave LOCAL unchanged. Finish with o for OURS, t for THEIRS or b for BASE in four panes. Copying replaces clean merges and unsaved edits. If one side deleted the file, confirming that choice removes it and stages deletion. The default is No.</td></tr>
     <tr><td><span class="step">6</span></td><td>Save any retained file and stage it with <code>git add -- "path/to/file"</code> or LazyGit. <a href="../workflows/git-review.md#check-the-resolution-before-continuing">Review the index</a> and check <code>git status</code> for unmerged paths before continuing.</td></tr>
   </table>
 </div>
@@ -426,9 +426,9 @@
     </tr>
     <tr>
       <td>Swap-file prompt every time you open a file</td>
-      <td>A previous session may have left a swap. For a recognized same-user, same-host crash leftover, defaults favor Delete when no unsaved changes are recorded and read-only when the source is newer. Use <code>:SwapDelete</code> to inspect/confirm removal of a leftover; <code>:SwapClean</code> reviews eligible candidates in bulk. Recover and save any needed work first. Foreign/unknown-host swaps stay read-only because local PID checks cannot establish remote liveness. See <a href="../workflows/swap-files.md">swap recovery and deletion rules</a>.</td>
+      <td>Check the owner and <a href="../workflows/swap-files.md#recover-unsaved-work">recover any edits</a> first. Save a separate copy. Use <code>:SwapDelete</code> to review this file’s leftovers. One confirmation in <code>:SwapClean</code> covers the full Delete group, including entries omitted from the preview.</td>
       <td>File opened read-only out of nowhere</td>
-      <td>The swap guard may have found a live local editor, an unreadable swap or a foreign/unknown host. Read the notice before taking over. Close a known other writer first; do not delete a swap solely because its PID is absent locally. Reopen after resolving ownership/recovery. <code>:SwapGuardToggle</code> restores stock collision handling, not permission to overwrite another editor's work.</td>
+      <td>Check the swap notice. A live editor, an unreadable swap or an unknown owner can trigger read-only mode. Verify the other editor has closed. Save any draft here separately before <code>:e!</code>. A local process check cannot verify a remote owner.</td>
     </tr>
   </table>
 </div>

@@ -261,9 +261,10 @@ sections relevant to the problem.
   ignores case and separators.
   Launch argument lists hide values after flags such as `--password`,
   `--pass` and `/api-key`, and inline values such as `--api-key=...` and
-  `/PASSWORD:...`. The dump also masks strings with URL user information
-  or a leading sensitive assignment or header such as `ACCESS_TOKEN=...`
-  or `Authorization: ...`. It hides single-string launch arguments
+  `/PASSWORD:...`. The dump also masks standalone `Bearer ...` credentials,
+  URLs with user information or sensitive parameters such as `access_token`,
+  and strings beginning with `ACCESS_TOKEN=...` or `Authorization: ...`.
+  It hides single-string launch arguments
   because shell quoting can obscure value boundaries.
   Other arguments and field names can still contain private text.
   A failed debugger inspection omits the error text.

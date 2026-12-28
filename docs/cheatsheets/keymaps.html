@@ -123,11 +123,11 @@
     <tr class="divider"><td colspan="2">Buffers (bufferline)</td></tr>
     <tr><td><kbd class="sky">&lt;S-l&gt;</kbd> <kbd class="sky">&lt;S-h&gt;</kbd></td><td>Next / prev buffer <span class="note">Follow visual order with pins first. Click either hidden count to browse the full list.</span></td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;bo</kbd></td><td>Tab and buffer overview <span class="note">Enter visits, m moves, c shares, ? shows help. Available with tab-local buffers.</span></td></tr>
-    <tr><td><kbd class="sky">&lt;leader&gt;bd</kbd></td><td>Close a saved buffer and keep the split when possible <span class="note">Buffers with unsaved edits stay open.</span></td></tr>
-    <tr><td><kbd class="sky">&lt;leader&gt;bD</kbd></td><td>Close buffer and discard unsaved changes</td></tr>
+    <tr><td><kbd class="sky">&lt;leader&gt;bd</kbd></td><td>Close a saved buffer across tabs and keep ordinary splits <span class="note">Buffers with unsaved edits stay open.</span></td></tr>
+    <tr><td><kbd class="sky">&lt;leader&gt;bD</kbd></td><td>Close across tabs and discard current edits <span class="note">If a hook changes the draft, it stays open. Check <code>:ls!</code> for hidden buffers.</span></td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;bm</kbd></td><td>Open the buffer action menu <span class="note">Pin, copy a path, open a split or close buffers. Right-clicking a buffer opens the same menu.</span></td></tr>
     <tr><td colspan="2" class="note">Plain <code>:bd</code> can also close a window showing the buffer. To keep the layout, use <kbd>&lt;leader&gt;bd</kbd>. A window with <code>winfixbuf</code> may still close.</td></tr>
-    <tr><td><kbd class="sky">&lt;leader&gt;bp</kbd></td><td>Pin buffer</td></tr>
+    <tr><td><kbd class="sky">&lt;leader&gt;bp</kbd></td><td>Toggle the buffer pin</td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;bP</kbd></td><td>Close unpinned buffers <span class="note">Buffers with unsaved changes stay open.</span></td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;bs</kbd></td><td>Select buffer by name <span class="note">includes off-screen buffers and collapsed groups in this scope</span></td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;bj</kbd></td><td>Pick a visible buffer by letter</td></tr>
@@ -264,10 +264,10 @@
     <tr class="divider"><td colspan="2">Buffer pickers (Insert and Normal)</td></tr>
     <tr><td><kbd class="blue">&lt;M-a&gt;</kbd> / <kbd class="blue">&lt;M-u&gt;</kbd></td><td>Mark / unmark all matching buffers</td></tr>
     <tr><td><kbd class="blue">&lt;M-s&gt;</kbd></td><td>Save modified buffers</td></tr>
-    <tr><td><kbd class="blue">&lt;M-x&gt;</kbd></td><td>Save and close buffers. Failed writes stay open.</td></tr>
+    <tr><td><kbd class="blue">&lt;M-x&gt;</kbd></td><td>Save and close buffers. Failed writes and files changed during confirmation stay open.</td></tr>
     <tr><td><kbd class="blue">&lt;M-r&gt;</kbd></td><td>Discard unsaved edits and reload buffers from disk</td></tr>
     <tr><td><kbd class="blue">&lt;C-d&gt;</kbd> / <kbd class="blue">&lt;M-d&gt;</kbd></td><td>Close clean buffers and keep windows. Unsaved edits stay open.</td></tr>
-    <tr><td colspan="2" class="note">Use marked buffers or the highlighted row. Confirm one at a time or choose All remaining, including hidden marks. Cancel aborts the whole batch. F1 shows keys.</td></tr>
+    <tr><td colspan="2" class="note">Actions use marked buffers or the highlighted row. All remaining includes hidden marks. Cancel stops the batch before it starts. If a file or draft changes during confirmation, check <code>:messages</code> for skipped rows.</td></tr>
   </table>
 </div>
 
@@ -294,7 +294,7 @@
     <tr class="divider"><td colspan="2">Refactor</td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;lr</kbd></td><td>Rename symbol</td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;la</kbd></td><td>Code actions at the cursor, including multiline diagnostics. Retry on the line if no action is available. Visual mode uses the selection.</td></tr>
-    <tr><td><kbd class="teal">&lt;leader&gt;lf</kbd></td><td>Format whole buffer through LSP</td></tr>
+    <tr><td><kbd class="teal">&lt;leader&gt;lf</kbd></td><td>Format the buffer through LSP. Saving or using <kbd>&lt;leader&gt;cf</kbd> cancels a pending request.</td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;cf</kbd></td><td>Format buffer or selection with Conform <span class="note">Use v or V for a range. Ctrl-v blocks stay unchanged. Falls back to LSP.</span></td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;cF</kbd></td><td>:ConformInfo</td></tr>
     <tr><td><kbd class="teal">&lt;leader&gt;cd</kbd></td><td>Generate doc comment (neogen) <span class="note">Doxygen for C/C++ and CUDA</span></td></tr>
@@ -353,7 +353,7 @@
     <tr><td><kbd class="red">&lt;leader&gt;gd</kbd></td><td>Toggle diffview: working tree vs the index <span class="note">press again to close. Unstaged changes; <code>:DiffviewOpen HEAD</code> shows everything since the last commit. During a merge it opens the conflict view (see the Git workflow)</span></td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gD</kbd></td><td>Close review and return to source split</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gi</kbd></td><td>Review staged vs HEAD</td></tr>
-    <tr><td><kbd class="red">&lt;leader&gt;gf</kbd></td><td>Compare file with revision</td></tr>
+    <tr><td><kbd class="red">&lt;leader&gt;gf</kbd></td><td>Compare file with revision <span class="note">If you edit the file while Git is checking, run the comparison again.</span></td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gm</kbd></td><td>Review HEAD from merge base</td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gh</kbd></td><td>File history (this file) <span class="note">in visual mode: history of the selected lines only</span></td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;gH</kbd></td><td>File history (whole repo)</td></tr>
@@ -379,7 +379,7 @@
     <tr><td><kbd class="red">&lt;leader&gt;cA</kbd></td><td>Keep all versions · every conflict</td></tr>
     <tr><td><kbd class="red">dX</kbd></td><td>Delete marked region · every conflict</td></tr>
     <tr class="divider"><td colspan="2">Merge panes · Normal mode</td></tr>
-    <tr><td><kbd class="red">&lt;leader&gt;cs</kbd></td><td>Show whole-file choices on pause <span class="note">Finish in the same pane or press Esc to cancel. No parameter swap in merge panes.</span></td></tr>
+    <tr><td><kbd class="red">&lt;leader&gt;cs</kbd></td><td>Show whole-file choices on pause <span class="note">Finish in the same pane with LOCAL unchanged or press Esc to cancel. No parameter swap in merge panes.</span></td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;cso</kbd></td><td>Replace entire result with OURS <span class="note">three or four panes</span></td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;cst</kbd></td><td>Replace entire result with THEIRS <span class="note">three or four panes</span></td></tr>
     <tr><td><kbd class="red">&lt;leader&gt;csb</kbd></td><td>Replace entire result with BASE in four panes</td></tr>
@@ -453,7 +453,7 @@
 <div class="card">
   <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2 id="diagnostics">Diagnostics — Trouble</h2></div>
   <table>
-    <tr><td><kbd>&lt;leader&gt;xf</kbd></td><td>Filter Trouble diagnostics by scope and severity or reset</td></tr>
+    <tr><td><kbd>&lt;leader&gt;xf</kbd></td><td>Filter Trouble by scope and severity or reset. Finish in the original window and buffer.</td></tr>
     <tr><td><kbd>&lt;leader&gt;xh</kbd></td><td>Quickfix history. Enter browses, Ctrl-q activates the list.</td></tr>
     <tr><td><kbd class="peach">&lt;leader&gt;xx</kbd></td><td>Toggle workspace diagnostics; press again to close</td></tr>
     <tr><td><kbd class="peach">&lt;leader&gt;xX</kbd></td><td>Toggle diagnostics for the current file or unnamed draft</td></tr>
@@ -475,7 +475,7 @@
   <table>
     <tr><td><kbd class="flamingo">&lt;leader&gt;sr</kbd></td><td>Open replace UI <span class="note">from Visual mode the selection prefills the search</span></td></tr>
     <tr><td><kbd class="flamingo">&lt;leader&gt;sw</kbd></td><td>Replace word under cursor</td></tr>
-    <tr><td><kbd class="flamingo">&lt;leader&gt;sf</kbd></td><td>Replace within current file only</td></tr>
+    <tr><td><kbd class="flamingo">&lt;leader&gt;sf</kbd></td><td>Replace in the current saved file <span class="note">A literal $NAME in the file path or working directory blocks this action.</span></td></tr>
     <tr class="divider"><td colspan="2">Inside the grug-far buffer (localleader = \) <span class="note">Use <kbd>cc</kbd> to change a result line or <kbd>dd</kbd> to exclude it from sync.</span></td></tr>
     <tr><td><kbd class="flamingo">&lt;localleader&gt;r</kbd></td><td>Apply replacement to all matches</td></tr>
     <tr><td><kbd class="flamingo">&lt;localleader&gt;q</kbd></td><td>Send results to quickfix</td></tr>

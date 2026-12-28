@@ -412,8 +412,9 @@ qualifies, the affected splits in that tab share a new empty buffer.
 With `sessions.global_buffers = true`, all tabs choose from the global list.
 
 `<leader>bd` skips unsaved files. Use `<leader>bD` only if you intend to
-discard the current edits. If an autocmd changes the text while windows
-switch, the close fails and the draft may now be hidden. Check `:ls!`,
+discard the current edits. If an autocmd changes the text, name or output
+options (such as line endings) while windows switch, the close fails.
+The draft may now be hidden. Check `:ls!`,
 open it with `:buffer N` using its buffer number and review it before retrying.
 
 `<leader>bP` keeps pinned buffers. Use `<leader>bo` to inspect which tabs

@@ -230,10 +230,10 @@ can still call `:mksession` directly.
 Run these specs from the config root with the chosen dependency available to the test profile.
 
 ```sh
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/git_review_session_spec.lua
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/git_review_restore_spec.lua
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/git_review_replacement_spec.lua
-nvim --headless --noplugin -u NONE -l tests/run.lua tests/git_review_handoff_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/git_review_session_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/git_review_restore_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/git_review_replacement_spec.lua
+nvim --headless --noplugin -u NONE -i NONE -l tests/run.lua tests/git_review_handoff_spec.lua
 ```
 
 The fixtures use separate editors for saving and restoring. Check

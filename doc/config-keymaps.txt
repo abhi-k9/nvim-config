@@ -80,13 +80,15 @@ MANAGE BUFFERS AND SHELLS ~
                         <M-s> saves, <M-x> saves and closes, <M-r> discards
                         edits and reloads from disk. <C-d> or <M-d> closes
                         clean buffers. Confirm each or all remaining buffers.
-                        Cancel stops the batch before any changes.
+                        Cancel stops the batch before any changes. Hidden
+                        marks count. Check :messages for skipped files.
 <leader>bs              Choose a buffer by name, including off-screen entries.
 <leader>bj / <leader>bJ Jump to or close a visible buffer by its letter.
 <leader>bm              Open the current buffer's action menu. Use j/k and
                         Enter or a number from 1 to 8. Esc cancels.
-<leader>bd              Close a saved buffer and keep its split when possible.
-<leader>bD              Discard unsaved edits and close the buffer.
+<leader>bd              Close a saved buffer across tabs and keep splits.
+<leader>bD              Discard current edits and close across tabs. If a
+                        hook changes the draft, find it again with :ls!
 
 <leader>ts / <leader>tp Select a shell across projects or in this project.
 <leader>tm              Focus, rename, hide or restart an exited terminal.
