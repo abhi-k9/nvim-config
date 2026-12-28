@@ -101,7 +101,7 @@ local function path_for(path)
   if not stat or stat.type ~= "file" or vim.fn.filereadable(path) ~= 1 then
     return nil, "Image is not a readable local file: " .. path
   end
-  return path
+  return path, nil, stat
 end
 
 local function fallback(path, reason)
@@ -161,7 +161,7 @@ end
 
 function M.open(path, force_external)
   cancel_pending()
-  local file, err = path_for(path)
+  local file, err, version = path_for(path)
   if not file then
     notify(err)
     return
@@ -208,6 +208,9 @@ function M.open(path, force_external)
       and vim.api.nvim_buf_get_name(buf) == name
       and vim.fn.getcwd(0, 0) == cwd
       and vim.api.nvim_get_mode().mode == mode
+      -- The decoder reads a snapshot, but fallback opens the public name.
+      -- Neither outcome belongs to a file replaced during preparation.
+      and util.same_file_version(version, vim.uv.fs_stat(file))
   end
   local function finish()
     done = true

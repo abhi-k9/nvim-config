@@ -101,6 +101,8 @@ The check uses the line count at each indentation request. Shrink the file
 below the threshold and the next request uses Tree-sitter again. Highlighting,
 text objects, folds, clangd, hints and swap keep their own settings. The
 [large-file byte limit](../workflows/swap-files.md#editing-large-files) still applies.
+On a reread above that limit, the config clears its own Tree-sitter
+indent expressions. Use `:setlocal indentexpr?` to check for a custom one.
 
 Use `:ConfigInfo editing.cpp_cindent_from` and `:verbose setlocal indentexpr?`
 to check your settings. To keep Tree-sitter at every size where it is available,
@@ -332,7 +334,9 @@ the startup preference.
 ```
 
 Panels, terminal buffers, floats, virtual documents and files in large-file
-mode have no bar. ScrollView also limits sign processing to 20,000 lines and
+mode have no bar. Loading a large file in the background leaves the active
+split's bar alone, even when both files share a filetype.
+ScrollView also limits sign processing to 20,000 lines and
 1,000,000 bytes by default. A longer ordinary file can show just the viewport.
 If the bar is missing after updating, run `:Lazy restore` and restart. When
 installing offline, use a seed built with the updated lockfile.
@@ -387,8 +391,10 @@ close by letter. Esc cancels.
 to the last entry. Use H and L to cycle. Right-click or press `<leader>bm`
 for the action menu. A newer menu supersedes a pending action. If the source
 window changes buffers before the action runs, reopen the menu to try again.
-Pinning keeps focus in the original window. Opening a
-file from a sidebar or floating preview uses an editor window in the same tab.
+Pinning keeps focus in the original window. If a pin changes while the menu
+is open, the old action leaves the newer choice alone. Opening a file from
+a sidebar or floating preview uses an editor window in the same tab. If
+that window switches files as it gains focus, retry from the intended split.
 The icon-free profile uses thin separators and ordinary `<` and `>` arrows.
 
 ### Closing a file shared by several tabs
@@ -404,6 +410,11 @@ to that tab. Otherwise it shows the most recently used loaded file or draft
 in the tab. Panels and files selected for closing are skipped. If nothing
 qualifies, the affected splits in that tab share a new empty buffer.
 With `sessions.global_buffers = true`, all tabs choose from the global list.
+
+`<leader>bd` skips unsaved files. Use `<leader>bD` only if you intend to
+discard the current edits. If an autocmd changes the text while windows
+switch, the close fails and the draft may now be hidden. Check `:ls!`,
+open it with `:buffer N` using its buffer number and review it before retrying.
 
 `<leader>bP` keeps pinned buffers. Use `<leader>bo` to inspect which tabs
 share a file before closing it. A window with `'winfixbuf'` cannot switch
@@ -469,8 +480,9 @@ your session backup or re-pin the files you want to keep.
 
 UFO tries LSP first. Its fallback is Tree-sitter when the parser has a
 folds query, or indentation otherwise. Python and Vim script use
-indentation directly. UFO skips the `git` filetype, special buffers and
-large files.
+indentation directly. Automatic providers skip the `git` filetype, special
+buffers and large files. In a large file you can still create a manual
+fold with `:1,3fold` and toggle it with `za`. Large files skip saved views.
 
 Fold headers measure tabs from their position in the line, even across
 syntax highlights. In narrow splits the count appears on its own. If

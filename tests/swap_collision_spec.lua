@@ -66,6 +66,26 @@ describe("SwapExists recovery ownership", function()
     assert.equals(1, vim.fn.swapinfo(swap .. ".saved").dirty)
   end)
 
+  if vim.fn.has("win32") == 0 then
+    it("opens read-only without prompting when the local account is unavailable", function()
+      local account = vim.uv.os_get_passwd
+      vim.uv.os_get_passwd = function()
+        return nil, "no such user"
+      end
+      local asked = false
+      vim.fn.confirm = function()
+        asked = true
+        return 2
+      end
+      local ok, err = pcall(vim.cmd.edit, { args = { file } })
+      vim.uv.os_get_passwd = account
+      assert.is_true(ok, tostring(err))
+      assert.is_false(asked)
+      assert.is_true(vim.bo.readonly)
+      assert.equals(1, vim.fn.swapinfo(swap).dirty)
+    end)
+  end
+
   it("retains a crashed draft when recovery is dismissed", function()
     local called = false
     vim.fn.confirm = function()
@@ -110,6 +130,27 @@ describe("SwapExists recovery ownership", function()
     end
     vim.cmd.SwapDelete()
     assert.is_nil(vim.uv.fs_lstat(swap))
+  end)
+
+  it("never offers a different file's readable swap at a remembered path", function()
+    vim.fn.writefile({ "original recovery bytes" }, swap)
+    vim.cmd.edit({ args = { file } })
+    drain()
+    file = dir .. "/unrelated.txt"
+    vim.fn.writefile({ "other" }, file)
+    local other = start_writer("another crashed draft")
+    rpc.crash(editor)
+    editor = nil
+    assert(vim.uv.fs_rename(swap, swap .. ".saved"))
+    assert(vim.uv.fs_rename(other, swap))
+    local asked = false
+    vim.fn.confirm = function()
+      asked = true
+      return 2
+    end
+    vim.cmd.SwapDelete()
+    assert.is_false(asked)
+    assert.equals(1, vim.fn.swapinfo(swap).dirty)
   end)
 
   it("keeps replacement bytes at a remembered unreadable swap path", function()

@@ -16,12 +16,22 @@ vim.api.nvim_create_autocmd("SwapExists", {
     local swap = vim.v.swapname
     local before = vim.uv.fs_lstat(swap)
     local info = vim.fn.swapinfo(swap)
-    local user = vim.uv.os_get_passwd().username
     local iswin = vim.fn.has("win32") == 1
 
     -- Leave another user's swap to the native prompt. Windows swap headers
     -- lack a comparable username, so this check applies only on Unix.
-    if not info.error and not iswin and info.user and info.user ~= user then return end
+    if not info.error and not iswin then
+      local account = vim.uv.os_get_passwd()
+      if not account or not account.username then
+        if vim.g.swap_guard == false then return end
+        vim.v.swapchoice = "o"
+        vim.schedule(function()
+          vim.notify("Cannot check the local swap user. Opened READ-ONLY.", vim.log.levels.WARN)
+        end)
+        return
+      end
+      if info.user and info.user ~= account.username then return end
+    end
 
     -- An unreadable header can still hide recoverable text. Only discard
     -- an unchanged, empty swap older than a minute. Otherwise open read-only
@@ -48,7 +58,7 @@ vim.api.nvim_create_autocmd("SwapExists", {
         { path = swap, file = vim.api.nvim_buf_get_name(buf), stat = before }
       vim.schedule(function()
         vim.notify(
-          ("%s: its swap file can't be read (%s) — opened READ-ONLY.\n:SwapDelete removes the swap, then :e! to edit.\n  %s"):format(
+          ("%s: its swap file can't be read (%s) — opened READ-ONLY.\nCheck for recoverable edits before :SwapDelete. Save any draft separately before using :e! to reload.\n  %s"):format(
             file,
             info.error,
             swap
@@ -95,7 +105,7 @@ vim.api.nvim_create_autocmd("SwapExists", {
       local pid, file = info.pid, vim.fn.fnamemodify(args.file, ":t")
       vim.schedule(function()
         vim.notify(
-          ("%s is open in another Neovim (pid %d) — opened READ-ONLY here.\nClose it there, then :e! to take over."):format(
+          ("%s is open in another Neovim (pid %d) — opened READ-ONLY here.\nClose it there. Save any draft here separately before :e! to reload."):format(
             file,
             pid
           ),

@@ -277,12 +277,19 @@ end
 function M.delete_buffer_keep_windows(bufnr, force)
   if bufnr == 0 then bufnr = vim.api.nvim_get_current_buf() end
   if not vim.api.nvim_buf_is_valid(bufnr) then return "deleted" end
-  force = force or vim.bo[bufnr].buftype == "terminal"
+  local terminal = vim.bo[bufnr].buftype == "terminal"
+  force = force or terminal
   if not force and vim.bo[bufnr].modified then return "skipped" end
   -- A wipe closes every window still showing this buffer.
   local name = vim.api.nvim_buf_get_name(bufnr)
+  -- Explicit discard covers the current edits only. A running terminal
+  -- can keep producing output until deletion ends its job.
+  local discard_tick = force and not terminal and vim.api.nvim_buf_get_changedtick(bufnr)
   detach_set_from_windows({ [bufnr] = true })
   if not vim.api.nvim_buf_is_valid(bufnr) then return "deleted" end
+  if discard_tick and vim.api.nvim_buf_get_changedtick(bufnr) ~= discard_tick then
+    return "failed"
+  end
   local ok = delete_hidden_buffer(bufnr, force, name)
   return ok and "deleted" or "failed"
 end

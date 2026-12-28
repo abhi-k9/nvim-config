@@ -171,6 +171,20 @@ describe("parser installation completion", function()
     end))
   end)
 
+  it("releases the shared parser indenter on a large reread", function()
+    vim.treesitter.query.get = function()
+      return {}
+    end
+    local js = buffer("javascript")
+    assert.equals("v:lua.require'nvim-treesitter'.indentexpr()", vim.bo[js].indentexpr)
+    vim.b[js].big_file = true
+    vim.api.nvim_exec_autocmds("FileType", { buf = js, group = "user_treesitter" })
+    assert.equals("", vim.bo[js].indentexpr)
+    vim.bo[js].indentexpr = "CustomIndent()"
+    vim.api.nvim_exec_autocmds("FileType", { buf = js, group = "user_treesitter" })
+    assert.equals("CustomIndent()", vim.bo[js].indentexpr)
+  end)
+
   it("does not start highlighting a large buffer when the shared parser finishes", function()
     local js = buffer("javascript")
     local big = buffer("javascriptreact")

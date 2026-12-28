@@ -90,8 +90,8 @@ local function cd(path)
   vim.api.nvim_set_current_dir(".")
 end
 local function same_path(left, right)
-  return vim.fs.normalize(assert(vim.uv.fs_realpath(left)))
-    == vim.fs.normalize(assert(vim.uv.fs_realpath(right)))
+  return vim.fs.normalize(assert(vim.uv.fs_realpath(left)), { plain = true })
+    == vim.fs.normalize(assert(vim.uv.fs_realpath(right)), { plain = true })
 end
 local function toggle(count, direction, literal_identity)
   if backend == "toggleterm" then

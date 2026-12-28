@@ -89,6 +89,16 @@ describe("transient window q", function()
     assert.equals("Other owner", vim.fn.maparg("q", "n", false, true).desc)
   end)
 
+  it("keeps a later q mapping that reuses the dismiss callback", function()
+    local buf = api.nvim_create_buf(true, false)
+    api.nvim_set_current_buf(buf)
+    vim.bo.filetype = "PlenaryTestPopup"
+    local dismiss = vim.fn.maparg("q", "n", false, true).callback
+    vim.keymap.set("n", "q", dismiss, { buf = buf, desc = "My dismiss" })
+    vim.bo.filetype = "text"
+    assert.equals("My dismiss", vim.fn.maparg("q", "n", false, true).desc)
+  end)
+
   it("retains native checkhealth cancellation and normal split closing", function()
     vim.cmd.help("options")
     press_q()

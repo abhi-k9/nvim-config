@@ -121,6 +121,52 @@ describe("swap cleanup revalidates confirmed targets", function()
     assert.same({ "unsaved edits from another editor" }, vim.fn.readfile(path))
   end)
 
+  it("rejects a different clean header even when metadata is unchanged", function()
+    vim.fn.confirm = function()
+      info.fname = dir .. "/other.txt"
+      return 1
+    end
+    vim.cmd.SwapClean()
+    assert.is_not_nil(vim.uv.fs_lstat(path))
+    assert.matches("header changed", notes[#notes])
+  end)
+
+  it("keeps a replacement installed during the inventory read", function()
+    local read = vim.fn.swapinfo
+    vim.fn.swapinfo = function(name)
+      local result = read(name)
+      vim.fn.swapinfo = read
+      local other = dir .. "/other"
+      vim.fn.writefile({ "replacement" }, other)
+      assert(vim.uv.fs_rename(other, name))
+      return result
+    end
+    vim.cmd.SwapClean()
+    assert.same({ "replacement" }, vim.fn.readfile(path))
+  end)
+
+  it("does not offer a different file found after matching the current buffer", function()
+    local buf = vim.api.nvim_create_buf(false, false)
+    vim.bo[buf].swapfile = false
+    vim.api.nvim_buf_set_name(buf, info.fname)
+    local read, asked = vim.fn.swapinfo, false
+    vim.fn.swapinfo = function(name)
+      local result = read(name)
+      info.fname = dir .. "/other.txt"
+      return result
+    end
+    vim.fn.confirm = function()
+      asked = true
+      return 1
+    end
+    vim.api.nvim_buf_call(buf, function()
+      vim.cmd.SwapDelete()
+    end)
+    vim.api.nvim_buf_delete(buf, {})
+    assert.is_false(asked)
+    assert.is_not_nil(vim.uv.fs_lstat(path))
+  end)
+
   it("rechecks dirty state even when file metadata appears unchanged", function()
     vim.fn.confirm = function()
       info.dirty = 1

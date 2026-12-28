@@ -255,14 +255,26 @@ local function setup(_, opts)
     end
   end
   eligibility()
+  -- bufload() and nvim_buf_call() can temporarily make a hidden buffer
+  -- current without a matching BufEnter when the visible window returns.
+  -- Decide once after the event stack unwinds, using the actual focus.
+  local pending = false
+  local function update_eligibility()
+    if pending then return end
+    pending = true
+    vim.schedule(function()
+      pending = false
+      eligibility()
+    end)
+  end
   api.nvim_create_autocmd({ "BufEnter", "WinEnter", "BufReadPost", "FileType", "BufFilePost" }, {
     group = group,
-    callback = eligibility,
+    callback = update_eligibility,
   })
   api.nvim_create_autocmd("OptionSet", {
     group = group,
     pattern = "buftype",
-    callback = eligibility,
+    callback = update_eligibility,
   })
 
   -- The bundled contrib handler reads every tab on GitSignsUpdate. Use
