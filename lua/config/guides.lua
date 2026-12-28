@@ -27,7 +27,7 @@ local topics = {
     "workspace",
     "Directories, scopes and sessions",
     "configuration/search-session-configuration.md",
-    "## Changing directories",
+    "## Changing directories after startup",
   },
   {
     "debugging",
@@ -177,9 +177,9 @@ local function link_at_cursor(source)
   end
 end
 
--- Both fragment lookup and the searchable outline skip fenced examples.
+-- Topics, fragments and outline results share the same rules for fenced examples.
 local function headings(lines, visit)
-  local fence
+  local fence, occurrences = nil, {}
   for index, text in ipairs(lines) do
     local marker = text:match("^%s*(```+)") or text:match("^%s*(~~~+)")
     if fence then
@@ -188,13 +188,19 @@ local function headings(lines, visit)
       fence = marker
     else
       local heading = text:match("^#+%s+(.+)")
-      if heading and visit(index, heading) then return index end
+      if heading then
+        occurrences[text] = (occurrences[text] or 0) + 1
+        if visit(index, heading, occurrences[text]) then return index end
+      end
     end
   end
 end
 
-local function heading_line(lines, fragment)
-  return headings(lines, function(_, heading)
+local function heading_line(lines, topic)
+  local fragment = topic.fragment
+  if not topic[4] and (not fragment or fragment == "") then return 1 end
+  return headings(lines, function(index, heading, occurrence)
+    if topic[4] then return lines[index] == topic[4] and occurrence == (topic.occurrence or 1) end
     local slug = vim.fn.tolower(vim.trim(heading)):gsub("%[([^%]]+)%]%([^%)]*%)", "%1")
     return slug:gsub("[^%w_ %-]", ""):gsub(" ", "-") == fragment
   end)
@@ -227,10 +233,11 @@ local function outline(query)
         local content = read_guide(file, base)
         if content then
           local title = vim.fs.basename(file)
-          headings(content, function(line, heading)
+          headings(content, function(line, heading, occurrence)
             if line == 1 then title = heading end
             local label = line == 1 and heading or title .. "  ›  " .. heading
-            add(label, { "linked", title, file, line = line })
+            -- The file can change between displaying the outline and pressing Enter.
+            add(label, { "linked", title, file, content[line], occurrence = occurrence })
           end)
         end
       end
@@ -251,48 +258,24 @@ local function page(topic)
     )
     return
   end
-  local line = topic.line or 1
-  if topic[4] then
-    for index, text in ipairs(lines) do
-      if vim.startswith(text, topic[4]) then
-        line = index
-        break
-      end
-    end
-  end
-  if topic.fragment and topic.fragment ~= "" then
-    line = heading_line(lines, topic.fragment)
-    if not line then
-      vim.notify("Guide heading unavailable: #" .. topic.fragment, vim.log.levels.WARN)
-      return
-    end
+  local line = heading_line(lines, topic)
+  if not line then
+    local target = topic[4] or ("#" .. topic.fragment)
+    vim.notify("Guide heading unavailable: " .. target, vim.log.levels.WARN)
+    return
   end
   return lines, nil, file, line
 end
 
--- One reader owns one trail. Keep only destinations and views, never hidden
--- buffers. Failed visits leave both the current guide and the trail intact.
+-- A split shares the page's mappings. Each navigation builds a new trail
+-- from that page without changing the history of a copy in another window.
 local function open(initial)
-  local back, forward = {}, {}
-  local reader, current
-  local function visit(destination, from, to)
-    if not destination then return end
+  local function visit(destination, back, forward, close)
     local topic = destination.topic
     local lines, targets, file, line = page(topic)
-    if not lines then return end
-    if reader then
-      current.view = vim.fn.winsaveview()
-      table.insert(to or back, current)
-      if from then
-        table.remove(from)
-      else
-        forward = {}
-      end
-      reader.close()
-    end
-    current = destination
+    if not lines or (close and not close()) then return end
     local follow = targets and "Enter open" or file and "gf link"
-    reader = require("config.readonly").open(lines, {
+    local reader = require("config.readonly").open(lines, {
       title = topic[2],
       filetype = "markdown",
       line = line,
@@ -313,21 +296,27 @@ local function open(initial)
       },
     })
     if destination.view then vim.fn.winrestview(destination.view) end
+    -- History holds only destinations and views, never windows or buffers.
+    local function remember(rest)
+      return { topic = topic, view = vim.fn.winsaveview(), rest = rest }
+    end
+    local function follow_target(target)
+      if target then visit({ topic = target }, remember(back), nil, reader.close) end
+    end
     local function bind(key, desc, fn)
       vim.keymap.set("n", key, fn, { buf = reader.buf, desc = desc })
     end
     if follow then
       bind("<C-o>", "Previous guide location", function()
-        visit(back[#back], back, forward)
+        if back then visit(back, back.rest, remember(forward), reader.close) end
       end)
       bind("<C-i>", "Next guide location", function()
-        visit(forward[#forward], forward, back)
+        if forward then visit(forward, remember(back), forward.rest, reader.close) end
       end)
     end
     if targets then
       local function choose_heading()
-        local target = targets[vim.api.nvim_win_get_cursor(0)[1]]
-        if target then visit({ topic = target }) end
+        follow_target(targets[vim.api.nvim_win_get_cursor(0)[1]])
       end
       bind("<CR>", "Open guide heading", choose_heading)
       bind("gf", "Open guide heading", choose_heading)
@@ -335,7 +324,7 @@ local function open(initial)
       bind("gf", "Follow a local guide link", function()
         local target = link_at_cursor(file)
         if target then
-          visit({ topic = target })
+          follow_target(target)
         else
           vim.notify("Place the cursor on a Markdown link inside docs/", vim.log.levels.INFO)
         end
