@@ -144,20 +144,25 @@ local function configure_pause(dap, owned)
     vim.g.dap_pause_pick_thread = Settings.get("debug.pause_pick_thread", false)
   end
   if owned.pause and dap.pause == owned.pause then return end
-  local pause = dap.pause
-  owned.pause = function(thread_id)
+  local pause, pending = dap.pause
+  local function wrapped(thread_id)
+    -- A later pause (including an explicit thread) wins in the same session.
+    pending = nil
     if thread_id then return pause(thread_id) end
     if vim.g.dap_pause_pick_thread then return pause() end
     local session = dap.session()
     if not session then return pause() end
+    local request = {}
+    pending = request
     session:request("threads", nil, function(_, response)
       -- A restart can replace the session before its thread list arrives.
-      if dap.session() ~= session then return end
+      if pending ~= request or dap.pause ~= wrapped or dap.session() ~= session then return end
+      pending = nil
       local first = response and response.threads and response.threads[1]
       pause(first and first.id or nil)
     end)
   end
-  dap.pause = owned.pause
+  dap.pause, owned.pause = wrapped, wrapped
 end
 
 local function define_signs()

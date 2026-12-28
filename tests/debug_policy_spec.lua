@@ -96,6 +96,28 @@ describe("debugger customization lifecycle", function()
     assert.same({ 7, "picker", 11 }, calls)
   end)
 
+  it("lets a newer pause supersede a delayed thread lookup in the same session", function()
+    local calls, replies, session = {}, {}, {}
+    dap.session = function()
+      return session
+    end
+    dap.pause = function(id)
+      table.insert(calls, id)
+    end
+    function session.request(_, _, _, callback)
+      table.insert(replies, callback)
+    end
+    module.setup()
+    dap.pause()
+    dap.pause()
+    replies[2](nil, { threads = { { id = 2 } } })
+    replies[1](nil, { threads = { { id = 1 } } })
+    dap.pause()
+    dap.pause(4)
+    replies[3](nil, { threads = { { id = 3 } } })
+    assert.same({ 2, 4 }, calls)
+  end)
+
   it("supports adapter disablement and exact custom configuration lists", function()
     local callback, seen = function() end, false
     Settings.configure({

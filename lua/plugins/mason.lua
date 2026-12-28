@@ -115,7 +115,8 @@ return {
     config = function(_, opts)
       local intent = require("config.tool_intent")
       local tools = require("config.tooling")
-      local server_only = intent.validate_installation("packages", opts)
+      local wanted = intent.validate_installation("packages", opts)
+      local server_only = vim.tbl_extend("force", {}, wanted)
       local installer = require("mason-tool-installer")
       local entries, node_cache = {}, {}
       for i, item in ipairs(opts.ensure_installed) do
@@ -123,8 +124,10 @@ return {
         local package, pin = intent.package(entry)
         server_only[package] = nil
         entry[1], entry.version = package, pin
-        -- Keep this entry visible to health and offline checks even if
-        -- missing prerequisites prevent installation today.
+        -- The installer runs every gate on a merged job. A plain duplicate
+        -- must not impose the latest release's Node floor on a version range.
+        local range = wanted[package].range
+        local requirement = range and { version_range = range } or entry
         local check = entry.install_condition
         local function ready(name)
           if check then
@@ -135,10 +138,12 @@ return {
           return tools.install_supported(
             name,
             nil,
-            installer.supports_install_condition and entry,
+            installer.supports_install_condition and requirement,
             node_cache
           )
         end
+        -- Keep this entry visible to health and offline checks even if
+        -- missing prerequisites prevent installation today.
         if installer.supports_install_condition then
           entry.install_condition = ready
         else

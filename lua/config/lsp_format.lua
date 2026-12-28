@@ -9,6 +9,14 @@ function M.clients(buf)
   return vim.lsp.get_clients({ bufnr = buf, method = method })
 end
 
+function M.cancel(buf)
+  if pending[buf] then pending[buf].cancel() end
+end
+
+local function attached(client, buf)
+  return not client:is_stopped() and client.attached_buffers[buf]
+end
+
 function M.format(buf, opts)
   opts = opts or {}
   if not buf or buf == 0 then buf = vim.api.nvim_get_current_buf() end
@@ -69,11 +77,7 @@ function M.format(buf, opts)
     if not unchanged() then return finish("Formatting discarded: buffer changed") end
     local client = clients[index]
     if not client then return finish() end
-    if
-      client:is_stopped()
-      or not client.attached_buffers[buf]
-      or not client:supports_method(method, buf)
-    then
+    if not attached(client, buf) or not client:supports_method(method, buf) then
       return next_client(index + 1)
     end
     -- Build parameters for the target buffer again for each server. The user
@@ -92,8 +96,9 @@ function M.format(buf, opts)
       if pending[buf] ~= state then return end
       state.client, state.request_id = nil, nil
       if not unchanged() then return finish("Formatting discarded: buffer changed") end
-      -- Shutdown can precede the detach event that cancels this request.
-      if client:is_stopped() or not client.attached_buffers[buf] then return finish() end
+      -- Shutdown and capability withdrawal can both precede detach.
+      if not attached(client, buf) then return finish() end
+      if not client:supports_method(method, buf) then return next_client(index + 1) end
       if err then return finish(client.name .. ": " .. (err.message or tostring(err))) end
       if edits and edits ~= vim.NIL then
         local applied, apply_err =

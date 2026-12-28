@@ -60,6 +60,11 @@ local function close_ui_if_idle(dap, ending)
   if package.loaded.dapui and ui_action("close") then panel_generation = panel_generation + 1 end
 end
 
+local function reuse_launch(action)
+  require("config.dap_launch").cancel()
+  require("dap")[action]()
+end
+
 local Settings = require("config.settings")
 
 return {
@@ -136,11 +141,12 @@ return {
       { "<leader>do", function() require("dap").step_over() end,        desc = "Step over" },
       { "<leader>dO", function() require("dap").step_out() end,         desc = "Step out" },
       { "<leader>dr", function() require("dap").repl.toggle() end,      desc = "Toggle REPL" },
-      { "<leader>dl", function() require("dap").run_last() end,         desc = "Run last" },
+      { "<leader>dl", function() reuse_launch("run_last") end,          desc = "Run last" },
       -- stylua: ignore end
       {
         "<leader>dt",
         function()
+          require("config.dap_launch").cancel()
           local dap = require("dap")
           -- Some adapters disconnect without sending an exit event. Capture
           -- the session selected by dap.terminate before its callback runs.
@@ -186,7 +192,7 @@ return {
       },
       -- stylua: ignore start
       { "<leader>dg", function() require("dap").goto_() end,            desc = "Set next statement (jump exec to cursor)" },
-      { "<leader>dR", function() require("dap").restart() end,          desc = "Restart session" },
+      { "<leader>dR", function() reuse_launch("restart") end,           desc = "Restart session" },
       -- stylua: ignore end
       {
         "<leader>dE",

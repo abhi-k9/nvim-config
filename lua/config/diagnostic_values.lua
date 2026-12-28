@@ -59,6 +59,10 @@ end
 -- A standalone header, assignment or URL can appear anywhere in a launch
 -- configuration, including a shared argument list. Inspect only budgeted text.
 local function sensitive_text(text)
+  if text:match("^%s*[Bb][Ee][Aa][Rr][Ee][Rr]%s+%S") then return true end
+  for param in text:gmatch("[?&#]([%w_.%-]+)=") do
+    if secret_key(param) then return true end
+  end
   local key = text:match("^%s*([%w_.%-]+)%s*[:=]")
   return (key and secret_key(key)) or text:find("://[^%s/?#@]+@")
 end
