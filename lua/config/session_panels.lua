@@ -16,6 +16,7 @@ local dap_filetypes = {
 }
 
 local api = vim.api
+local buffer_version = require("config.buffer_version")
 
 -- AutoSession handles modified buffers, terminals and readable files.
 -- Keep the panels until our save hooks snapshot them. Diffview shares
@@ -50,8 +51,7 @@ local function keep_editor(tree)
     return
   end
   if not last then return end
-  tree.file = last
-  tree.tick = api.nvim_buf_get_changedtick(last)
+  tree.fallback = buffer_version.capture(last)
   tree.editor =
     api.nvim_open_win(last, false, { split = "right", win = tree.win, noautocmd = true })
 end
@@ -93,9 +93,7 @@ local function close_trees(trees)
       for i = first, #trees do
         local tree = trees[i]
         if tree.position == "current" and api.nvim_win_is_valid(tree.win) then
-          tree.fallback = api.nvim_win_get_buf(tree.win)
-          tree.tick = api.nvim_buf_get_changedtick(tree.fallback)
-          tree.name = api.nvim_buf_get_name(tree.fallback)
+          tree.fallback = buffer_version.capture(api.nvim_win_get_buf(tree.win))
         end
       end
     end
@@ -115,13 +113,12 @@ local function restore_tree(tree, failed)
     if
       not api.nvim_win_is_valid(win)
       or api.nvim_win_get_tabpage(win) ~= tree.tab
-      or api.nvim_win_get_buf(win) ~= tree.fallback
-      or api.nvim_buf_get_changedtick(tree.fallback) ~= tree.tick
-      or api.nvim_buf_get_name(tree.fallback) ~= tree.name
+      or api.nvim_win_get_buf(win) ~= tree.fallback.buf
+      or not buffer_version.unchanged(tree.fallback)
     then
       return
     end
-    if vim.bo[tree.fallback].filetype == "neo-tree" then return end
+    if vim.bo[tree.fallback.buf].filetype == "neo-tree" then return end
   else
     -- Sidebars belong to the tab. A hook may already have reopened one.
     -- Current-position trees are independent even with the same source.

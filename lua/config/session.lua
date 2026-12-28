@@ -37,8 +37,8 @@ function M.sidebar_rendered(state)
     and state.current_position == tree.position
     and api.nvim_win_is_valid(tree.editor)
     and api.nvim_win_get_tabpage(tree.editor) == tab
-    and api.nvim_win_get_buf(tree.editor) == tree.file
-    and api.nvim_buf_get_changedtick(tree.file) == tree.tick
+    and api.nvim_win_get_buf(tree.editor) == tree.fallback.buf
+    and require("config.buffer_version").unchanged(tree.fallback)
     and M.only_sidebar(tree.editor) == state.winid
   then
     api.nvim_win_close(tree.editor, false)
