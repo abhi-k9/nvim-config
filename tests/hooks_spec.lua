@@ -24,6 +24,14 @@ local function check(path, staged, working, broken_export)
   assert(
     vim.uv.fs_copyfile("scripts/audit-dependencies.py", dir .. "/scripts/audit-dependencies.py")
   )
+  vim.fn.mkdir(dir .. "/docs/cheatsheets", "p")
+  for _, file in ipairs({
+    "scripts/keymap-index.py",
+    "docs/cheatsheets/keymaps.html",
+    "docs/cheatsheets/keymaps.json",
+  }) do
+    assert(vim.uv.fs_copyfile(file, dir .. "/" .. file))
+  end
   write("lua/config/lazy.lua", "")
   -- Keep this fixture independent of the Mason defaults in the real plugin spec.
   write(
@@ -112,6 +120,15 @@ describe("pre-commit staged file handling", function()
   it("checks documentation drift in the index in both directions", function()
     assert.equals(1, check("guide.txt", "drift", "documented").code)
     assert.equals(0, check("guide.txt", "documented", "drift").code)
+  end)
+
+  it("rejects a stale staged keymap index even after fixing the working copy", function()
+    local path = "docs/cheatsheets/keymaps.json"
+    local index = table.concat(vim.fn.readfile(path), "\n")
+    local result = check(path, "[]", index)
+    assert.equals(1, result.code)
+    assert.matches("Stale keymap index", result.stderr)
+    assert.equals(0, check(path, index, "[]").code)
   end)
 
   it("checks the staged plugin source even when both repositories share a lock name", function()

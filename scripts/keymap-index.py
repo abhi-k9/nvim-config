@@ -16,7 +16,7 @@ class KeyCells(HTMLParser):
     def __init__(self):
         super().__init__()
         self.entries = []
-        self.has_key = self.divider = False
+        self.has_key = self.divider = self.prefix = False
         self.section = self.group = ""
         self.text = None
         self.note = False
@@ -27,6 +27,7 @@ class KeyCells(HTMLParser):
         if tag == "tr":
             self.row = []
             self.divider = "divider" in classes
+            self.prefix = "prefix" in classes
         if tag in ("h2", "td"):
             self.text = []
             self.has_key = False
@@ -52,11 +53,8 @@ class KeyCells(HTMLParser):
                 self.group = value
             else:
                 self.row.append((value, self.has_key))
-        if tag != "tr" or self.divider:
-            return
-        # The first card uses three pairs per row. Its namespace prefixes
-        # are categories, not bindings. Only the standalone group has actions.
-        if self.section == "Leader Namespaces" and not self.group:
+        # Section titles are editable. Only action rows belong in search.
+        if tag != "tr" or self.divider or self.prefix:
             return
         context = " / ".join(filter(None, (self.section, self.group)))
         for (keys, has_key), (desc, _) in zip(self.row[::2], self.row[1::2]):

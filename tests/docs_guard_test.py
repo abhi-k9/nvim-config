@@ -5,6 +5,7 @@ The tests invoke the real POSIX shell guard, not a reimplementation.
 """
 
 import html
+import json
 from urllib.parse import unquote, urlsplit
 import os
 import sys
@@ -59,6 +60,28 @@ class DocumentationGuardTests(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual([], list(scratch.iterdir()))
 
+    def test_retired_command_in_nested_guide_fails(self):
+        guide = "docs/workflows/sessions.md"
+        with (self.repo / guide).open("a", encoding="utf-8") as out:
+            out.write("\nUse :SessionRestore to load your project.\n")
+        result = self.check()
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn(f"retired API/command in the docs at {guide}:", result.stderr)
+
+    def test_renaming_the_prefix_section_keeps_groups_out_of_search(self):
+        sheets = self.repo / "docs/cheatsheets"
+        sheet = sheets / "keymaps.html"
+        source = sheet.read_text(encoding="utf-8")
+        renamed, count = re.subn(r'<h2>[^<]+', '<h2>Renamed prefixes', source, count=1)
+        self.assertEqual(1, count)
+        sheet.write_text(renamed, encoding="utf-8")
+        subprocess.run([sys.executable, "scripts/keymap-index.py"], cwd=self.repo,
+                       check=True, timeout=10)
+        entries = json.loads((sheets / "keymaps.json").read_text(encoding="utf-8"))
+        keys = {row["keys"] for row in entries}
+        self.assertIn("<leader>?", keys)
+        self.assertNotIn("<leader>f", keys)
+
     def test_missing_scoper_command_on_plugin_sheet_fails(self):
         path = self.repo / "docs/cheatsheets/plugins.html"
         original = path.read_text(encoding="utf-8")
@@ -66,6 +89,19 @@ class DocumentationGuardTests(unittest.TestCase):
         result = self.check()
         self.assertNotEqual(0, result.returncode)
         self.assertIn("docs name :ScoperDatabase, but it is missing", result.stderr)
+
+    def test_a_key_in_an_example_cannot_replace_the_action_row(self):
+        sheet = self.repo / "docs/cheatsheets/keymaps.html"
+        source = sheet.read_text(encoding="utf-8")
+        without_action, count = re.subn(
+            r"(?m)^.*&lt;leader&gt;ff</kbd></td>.*$", "", source,
+        )
+        self.assertEqual(1, count)
+        self.assertIn("&lt;leader&gt;ff", without_action)
+        sheet.write_text(without_action, encoding="utf-8")
+        result = self.check()
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("leader map in source but not in keymaps.html: <leader>ff", result.stderr)
 
     def test_punctuation_binding_is_required(self):
         path = self.repo / "docs/cheatsheets/keymaps.html"

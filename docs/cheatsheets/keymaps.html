@@ -31,28 +31,29 @@
 
 <!-- ═══════════════════ LEADER NAMESPACES ═══════════════════ -->
 <div class="card col-full">
-  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>Leader Namespaces <span class="note">&lt;Space&gt; + letter — popup appears after which-key's 200 ms delay</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>Shortcut groups <span class="note">&lt;Space&gt; + letter — popup appears after which-key's 200 ms delay</span></h2></div>
   <table class="wide">
-    <tr>
+    <tr class="prefix">
       <td><kbd class="lavender">&lt;leader&gt;b</kbd></td><td>buffer</td>
       <td><kbd class="lavender">&lt;leader&gt;c</kbd></td><td>code (format, Mason, doc comment, swap args, context)</td>
       <td><kbd class="lavender">&lt;leader&gt;d</kbd></td><td>debug (DAP)</td>
     </tr>
-    <tr>
-      <td><kbd class="lavender">&lt;leader&gt;f</kbd></td><td colspan="3">find — Telescope. Use <kbd>&lt;leader&gt;fv</kbd> for filename-first searches.</td>
+    <tr class="prefix">
+      <td><kbd class="lavender">&lt;leader&gt;f</kbd></td><td>find (Telescope)</td>
+      <td><kbd class="lavender">&lt;leader&gt;fv</kbd></td><td>find with filenames first</td>
       <td><kbd class="lavender">&lt;leader&gt;g</kbd></td><td>git</td>
     </tr>
-    <tr>
+    <tr class="prefix">
       <td><kbd class="lavender">&lt;leader&gt;l</kbd></td><td>LSP</td>
       <td><kbd class="lavender">&lt;leader&gt;s</kbd></td><td>search / replace (grug-far)</td>
       <td><kbd class="lavender">&lt;leader&gt;t</kbd></td><td>terminal</td>
     </tr>
-    <tr>
+    <tr class="prefix">
       <td><kbd class="lavender">&lt;leader&gt;w</kbd></td><td>window / session</td>
       <td><kbd class="lavender">&lt;leader&gt;x</kbd></td><td>diagnostics (Trouble)</td>
       <td>&nbsp;</td><td>&nbsp;</td>
     </tr>
-    <tr class="divider"><td colspan="6">Standalone leader commands <span class="note">(single-shot, not namespaces)</span></td></tr>
+    <tr class="divider"><td colspan="6">Standalone shortcuts</td></tr>
     <tr>
       <td><kbd class="lavender">&lt;leader&gt;e</kbd></td><td>explorer toggle (neo-tree)</td>
       <td><kbd class="lavender">&lt;leader&gt;?</kbd></td><td>buffer-local keymaps <span class="note">Neovim help if none</span></td>
@@ -64,7 +65,7 @@
       <td><kbd class="lavender">&lt;leader&gt;wp</kbd></td><td>Scoper panel (<code>:ScoperShow</code>)</td>
     </tr>
     <tr>
-      <td colspan="6" class="note">Use <code>:ConfigHelp search [words]</code> to find guide titles and headings. Try <code>:ConfigHelp dap-adapter</code> for native plugin help.</td>
+      <td colspan="6" class="note">Try <code>:ConfigHelp search mapping active</code> to find a guide heading or <code>:ConfigHelp dap-adapter</code> for native plugin help.</td>
     </tr>
   </table>
 </div>
@@ -72,24 +73,24 @@
 <div class="card">
   <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2 id="help">ConfigHelp guides</h2></div>
   <table>
-    <tr><td><kbd class="lavender">/</kbd></td><td>Search the current guide or outline</td></tr>
+    <tr><td><kbd class="lavender">/</kbd></td><td>Search within this guide or list of results</td></tr>
     <tr><td><kbd class="lavender">&lt;CR&gt;</kbd></td><td>Open the selected heading in <code>:ConfigHelp search</code></td></tr>
-    <tr><td><kbd class="lavender">gf</kbd></td><td>Follow a local guide link or open an outline result</td></tr>
+    <tr><td><kbd class="lavender">gf</kbd></td><td>Follow a Markdown link inside <code>docs/</code> or open a search result</td></tr>
     <tr><td><kbd class="lavender">&lt;C-o&gt;</kbd></td><td>Go back to the previous guide view</td></tr>
-    <tr><td><kbd class="lavender">&lt;C-i&gt;</kbd></td><td>Go forward to the next guide view</td></tr>
-    <tr><td><kbd class="lavender">b</kbd></td><td>Choose a guide from the topic menu</td></tr>
-    <tr><td><kbd class="lavender">q</kbd></td><td>Close the guide and return to editing (also Esc)</td></tr>
+    <tr><td><kbd class="lavender">&lt;C-i&gt;</kbd></td><td>Go forward after going back</td></tr>
+    <tr><td><kbd class="lavender">b</kbd></td><td>Close this view and choose another topic</td></tr>
+    <tr><td><kbd class="lavender">q</kbd></td><td>Close the guide in this window (also Esc)</td></tr>
   </table>
 </div>
 
 <!-- ═══════════════════ QOL / EDITING ═══════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2 id="editing">QoL Editing</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2 id="editing">Editing</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Movement</td></tr>
     <tr><td><kbd class="peach">j</kbd> <kbd class="peach">k</kbd></td><td>Move by screen line. A count such as <kbd>3j</kbd> moves by file line.</td></tr>
     <tr><td><kbd class="peach">&lt;C-d&gt;</kbd> <kbd class="peach">&lt;C-u&gt;</kbd></td><td>Move down / up half a page and center. A count sets the distance for later presses.</td></tr>
-    <tr><td><kbd class="peach">n</kbd> <kbd class="peach">N</kbd></td><td>Next/prev search, recentered + open folds</td></tr>
+    <tr><td><kbd class="peach">n</kbd> <kbd class="peach">N</kbd></td><td>Center the next or previous match and open its fold</td></tr>
     <tr><td><kbd class="peach">&lt;A-l&gt;</kbd> <kbd class="peach">&lt;A-h&gt;</kbd></td><td>Scroll right / left by 16 columns <span class="note">Requires <code>nowrap</code>. Hold to repeat.</span></td></tr>
     <tr class="divider"><td colspan="2">Visual</td></tr>
     <tr><td><kbd class="peach">&lt;</kbd> <kbd class="peach">&gt;</kbd></td><td>Indent, keep selection</td></tr>
@@ -99,7 +100,7 @@
     <tr><td><kbd class="peach">]n</kbd> <kbd class="peach">[n</kbd></td><td>Select next / previous sibling node <span class="note">Neovim built-in, Visual mode</span></td></tr>
     <tr><td><kbd class="peach">&lt;C-v&gt;</kbd> … <kbd class="peach">I</kbd></td><td>Insert on every selected line <span class="note">Start a block with <kbd>&lt;C-v&gt;</kbd> or press it after a mouse drag. Press <kbd>I</kbd>, type the text and press <kbd>Esc</kbd> to apply it to every row.</span></td></tr>
     <tr class="divider"><td colspan="2">Misc</td></tr>
-    <tr><td><kbd class="peach">&lt;Esc&gt;</kbd></td><td>Clear hlsearch + close popups <span class="note">LSP hover, signature help, diagnostic floats and gitsigns hunk previews; Tree-sitter context stays open</span></td></tr>
+    <tr><td><kbd class="peach">&lt;Esc&gt;</kbd></td><td>Clear search highlighting and dismiss temporary popups <span class="note">LSP hover, signature help, diagnostic floats and gitsigns hunk previews; Tree-sitter context stays open</span></td></tr>
   </table>
 </div>
 
@@ -139,7 +140,7 @@
     <tr><td><kbd class="sky">&lt;CR&gt;</kbd> / <kbd class="sky">1</kbd>–<kbd class="sky">8</kbd></td><td>Choose with <kbd>j</kbd> / <kbd>k</kbd> and Enter or press the action number</td></tr>
     <tr><td><kbd class="sky">q</kbd> <kbd class="sky">&lt;Esc&gt;</kbd></td><td>Close the buffer menu</td></tr>
     <tr class="divider"><td colspan="2">Save / quit</td></tr>
-    <tr><td><kbd class="sky">&lt;C-s&gt;</kbd></td><td>Save (works in n/i/v)</td></tr>
+    <tr><td><kbd class="sky">&lt;C-s&gt;</kbd></td><td>Save the whole file in Normal, Insert or Visual mode</td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;W</kbd></td><td>Save all</td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;q</kbd></td><td>Quit (confirm)</td></tr>
     <tr><td><kbd class="sky">&lt;leader&gt;Q</kbd></td><td>Quit all and discard unsaved changes</td></tr>
@@ -313,12 +314,12 @@
 <div class="card">
   <div class="card-header"><div class="dot" style="background:var(--pink)"></div><h2>Completion (blink.cmp) <span class="note">default preset · C-n/C-p open the menu</span></h2></div>
   <table>
-    <tr><td><kbd class="pink">&lt;C-Space&gt;</kbd></td><td>Trigger / open menu <span class="note">legacy terminals normally encode this as NUL (<code>&lt;C-@&gt;</code>); OS shortcuts or terminal/multiplexer handling can intercept it. Use <kbd>&lt;C-n&gt;</kbd> if it does not reach Neovim.</span></td></tr>
-    <tr><td><kbd class="pink">&lt;C-n&gt;</kbd> <kbd class="pink">&lt;C-p&gt;</kbd></td><td>Open menu, then next / prev item <span class="note">terminal-safe trigger — sent cleanly everywhere. First press opens the menu (ghost-text preview only, nothing inserted); press again to move the selection. Overrides the default preset, whose <kbd>&lt;C-n&gt;</kbd> only moves the selection of a menu that is already open.</span></td></tr>
+    <tr><td><kbd class="pink">&lt;C-Space&gt;</kbd></td><td>Show completions or toggle documentation <span class="note">If the terminal intercepts this key, use <kbd>&lt;C-n&gt;</kbd> to open the menu.</span></td></tr>
+    <tr><td><kbd class="pink">&lt;C-n&gt;</kbd> <kbd class="pink">&lt;C-p&gt;</kbd></td><td>Open the menu, then select the next or previous item <span class="note">The highlighted item is a preview. Press <kbd>&lt;C-y&gt;</kbd> to insert it.</span></td></tr>
     <tr><td><kbd class="pink">&lt;C-y&gt;</kbd></td><td>Accept selected <span class="note">the default preset's accept key</span></td></tr>
     <tr><td><kbd class="pink">&lt;C-e&gt;</kbd></td><td>Cancel <span class="note">closes the menu and reverts a previewed item</span></td></tr>
     <tr><td><kbd class="pink">&lt;C-b&gt;</kbd> <kbd class="pink">&lt;C-f&gt;</kbd></td><td>Scroll the documentation window up / down</td></tr>
-    <tr><td><kbd class="pink">&lt;CR&gt;</kbd></td><td>Inserts a newline — does <em>not</em> accept <span class="note">the <code>default</code> preset leaves &lt;CR&gt; unbound, so Enter falls through to a newline; Enter-to-accept is the separate <code>enter</code> preset. Accept with <kbd>&lt;C-y&gt;</kbd>.</span></td></tr>
+    <tr><td><kbd class="pink">&lt;CR&gt;</kbd></td><td>Insert a newline</td></tr>
     <tr><td><kbd class="pink">&lt;Tab&gt;</kbd> <kbd class="pink">&lt;S-Tab&gt;</kbd></td><td>Snippet jump fwd / back <span class="note">only while a snippet is active (including neogen's doc-comment placeholders after <kbd>&lt;leader&gt;cd</kbd>); the session auto-exits once the cursor leaves it, so <kbd>&lt;Tab&gt;</kbd> indents (inserts spaces) normally everywhere else</span></td></tr>
     <tr><td><kbd class="pink">&lt;C-k&gt;</kbd></td><td>Digraph (Vim's <code>i_CTRL-K</code>) <span class="note">blink's default signature toggle is switched off so digraphs work; signatures still pop up while you type, and <kbd>&lt;leader&gt;lk</kbd> opens one in normal mode</span></td></tr>
     <tr class="divider"><td colspan="2">Command line (<kbd>:</kbd>)</td></tr>

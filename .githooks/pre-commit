@@ -4,7 +4,7 @@
 #
 # Check staged Lua files with Luacheck and StyLua using their real paths
 # and staged tool settings. Always check documentation against the full
-# snapshot, including the offline plugin and Node inventories when Python is available.
+# snapshot. Python checks the shortcut index and offline plugin and Node inventories.
 # No editor startup or network access is needed.
 #
 # Missing optional tools produce warnings here. A failed check stops the
@@ -43,7 +43,7 @@ check_staged() {
   esac
 }
 
-# -- 1 + 2. luacheck, then stylua --check, on the staged Lua ------------------
+# Check all staged Lua even if an earlier file failed.
 if [ -s "$staged_file" ]; then
   for tool in luacheck stylua; do
     if ! command -v "$tool" >/dev/null 2>&1; then
@@ -56,13 +56,14 @@ if [ -s "$staged_file" ]; then
   done
 fi
 
-# -- 3. doc-sync guards (always; fast, no Neovim) ----------------------------
+# Check the entire index together so an unstaged repair cannot hide drift.
 (cd "$snapshot" && sh scripts/check-docs.sh) || status=1
 if py=$(command -v python3 || command -v python); then
+  (cd "$snapshot" && "$py" scripts/keymap-index.py --check) || status=1
   (cd "$snapshot" && "$py" scripts/audit-dependencies.py offline --check-docs) || status=1
   (cd "$snapshot" && "$py" scripts/audit-node-requirements.py offline --check-docs --actionable) || status=1
 else
-  echo "pre-commit: Python not found, skipping plugin and Node inventories. CI will still check it." >&2
+  echo "pre-commit: Python not found, skipping shortcut index and inventories. CI checks both." >&2
 fi
 
 if [ "$status" -ne 0 ]; then
