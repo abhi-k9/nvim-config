@@ -49,12 +49,59 @@ describe("headless test runner failures", function()
     errors, missing = check(lock, dir)
     assert.is_false(missing)
     assert.same({}, errors)
+    -- Exercise the standalone revision probe too. Its caller may still need
+    -- this index after verification, including when a dirty plugin is found.
+    local index = dir .. "/empty-index"
+    local previous = vim.env.GIT_INDEX_FILE
+    vim.env.GIT_INDEX_FILE = index
+    local ok, result = pcall(check, lock, dir)
+    local inherited = vim.env.GIT_INDEX_FILE
+    vim.env.GIT_INDEX_FILE = previous
+    assert.is_true(ok, tostring(result))
+    assert.same({}, result)
+    assert.equals(index, inherited)
+    assert.is_nil(vim.uv.fs_stat(index))
     vim.fn.writefile({ "local build output" }, plugin .. "/untracked")
     assert.same({}, check(lock, dir))
     vim.fn.writefile({ "-- local edit" }, plugin .. "/init.lua")
     assert.matches("tracked changes", check(lock, dir)[1])
     git("add", "init.lua")
     assert.matches("tracked changes", check(lock, dir)[1])
+  end)
+
+  it(
+    "keeps repository config writes out of a calling editor and restores its environment",
+    function()
+      local create = dofile("tests/fixtures/git_review_repo.lua")
+      local path, previous = dir .. "/caller-config", vim.env.GIT_CONFIG
+      vim.fn.writefile({ "[user]", "  name = Caller" }, path)
+      vim.env.GIT_CONFIG = path
+      local ok, fixture = pcall(create)
+      if ok then fixture.restore_environment() end
+      local restored = vim.env.GIT_CONFIG
+      vim.env.GIT_CONFIG = previous
+      assert.is_true(ok, tostring(fixture))
+      assert.equals(path, restored)
+      assert.same({ "[user]", "  name = Caller" }, vim.fn.readfile(path))
+      assert.equals("Review", fixture.git("config", "--local", "user.name"))
+    end
+  )
+
+  it("restores the review fixture environment when setup fails before returning", function()
+    local create = dofile("tests/fixtures/git_review_repo.lua")
+    local system, previous, repo = vim.system, vim.env.REVIEW_TEST
+    vim.env.REVIEW_TEST = "caller"
+    vim.system = function(command)
+      repo = command[3]
+      error("injected git init error")
+    end
+    local ok, err = pcall(create)
+    local restored = vim.env.REVIEW_TEST
+    vim.system, vim.env.REVIEW_TEST = system, previous
+    assert.is_false(ok)
+    assert.matches("injected git init error", tostring(err))
+    assert.equals("caller", restored)
+    assert.is_nil(vim.uv.fs_stat(repo))
   end)
 
   it("bounds Git concurrency and drains all checks even after failures", function()
@@ -77,6 +124,7 @@ describe("headless test runner failures", function()
           if name == "plugin4" then return { code = 1 } end
           return {
             code = 0,
+            signal = name == "plugin6" and 9 or 0,
             stdout = "# branch.oid " .. (name == "plugin2" and "old" or "new") .. "\n",
           }
         end,
@@ -90,6 +138,7 @@ describe("headless test runner failures", function()
     assert.same({
       "plugin2: expected new, found old",
       "plugin4: expected new, found invalid checkout",
+      "plugin6: expected new, found invalid checkout",
       "plugin9: expected new, found invalid checkout",
     }, errors)
   end)
@@ -102,6 +151,68 @@ describe("headless test runner failures", function()
     assert.equals(0, result.signal, result.stderr)
     return result
   end
+
+  it("keeps child home writes inside the lifetime of the runner", function()
+    local result = run({
+      'package.preload["plenary.busted"] = function() return { run = function()',
+      "  assert(vim.env.HOME == vim.env.USERPROFILE)",
+      '  assert(vim.fn.writefile({}, vim.env.HOME .. "/marker") == 0)',
+      '  vim.fn.writefile({vim.env.HOME}, "child-home")',
+      '  vim.cmd("qa!")',
+      "end } end",
+    }, "tests/example_spec.lua", { HOME = dir, USERPROFILE = dir })
+    assert.equals(0, result.code, result.stderr)
+    local child = vim.fn.readfile(dir .. "/child-home")[1]
+    assert.is_not.equals(dir, child)
+    assert.is_nil(vim.uv.fs_stat(child))
+    assert.is_nil(vim.uv.fs_stat(dir .. "/marker"))
+  end)
+
+  it("isolates both runner processes from Git hooks without losing transport settings", function()
+    local caller = dir .. "/caller"
+    local git = caller .. "/.git"
+    assert.equals(0, vim.system({ "git", "init", "-q", caller }):wait().code)
+    local env = {
+      GIT_DIR = git,
+      GIT_WORK_TREE = caller,
+      GIT_INDEX_FILE = git .. "/alternate",
+      GIT_COMMON_DIR = git,
+      GIT_CONFIG = git .. "/config",
+      GIT_OBJECT_DIRECTORY = git .. "/objects",
+      GIT_ALTERNATE_OBJECT_DIRECTORIES = git .. "/objects",
+      GIT_QUARANTINE_PATH = git .. "/objects",
+      GIT_IMPLICIT_WORK_TREE = "1",
+      GIT_PREFIX = "sub/",
+      GIT_GRAFT_FILE = git .. "/grafts",
+      GIT_SHALLOW_FILE = git .. "/shallow",
+      GIT_REPLACE_REF_BASE = "refs/other/",
+      GIT_NAMESPACE = "caller",
+    }
+    local paths = vim.tbl_keys(env)
+    local transport = {
+      GIT_CONFIG_COUNT = "1",
+      GIT_CONFIG_KEY_0 = "credential.helper",
+      GIT_CONFIG_VALUE_0 = "fixture",
+      GIT_ASKPASS = "fixture-askpass",
+      GIT_SSH_COMMAND = "fixture-ssh",
+      GIT_SSL_CAINFO = "fixture-ca",
+      GIT_ALLOW_PROTOCOL = "file",
+    }
+    local result = run({
+      ("for _, key in ipairs(%s) do assert(not vim.env[key], key) end"):format(
+        vim.inspect(paths, { newline = "", indent = "" })
+      ),
+      ("for key, value in pairs(%s) do assert(vim.env[key] == value, key) end"):format(
+        vim.inspect(transport, { newline = "", indent = "" })
+      ),
+      'package.preload["plenary.busted"] = function() return { run = function()',
+      '  io.stdout:write("clean child")',
+      '  vim.cmd("qa!")',
+      "end } end",
+    }, "tests/example_spec.lua", vim.tbl_extend("error", env, transport))
+    assert.equals(0, result.code, result.stderr)
+    assert.matches("clean child", result.stdout)
+  end)
 
   it("keeps the parent remote plugin manifest out of the child editor", function()
     local manifest = dir .. "/personal.vim"

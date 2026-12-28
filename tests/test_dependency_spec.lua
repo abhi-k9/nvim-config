@@ -34,7 +34,9 @@ if options.missing_runtime then
   ready(install, 'existing')
   vim.fn.delete(install .. '/plugin/scoper.lua')
 end
-if options.publish_fails then
+if options.publish_throws then
+  vim.uv.fs_rename = function() error('injected publication failure') end
+elseif options.publish_fails then
   vim.uv.fs_rename = function() return nil, 'permission denied' end
 elseif options.winner_at_publish then
   local rename = vim.uv.fs_rename
@@ -86,6 +88,7 @@ dofile(%q)(vim.fn.getcwd())
         XDG_STATE_HOME = dir .. "/state",
         XDG_CACHE_HOME = dir .. "/cache",
         NVIM_LOG_FILE = dir .. "/nvim.log",
+        NVIM_OFFLINE = options and options.offline and "1" or "0",
         NVIM_APPNAME = options and options.app_name or "nvim",
       },
     })
@@ -118,6 +121,19 @@ describe("test dependency publication", function()
     assert.equals(0, result.code, result.stderr)
     assert.equals("existing", result.owner)
     assert.equals(0, #result.calls)
+  end)
+
+  it("never starts Git on a cold or warm offline lookup", function()
+    local cold = bootstrap({ offline = true })
+    assert.equals(1, cold.code)
+    assert.matches("offline", cold.stderr)
+    assert.same({}, cold.calls)
+    assert.is_false(cold.exists)
+    assert.same({}, cold.partials)
+    local warm = bootstrap({ existing = true, offline = true })
+    assert.equals(0, warm.code, warm.stderr)
+    assert.equals("existing", warm.owner)
+    assert.same({}, warm.calls)
   end)
 
   it("publishes a complete clone and cleans its staging path", function()
@@ -171,6 +187,14 @@ describe("test dependency publication", function()
     local result = bootstrap({ clone_fails = true, winner_during_clone = true })
     assert.equals(0, result.code, result.stderr)
     assert.equals("winner", result.owner)
+    assert.same({}, result.partials)
+  end)
+
+  it("also cleans staging if a publication operation raises", function()
+    local result = bootstrap({ publish_throws = true })
+    assert.equals(1, result.code)
+    assert.matches("injected publication failure", result.stderr)
+    assert.is_false(result.exists)
     assert.same({}, result.partials)
   end)
 

@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import subprocess
 
+import performance
+
 
 def unit(index):
     return f"src/g{index % 32:02d}/unit{index:05d}.cpp"
@@ -13,6 +15,7 @@ def unit(index):
 
 def generate(project, count, env):
     project.mkdir()
+    env = performance.git_environment(env)
     digest = hashlib.sha256()
 
     def write(name, text):

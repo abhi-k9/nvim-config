@@ -46,13 +46,22 @@ describe("alternate Telescope shortcuts", function()
     assert.equals("TelescopePrompt", vim.bo.filetype)
     prompt = api.nvim_get_current_buf()
     local picker = require("telescope.actions.state").get_current_picker(prompt)
-    if query then picker:set_prompt(query) end
-    local done = false
+    local completed
     picker:register_completion_callback(function()
-      if not query or picker:_get_prompt() == query then done = true end
+      completed = picker.manager
     end)
+    -- The live prompt can already contain the next query when Telescope
+    -- delivers the initial completion. Finish it before changing the text.
+    local initial
     assert.is_true(vim.wait(4000, function()
-      return done
+      if not completed or completed ~= picker.manager then return false end
+      if not query then return true end
+      if not initial then
+        initial = completed
+        picker:set_prompt(query)
+        return false
+      end
+      return completed ~= initial and picker:_get_prompt() == query
     end, 10))
     return picker
   end

@@ -25,12 +25,34 @@ describe("centered navigation", function()
       vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.tbl_map(tostring, vim.fn.range(1, 1000)))
       vim.wo.scroll = 15
       vim.cmd.normal({ args = { "401Gzz" }, bang = true })
+      -- nvim_input only queues keys. A reversal can start and end at the
+      -- same view, so an idle animation alone cannot acknowledge the input.
+      received = 0
+      vim.keymap.set("n", "<F24>", function() received = received + 1 end, { buffer = true })
     ]])
   end)
 
   after_each(function()
     rpc.stop(editor)
   end)
+
+  local function settle()
+    rpc.keys(editor, "<F24>")
+    assert(
+      rpc.wait_for(
+        editor,
+        [[
+      if received == 1 and not require("neoscroll").is_scrolling() then
+        received = 0
+        return true
+      end
+    ]],
+        5000,
+        10
+      ),
+      "page input did not settle"
+    )
+  end
 
   -- Exercise early, mid-animation and settled input with the real UI timer.
   -- Compare the final viewport too. A reversal can land on the right line
@@ -47,7 +69,7 @@ describe("centered navigation", function()
           if i > 1 then vim.wait(delay) end
           rpc.keys(editor, key)
         end
-        assert(rpc.wait_for(editor, "return not require('neoscroll').is_scrolling()", 5000, 10))
+        settle()
       end
       press({ "<C-d>", "<C-u>" })
       assert.same(start, view(), "down then up")
@@ -81,7 +103,7 @@ describe("centered navigation", function()
         return target
       ]]):format(keys))
       rpc.keys(editor, keys)
-      assert(rpc.wait_for(editor, "return not require('neoscroll').is_scrolling()", 5000, 10))
+      settle()
       assert.same(expected, eval("return view()"), keys)
     end
   end)

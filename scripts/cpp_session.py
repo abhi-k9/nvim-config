@@ -33,6 +33,12 @@ def options(parser):
 
 
 def validate(parser, args):
+    if args.data_home and args.cpp not in ("bare", "direct"):
+        # Smoke, bench and C++ preparation can all restore plugin checkouts.
+        personal = [Path.home() / ".local/share", Path.home()]
+        personal.extend(Path(os.environ[key]) for key in ("XDG_DATA_HOME", "LOCALAPPDATA") if os.getenv(key))
+        if any(args.data_home.resolve() == path.resolve() for path in personal):
+            parser.error("--data-home requires a separate test cache")
     if not args.cpp:
         if args.offline or any(x is not None for x in
                                (args.clangd, args.cpp_parser, args.units, args.visits, args.waves, args.idle_ms)):
@@ -50,13 +56,6 @@ def validate(parser, args):
         parser.error("direct clangd runs without an editor")
     if args.offline and not args.data_home and args.cpp not in ("bare", "direct"):
         parser.error("--offline needs a prepared --data-home")
-    if args.data_home and args.cpp not in ("bare", "direct"):
-        # Preparation can restore checkouts. Reject common personal data roots
-        # even if the caller supplies an alias or inherited XDG_DATA_HOME.
-        personal = [Path.home() / ".local/share", Path.home()]
-        personal.extend(Path(os.environ[key]) for key in ("XDG_DATA_HOME", "LOCALAPPDATA") if os.getenv(key))
-        if any(args.data_home.resolve() == path.resolve() for path in personal):
-            parser.error("--data-home requires a separate test cache")
     if args.cpp_parser and not args.cpp_parser.is_file():
         parser.error("missing --cpp-parser file")
     for name, value, lo, hi in (("units", args.units, 2, 10000), ("visits", args.visits, 1, 2000),
@@ -364,15 +363,18 @@ def run(args, root, config, metadata, isolated_environment, run_phase, run_ui, p
                   cache=dict(index="fresh", os="not flushed", startup="empty then primed"))
     try:
         env = isolated_environment(root, args.data_home if args.cpp not in ("bare", "direct") else None)
-        for key in ("CLANGD_FLAGS", "GIT_TEMPLATE_DIR", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG",
-                    "CPATH", "CPLUS_INCLUDE_PATH", "INCLUDE", "CLANG_CONFIG_FILE_SYSTEM_DIR"):
+        for key in ("CLANGD_FLAGS", "CPATH", "CPLUS_INCLUDE_PATH", "INCLUDE", "CLANG_CONFIG_FILE_SYSTEM_DIR"):
             env.pop(key, None)
         if os.name == "nt":
             env.update(APPDATA=str(root / "roaming"), LOCALAPPDATA=str(root / "local"))
-        env.update(TMP=str(root), TEMP=str(root), TMPDIR=str(root), GIT_CONFIG_NOSYSTEM="1",
-                   GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_COUNT="0", GIT_TERMINAL_PROMPT="0",
+        env.update(TMP=str(root), TEMP=str(root), TMPDIR=str(root), GIT_TERMINAL_PROMPT="0",
                    SHELL="cmd.exe" if os.name == "nt" else "/bin/sh")
+        # Online preparation may need the caller's transport and helpers.
+        # Only the synthetic workload needs predictable Git defaults.
         prepare(args, root, config, env, run_phase)
+        for key in ("GIT_TEMPLATE_DIR", "GIT_CONFIG_PARAMETERS"):
+            env.pop(key, None)
+        env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_COUNT="0")
         project = root / "C++ café"
         report["fixture"] = cpp_fixture.generate(project, report["parameters"]["units"], env)
         if args.cpp == "alias":

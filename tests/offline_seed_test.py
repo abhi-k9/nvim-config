@@ -664,7 +664,39 @@ class PluginRevisions(Base):
         self.lock = {"test-plugin": {"commit": self.git("rev-parse", "HEAD")}}
 
     def git(self, *args):
-        return subprocess.check_output(["git", "-C", str(self.plugin), *args], text=True).strip()
+        return subprocess.check_output(["git", "-C", str(self.plugin), *args],
+                                       env=S.git_environment(), text=True).strip()
+
+    def test_git_writes_stay_in_the_fixture_even_inside_a_hook(self):
+        caller = self.tmp / "caller"
+        shutil.copytree(self.plugin, caller)
+        git = caller / ".git"
+        (caller / "init.lua").write_bytes(b"staged caller edits")
+        subprocess.run(["git", "-C", str(caller), "add", "init.lua"], env=S.git_environment(), check=True)
+        (caller / "init.lua").write_bytes(b"caller edits")
+        (caller / "untracked").write_bytes(b"private")
+        shutil.copyfile(git / "index", git / "alternate")
+
+        def snapshot():
+            return {p.relative_to(caller): p.read_bytes() for p in caller.rglob("*") if p.is_file()}
+
+        before = snapshot()
+        paths = dict(GIT_DIR=str(git), GIT_WORK_TREE=str(caller), GIT_COMMON_DIR=str(git),
+                     GIT_INDEX_FILE=str(git / "alternate"), GIT_CONFIG=str(git / "config"),
+                     GIT_OBJECT_DIRECTORY=str(git / "objects"))
+        transport = dict(GIT_ASKPASS="fixture-askpass", GIT_SSH_COMMAND="fixture-ssh",
+                         GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="credential.helper", GIT_CONFIG_VALUE_0="fixture")
+        with mock.patch.dict(os.environ, {**paths, **transport}):
+            self.source.write_bytes(b"fixture edits")
+            self.git("add", "init.lua")
+            self.git("config", "fixture.owner", "test")
+            self.assertEqual(before, snapshot())
+            self.assertEqual("fixture edits", self.git("show", ":init.lua"))
+            for module in (S, K):
+                env = module.git_environment()
+                self.assertTrue(paths.keys().isdisjoint(env))
+                self.assertEqual(transport, {key: env[key] for key in transport})
+            self.assertEqual(paths, {key: os.environ[key] for key in paths})
 
     def test_both_formats_drop_local_git_state_but_keep_a_working_checkout(self):
         private = ("hooks/post-checkout", "logs/HEAD", "FETCH_HEAD", "COMMIT_EDITMSG", "ORIG_HEAD")

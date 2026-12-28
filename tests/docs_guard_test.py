@@ -100,6 +100,28 @@ class DocumentationGuardTests(unittest.TestCase):
                 self.assertNotRegex(source, r'(?i)<style\b|<script\b|@import|url\s*\(')
                 self.assertNotRegex(source, r'''(?i)(?:<link[^>]*href|\bsrc)\s*=\s*['"]?(?:https?:)?//''')
 
+    @unittest.skipIf(os.name == "nt", "symlink privileges vary on Windows")
+    def test_keymap_generation_never_truncates_a_link_target(self):
+        path = self.repo / "docs/cheatsheets/keymaps.json"
+        target = self.repo / "original"
+        path.rename(target)
+        original = target.read_bytes()
+        path.symlink_to(target)
+        command = [sys.executable, "scripts/keymap-index.py"]
+        result = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, timeout=10)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("symlink", result.stderr)
+        self.assertEqual(original, target.read_bytes())
+        path.unlink()
+        # A same-filesystem replacement must leave other hard links alone.
+        target.write_text("keep")
+        os.link(target, path)
+        path.chmod(0o640)
+        subprocess.run(command, cwd=self.repo, check=True, timeout=10)
+        self.assertEqual("keep", target.read_text())
+        self.assertEqual(original, path.read_bytes())
+        self.assertEqual(0o640, path.stat().st_mode & 0o777)
+
     def test_keymap_index_tracks_guide_content(self):
         def run():
             return subprocess.run(

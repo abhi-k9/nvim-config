@@ -149,7 +149,12 @@ local function run()
   vim.api.nvim_create_autocmd({ "SessionWritePre", "SessionWritePost" }, {
     callback = function(ev)
       vim.fn.writefile({ ev.event }, root .. "events", "a")
-      if ev.event == "SessionWritePre" then vim.uv.sleep(300) end
+      if ev.event == "SessionWritePre" then
+        -- ZR saves synchronously before launching the replacement. Hold
+        -- publication across a real event-loop turn, then check that order.
+        dofile(tests .. "/fixtures/drain.lua")(300)
+        assert(not vim.uv.fs_stat(root .. "replacement-pid"))
+      end
     end,
   })
   -- If we exit before the replacement loads AutoSession, it could mistake

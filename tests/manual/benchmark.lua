@@ -44,7 +44,17 @@ end
 api.nvim_set_current_dir(root)
 vim.fn.writefile({ "local function f()", "  return 1", "end" }, "source.lua")
 git(root, "add", "source.lua")
-git(root, "-c", "user.name=Fixture", "-c", "user.email=test@example.org", "commit", "-qm", "base")
+git(
+  root,
+  "-c",
+  "user.name=Fixture",
+  "-c",
+  "user.email=test@example.org",
+  "commit",
+  "--no-gpg-sign",
+  "-qm",
+  "base"
+)
 vim.fn.writefile({ "local function f()", "  return 2", "end" }, "source.lua")
 vim.fn.writefile({ "def f():", "    return 1" }, "source.py")
 vim.fn.writefile({ "int main() {", "  return 0;", "}" }, "source.cpp")
@@ -157,15 +167,25 @@ measure("telescope_buffers", function()
   end)
   local buf = api.nvim_get_current_buf()
   local picker = require("telescope.actions.state").get_current_picker(buf)
+  local completed
+  picker:register_completion_callback(function()
+    completed = picker.manager
+  end)
   measure("telescope_results_wait", function()
     assert(vim.wait(3000, function()
-      return picker.manager and picker.manager:num_results() > 1
+      return completed and completed == picker.manager and completed:num_results() > 1
     end, 5))
   end)
-  local before = picker.manager
+  local before, target = completed, vim.fn.bufnr("source.cpp")
   picker:set_prompt("source.cpp")
   assert(vim.wait(3000, function()
-    return picker.manager ~= before and picker.manager:num_results() == 1
+    -- Every result set passes through a count of one while filling.
+    local selected = picker:get_selection()
+    return completed ~= before
+      and completed == picker.manager
+      and completed:num_results() == 1
+      and selected
+      and selected.bufnr == target
   end, 5))
   require("telescope.actions").close(buf)
 end)
@@ -280,14 +300,37 @@ measure("scoper_projects", function()
     end
   end
 end)
+-- Select the same tracked change regardless of the restored split order.
+vim.cmd("buffer source.lua")
+local working = api.nvim_get_current_buf()
 measure("git_review", function()
   vim.cmd("DiffviewOpen")
   assert(
     vim.wait(5000, function()
       local view = require("diffview.lib").get_current_view()
-      return view and view.initialized and view.cur_layout ~= nil
+      -- Diffview sets initialized while both panes can still be null buffers.
+      if
+        not (
+          view
+          and view.initialized
+          and view.cur_layout
+          and view.panel.cur_file
+          and view.panel.cur_file.path == "source.lua"
+        )
+      then
+        return false
+      end
+      local index, worktree
+      for _, win in ipairs(api.nvim_tabpage_list_wins(0)) do
+        local buf = api.nvim_win_get_buf(win)
+        local name = api.nvim_buf_get_name(buf):gsub("\\", "/")
+        local line = api.nvim_buf_get_lines(buf, 1, 2, false)[1]
+        if name:match("/:0:/source%.lua$") then index = line end
+        if buf == working then worktree = line end
+      end
+      return index == "  return 1" and worktree == "  return 2"
     end, 10),
-    "review did not open"
+    "review did not display the staged and working versions of source.lua"
   )
   vim.cmd("DiffviewClose")
 end)

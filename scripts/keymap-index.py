@@ -4,6 +4,8 @@ import argparse
 from html.parser import HTMLParser
 import json
 from pathlib import Path
+import shutil
+import tempfile
 
 SHEETS = Path(__file__).resolve().parents[1] / "docs" / "cheatsheets"
 
@@ -74,11 +76,20 @@ def main():
     rows = (json.dumps(entry, ensure_ascii=False) for entry in sheet.entries)
     content = "[\n  " + ",\n  ".join(rows) + "\n]\n"
     path = SHEETS / "keymaps.json"
+    if path.is_symlink():
+        raise SystemExit("Refusing a symlink for the generated keymap index")
     if args.check:
         if not path.is_file() or path.read_text(encoding="utf-8") != content:
             raise SystemExit("Stale keymap index. Run python3 scripts/keymap-index.py")
     else:
-        path.write_text(content, encoding="utf-8")
+        # A reader must see a complete index even if generation is interrupted.
+        # Keep the temporary file on the destination filesystem for replace().
+        with tempfile.TemporaryDirectory(dir=path.parent) as directory:
+            staged = Path(directory) / path.name
+            staged.write_text(content, encoding="utf-8")
+            if path.exists():
+                shutil.copymode(path, staged)
+            staged.replace(path)
 
 
 if __name__ == "__main__":

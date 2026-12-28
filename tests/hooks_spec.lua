@@ -39,11 +39,19 @@ assert pathlib.Path("node.txt").read_text().strip() == "current"
   write("docs/configuration/config-reference.md", "| `example/repo` | example |")
   write("lazy-lock.json", vim.json.encode({ repo = { branch = "main", commit = ("a"):rep(40) } }))
   assert.equals(0, run({ git, "-C", dir, "add", "." }).code)
-  write(path, staged)
+  if staged then
+    write(path, staged)
+  else
+    -- The index stores the link itself. Its target is outside the snapshot.
+    assert(vim.uv.fs_symlink(dir .. "/guide.txt", dir .. "/" .. path))
+  end
   assert.equals(0, run({ git, "-C", dir, "add", "--", path }).code)
   if working then write(path, working) end
   for _, tool in ipairs({ "luacheck", "stylua" }) do
-    write("bin/" .. tool, "#!/usr/bin/env bash\ninput=$(cat)\n[[ $input != *INVALID_LUA* ]]\n")
+    write(
+      "bin/" .. tool,
+      '#!/usr/bin/env bash\nfor arg in "$@"; do [[ $arg != --*.lua ]] || exit 1; done\ninput=$(cat)\n[[ $input != *INVALID_LUA* ]]\n'
+    )
     vim.fn.setfperm(dir .. "/bin/" .. tool, "rwxr-xr-x")
   end
   if broken_export then
@@ -83,8 +91,18 @@ describe("pre-commit staged file handling", function()
     end
   )
 
+  posix_filename_it("does not feed a symlink target to the staged Lua checks", function()
+    local result = check("link.lua")
+    assert.equals(1, result.code)
+    assert.matches("symlink", result.stderr)
+  end)
+
   it("checks the index when the working copy was already corrected", function()
     assert.equals(1, check("staged.lua", "INVALID_LUA", "local valid = true").code)
+  end)
+
+  it("passes a leading dash in a filename as data to both linters", function()
+    assert.equals(0, check("--fixture.lua", "return {}").code)
   end)
 
   it("accepts valid staged content with spaces in the filename", function()

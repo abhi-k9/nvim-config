@@ -7,7 +7,7 @@ local cache = vim.fn.stdpath("cache") .. "/config-tests"
 local run = vim.fn.tempname()
 vim.o.shadafile = "NONE"
 local runner_dir = vim.fs.dirname(vim.fs.abspath(debug.getinfo(1, "S").source:sub(2)))
-dofile(vim.fs.joinpath(runner_dir, "fixtures", "editor_environment.lua"))
+dofile(vim.fs.joinpath(runner_dir, "fixtures", "editor_environment.lua"))(vim.env)
 vim.env.NVIM_APPNAME = "nvim"
 vim.env.XDG_STATE_HOME = run .. "/state"
 vim.env.XDG_CONFIG_HOME = run .. "/config"
@@ -57,10 +57,10 @@ else
   assert(stat.type == "file" and target:match("_spec%.lua$"), "expected a *_spec.lua file")
 end
 
+local lock = checkout .. "/lazy-lock.json"
+local plugins = vim.fn.stdpath("data") .. "/lazy"
 local function check_plugins()
-  local lock = checkout .. "/lazy-lock.json"
   if vim.fn.filereadable(lock) == 0 then return end -- Standalone runner fixtures.
-  local plugins = vim.fn.stdpath("data") .. "/lazy"
   local errors, missing = dofile(checkout .. "/tests/plugin_revisions.lua")(lock, plugins)
   assert(
     #errors == 0,
@@ -73,6 +73,7 @@ local function check_plugins()
 end
 
 local installing = check_plugins()
+assert(not installing or vim.env.NVIM_OFFLINE ~= "1", "Incomplete offline test cache: " .. cache)
 -- Embedded editors may start in a fixture directory. Pass the same init
 -- used by the parent, including when the runner itself is under test.
 vim.env.NVIM_TEST_INIT = checkout .. "/tests/minimal_init.lua"
@@ -80,6 +81,48 @@ dofile(vim.env.NVIM_TEST_INIT)
 -- Missing plugins are expected on first boot. Check the resulting revisions
 -- before handing any specs to Plenary, including single-file invocations.
 if installing then assert(not check_plugins(), "Test plugin installation incomplete") end
+
+-- Lazy generates tags on install. A manually populated, revision-clean
+-- test cache may have skipped that step. Keep help on the real plugin's
+-- runtimepath so a failure to load its provider still fails the spec.
+local function prepare_help(plugin)
+  local doc = plugin .. "/doc"
+  local directory = vim.uv.fs_lstat(doc)
+  if not directory or directory.type ~= "directory" or vim.uv.fs_lstat(doc .. "/tags") then
+    return
+  end
+  -- Build beside the test cache, then publish without replacing another
+  -- runner's index. Never truncate an existing file or follow a tags link.
+  local stage = assert(vim.uv.fs_mkdtemp(cache .. "/help-XXXXXX"))
+  local ok, err = xpcall(function()
+    local found = false
+    for name, kind in vim.fs.dir(doc) do
+      if kind == "file" and name:match("%.txt$") then
+        assert(vim.uv.fs_copyfile(doc .. "/" .. name, stage .. "/" .. name))
+        found = true
+      end
+    end
+    if not found then return end
+    vim.api.nvim_cmd({ cmd = "helptags", args = { stage }, magic = { file = false } }, {})
+    local linked, message, code = vim.uv.fs_link(stage .. "/tags", doc .. "/tags")
+    assert(linked or code == "EEXIST", message)
+  end, debug.traceback)
+  vim.fn.delete(stage, "rf")
+  assert(ok, err)
+end
+if vim.fn.filereadable(lock) == 1 then
+  for name in pairs(vim.json.decode(table.concat(vim.fn.readfile(lock), "\n"))) do
+    local plugin = plugins .. "/" .. name
+    if vim.uv.fs_lstat(plugin).type == "directory" then prepare_help(plugin) end
+  end
+end
+
+-- The installing editor may need the user's Git and SSH configuration.
+-- Give spec processes a disposable home only after installation finishes.
+local home = run .. "/home"
+assert(vim.fn.mkdir(home) == 1)
+vim.env.HOME, vim.env.USERPROFILE = home, home
+
 -- Plenary's Windows directory finder starts PowerShell with the target as
 -- cwd. A single spec is a file, so invoke the same Busted entry point directly.
 if stat.type == "file" then

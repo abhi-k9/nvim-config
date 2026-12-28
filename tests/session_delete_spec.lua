@@ -180,14 +180,26 @@ describe("auto-session deletion", function()
   end)
 
   if vim.fn.has("linux") == 1 then
+    local function rewrite(file, text, flags)
+      local before = vim.uv.fs_stat(file)
+      assert.equals(0, vim.fn.writefile({ text }, file, flags or ""))
+      -- Same-inode rewrites can share a filesystem clock tick. Restore
+      -- mtime and observe the ctime change that distinguishes this version.
+      assert.is_true(
+        vim.wait(10, function()
+          assert(vim.uv.fs_utime(file, 100000, 100000))
+          return not vim.deep_equal(before.ctime, vim.uv.fs_stat(file).ctime)
+        end, 1),
+        "filesystem ctime did not advance"
+      )
+    end
+
     it("leaves a rewritten review alone when a hook restores its mtime", function()
       local review = path .. ".diffview.json"
       assert(vim.uv.fs_utime(review, 100000, 100000))
       config.pre_delete_cmds = {
         function()
-          vim.uv.sleep(10)
-          vim.fn.writefile({ '{"version":2,"views":[]}' }, review)
-          assert(vim.uv.fs_utime(review, 100000, 100000))
+          rewrite(review, '{"version":2,"views":[]}')
         end,
       }
       assert.is_true(session.delete_session("Example"))
@@ -199,9 +211,7 @@ describe("auto-session deletion", function()
       local old = vim.uv.fs_stat(path)
       config.pre_delete_cmds = {
         function()
-          vim.uv.sleep(10)
-          vim.fn.writefile({ string.rep("a", old.size) }, path, "b")
-          assert(vim.uv.fs_utime(path, 100000, 100000))
+          rewrite(path, string.rep("a", old.size), "b")
         end,
       }
       assert.is_false(session.delete_session("Example"))

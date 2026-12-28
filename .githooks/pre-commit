@@ -24,11 +24,17 @@ snapshot="$scratch/index"
 mkdir "$snapshot"
 git checkout-index --all --prefix="$snapshot/"
 staged_file="$scratch/paths"
-git diff --cached --name-only --diff-filter=ACMR -z -- '*.lua' >"$staged_file"
+git diff --cached --name-only --diff-filter=ACMRT -z -- '*.lua' >"$staged_file"
 
 # Run each tool on the staged content using the snapshot's configuration.
 check_staged() {
-  local rel=$2
+  local rel="./$2" # A leading dash in a Git path is data, even after --filename.
+  # checkout-index materializes symlinks. Redirection would follow their
+  # targets and feed unrelated, potentially unstaged bytes to the tool.
+  if [ -L "$snapshot/$rel" ]; then
+    printf 'pre-commit: refusing to lint a symlink: %s\n' "$rel" >&2
+    return 1
+  fi
   # The filename argument labels stdin. Both linters only read the staged file.
   # shellcheck disable=SC2094
   case "$1" in

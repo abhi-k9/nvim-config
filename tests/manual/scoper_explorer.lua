@@ -10,7 +10,6 @@ local base = vim.fn.tempname()
 local root = base .. "/project"
 vim.env.XDG_DATA_HOME = base .. "/data"
 vim.env.SCOPER_STATE_DIR = base .. "/state"
-vim.env.SCOPER_EXECUTABLE = nil
 vim.fn.mkdir(root .. "/packages/vendor", "p")
 vim.api.nvim_set_current_dir(root)
 local state = require("scoper.state")

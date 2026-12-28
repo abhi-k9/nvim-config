@@ -1,5 +1,6 @@
 -- Run as a separate editor after preparing the locked plugins. Never let
 -- the fixture update the shared cache or contact an external Git remote.
+dofile("tests/fixtures/editor_environment.lua")(vim.env)
 local pinned = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
 local root = vim.fn.tempname()
 vim.env.GIT_ALLOW_PROTOCOL = "file"

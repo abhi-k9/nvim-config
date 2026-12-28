@@ -106,6 +106,8 @@ jobs:
       # integration tests need ripgrep explicitly; it is not on every image.
       - &setup-treesitter
         name: Set up tree-sitter CLI
+        # Portable Linux has no native seed round trip. The host suite still needs the CLI.
+        if: github.job != 'portable-smoke' || runner.os != 'Linux'
         uses: tree-sitter/setup-action/cli@faab9a23fa6195da0f1cf868219cc1e89f238d3d # v2
 
       - name: Install toolchain
@@ -123,7 +125,7 @@ jobs:
       # Stage beside the destination: /tmp can be a separate filesystem.
       - &nvim-staging
         name: Locate Neovim staging filesystem
-        if: runner.os != 'Windows'
+        if: runner.os != 'Windows' && env.CPP_PROFILE != 'direct'
         id: nvim-temp
         shell: bash
         run: printf 'directory=%s\n' "$HOME" >> "$GITHUB_OUTPUT"
@@ -131,6 +133,7 @@ jobs:
       - &setup-neovim
         # v1.6.2 uses Windows' bundled tar.exe for the ZIP archive.
         name: Set up Neovim
+        if: env.CPP_PROFILE != 'direct'
         uses: rhysd/action-setup-vim@6bdd3f21930f4d3603cae241f2addd0df566dad8 # v1
         env:
           TMPDIR: ${{ steps.nvim-temp.outputs.directory || runner.temp }}
@@ -141,6 +144,9 @@ jobs:
       # Hash resolved checkout identities before restoring any plugin code.
       - &plugin-inventory
         name: Fingerprint locked plugin checkouts
+        # Scope these skips to the C++ job. A dispatch can also include the
+        # regular tests, which always need Neovim and the plugin inventory.
+        if: &uses-plugins env.CPP_PROFILE != 'direct' && env.CPP_PROFILE != 'bare'
         id: inventory
         shell: bash
         run: |
@@ -308,6 +314,7 @@ jobs:
 
       - &portable-cache
         name: Cache dedicated smoke-test plugins
+        if: *uses-plugins
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           # stdpath("data") uses nvim-data on Windows and nvim on macOS.

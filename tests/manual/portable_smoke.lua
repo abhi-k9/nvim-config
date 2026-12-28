@@ -2,7 +2,7 @@
 -- and bounds this process externally. No test harness or language tools needed.
 local phase = assert(arg[1], "use scripts/portable-smoke.py")
 local repo = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h")
-if phase == "verify" then
+if phase == "verify" or (phase == "prepare" and vim.env.NVIM_OFFLINE == "1") then
   -- Refuse incomplete offline caches before even loading the plugin manager.
   local check = dofile(repo .. "/tests/plugin_revisions.lua")
   local stale, missing = check(repo .. "/lazy-lock.json", vim.fn.stdpath("data") .. "/lazy")
@@ -299,6 +299,10 @@ vim.api.nvim_buf_set_name(other_file, vim.fn.getcwd() .. "/unrelated.txt")
 require("telescope.builtin").buffers({ previewer = false })
 local prompt = vim.api.nvim_get_current_buf()
 local picker = require("telescope.actions.state").get_current_picker(prompt)
+local completed
+picker:register_completion_callback(function()
+  completed = picker.manager
+end)
 local function contains(buf)
   if not picker.manager then return false end
   for i = 1, picker.manager:num_results() do
@@ -308,7 +312,7 @@ local function contains(buf)
 end
 assert(
   vim.wait(2000, function()
-    return contains(source) and contains(other_file)
+    return completed == picker.manager and contains(source) and contains(other_file)
   end, 10),
   "buffer picker omitted a listed buffer"
 )
@@ -316,7 +320,14 @@ local initial = picker.manager
 picker:set_prompt("sample")
 assert(
   vim.wait(2000, function()
-    return picker.manager ~= initial and contains(source) and not contains(other_file)
+    -- Don't mistake an incomplete batch for the final filtered list.
+    local selected = picker:get_selection()
+    return completed ~= initial
+      and completed == picker.manager
+      and selected
+      and selected.bufnr == source
+      and contains(source)
+      and not contains(other_file)
   end, 10),
   "buffer picker did not filter the query"
 )
@@ -367,18 +378,9 @@ local options = require("bufferline.config").get().options
 assert(options.diagnostics == "nvim_lsp" and options.diagnostics_cache, "diagnostic cache disabled")
 local namespace = vim.api.nvim_create_namespace("portable-smoke")
 vim.diagnostic.config({ virtual_text = false, signs = false, underline = false })
-local function drain()
-  local finished = false
-  vim.defer_fn(function()
-    finished = true
-  end, 50)
-  assert(
-    vim.wait(1000, function()
-      return finished
-    end, 10),
-    "event queue did not drain"
-  )
-end
+-- DAP queues layout and toolbar work on the main loop. Check actual
+-- dimensions below, separately from already scheduled callbacks.
+local drain = dofile(repo .. "/tests/fixtures/drain.lua")
 local function control_buffer()
   for _, win in ipairs(vim.api.nvim_list_wins()) do
     local buf = vim.api.nvim_win_get_buf(win)
@@ -454,6 +456,33 @@ local function resources()
   return inventory.snapshot(true)
 end
 
+-- Rapid cycles leave pending debounce callbacks. At comparison boundaries
+-- wait for the current batch of one-shots, never recurring monitors or new
+-- timers created later. In-loop samples intentionally retain pending work.
+local function settle()
+  local pending = {}
+  vim.uv.walk(function(handle)
+    if
+      not handle:is_closing()
+      and handle:get_type() == "timer"
+      and handle:is_active()
+      and handle:get_repeat() == 0
+    then
+      pending[#pending + 1] = handle
+    end
+  end)
+  assert(
+    vim.wait(1000, function()
+      for _, timer in ipairs(pending) do
+        if not timer:is_closing() and timer:is_active() then return false end
+      end
+      return true
+    end, 10),
+    "pending lifecycle timers did not settle"
+  )
+  drain()
+end
+settle()
 local before = resources()
 assert(before.control_handlers > 0, "DAP control lifecycle was not exercised")
 local samples, checkpoints = { before = before }, {}
@@ -478,7 +507,7 @@ for index = 1, cycles do
   cycle()
   if index == 1 or index == 5 or index % 25 == 0 then sample(tostring(index)) end
 end
-drain()
+settle()
 local after = sample("after")
 assert(after.control_handlers == before.control_handlers, "DAP control handlers accumulated")
 assert(
@@ -497,11 +526,22 @@ end
 table.sort(growth)
 explorer.execute({ action = "close" })
 ui.close()
-drain()
+settle()
 local closed = sample("after_close")
 -- The blocking RPC prevents natural idle delivery. Measure both sides of
 -- this event with the same layout, including grouped matchparen callbacks.
+local function matchparen_once()
+  local queued = {}
+  for _, hook in ipairs(vim.api.nvim_get_autocmds({ event = "SafeState" })) do
+    if hook.group_name == "matchparen" and hook.once then queued[hook.id] = true end
+  end
+  return queued
+end
+local queued = matchparen_once()
 vim.api.nvim_exec_autocmds("SafeState", {})
+for id in pairs(matchparen_once()) do
+  assert(not queued[id], "matchparen callback survived SafeState")
+end
 local idle = sample("after_safe_state")
 assert(#errors == 0, table.concat(errors, "\n"))
 return {
