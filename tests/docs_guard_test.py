@@ -94,10 +94,12 @@ class DocumentationGuardTests(unittest.TestCase):
         sheet = self.repo / "docs/cheatsheets/keymaps.html"
         source = sheet.read_text(encoding="utf-8")
         without_action, count = re.subn(
-            r"(?m)^.*&lt;leader&gt;ff</kbd></td>.*$", "", source,
+            r"(?m)^.*&lt;leader&gt;ff</kbd></td>.*$",
+            "<tr><td><kbd>/</kbd></td>\n"
+            "<td><kbd>&lt;leader&gt;ff</kbd> finds files instead of text</td></tr>",
+            source,
         )
         self.assertEqual(1, count)
-        self.assertIn("&lt;leader&gt;ff", without_action)
         sheet.write_text(without_action, encoding="utf-8")
         result = self.check()
         self.assertNotEqual(0, result.returncode)

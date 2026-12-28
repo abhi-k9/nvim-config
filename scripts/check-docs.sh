@@ -118,12 +118,13 @@ done <"$tmp1"
     | grep -oE "\"<leader>[^\"[:space:]]+\"|'<leader>[^'[:space:]]+'" \
     | sed 's/^.//;s/.$//'
 } | sort -u >"$tmp2" || :
-# Only count chords in key cells. Examples in the introduction, notes and
-# action descriptions can mention a shortcut whose own row is missing.
+# Rows alternate key and description cells, sometimes across lines. Only
+# the odd cells count, even if a description starts with a shortcut.
 sed -E 's@<kbd([[:space:]][^>]*)?>@<kbd>@g; s/&lt;/</g; s/&gt;/>/g' docs/cheatsheets/keymaps.html \
-  | awk -F '</?td>' '{
-      for (i = 2; i <= NF; i++) {
-        if ($i !~ /^[[:space:]]*<kbd><leader>/) continue
+  | awk -F '</?td>' '/<tr[ >]/ { cell = 0 }
+    {
+      for (i = 2; i < NF; i += 2) {
+        if (++cell % 2 == 0) continue
         print $i
         if ($i ~ /<kbd><leader>1<\/kbd>[[:space:]]*…[[:space:]]*<kbd><leader>9<\/kbd>/)
           for (digit = 2; digit <= 8; digit++) print "<kbd><leader>" digit "</kbd>"
