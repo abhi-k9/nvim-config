@@ -166,6 +166,12 @@ standalone Scoper launcher also checks tracked changes when Git is
 available. Portable smoke can restore its own dedicated cache and verifies
 the result against the same source lock.
 
+For a full `make ci` run, leave `NVIM_OFFLINE` unset. Some tests simulate
+online installs and check the resulting prompts. To prevent Git from
+reaching the network after warming both caches, run
+`GIT_ALLOW_PROTOCOL=file make ci` in a POSIX shell. This permits the local
+Git repositories used by the bootstrap and upgrade tests.
+
 - [ ] **Missing checkout.** With `NVIM_OFFLINE=1`, the host and Scoper
   runners stop if their checkout is missing. Prepare the relevant suite
   online with that variable unset, then retry offline.
@@ -224,7 +230,7 @@ the result against the same source lock.
   For language tools, repeat the [kit guide](../workflows/offline-install.md)
   with a disposable user account and open a C++ file offline. Check clangd
   hover, formatting and parser highlighting before exercising rollback.
-- [Scoper](https://github.com/abhi-k9/scoper-lua/blob/a029428cc0ef303f87e7f529a15985d4f9b9da51/docs/neovim.md#testing)
+- [Scoper](https://github.com/abhi-k9/scoper-lua/blob/0a1ea6df90b6ddf11fbfff138cd0bc4a48584437/docs/neovim.md#testing)
   tests state, paths, picker backends, per-project clangd restarts,
   `:Scoper*` commands and directory changes. Windows case-insensitivity
   tests run on every OS. The launcher uses a detached checkout under

@@ -86,7 +86,7 @@ current selection, made root-relative when inside the project.
 Settings merge in the following order. Later values win.
 
 1. Scoper's built-in defaults.
-2. Optional `settings` in Scoper's [user config.json](https://github.com/abhi-k9/scoper-lua/blob/a029428cc0ef303f87e7f529a15985d4f9b9da51/docs/interface.md#state-migration).
+2. Optional `settings` in Scoper's [user config.json](https://github.com/abhi-k9/scoper-lua/blob/0a1ea6df90b6ddf11fbfff138cd0bc4a48584437/docs/interface.md#state-migration).
 3. Host `setup()` options, including this configuration's `local.lua` or `local.json`.
 4. Project `.scoper.json` settings.
 5. Optional `overrides` in Scoper's user `config.json`.
