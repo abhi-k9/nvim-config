@@ -35,7 +35,8 @@ for older changes.
 
 Typing within a line now keeps unchanged indent guides in place. This
 reduces [redraw work](docs/development/performance.md#measure-individual-keystrokes)
-in highlighted files, including C++. Scope colors, fold headers and
+in highlighted files, including C++. Splits showing different parts of
+one file now keep independent guides and scope colors. Fold headers and
 indentation settings still apply. Forcing a redraw after changing the
 guide style now refreshes the visible marks too.
 
