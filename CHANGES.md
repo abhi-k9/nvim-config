@@ -24,6 +24,9 @@ for older changes.
 
 ## Installation and tool selection
 
+- Lazy preserves escaped runtime paths and stops a lockfile write if another
+  process replaces its temporary file. The Mason installer handles only the
+  first registry response for each check.
 - Startup rejects malformed plugin manager pins. If the lockfile changes
   during an [offline seed build](docs/workflows/offline-seed.md#build-a-manual-seed-online),
   finish updating the plugins and rebuild. After moving a seed, resolve
@@ -35,7 +38,7 @@ for older changes.
   now verifies the staged shortcut index when Python is available. Regenerate
   it with `python3 scripts/keymap-index.py` and stage it with the HTML sheet.
 
-## Scoper and Windows project paths
+## Scoper and project paths
 
 - Scoper now recognizes the same checkout when Neovim expands a Windows
   short path. Managed clangd receives the selected or filtered database,
@@ -43,6 +46,10 @@ for older changes.
 - Short and expanded project names share saved scopes. If the old short
   spelling is the only one with saved edits, [check the state files](docs/workflows/state-files.md#scoper)
   before opening the project through a different path.
+- Scoper distinguishes the literal directory in `/project/lib[ab]/*.cpp`
+  from the character class in the relative pattern `lib[ab]/*.cpp`. You can
+  add or remove each rule independently. Saved state with malformed Unicode
+  escapes is rejected.
 
 ## Editing long C++ files
 
@@ -103,8 +110,10 @@ for dependencies, larger profiles, controls and comparable JSON reports.
   Neo-tree roots and leaves focus where it was.
 - Mason rechecks a Python command when its resolved path or `PATH` changes
   between probes, including a return to an earlier environment.
-- The AutoSession update consolidates legacy option handling. Existing
-  settings and session files need no migration.
+- AutoSession respects legacy numeric flags. If a pre-restore hook raises
+  an error, the restore stops before closing buffers or stopping language
+  servers. Check `:messages`, fix the hook and retry. Existing settings
+  and session files need no migration.
 
 ## Jump labels and documentation
 
@@ -122,7 +131,15 @@ for dependencies, larger profiles, controls and comparable JSON reports.
 The explorer now uses [abhi-k9/neo-tree.nvim](https://github.com/abhi-k9/neo-tree.nvim).
 If you have the upstream checkout, [move it aside before restoring](docs/workflows/update-recovery.md#neo-tree).
 Lazy preserves checkouts whose origin differs from the plugin spec.
-Use a matching new seed for offline installs.
+Use a matching new seed for offline installs. If you use universal clipboard
+sync, restart all editors after updating so they detect atomic replacements
+of the clipboard file.
+
+- Neo-tree preserves grouped branches and unsaved drafts. Full-path searches
+  handle punctuation, and delayed searches leave closed trees closed.
+  Git status and document symbols discard stale results.
+- When adding files or directories, Neo-tree keeps the suggested parent
+  name literal and limits brace expansion to 10,000 names.
 
 - Replacing a search cancels only that tree's previous request. Use `#`
   for literal fuzzy terms such as `C++`, `[test]` or `界`. Press Shift-Enter
@@ -134,11 +151,16 @@ Use a matching new seed for offline installs.
 
 ## HTTP requests from plugins
 
-[Plenary](https://github.com/abhi-k9/plenary.nvim/blob/aa13cae9df7a941209e80d4f3cea4508967d61a3/README.md#plenarycurl)
+[Plenary](https://github.com/abhi-k9/plenary.nvim/blob/5e77cebf021f29a3ce0ba25c5be8f6537fbcb7db/README.md#plenarycurl)
 now accepts `literal_headers` for names such as `X_TEST`. Existing
 `headers` entries still expand `content_type` to `Content-Type`. A request
 that supplies the same final name twice now fails before starting curl.
 Move distinct underscore and hyphen names into `literal_headers`.
+
+Plenary follows redirects by default. Set `redirect = false` to inspect
+the first response before forwarding custom headers. A resolved
+`plenary.path` passed as `in_file` keeps pointing to the same upload
+when the working directory changes.
 
 ## Terminal scrollback
 
@@ -157,6 +179,7 @@ to check when the child has released Neovim's hangup handler.
 - From result 1, `3]q` now reaches result 4 with or without a Trouble
   panel in this tab. Inside the panel, `3]]` advances three results and
   `2[[` moves back two. Existing shortcuts stay the same.
+- Which-key keeps leader hints available when a background float changes.
 - Visual mappings keep the count and named register you type after
   selecting text, even when you pause for which-key. A counted operator
   motion stays with its original operator.
@@ -164,7 +187,8 @@ to check when the child has released Neovim's hangup handler.
 ## Debugger panel sizes
 
 The debugger sidebar and console keep their preferred sizes when you
-toggle Neo-tree. Fixed columns also work beside nested splits and stacked
+toggle Neo-tree, even when the grid grows immediately after a manual
+resize. Fixed columns also work beside nested splits and stacked
 sidebars. A pane with `winfixheight` below a file keeps its height as its
 width follows the file. See [debugger layout settings](docs/configuration/debug-terminal-configuration.md#fixed-window-widths-during-debugging).
 
@@ -229,7 +253,7 @@ Plugin loads now preserve runtime wildcards and directories that will be
 created later. Failed manager migrations show the original error once.
 For help with special characters in a profile path, run `:ConfigHelp launcher`.
 
-[The Lazy fork](https://github.com/abhi-k9/lazy.nvim/blob/159b6fda0515056dc5d2c1c7d20429147cbb7656/FORK.md)
+[The Lazy fork](https://github.com/abhi-k9/lazy.nvim/blob/4beeec69b14e4a3b10b55ba30ceba93f3fe09cfb/FORK.md)
 reports failed jobs, closes process handles and protects pulled pins during
 startup. The two supported clean, detached upstream checkouts migrate
 with a backup. Use
@@ -251,6 +275,10 @@ profile once persistence loads. Session restore now retries missed file reads
 even before the first breakpoint command. After debugging, press `<leader>dS`
 for the previous profile or `<leader>dD` for Default. Use `<leader>dx` for
 live signs and `<leader>dq` for the active profile, including unopened files.
+
+If another editor takes over the project lock during a save, export
+pending edits with `:PBExport {new-file}` before closing. See
+[breakpoint recovery](docs/workflows/breakpoint-persistence.md).
 
 The updated [breakpoint plugin](https://github.com/abhi-k9/persistent-breakpoints.nvim/pull/10)
 verifies live signs during switches and clears. `<leader>dX` names the cleared

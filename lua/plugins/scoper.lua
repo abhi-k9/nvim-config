@@ -8,7 +8,7 @@ return {
   {
     "abhi-k9/scoper-lua",
     main = "scoper",
-    commit = "a029428cc0ef303f87e7f529a15985d4f9b9da51",
+    commit = "0a1ea6df90b6ddf11fbfff138cd0bc4a48584437",
     -- Register :Scoper* commands at startup. Scoper defers heavier modules
     -- until it needs them.
     lazy = false,

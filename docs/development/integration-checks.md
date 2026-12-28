@@ -41,7 +41,7 @@ The [attached UI spec](../../tests/dap_resize_spec.lua) exercises both
 directions of the resize problem. Open both layouts, show Neo-tree on
 the left, wait for its file row, then close it. At 120 columns the sidebar,
 file and console should return to 40, 79 and 39 columns in the same windows.
-The [fork's resize controller](https://github.com/abhi-k9/nvim-dap-ui/blob/7ac660aa4413f6da130f96a60376d96942353584/CONTRIBUTING.md#following-a-layout-resize)
+The [fork's resize controller](https://github.com/abhi-k9/nvim-dap-ui/blob/52da3cfa61d49bffe185d96797fdcb7fe9bf33d3/CONTRIBUTING.md#following-a-layout-resize)
 compares split trees, grid sizes and border positions after Neovim redistributes
 space. A manual resize from another window can change a preference. A screen
 resize or new neighbor can only change what fits. Set the tray to 12 rows
@@ -51,7 +51,10 @@ dimensions never change.
 
 To test the opposite order, open Neo-tree first, split the file above a
 six-row fixed tool and toggle DAP. In a 120-column UI both file and tool
-should shrink from 87 to 46 columns. Resize Neo-tree from 32 to 36 columns.
+should shrink from 87 to 46 columns. The attached UI test first queues a
+change from 32 to 34 columns immediately before enlarging the grid. Verify
+that the new width survives even if the grid grows before `WinResized`
+reports the edit. Return to 120 by 42, then resize Neo-tree to 36 columns.
 Enlarge the grid to 180 by 54, then return to 120 by 42. Verify that the
 tray still has ten rows and the tool has six. On close, the file and tool
 should recover to 83 columns. The fork owns these dimensions. Keep the host's
@@ -400,7 +403,7 @@ running. Scoper owns managed restarts.
 
 ## Checking an auto-session upgrade
 
-The [maintained fork at 666e890](https://github.com/abhi-k9/auto-session/blob/666e890f5ede788ad5e80d393f7396df14ce70f3/docs/architecture.md)
+The [maintained fork at e8cf9d0](https://github.com/abhi-k9/auto-session/blob/e8cf9d0034d73e75d6c348e58c3f2ac44fa072cb/docs/architecture.md)
 owns session persistence. It requires Neovim 0.12 or newer. The full config
 requires 0.13. Lazy passes the [session spec](../../lua/plugins/session.lua)
 options to the fork's normal setup. No host method overrides are needed.
@@ -428,6 +431,11 @@ the same buffer. The host keeps ordinary buffers through `preserve_buftypes`
 and recognizes Neo-tree, DAP and Diffview panes in `panels.preserve_window`.
 Let the fork apply its default `checkhealth` cleanup.
 
+An exception in `pre_restore_cmds` stops a restore before LSP shutdown or
+buffer cleanup. Fix the hook and retry. Returning `false` cancels only an
+automatic restore. Check picker history after a nested restore. The inner
+session should be current and the outer one should be the alternate.
+
 If `published` is true and `success` is false, recover the UI without
 undoing the published script. This includes a rejected metadata listener.
 
@@ -441,7 +449,7 @@ Scope owns membership, filename resolution and visibility. Inspect
 ### Restoring tab membership
 
 The config uses the public session API from the
-[pinned Scope fork](https://github.com/abhi-k9/scope.nvim/blob/381e03a8c1c97e0486c434a5dcba2304affd86c7/doc/scope.txt).
+[pinned Scope fork](https://github.com/abhi-k9/scope.nvim/blob/1598e08dc7f0f75a08031848d124397a804e961a/doc/scope.txt).
 Existing `ScopeState` JSON remains readable. Scope loads at startup with
 `restore_state = false`. AutoSession applies the map once after rebuilding
 the tabs, including on a verified `ZR` restart.
@@ -461,10 +469,12 @@ the tabs, including on a verified `ZR` restart.
    drafts and skips one-shot Git messages. Bufferline pins and order are
    restored after this step.
 
-A tab change or nested session can interrupt a restore. If Scope cancels
-or raises an error, the config skips the remaining membership and Bufferline
-steps. If restoring pins changes the session, the old buffer order is
-discarded. Saved breakpoints still refresh independently. Scope keeps edits
+A tab change or nested session can interrupt a restore. Scope also returns
+`false` if an enter callback unlists a file that the active tab still owns
+during relisting. If Scope cancels or raises an error, the config skips
+the remaining membership and Bufferline steps. If restoring pins changes
+the session, discard the old buffer order. Saved breakpoints still refresh
+independently. Scope keeps edits
 made during an interrupted lookup reachable and avoids relisting files
 that keep their tab membership.
 
@@ -472,9 +482,9 @@ that keep their tab membership.
 reentrant tab changes and missing scope.nvim. The native filesystem fixture
 uses the pinned fork to restore real files with literal names and check their
 contents and tab visibility. It also runs in Windows CI.
-[Scope filename lookup](https://github.com/abhi-k9/scope.nvim/blob/381e03a8c1c97e0486c434a5dcba2304affd86c7/lua/scope/utils.lua)
+[Scope filename lookup](https://github.com/abhi-k9/scope.nvim/blob/1598e08dc7f0f75a08031848d124397a804e961a/lua/scope/utils.lua)
 
-Check the [AutoSession path matcher](https://github.com/abhi-k9/auto-session/blob/666e890f5ede788ad5e80d393f7396df14ce70f3/lua/auto-session/lib.lua#L620)
+Check the [AutoSession path matcher](https://github.com/abhi-k9/auto-session/blob/e8cf9d0034d73e75d6c348e58c3f2ac44fa072cb/lua/auto-session/lib.lua#L620)
 against the [directory exclusions](../workflows/sessions.md#exclude-directories-or-named-layouts)
 after a fork change.
 
@@ -720,7 +730,7 @@ bytes received by a PTY as the program enables and disables paste mode.
 When changing startup or shutdown, run the fork's `tests/pty_start_spec.lua`
 on Linux. It closes a job immediately and checks that a failed launch can
 release its buffer without touching a replacement. The fork's
-[PTY diagnostic](https://github.com/abhi-k9/toggleterm.nvim/blob/882ecffdf0d9be097c6721e5cc991c3ace6156c9/CONTRIBUTING.md#closing-a-newly-started-pty)
+[PTY diagnostic](https://github.com/abhi-k9/toggleterm.nvim/blob/6d209db8abe0724769b2d2aa23f37ae1c16e16f7/CONTRIBUTING.md#closing-a-newly-started-pty)
 explains how to reproduce the inherited SIGHUP race under `strace`.
 
 Keep the fork responsible for job and window ownership. Neovim batches

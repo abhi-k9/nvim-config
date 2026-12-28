@@ -60,7 +60,7 @@ open, reopen it in the intended directory.
 files. It names the profile only after verifying the clear and saving it.
 `:PBExport` also covers only the active profile. For a damaged index or
 snapshot, back up the entire directory and follow the plugin's
-[profile recovery and downgrade steps](https://github.com/abhi-k9/persistent-breakpoints.nvim/blob/814269badac3073c2537c04bdb0d6d1e4f8974a1/doc/reliability.md#profile-recovery-and-downgrade).
+[profile recovery and downgrade steps](https://github.com/abhi-k9/persistent-breakpoints.nvim/blob/b7dea7b16afeb1fe917541b7d8ea090be83cffbb/doc/reliability.md#profile-recovery-and-downgrade).
 
 ## Inspect and repair breakpoints
 
@@ -141,7 +141,7 @@ blocked. The same rule applies to commands and Lua calls.
 Back up `stdpath("data")/nvim_checkpoints/` before migration or rollback.
 Use `<leader>dX` to clear the active profile. Deleting its versioned file
 can expose older legacy entries. See [state files](state-files.md#breakpoints)
-for platform paths and the [plugin's storage guide](https://github.com/abhi-k9/persistent-breakpoints.nvim/blob/814269badac3073c2537c04bdb0d6d1e4f8974a1/doc/reliability.md#storage-and-migration)
+for platform paths and the [plugin's storage guide](https://github.com/abhi-k9/persistent-breakpoints.nvim/blob/b7dea7b16afeb1fe917541b7d8ea090be83cffbb/doc/reliability.md#storage-and-migration)
 for the format, migration and rollback steps.
 
 ## Failure recovery and multiple editors
@@ -164,7 +164,11 @@ with `:lua require("persistent-breakpoints.api").store_breakpoints()`.
 - **Startup reported a damaged store.** Export pending edits before quitting.
   Back up and repair the damaged file, then reopen the project. A dirty editor
   that failed its initial load cannot save over a repaired store.
-- **A lock remains after an interruption.** Close all relevant editors, back
-  up the directory and remove only confirmed stale lock or temporary files.
-  Check the [recovery guide](https://github.com/abhi-k9/persistent-breakpoints.nvim/blob/814269badac3073c2537c04bdb0d6d1e4f8974a1/doc/reliability.md#failure-recovery-and-multiple-editors)
+- **The project lock changed during a save.** Export pending edits with
+  `:PBExport {new-file}` before closing. A different writer may own the
+  replacement lock. Never remove a live lock.
+- **A lock or an unreferenced snapshot remains.** Close all relevant editors
+  and back up the directory. Check the profile index before removing a
+  snapshot. Remove only confirmed stale locks or temporary files.
+  Check the [recovery guide](https://github.com/abhi-k9/persistent-breakpoints.nvim/blob/b7dea7b16afeb1fe917541b7d8ea090be83cffbb/doc/reliability.md#failure-recovery-and-multiple-editors)
   for details.

@@ -261,7 +261,7 @@ roots retain separate scope files.
 An unset `SCOPER_STATE_DIR` is normal. If you already use a custom location,
 keep it consistent across launches. Changing the variable alone does not move
 files. If you explicitly migrated storage with the standalone CLI, follow
-[Scoper's migration and rollback instructions](https://github.com/abhi-k9/scoper-lua/blob/a029428cc0ef303f87e7f529a15985d4f9b9da51/docs/interface.md#state-migration).
+[Scoper's migration and rollback instructions](https://github.com/abhi-k9/scoper-lua/blob/0a1ea6df90b6ddf11fbfff138cd0bc4a48584437/docs/interface.md#state-migration).
 
 Back up the scope files before resetting a profile. The generated clangd
 databases under `stdpath('cache')/scoper/` can be rebuilt. They contain

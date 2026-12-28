@@ -148,6 +148,14 @@ describe("debugger layout changes in an attached UI", function()
     end
     eval("ui.toggle(); tray = layouts[2].opened_wins")
     opened(32, 120)
+    -- Queue both requests before polling. The grid can grow before WinResized
+    -- reports the manual edit, while DAP still remembers the old 32 columns.
+    vim.rpcnotify(editor.id, "nvim_exec_lua", "api.nvim_win_resize(tree, 34, -1)", {})
+    vim.rpcrequest(editor.id, "nvim_ui_try_resize", 180, 54)
+    opened(34, 180)
+    vim.rpcrequest(editor.id, "nvim_ui_try_resize", 120, 42)
+    opened(34, 120)
+
     eval("api.nvim_win_resize(tree, 36, -1)")
     opened(36, 120)
     for _, screen in ipairs({ { 180, 54 }, { 120, 42 } }) do

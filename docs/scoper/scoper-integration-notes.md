@@ -22,7 +22,7 @@ Lazy loads [scoper-lua](https://github.com/abhi-k9/scoper-lua) at startup.
 This configuration enables automatic filtering and sets `scoper.executable = false`
 by default. A headless Neovim process prepares the database. No CLI is needed.
 This setting also skips automatic executable discovery through
-`SCOPER_EXECUTABLE` and `PATH`. To opt into a [companion worker](https://github.com/abhi-k9/scoper-lua/blob/a029428cc0ef303f87e7f529a15985d4f9b9da51/docs/neovim.md#standalone-companion-and-shared-state),
+`SCOPER_EXECUTABLE` and `PATH`. To opt into a [companion worker](https://github.com/abhi-k9/scoper-lua/blob/0a1ea6df90b6ddf11fbfff138cd0bc4a48584437/docs/neovim.md#standalone-companion-and-shared-state),
 set `scoper.executable` to the absolute path of a trusted, compatible Scoper
 CLI in your personal settings. If the executable is missing or incompatible,
 Scoper falls back to Neovim. Remove the setting and restart to return to the
@@ -355,7 +355,7 @@ Switching builds during preparation supersedes obsolete work. Closing the
 editor cancels outstanding workers. Delayed clangd launches stay with the
 project that prepared their command.
 
-The [worker benchmarks](https://github.com/abhi-k9/scoper-lua/blob/a029428cc0ef303f87e7f529a15985d4f9b9da51/docs/cdb-performance.md)
+The [worker benchmarks](https://github.com/abhi-k9/scoper-lua/blob/0a1ea6df90b6ddf11fbfff138cd0bc4a48584437/docs/cdb-performance.md)
 separate cold preparation, cache hits, worker memory and time to the first
 database-dependent diagnostic for both worker types.
 
@@ -365,7 +365,7 @@ If a generator temporarily writes partial JSON, automatic preparation keeps
 the active client attached. Finish the build and retry with `:ScoperLspReload`.
 A stale status can also indicate that a cached object was removed.
 An unchanged automatic refresh keeps the warm client.
-See the [paired benchmarks](https://github.com/abhi-k9/scoper-lua/blob/a029428cc0ef303f87e7f529a15985d4f9b9da51/docs/scale.md)
+See the [paired benchmarks](https://github.com/abhi-k9/scoper-lua/blob/0a1ea6df90b6ddf11fbfff138cd0bc4a48584437/docs/scale.md)
 for mixed project and external generated sources.
 
 ### Slow clangd shutdown and restart recovery
@@ -398,7 +398,7 @@ Save edits and inspect `:checkhealth vim.lsp`. Refresh the panel with `r`.
 | `unattached`, `exited` or `failed` | Check initialization errors in `:messages` and the selected build. Correct the problem and retry with `:ScoperLspReload`. |
 | `idle` | Check automatic activation and buffer eligibility in `:WorkspaceInfo`. |
 
-The [standalone clangd reproduction](https://github.com/abhi-k9/scoper-lua/blob/a029428cc0ef303f87e7f529a15985d4f9b9da51/docs/clangd-shutdown.md)
+The [standalone clangd reproduction](https://github.com/abhi-k9/scoper-lua/blob/0a1ea6df90b6ddf11fbfff138cd0bc4a48584437/docs/clangd-shutdown.md)
 explains why a successful exit log can precede a stalled shutdown.
 
 Files in large-file mode intentionally stay detached. Scoper skips them
@@ -409,7 +409,7 @@ restart checks. It does not control initial attachment.
 
 Configure `scoper.lsp.shutdown_timeout_ms` and `scoper.lsp.exit_timeout_ms` in
 personal host settings, or `settings.lsp` in `.scoper.json` (integer milliseconds,
-1–600000 each). See [Scoper startup and refresh](https://github.com/abhi-k9/scoper-lua/blob/a029428cc0ef303f87e7f529a15985d4f9b9da51/docs/neovim.md#startup-and-refresh) for details.
+1–600000 each). See [Scoper startup and refresh](https://github.com/abhi-k9/scoper-lua/blob/0a1ea6df90b6ddf11fbfff138cd0bc4a48584437/docs/neovim.md#startup-and-refresh) for details.
 A Windows forced-stop exit notification alone is not proof of a clangd crash.
 Neovim also logs clangd stderr at ERROR even when the embedded clangd message is
 informational (`I[...]`); investigate actual `E[...]` messages separately.
